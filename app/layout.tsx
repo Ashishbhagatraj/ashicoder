@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./styles/globals.css";
 import ClientShell from "./components/layout/ClientShell";
@@ -20,6 +21,9 @@ export const metadata: Metadata = {
   title: "AshiCoder – Free Online Coding Platform",
   description:
     "Learn programming with free tutorials, coding challenges, projects, and interview preparation on Ashi Coder.",
+     verification: {
+    google: "3ulVbo4r8toSku5qum88S34iMlXtsUXGjL0RmBO9Mtk",
+  },
 };
 
 export default function RootLayout({
@@ -38,6 +42,7 @@ export default function RootLayout({
           <ClientShell>
             {children}
           </ClientShell>
+          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID!} />
         </ThemeProvider>
         <Footer />
       </body>
