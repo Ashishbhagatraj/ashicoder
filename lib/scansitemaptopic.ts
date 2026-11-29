@@ -2,6 +2,7 @@
 import c_c_block from '../data/c/c-block.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
+import c_c_constants from '../data/c/c-constants.json';
 import c_c_data_types from '../data/c/c-data-types.json';
 import c_c_home from '../data/c/c-home.json';
 import c_c_identifier from '../data/c/c-identifier.json';
@@ -158,6 +159,7 @@ export const allTopicData: Record<string, any> = {
   "c/c-block": c_c_block,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
+  "c/c-constants": c_c_constants,
   "c/c-data-types": c_c_data_types,
   "c/c-home": c_c_home,
   "c/c-identifier": c_c_identifier,

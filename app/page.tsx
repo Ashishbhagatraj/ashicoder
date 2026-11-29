@@ -110,7 +110,7 @@ export default function HomeClient() {
           ))}
         </div>
         <div className="heroContent">
-          <span className="heroPill">📚 Tech Sustainify</span>
+          <span className="heroPill">📚 Ashi-Coder</span>
           <h1 className="heroTitle">
             <span className="heroAa">Start Your Coding Journey Today </span>🚀<br />
             <span className="heroAccent">

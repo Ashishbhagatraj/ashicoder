@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props) {
     title: raw.meta?.title,
     description: raw.meta?.description,
     alternates: {
-      canonical: `https://techsustainify.com/${subject}/${topic}`,
+      canonical: `https://ashicoder.com/${subject}/${topic}`,
     },
   };
 }

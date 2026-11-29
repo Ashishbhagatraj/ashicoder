@@ -10,7 +10,7 @@ const sections = [
       <>
         <p>
           The information, tutorials, course materials, coding examples, project guides, and all
-          other educational content provided on <strong>TechSustainify</strong> are intended solely
+          other educational content provided on <strong>AshiCoder</strong> are intended solely
           for general educational and informational purposes. While we invest significant effort in
           creating accurate, up-to-date, and practical content, we make no representations or
           warranties of any kind — express, implied, or statutory — about the completeness,
@@ -19,7 +19,7 @@ const sections = [
         <p>
           Technology is a rapidly evolving field. Programming languages, frameworks, tools, and
           best practices change frequently. Content that was accurate at the time of publication
-          may become outdated. TechSustainify does not guarantee that all platform content reflects
+          may become outdated. AshiCoder does not guarantee that all platform content reflects
           the latest industry standards, version releases, or emerging technologies at any given time.
         </p>
         <div className="highlightBox">
@@ -37,7 +37,7 @@ const sections = [
     content: (
       <>
         <p>
-          TechSustainify provides structured coding education designed to build real-world technical
+          AshiCoder provides structured coding education designed to build real-world technical
           skills. However, we make <strong>no guarantees regarding specific learning outcomes,
           career placements, salary increases, or employment opportunities</strong> as a result of
           completing any course, program, or certification on our platform.
@@ -91,7 +91,7 @@ const sections = [
         </div>
         <p>
           If you discover technical inaccuracies, outdated information, or errors in our content,
-          we encourage you to report them at <strong>content@techsustainify.com</strong>.
+          we encourage you to report them at <strong>content@ashicoder.com</strong>.
           Your feedback helps us keep our platform accurate and trustworthy for all learners.
         </p>
       </>
@@ -103,7 +103,7 @@ const sections = [
     content: (
       <>
         <p>
-          Content on TechSustainify is strictly educational and does not substitute for professional
+          Content on AshiCoder is strictly educational and does not substitute for professional
           advice in any specialized field. Specifically:
         </p>
         <ul className="list">
@@ -121,12 +121,12 @@ const sections = [
     content: (
       <>
         <p>
-          TechSustainify may feature content, tools, or links from third-party providers, open-source
+          AshiCoder may feature content, tools, or links from third-party providers, open-source
           communities, and industry partners. We are not responsible for the accuracy, legality,
           decency, or reliability of any third-party content linked from or embedded within our platform.
         </p>
         <p>
-          Some pages on TechSustainify may contain affiliate links or sponsored content, which
+          Some pages on AshiCoder may contain affiliate links or sponsored content, which
           will always be clearly disclosed. Clicking affiliate links may earn TechSustainify a
           commission at no additional cost to you. Our editorial content and course recommendations
           are never influenced by affiliate relationships — we only recommend products we genuinely
@@ -157,7 +157,7 @@ const sections = [
           will receive advance notice and options for refund or course migration where applicable.
         </p>
         <p>
-          TechSustainify shall not be held liable for any loss of progress, data, or access resulting
+          AshiCoder shall not be held liable for any loss of progress, data, or access resulting
           from technical failures beyond our reasonable control. We recommend users regularly save
           their work, download available resources, and keep notes of key learnings.
         </p>
@@ -176,7 +176,7 @@ const sections = [
           users via email or a platform-wide announcement.
         </p>
         <p>
-          Your continued use of TechSustainify following any update to this Disclaimer constitutes
+          Your continued use of AshiCoder following any update to this Disclaimer constitutes
           your acknowledgment and acceptance of the revised terms. We recommend bookmarking this page
           and reviewing it periodically.
         </p>
@@ -228,7 +228,7 @@ const Disclaimer = () => {
 
           <div className="highlightBox">
             <strong>📋 Summary</strong>
-            TechSustainify content is for educational purposes only. We do not guarantee specific
+            AshiCoder content is for educational purposes only. We do not guarantee specific
             career outcomes, technical accuracy beyond publication date, or professional advice
             in any specialized field. Use our content as a learning foundation, not a definitive guide.
           </div>

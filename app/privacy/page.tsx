@@ -9,7 +9,7 @@ const sections = [
     content: (
       <>
         <p>
-          At <strong>TechSustainify</strong>, we are committed to protecting your personal information
+          At <strong>AshiCoder</strong>, we are committed to protecting your personal information
           while delivering the best coding education experience. We collect information in two primary
           ways: information you provide directly and information collected automatically when you use
           our platform.
@@ -131,7 +131,7 @@ const sections = [
         </ul>
         <p>
           To exercise any of these rights, contact our Data Protection Officer at
-          <strong> privacy@techsustainify.com</strong>. We will respond within 30 days of your request.
+          <strong> privacy@ashicoder.com</strong>. We will respond within 30 days of your request.
         </p>
       </>
     ),
@@ -142,7 +142,7 @@ const sections = [
     content: (
       <>
         <p>
-          TechSustainify is designed for learners aged <strong>13 and above</strong>. We do not
+          AshiCoder is designed for learners aged <strong>13 and above</strong>. We do not
           knowingly collect personal information from children under 13 without verifiable parental
           consent. If you believe a child under 13 has registered on our platform without appropriate
           consent, please contact us immediately and we will promptly delete the account and associated data.
@@ -167,7 +167,7 @@ const sections = [
           changes take effect.
         </p>
         <p>
-          Continued use of TechSustainify after the effective date of a revised policy constitutes your
+          Continued use of AshiCoder after the effective date of a revised policy constitutes your
           acceptance of the updated terms. We encourage you to review this page regularly. The "Last
           Updated" date at the top of this policy reflects the most recent revision.
         </p>
@@ -219,9 +219,9 @@ const Privacy = () => {
 
           <div className="highlightBox">
             <strong>📋 Summary</strong>
-            TechSustainify collects only the data necessary to deliver quality coding education.
+            AshiCoder collects only the data necessary to deliver quality coding education.
             We never sell your data. You retain full control over your information and can
-            request deletion at any time by contacting privacy@techsustainify.com.
+            request deletion at any time by contacting privacy@ashicoder.com.
           </div>
 
           {sections.map((sec, i) => (

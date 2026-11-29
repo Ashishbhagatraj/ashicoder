@@ -65,7 +65,7 @@ const Navbar = ({ onSidebarToggle, sidebarOpen }: NavProps) => {
           />
         </button>
 
-        <Link href="/" className="brand">Tech Sustainify</Link>
+        <Link href="/" className="brand">ASHI-CODER</Link>
 
         <div className="topbarRight">
           {/* ✅ Sahi syntax — plain string concatenation */}

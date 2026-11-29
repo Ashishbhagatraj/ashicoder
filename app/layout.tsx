@@ -17,8 +17,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tech Sustainify",
-  description: "Learn Programming with Tech Sustainify",
+  title: "AshiCoder – Free Online Coding Platform",
+  description:
+    "Learn programming with free tutorials, coding challenges, projects, and interview preparation on Ashi Coder.",
 };
 
 export default function RootLayout({

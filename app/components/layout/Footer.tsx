@@ -45,7 +45,7 @@ function footer() {
           <Link href="/" className="logo">
             <div className="logoIcon">&lt;/&gt;</div>
             <span className="logoText">
-              Tech<span>Sustainify</span>
+              Ashi-<span>Coder</span>
             </span>
           </Link>
 
@@ -127,10 +127,10 @@ function footer() {
         <div className="column">
           <h4>Contact</h4>
           <p>Have questions or feedback? Contact us below or reach us via email.</p>
-          <p>Email:- ab035780@gmail.com</p>
-          <p>www.TechSustainify.com</p>
+          <p>Email:- bhagatashish@gmail.com</p>
+          <p>www.ashicoder.com</p>
           <p>India • USA • UK</p>
-          <p>+91-9162696783</p>
+          <p>+91-9162396015</p>
 
           <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
 

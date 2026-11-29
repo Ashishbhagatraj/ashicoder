@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, "../data");
-const BASE_URL = "https://techsustainify.com";
+const BASE_URL = "https://ashicoder.com";
 
 function scanAllParams() {
   const params = [];
