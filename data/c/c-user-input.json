@@ -1,0 +1,1324 @@
+{
+  "meta": {
+    "title": "C User Input | scanf, fgets, getchar, Validation & Buffer Clearing | Ashi Coder",
+    "description": "Complete guide to user input in C. Learn scanf and format specifiers, the return value of scanf, fgets and sscanf, getchar, the newline and input buffer problem, input validation loops with strtol, reading until EOF, command-line arguments, safe input practices, and interview questions with examples.",
+    "keywords": "c user input, scanf in c, fgets in c, getchar in c, sscanf c, input validation c, clear input buffer c, fflush stdin c, scanf return value, scanf newline problem, read string with spaces c, read until EOF c, command line arguments c, strtol input c, safe input c, c programming input",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-user-input/",
+    "ogTitle": "C User Input | scanf, fgets, getchar, Validation & Buffer Clearing | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to user input in C: scanf, fgets, getchar, input validation, the leftover-newline trap, EOF handling, and safe patterns that prevent crashes and buffer overflows.",
+    "ogUrl": "https://ashicoder.com/c/c-user-input/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "27 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-05-20",
+    "schemaDateModified": "2026-11-30",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 8400
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C User Input" }
+  ],
+
+  "articleHeader": {
+    "badge": "⌨️ C Input & Output",
+    "title": "User Input in C — Complete Guide with Examples",
+    "subtitle": "Learn how a C program reads data from the keyboard: scanf and its format specifiers, fgets and sscanf, getchar, the notorious leftover-newline problem, input validation, EOF handling, and the safe patterns professionals use."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-11-30", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "27 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-user-input",
+      "title": "What Is User Input in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>User input</strong> is any data a program receives while it runs: a number typed at the keyboard, a name, a menu choice, or text piped in from a file. Without input, every run of a program would produce the same result. With it, a single program can calculate any tax, greet any user and process any data set."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In C, input is not part of the language itself. It is provided by the <strong>standard library</strong>, mainly the <code>&lt;stdio.h&gt;</code> header, through a set of functions that read from a <strong>stream</strong>. By default, a program is connected to three streams, and input arrives through the first one."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Stream", "Name", "Default Connection", "Direction"],
+          "rows": [
+            ["stdin", "Standard input", "The keyboard", "Program reads from it"],
+            ["stdout", "Standard output", "The screen (terminal)", "Program writes to it"],
+            ["stderr", "Standard error", "The screen (terminal)", "Program writes error messages to it"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reading input correctly is surprisingly tricky. Keyboard input arrives as <strong>text</strong>, even when the user types a number; it is held in a <strong>buffer</strong> until Enter is pressed; and a single misplaced character can leave a program reading the wrong data or looping forever. This guide shows both the simple tools and the safe, professional patterns that avoid those traps."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "input-functions",
+      "title": "Input Functions in C at a Glance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C provides several ways to read input, each suited to a different job. Here is the complete map before we study them one by one."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Reads", "Stops At", "Best For", "Safety"],
+          "rows": [
+            ["scanf", "Formatted values (numbers, words, chars)", "Whitespace or a format mismatch", "Quick programs and simple numeric input", "Safe only with width limits and return-value checks"],
+            ["fgets", "A whole line, spaces included", "Newline, end of file, or size - 1 characters", "Reading text and lines safely", "Safe: never exceeds the buffer"],
+            ["getchar", "One character", "Returns after one character", "Character-by-character processing", "Safe"],
+            ["sscanf", "Formatted values from a string already in memory", "End of string or a mismatch", "Parsing a line obtained with fgets", "Same rules as scanf"],
+            ["fscanf / fgets with a FILE *", "The same, from a file", "Same as above", "Reading files instead of the keyboard", "Same rules as above"],
+            ["gets", "A line", "Newline", "Never use it", "Unsafe: removed in C11"],
+            ["getline (POSIX)", "A line of any length, allocated for you", "Newline or end of file", "Unix-like systems; not standard C", "Safe, but needs free()"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A practical summary: <strong>use <code>fgets</code> to read a line, then <code>sscanf</code> or <code>strtol</code> to interpret it</strong>. Use <code>scanf</code> for quick experiments, but know its limits. Use <code>getchar</code> when you need individual characters."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scanf-basics",
+      "title": "scanf — Reading Formatted Input",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>scanf</code> is the classic input function. Its first argument is a <strong>format string</strong> that describes what to expect, and the remaining arguments are the <strong>addresses</strong> where the converted values are stored. That is why variables need the <strong>address-of operator <code>&amp;</code></strong>: <code>scanf</code> must be told <em>where</em> to put the value."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "scanf_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int age;",
+            "    double height;",
+            "",
+            "    printf(\"Enter age and height: \");",
+            "    scanf(\"%d %lf\", &age, &height);",
+            "",
+            "    printf(\"Age: %d, Height: %.2f\\n\", age, height);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: 25 5.9)",
+          "lines": [
+            "Enter age and height: 25 5.9",
+            "Age: 25, Height: 5.90"
+          ]
+        },
+        { "type": "subHeading", "text": "Format Specifiers for scanf" },
+        {
+          "type": "comparisonTable",
+          "headers": ["Specifier", "Reads Into", "Variable Type", "Notes"],
+          "rows": [
+            ["%d", "Decimal integer", "int", "Skips leading whitespace; accepts + or - sign"],
+            ["%i", "Integer in any base", "int", "Treats 0x1F as hex and 017 as octal, which surprises beginners"],
+            ["%u", "Unsigned decimal integer", "unsigned int", "A leading minus sign is accepted and wraps around"],
+            ["%ld  %lld", "Long / long long integer", "long / long long", "The l or ll must match the variable type"],
+            ["%zu", "Size value", "size_t", "Used for sizes and counts"],
+            ["%f", "Floating-point number", "float", "Stores into a float"],
+            ["%lf", "Floating-point number", "double", "Needed for double in scanf (unlike printf)"],
+            ["%c", "A single character", "char", "Does NOT skip whitespace; it can read a newline"],
+            ["%s", "A word (non-whitespace run)", "char array", "Stops at whitespace; always add a width"],
+            ["%[^\\n]", "Characters up to a newline", "char array", "Scan set that reads a whole line with spaces; add a width"],
+            ["%x  %o", "Hexadecimal / octal integer", "unsigned int", "Reads digits in that base"],
+            ["%*d", "Reads and discards an integer", "none (no argument)", "The * suppresses assignment"],
+            ["%%", "A literal percent sign", "none", "Matches an actual % in the input"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>The <code>%f</code> versus <code>%lf</code> trap.</strong> In <code>printf</code>, <code>%f</code> prints a <code>double</code> (floats are promoted to double automatically), so both <code>%f</code> and <code>%lf</code> work. In <code>scanf</code>, there is no such promotion: it writes through a pointer, so the specifier must match the real type. Use <code>%f</code> for <code>float</code> and <code>%lf</code> for <code>double</code>. Using <code>%f</code> with a <code>double</code> variable stores the wrong bytes and produces garbage."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "whitespace-handling",
+      "title": "How scanf Treats Whitespace",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Understanding whitespace handling explains most puzzling <code>scanf</code> behaviour. The rules are few but important."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Numbers and words skip leading whitespace", "text": " — %d, %f, %lf and %s ignore any spaces, tabs and newlines before the value, so the user can separate values with spaces or Enter, in any combination." },
+            { "strong": "Characters do not skip", "text": " — %c reads the very next character, even if it is a space or a newline. Writing \" %c\" (with a leading space) tells scanf to skip whitespace first." },
+            { "strong": "A space in the format matches any amount of whitespace", "text": " — including none. So \"%d %d\" and \"%d%d\" both read two numbers separated by whitespace, since %d skips leading whitespace itself." },
+            { "strong": "Other characters must match exactly", "text": " — in \"%d,%d\" the comma must appear in the input. Input \"3,4\" works; input \"3 4\" stops after the first number." },
+            { "strong": "Input is line-buffered", "text": " — in a terminal, the program receives characters only after the user presses Enter, and the Enter itself arrives as a newline character that remains in the buffer after scanf reads its value." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "scanf_formats.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int a, b;",
+            "",
+            "    /* The comma in the format must appear in the input */",
+            "    int n = scanf(\"%d,%d\", &a, &b);",
+            "",
+            "    printf(\"items read = %d\\n\", n);",
+            "    if (n == 2) printf(\"a = %d, b = %d\\n\", a, b);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Two sample runs",
+          "lines": [
+            "Input: 3,4",
+            "items read = 2",
+            "a = 3, b = 4",
+            "",
+            "Input: 3 4",
+            "items read = 1"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scanf-return",
+      "title": "Always Check the Return Value of scanf",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>scanf</code> returns the <strong>number of items successfully read and stored</strong>. If the input reaches end-of-file before the first conversion, it returns <code>EOF</code> (a negative value). Ignoring this return value is the single most common input mistake: when the user types something unexpected, your variables silently keep their old, uninitialised or stale values."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "scanf_return.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int a, b;",
+            "",
+            "    printf(\"Enter two integers: \");",
+            "    int count = scanf(\"%d %d\", &a, &b);",
+            "",
+            "    if (count == 2)",
+            "        printf(\"Sum = %d\\n\", a + b);",
+            "    else if (count == EOF)",
+            "        printf(\"No input received\\n\");",
+            "    else",
+            "        printf(\"Invalid input: only %d value(s) read\\n\", count);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Two sample runs",
+          "lines": [
+            "Enter two integers: 7 8",
+            "Sum = 15",
+            "",
+            "Enter two integers: 7 x",
+            "Invalid input: only 1 value(s) read"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["scanf Returns", "Meaning"],
+          "rows": [
+            ["Number equal to the count of conversions", "Every requested item was read successfully"],
+            ["A smaller non-negative number", "A matching failure occurred part-way; only that many items were stored"],
+            ["0", "The very first item did not match (for example, letters where a number was expected)"],
+            ["EOF", "End of input or a read error occurred before any conversion"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Note that a <em>matching failure</em> leaves the offending characters in the buffer. In the sample above, after reading <code>7</code>, the <code>x</code> is still waiting. Any later <code>scanf(\"%d\")</code> would fail on it again, which is the cause of the infinite loop described later."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "newline-problem",
+      "title": "The Leftover Newline Problem",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the single most famous input bug in C. When a user types <code>25</code> and presses Enter, the input buffer holds <code>25\\n</code>. <code>scanf(\"%d\")</code> consumes the digits but <strong>leaves the newline behind</strong>. A later <code>%c</code> (or <code>getchar</code>, or <code>fgets</code>) then happily reads that leftover newline instead of waiting for new input."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "newline_bug.c (buggy)",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int age;",
+            "    char grade;",
+            "",
+            "    printf(\"Age: \");",
+            "    scanf(\"%d\", &age);",
+            "",
+            "    printf(\"Grade: \");",
+            "    scanf(\"%c\", &grade);          /* reads the leftover '\\n' ! */",
+            "",
+            "    printf(\"age=%d grade code=%d\\n\", age, grade);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (user types 25 and Enter, then the program races ahead)",
+          "lines": [
+            "Age: 25",
+            "Grade: age=25 grade code=10"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program never waited for a grade. The character read was code <code>10</code>, the newline. There are two reliable fixes. The simplest is to put a <strong>space before <code>%c</code></strong> so <code>scanf</code> skips any whitespace first."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "newline_fixed.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int age;",
+            "    char grade;",
+            "",
+            "    printf(\"Age: \");",
+            "    scanf(\"%d\", &age);",
+            "",
+            "    printf(\"Grade: \");",
+            "    scanf(\" %c\", &grade);         /* the leading space skips whitespace */",
+            "",
+            "    printf(\"age=%d grade=%c\\n\", age, grade);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: 25, then A)",
+          "lines": [
+            "Age: 25",
+            "Grade: A",
+            "age=25 grade=A"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same leftover newline affects a following <code>fgets</code> call: it would immediately return an empty line. The second fix, which works for every case, is to <strong>clear the rest of the line</strong> yourself, as shown in the next section."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "clearing-buffer",
+      "title": "Clearing the Input Buffer the Right Way",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To discard everything left on the current input line, read and throw away characters until you reach a newline or the end of input. Wrap it in a small helper function."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "clear_input.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "void clear_input(void) {",
+            "    int c;",
+            "    while ((c = getchar()) != '\\n' && c != EOF) {",
+            "        /* discard */",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    int age;",
+            "    char name[30];",
+            "",
+            "    printf(\"Age: \");",
+            "    scanf(\"%d\", &age);",
+            "    clear_input();                       /* remove the leftover newline */",
+            "",
+            "    printf(\"Name: \");",
+            "    fgets(name, sizeof name, stdin);     /* now reads a fresh line */",
+            "    printf(\"Age %d, name entered: %s\", age, name);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: 25, then Ashi)",
+          "lines": [
+            "Age: 25",
+            "Name: Ashi",
+            "Age 25, name entered: Ashi"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Why getchar's result is an int", "text": " — getchar returns an int so that the special value EOF (typically -1) can be told apart from every valid character. Storing the result in a char breaks the end-of-file test." },
+            { "strong": "Never use fflush(stdin)", "text": " — the C standard defines fflush only for output streams, so fflush(stdin) is undefined behaviour. It appears to work on some Windows compilers as a non-standard extension, but it is not portable." },
+            { "strong": "Clear only when needed", "text": " — if the user typed nothing extra, the loop immediately consumes the single newline and stops. But if the buffer is already empty (for example, after fgets read the whole line), calling it will block waiting for more input." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading-characters",
+      "title": "Reading Characters with getchar",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>getchar()</code> reads exactly one character from <code>stdin</code> and returns it as an <code>int</code>. It is the foundation of character-by-character processing such as counting, filtering and simple parsers."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "getchar_count.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int c;",
+            "    int count = 0;",
+            "",
+            "    printf(\"Type a word: \");",
+            "    while ((c = getchar()) != '\\n' && c != EOF) {",
+            "        count++;",
+            "    }",
+            "",
+            "    printf(\"You typed %d characters\\n\", count);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: Hello)",
+          "lines": [
+            "Type a word: Hello",
+            "You typed 5 characters"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop condition <code>(c = getchar()) != '\\n' &amp;&amp; c != EOF</code> is one of the most common idioms in C: assign, then test, in a single expression. The related functions <code>putchar(c)</code> (print one character), <code>fgetc(stream)</code> and <code>getc(stream)</code> (read from any stream) work the same way."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Note that standard <code>getchar</code> is line-buffered: it returns characters only after the user presses Enter. Reading a keypress <em>instantly</em>, without Enter, is not possible in standard C. It requires platform-specific facilities such as <code>termios</code> on Linux and macOS or <code>_getch()</code> from <code>conio.h</code> on Windows."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading-strings",
+      "title": "Reading Strings and Lines",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Text input is where beginners meet buffer overflows. The core rule: <strong>always tell the input function how big your array is</strong>. The previous chapter covered strings in depth, so here is the essential comparison of the three safe approaches."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Approach", "Reads", "Handles Spaces?", "Newline Left in String?", "Example"],
+          "rows": [
+            ["scanf with width", "One word", "No, stops at whitespace", "No; newline stays in the buffer", "scanf(\"%49s\", name);"],
+            ["scanf with a scan set", "Up to a newline", "Yes", "No; newline stays in the buffer", "scanf(\" %49[^\\n]\", name);"],
+            ["fgets", "A full line", "Yes", "Yes, if the line fit in the buffer", "fgets(name, sizeof name, stdin);"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "read_line.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char name[50];",
+            "",
+            "    printf(\"Enter your full name: \");",
+            "    if (fgets(name, sizeof name, stdin) == NULL) {",
+            "        printf(\"\\nNo input\\n\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    name[strcspn(name, \"\\n\")] = '\\0';    /* strip the trailing newline */",
+            "    printf(\"Hello, %s! Your name has %zu characters.\\n\", name, strlen(name));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: Ashi Coder)",
+          "lines": [
+            "Enter your full name: Ashi Coder",
+            "Hello, Ashi Coder! Your name has 10 characters."
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Width is one less than the array size", "text": " — %49s stores at most 49 characters plus the terminating '\\0', so it fits a char[50]. A plain %s has no limit and can overflow the array." },
+            { "strong": "No & for string arguments", "text": " — an array name already yields its address, so scanf(\"%s\", name) is correct and scanf(\"%s\", &name) is not." },
+            { "strong": "fgets keeps the newline", "text": " — strip it with name[strcspn(name, \"\\n\")] = '\\0'; so later comparisons are not thrown off by an invisible trailing character." },
+            { "strong": "Check for NULL", "text": " — fgets returns NULL at end-of-file or on error. Using the buffer without checking can process stale contents." },
+            { "strong": "Long lines", "text": " — if the user types more than the buffer holds, fgets stores only the first part and the rest remains in the input stream. Check whether the stored string ends in a newline to detect this, and clear the rest if needed." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fgets-sscanf-pattern",
+      "title": "The Professional Pattern — fgets + sscanf",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Experienced C programmers rarely call <code>scanf</code> on the keyboard directly. Instead they <strong>read a whole line with <code>fgets</code> and then parse that line with <code>sscanf</code></strong>. This separates the two problems: getting the input safely, and interpreting it. A bad line is simply discarded, the buffer never holds leftovers, and there is no newline problem."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fgets_sscanf.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    char line[64];",
+            "    int day, month, year;",
+            "",
+            "    printf(\"Enter date (dd/mm/yyyy): \");",
+            "",
+            "    if (fgets(line, sizeof line, stdin) != NULL &&",
+            "        sscanf(line, \"%d/%d/%d\", &day, &month, &year) == 3) {",
+            "        printf(\"Day=%d Month=%d Year=%d\\n\", day, month, year);",
+            "    } else {",
+            "        printf(\"Invalid date format\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Two sample runs",
+          "lines": [
+            "Enter date (dd/mm/yyyy): 30/11/2026",
+            "Day=30 Month=11 Year=2026",
+            "",
+            "Enter date (dd/mm/yyyy): hello",
+            "Invalid date format"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>sscanf</code> works on a string in memory, you can even try several formats against the same line, something impossible with keyboard <code>scanf</code>, which consumes input as it goes."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "input-validation",
+      "title": "Input Validation with strtol",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Real users type mistakes: letters instead of digits, numbers out of range, extra characters. Robust programs <strong>never trust input</strong>. The most reliable way to read an integer is to read a line with <code>fgets</code> and convert it with <code>strtol</code>, which reports exactly where the conversion stopped. Wrapping this in a function makes validated input a one-line call."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "read_int.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <errno.h>",
+            "",
+            "int read_int(const char *prompt, int min, int max) {",
+            "    char line[64];",
+            "",
+            "    for (;;) {",
+            "        printf(\"%s\", prompt);",
+            "        if (fgets(line, sizeof line, stdin) == NULL)",
+            "            exit(EXIT_FAILURE);                    /* end of input */",
+            "",
+            "        char *end;",
+            "        errno = 0;",
+            "        long v = strtol(line, &end, 10);",
+            "",
+            "        if (end == line) {                         /* no digits at all */",
+            "            printf(\"Not a number. Try again.\\n\");",
+            "            continue;",
+            "        }",
+            "        while (*end == ' ' || *end == '\\t') end++;  /* allow trailing spaces */",
+            "        if (*end != '\\n' && *end != '\\0') {         /* junk after the number */",
+            "            printf(\"Extra characters. Try again.\\n\");",
+            "            continue;",
+            "        }",
+            "        if (errno == ERANGE || v < min || v > max) {",
+            "            printf(\"Enter a value between %d and %d.\\n\", min, max);",
+            "            continue;",
+            "        }",
+            "        return (int) v;",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    int age = read_int(\"Enter age (1-120): \", 1, 120);",
+            "    printf(\"Age = %d\\n\", age);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (inputs: abc, then 150, then 42)",
+          "lines": [
+            "Enter age (1-120): abc",
+            "Not a number. Try again.",
+            "Enter age (1-120): 150",
+            "Enter a value between 1 and 120.",
+            "Enter age (1-120): 42",
+            "Age = 42"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each check catches a different kind of bad input: <code>end == line</code> detects 'no digits', the trailing-character test catches input such as <code>12abc</code>, and the range test plus <code>errno</code> catches values that are too large for a <code>long</code> or outside your allowed range. This single function replaces a great deal of fragile <code>scanf</code> code."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scanf-infinite-loop",
+      "title": "The scanf Infinite-Loop Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A very natural attempt at validation is to retry <code>scanf</code> until it succeeds. It has a nasty flaw: when <code>scanf</code> fails to match, <strong>it leaves the bad characters in the buffer</strong>. The next attempt sees the same bad characters, fails again, and the loop spins forever."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "infinite_loop_bug.c (buggy)",
+          "lines": [
+            "int x;",
+            "printf(\"Enter a number: \");",
+            "while (scanf(\"%d\", &x) != 1) {",
+            "    printf(\"Invalid. Try again: \");   /* 'abc' is never removed, so this repeats forever */",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The fix is to discard the offending input before retrying, using the <code>clear_input</code> helper from earlier."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "retry_fixed.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "void clear_input(void) {",
+            "    int c;",
+            "    while ((c = getchar()) != '\\n' && c != EOF) { }",
+            "}",
+            "",
+            "int main(void) {",
+            "    int x;",
+            "    int r;",
+            "",
+            "    printf(\"Enter a number: \");",
+            "    while ((r = scanf(\"%d\", &x)) != 1) {",
+            "        if (r == EOF) return 1;           /* input ended: stop retrying */",
+            "        clear_input();                    /* throw away the bad text    */",
+            "        printf(\"Invalid. Try again: \");",
+            "    }",
+            "",
+            "    printf(\"You entered %d\\n\", x);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (inputs: abc, then 5)",
+          "lines": [
+            "Enter a number: abc",
+            "Invalid. Try again: 5",
+            "You entered 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice the <code>r == EOF</code> check. Without it, a closed input stream (for example, when input is redirected from an empty file) would make the loop spin forever, since <code>scanf</code> would keep returning <code>EOF</code>, which is not equal to 1."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading-until-eof",
+      "title": "Reading Until End of Input (EOF)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Sometimes a program must read an unknown amount of data, such as every number in a file or until the user is done. The standard idiom is to loop <strong>as long as the read succeeds</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "read_until_eof.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int x, sum = 0, count = 0;",
+            "",
+            "    while (scanf(\"%d\", &x) == 1) {",
+            "        sum += x;",
+            "        count++;",
+            "    }",
+            "",
+            "    printf(\"Read %d numbers, sum = %d\\n\", count, sum);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: 10 20 30, then end-of-input)",
+          "lines": [
+            "Read 3 numbers, sum = 60"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["How to Signal End of Input", "Platform", "Notes"],
+          "rows": [
+            ["Ctrl + D", "Linux and macOS terminals", "Press it at the start of an empty line (twice if text is pending on the line)"],
+            ["Ctrl + Z, then Enter", "Windows console", "The Z marker must be followed by Enter"],
+            ["Reaching the end of a file", "All platforms", "Happens automatically with input redirection, as in ./prog < data.txt"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Input redirection and pipes</strong> let you feed a file into any program that reads <code>stdin</code>, with no code changes: <code>./prog &lt; numbers.txt</code> reads from a file instead of the keyboard, and <code>echo \"5 6\" | ./prog</code> pipes the text of another command in. This is also how automated judges and test scripts supply input to your programs."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "command-line-input",
+      "title": "Input from the Command Line — argc and argv",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Not all input comes while the program is running. Values can also be passed when the program is <strong>launched</strong>, through the two parameters of <code>main</code>: <code>argc</code> (the argument count) and <code>argv</code> (an array of argument strings). <code>argv[0]</code> is the program's own name, and the real arguments start at <code>argv[1]</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "cli_sum.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(int argc, char *argv[]) {",
+            "    if (argc != 3) {",
+            "        printf(\"Usage: %s num1 num2\\n\", argv[0]);",
+            "        return 1;",
+            "    }",
+            "",
+            "    long a = strtol(argv[1], NULL, 10);",
+            "    long b = strtol(argv[2], NULL, 10);",
+            "",
+            "    printf(\"Sum = %ld\\n\", a + b);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Terminal session",
+          "lines": [
+            "$ ./cli_sum 4 9",
+            "Sum = 13",
+            "",
+            "$ ./cli_sum 4",
+            "Usage: ./cli_sum num1 num2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every argument arrives as a <strong>string</strong>, so numbers must be converted with <code>strtol</code> or <code>strtod</code>. For production code, check the conversion with the <code>end</code> pointer exactly as in the <code>read_int</code> function above."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "prompts-and-flushing",
+      "title": "Prompts and Output Buffering",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A prompt such as <code>printf(\"Enter age: \");</code> has no newline at the end, so on a line-buffered terminal it may not appear immediately. Many implementations flush the output automatically when the program waits for input from the same terminal, but the C standard does not guarantee it. To be safe, flush explicitly."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "prompt_flush.c",
+          "lines": [
+            "printf(\"Enter age: \");",
+            "fflush(stdout);              /* make sure the prompt is visible now */",
+            "scanf(\"%d\", &age);"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "fflush(stdout) is correct", "text": " — flushing an output stream is well defined. Only fflush(stdin) is the mistake." },
+            { "strong": "Output going to a pipe or file", "text": " — it is usually fully buffered, so prompts may appear late or not until the program ends. Flushing, or writing prompts to stderr, avoids confusion." },
+            { "strong": "Program window closes instantly (Windows)", "text": " — if you double-click an executable, the console closes when main returns. Run it from an open terminal instead of adding hacks such as getchar() at the end." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "What Happens When scanf Reads Input — Step-by-Step Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Seeing the journey of the typed characters makes the leftover-newline and infinite-loop bugs easy to understand."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "⌨️ User Types and Presses Enter", "sublabel": "Characters, including the final '\\n', enter the stdin buffer", "type": "start" },
+            { "id": "2", "label": "📥 scanf Starts Matching",        "sublabel": "Reads buffer characters against the format string",           "type": "process" },
+            { "id": "3", "label": "❓ Does the Next Text Match?",    "sublabel": "e.g. digits where %d expects a number",                       "type": "decision" },
+            { "id": "4", "label": "✅ Convert and Store Value",      "sublabel": "Result written through the & address",                        "type": "process" },
+            { "id": "5", "label": "📌 Leftover Characters Remain",   "sublabel": "At least the '\\n' stays in the buffer for the next read",    "type": "data" },
+            { "id": "6", "label": "🔢 Return Items Stored",          "sublabel": "Count of successful conversions, or EOF",                     "type": "end" },
+            { "id": "7", "label": "⛔ Matching Failure",             "sublabel": "Stops immediately; bad text stays in the buffer",             "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "scanf is called" },
+            { "from": "2", "to": "3", "label": "next conversion" },
+            { "from": "3", "to": "4", "label": "yes, it matches" },
+            { "from": "4", "to": "5", "label": "format finished" },
+            { "from": "5", "to": "6", "label": "return the count" },
+            { "from": "3", "to": "7", "label": "no, it does not match" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The boxes in the middle tell the whole story: <strong>scanf only takes what it needs and leaves the rest</strong>. That leftover text is what the next input function sees. Every robust input technique in this guide is, in the end, a way of dealing with the characters scanf leaves behind."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "safe-input-security",
+      "title": "Safe Input and Security",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Input is the main entry point for attackers. Any program that reads data it does not control must assume the data may be too long, malformed or hostile. Most real-world vulnerabilities in C programs begin with unchecked input."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Risky Pattern", "Why It Is Risky", "Safe Replacement"],
+          "rows": [
+            ["gets(buf)", "No size limit; removed from the language in C11", "fgets(buf, sizeof buf, stdin)"],
+            ["scanf(\"%s\", buf)", "Unlimited input overflows the array", "scanf(\"%49s\", buf) or fgets"],
+            ["scanf(\"%d\", &x) with no return check", "Failure leaves x uninitialised or stale", "if (scanf(\"%d\", &x) == 1) { ... }"],
+            ["atoi(line)", "No error detection: \"abc\" and \"0\" both give 0", "strtol with an end-pointer check"],
+            ["printf(userInput)", "Format-string vulnerability if the text contains % codes", "printf(\"%s\", userInput)"],
+            ["Using a validated number as an array index without a range check", "An out-of-range index reads or writes arbitrary memory", "Check 0 <= index && index < size first"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A note on <code>scanf_s</code>: Annex K of the C11 standard defines bounds-checked <code>_s</code> functions, and Microsoft's compiler provides its own versions, but Annex K is optional and not implemented by GCC or Clang, so portable code should rely on <code>fgets</code>, <code>snprintf</code> and width-limited format specifiers instead."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for User Input in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📖", "title": "Read Lines, Then Parse", "text": "Use fgets to read a whole line safely, then sscanf or strtol to interpret it. This avoids leftover-newline bugs and lets you reject bad lines cleanly." },
+            { "icon": "✔️", "title": "Check Every Return Value", "text": "Test scanf against the expected count, fgets against NULL, and strtol against its end pointer. Never assume the user typed what you asked for." },
+            { "icon": "📏", "title": "Always Limit Text Length", "text": "Pass sizeof buffer to fgets and use widths like %49s. A buffer without a limit is a security vulnerability waiting to happen." },
+            { "icon": "🔁", "title": "Validate and Re-Prompt", "text": "Wrap input in a function that loops until the value is valid and in range, as read_int does. Callers then receive only good data." },
+            { "icon": "🧹", "title": "Know Your Leftovers", "text": "After any scanf call, remember the newline is still in the buffer. Clear it before using fgets or %c, or use the leading-space trick." },
+            { "icon": "🏁", "title": "Handle EOF Everywhere", "text": "Input can end at any time (redirected files, Ctrl+D). Loops that retry on failure must stop on EOF, or they spin forever." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scanf-proscons",
+      "title": "scanf — Strengths and Limitations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>scanf</code> is the first input function everyone learns, and it is useful when used carefully. Here is a balanced view of its trade-offs."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Concise", "text": "One call reads and converts several values of different types, such as an int, a double and a word, with almost no code." },
+            { "title": "Good for Quick Programs", "text": "For short exercises, contest solutions and tests with well-behaved input, scanf is fast to write and fast to run." },
+            { "title": "Flexible Formats", "text": "Literal characters, scan sets and assignment suppression let it parse simple patterns such as dates or coordinates directly." }
+          ],
+          "cons": [
+            { "title": "Leaves Characters Behind", "text": "Failures and successful reads both leave text in the buffer, causing the newline problem and infinite retry loops." },
+            { "title": "Poor Error Recovery", "text": "A mismatch stops reading mid-line with no easy way to recover, so robust programs end up writing extra clearing code anyway." },
+            { "title": "Unsafe Without Limits", "text": "%s without a width, or forgetting the & on a numeric argument, causes overflows and crashes that the compiler may not catch." },
+            { "title": "Weak Overflow Handling", "text": "Numbers that are too large for the type cause undefined behaviour in scanf, unlike strtol, which reports range errors cleanly." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with User Input in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear in nearly every beginner program. Learn to recognise them quickly."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Forgetting & in scanf", "text": " — scanf(\"%d\", n); passes the value of n as an address and crashes. Write scanf(\"%d\", &n);. (Arrays used as strings are the exception.)" },
+            { "strong": "Using %f for a double", "text": " — scanf(\"%f\", &d) with a double variable stores the wrong bytes. Use %lf." },
+            { "strong": "Ignoring the return value", "text": " — without checking, a bad input leaves variables uninitialised, and the program continues with garbage." },
+            { "strong": "Leftover newline before %c or fgets", "text": " — the next read consumes the newline instead of waiting. Use \" %c\" or clear the buffer." },
+            { "strong": "Unlimited %s", "text": " — scanf(\"%s\", name); overflows the array on long input. Always add a width." },
+            { "strong": "Expecting %s to read spaces", "text": " — it stops at whitespace. Use fgets or %49[^\\n] to read a full line." },
+            { "strong": "Using gets", "text": " — it was removed from the language because it cannot be used safely." },
+            { "strong": "Using fflush(stdin)", "text": " — undefined behaviour in standard C. Clear the buffer with a getchar loop instead." },
+            { "strong": "Storing getchar's result in a char", "text": " — EOF cannot be distinguished from a valid character. Use an int." },
+            { "strong": "Retrying scanf in a loop without clearing", "text": " — the bad text stays in the buffer and the loop never ends." },
+            { "strong": "Forgetting that fgets keeps the newline", "text": " — comparisons such as strcmp(line, \"yes\") fail because the stored text is \"yes\\n\". Strip it first." },
+            { "strong": "Using atoi for validation", "text": " — it returns 0 for invalid text and cannot be distinguished from a real 0. Use strtol." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This calculator reads one line such as <code>12 * 4</code> with <code>fgets</code>, parses it with <code>sscanf</code>, checks every step, and handles bad input and division by zero without crashing. It brings together safe line input, return-value checking and format parsing. Run it and try different expressions."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "calculator.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    char line[100];",
+            "    double a, b, result;",
+            "    char op;",
+            "",
+            "    printf(\"Enter an expression (e.g. 12 * 4): \");",
+            "    if (fgets(line, sizeof line, stdin) == NULL) {",
+            "        printf(\"\\nNo input received\\n\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    if (sscanf(line, \"%lf %c %lf\", &a, &op, &b) != 3) {",
+            "        printf(\"Invalid format\\n\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    switch (op) {",
+            "        case '+': result = a + b; break;",
+            "        case '-': result = a - b; break;",
+            "        case '*': result = a * b; break;",
+            "        case '/':",
+            "            if (b == 0) {",
+            "                printf(\"Cannot divide by zero\\n\");",
+            "                return 1;",
+            "            }",
+            "            result = a / b;",
+            "            break;",
+            "        default:",
+            "            printf(\"Unknown operator '%c'\\n\", op);",
+            "            return 1;",
+            "    }",
+            "",
+            "    printf(\"%.2f %c %.2f = %.2f\\n\", a, op, b, result);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Three sample runs",
+          "lines": [
+            "Enter an expression (e.g. 12 * 4): 12 * 4",
+            "12.00 * 4.00 = 48.00",
+            "",
+            "Enter an expression (e.g. 12 * 4): 10 / 0",
+            "Cannot divide by zero",
+            "",
+            "Enter an expression (e.g. 12 * 4): hello",
+            "Invalid format"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\nint main(void) {\n    char line[100];\n    double a, b, result;\n    char op;\n\n    printf(\"Enter an expression (e.g. 12 * 4): \");\n    if (fgets(line, sizeof line, stdin) == NULL) {\n        printf(\"\\nNo input received\\n\");\n        return 1;\n    }\n\n    if (sscanf(line, \"%lf %c %lf\", &a, &op, &b) != 3) {\n        printf(\"Invalid format\\n\");\n        return 1;\n    }\n\n    switch (op) {\n        case '+': result = a + b; break;\n        case '-': result = a - b; break;\n        case '*': result = a * b; break;\n        case '/':\n            if (b == 0) {\n                printf(\"Cannot divide by zero\\n\");\n                return 1;\n            }\n            result = a / b;\n            break;\n        default:\n            printf(\"Unknown operator '%c'\\n\", op);\n            return 1;\n    }\n\n    printf(\"%.2f %c %.2f = %.2f\\n\", a, op, b, result);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C User Input?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I can read values with scanf", "text": " — I know the specifiers, the & rule, and that %lf is required for double." },
+            { "strong": "☑️ I check scanf's return value", "text": " — I compare it with the number of items expected and handle EOF." },
+            { "strong": "☑️ I understand the leftover newline", "text": " — I can fix it with \" %c\" or by clearing the buffer with a getchar loop." },
+            { "strong": "☑️ I read lines safely", "text": " — I use fgets with sizeof, check for NULL, and strip the trailing newline." },
+            { "strong": "☑️ I can use fgets + sscanf / strtol", "text": " — and I understand why it is the more robust pattern." },
+            { "strong": "☑️ I can write a validation loop", "text": " — that rejects letters, trailing junk and out-of-range numbers, and re-prompts." },
+            { "strong": "☑️ I can read until EOF", "text": " — using while (scanf(...) == 1), and I know how to signal EOF on my platform." },
+            { "strong": "☑️ I never use gets or fflush(stdin)", "text": " — and I know the safe alternatives." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C User Input — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Input handling is a favourite topic in <strong>campus interviews and lab vivas</strong>, because it reveals whether a candidate understands buffers, return values and the subtle behaviour of the standard library."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does scanf return, and why should you check it?",
+              "a": "scanf returns the number of input items successfully converted and stored. It returns EOF if input ends or a read error occurs before the first conversion. Checking it tells you whether the user's input actually matched what you expected. If you ignore it, a bad input leaves variables unchanged or uninitialised, and the program continues with garbage values.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why do we write &x in scanf(\"%d\", &x) but not in scanf(\"%s\", name)?",
+              "a": "scanf must store the converted value into the variable, so it needs the variable's address; the & operator supplies it for an int. An array name, such as name for a char array, already decays to the address of its first element, so adding & is unnecessary and is technically the wrong type (it would be a pointer to the whole array). The same applies to any pointer variable.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. What is the difference between %f and %lf in printf and scanf?",
+              "a": "In printf, floats are promoted to double when passed as variadic arguments, so %f prints a double and %lf is accepted as an equivalent. In scanf, the argument is a pointer, so no promotion occurs and the specifier must match the real type: %f stores a float and %lf stores a double. Using %f with a double variable writes the wrong bytes and gives wrong results.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. Why does scanf(\"%c\") sometimes read a newline instead of waiting for a character?",
+              "a": "After scanf(\"%d\") reads digits, the newline typed by the user remains in the input buffer. The %c specifier does not skip whitespace, so it reads that leftover newline immediately. You can fix this with a space before the specifier (\" %c\"), which makes scanf skip whitespace, or by clearing the rest of the line with a loop such as while ((c = getchar()) != '\\n' && c != EOF);.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q5. Why is fflush(stdin) wrong?",
+              "a": "The C standard defines fflush only for output streams (and update streams whose last operation was output). Calling it on stdin is undefined behaviour. Some compilers, notably Microsoft's, happen to clear the input buffer as an extension, which is why it appears to work in some tutorials, but it is not portable. The standard way to discard pending input is to read characters with getchar until a newline or EOF.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. What is the difference between scanf and fgets for reading text?",
+              "a": "scanf(\"%s\") reads one whitespace-delimited word and, without a width, can overflow the buffer; it leaves the newline in the input. fgets reads an entire line including spaces, takes the buffer size so it cannot overflow, always null-terminates, and stores the newline in the string if there is room. fgets is the safer choice, and the usual pattern is fgets followed by sscanf or strtol for parsing.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. How do you read a full line containing spaces in C?",
+              "a": "Use fgets(buffer, sizeof buffer, stdin), then remove the trailing newline with buffer[strcspn(buffer, \"\\n\")] = '\\0';. An alternative with scanf is the scan set scanf(\" %49[^\\n]\", buffer), which reads up to 49 characters until a newline. The plain %s specifier cannot do this because it stops at the first whitespace.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What is EOF, and how do you trigger it from the keyboard?",
+              "a": "EOF is a macro (a negative integer, usually -1) returned by input functions when no more input is available, either at the end of a file or when the input stream is closed. It is not a real character. From a terminal you trigger it with Ctrl+D on Linux and macOS, or Ctrl+Z followed by Enter on Windows. With input redirection (./prog < file), it occurs naturally at the end of the file.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. Why can a loop like while (scanf(\"%d\", &x) != 1) run forever?",
+              "a": "When the user types something that is not a number, scanf fails to match and leaves those characters in the input buffer. The next call sees the same characters and fails again, so the loop never makes progress. The fix is to discard the bad input (for example with a getchar loop) before retrying, and to stop when scanf returns EOF, since EOF is also not equal to 1.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q10. Why does getchar return an int instead of a char?",
+              "a": "getchar must be able to return every possible character value plus the special value EOF, which is distinct from all of them. A char cannot represent both: on platforms where char is unsigned, EOF would be converted to a valid character code and the end-of-file test would never succeed, while on platforms where char is signed, a real character with the value 255 could be confused with EOF. Storing the result in an int avoids both problems.",
+              "tag": "Current Affairs"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of User Input",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. For int a, b; int r = scanf(\"%d %d\", &a, &b); with the input '5 x', what are r and a?",
+              "a": "r is 1 and a is 5. The first %d matches 5 and is stored in a. The second %d fails on the letter x, so scanf stops and returns the number of successful conversions. The value of b is unchanged, and the x remains in the input buffer.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What remains in the input buffer after scanf(\"%d\", &n) reads the input '12abc' followed by Enter?",
+              "a": "The text 'abc' followed by the newline. scanf converts the leading digits 12 and stops at the first character that cannot be part of an integer, leaving everything after it unread. This is why validating numeric input with strtol and checking the end pointer is more reliable.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is wrong with: int n; scanf(\"%d\", n);",
+              "a": "The ampersand is missing. scanf needs the address of n to store the value, but n itself is passed, so scanf treats its (uninitialised) value as an address and writes to it, which is undefined behaviour and commonly crashes. The correct call is scanf(\"%d\", &n);.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is wrong with: double d; scanf(\"%f\", &d); and how do you fix it?",
+              "a": "The %f specifier expects a pointer to float, but &d is a pointer to double, so scanf writes a float-sized value into the double and leaves it with wrong contents. The fix is to use %lf: scanf(\"%lf\", &d);.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A program reads an age with scanf(\"%d\") and then a grade with scanf(\"%c\"), but never waits for the grade. Why, and how do you fix it?",
+              "a": "The newline typed after the age is still in the input buffer, and %c does not skip whitespace, so it reads that newline as the grade. Fix it by using a leading space in the format, scanf(\" %c\", &grade), which skips whitespace, or by clearing the rest of the line with a getchar loop before the second read.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Which inputs does scanf(\"%d,%d\", &a, &b) accept, and what does it return for '3 4'?",
+              "a": "It accepts a pair of integers separated by a comma, such as 3,4 (optional whitespace around the numbers is also fine, because %d skips leading whitespace). For the input '3 4', the first %d reads 3, then the literal comma in the format fails to match the space, so scanf stops and returns 1.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Write a code fragment that reads a full name with spaces into char name[40] and removes the newline.",
+              "a": "if (fgets(name, sizeof name, stdin) != NULL) { name[strcspn(name, \"\\n\")] = '\\0'; } This reads at most 39 characters plus the terminator, never overflows, includes spaces, and strcspn finds the newline (or the end of the string if none was stored) so the assignment safely truncates the line there. It requires <string.h>.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "8. Write a loop that reads integers until end of input and prints their sum and count.",
+              "a": "int x, sum = 0, count = 0; while (scanf(\"%d\", &x) == 1) { sum += x; count++; } printf(\"Read %d numbers, sum = %d\\n\", count, sum); The condition == 1 stops the loop on end-of-input and also on the first non-numeric token. To distinguish the two, check whether feof(stdin) is true after the loop, or read lines with fgets and parse each one.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Never Trust the Keyboard",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Input is where a program meets the real world, and the real world types the wrong thing. Letters where numbers belong, lines too long for the buffer, input that stops without warning: handling all of that gracefully is what separates a classroom exercise from reliable software."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how <code>stdin</code> and the input buffer work, how to read formatted values with <code>scanf</code> and check its return value, why the leftover newline appears and how to defeat it, how to read characters and lines safely, why <code>fgets</code> plus <code>sscanf</code> or <code>strtol</code> is the professional pattern, how to write a validation loop, how to read until EOF, how to use command-line arguments, and which dangerous practices to avoid."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["scanf", "✅ Needs & for non-array arguments; use %lf for double; always check the return value"],
+            ["Leftover newline", "✅ Use \" %c\" or clear the line with a getchar loop"],
+            ["Reading lines", "✅ fgets(buf, sizeof buf, stdin), check NULL, strip the newline"],
+            ["Parsing", "✅ fgets + sscanf or strtol is more robust than raw scanf"],
+            ["Validation", "✅ Loop until the value is numeric, complete and in range"],
+            ["EOF", "✅ Loop while scanf(...) == 1; Ctrl+D (Unix) or Ctrl+Z (Windows) ends input"],
+            ["Safety", "✅ Never use gets or fflush(stdin); always limit input length"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will study <strong>C Structures</strong>, where related pieces of data, such as the name, age and height you have been reading, are grouped into a single custom type."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> read a line, check the result, limit the length, and handle the unexpected. With those four habits, your programs will survive any user. ⌨️"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "How do I take input with spaces in C?",
+        "a": "Use fgets(buffer, sizeof buffer, stdin), which reads an entire line including spaces, and strip the trailing newline with buffer[strcspn(buffer, \"\\n\")] = '\\0';. The scanf(\"%s\") specifier cannot do this because it stops at the first whitespace. If you prefer scanf, the scan set scanf(\" %49[^\\n]\", buffer) reads up to a newline with a length limit."
+      },
+      {
+        "q": "Why does my program skip an input and move on without waiting?",
+        "a": "A previous scanf left a newline in the input buffer, and the next input function (%c, getchar or fgets) consumed it immediately. Add a space before %c in the format string, or clear the rest of the line with while ((c = getchar()) != '\\n' && c != EOF); after the first read. Reading every input with fgets also avoids the problem entirely."
+      },
+      {
+        "q": "How do I read a single key press without pressing Enter?",
+        "a": "Standard C cannot do this, because terminal input is line-buffered and getchar returns only after Enter. On Windows you can use _getch() from <conio.h>; on Linux and macOS you switch the terminal out of canonical mode with the termios functions, or use a library such as ncurses. These solutions are platform-specific and not portable."
+      },
+      {
+        "q": "Why does my program window close immediately when I run it?",
+        "a": "When an executable is launched by double-clicking on Windows, the console window closes as soon as main returns, before you can read the output. The proper solution is to open a Command Prompt or terminal and run the program from there, so the window stays open. Adding getchar() at the end is a common but clumsy workaround."
+      },
+      {
+        "q": "How can I give input to my program from a file instead of typing?",
+        "a": "Use input redirection in the shell: ./prog < input.txt feeds the file's contents to stdin, and your scanf or fgets calls read it as if typed. You can also pipe another command's output with echo \"5 6\" | ./prog. Inside the program, you can open a file explicitly with fopen and read it using fscanf or fgets in exactly the same way."
+      },
+      {
+        "q": "What is the best way to read a number safely in C?",
+        "a": "Read a line with fgets, then convert it with strtol (or strtod for floating-point), checking that the end pointer advanced past at least one digit, that only whitespace follows, and that errno is not ERANGE. Wrap this in a function that loops until the value is valid and within the allowed range, as the read_int example in this guide does. It avoids every common scanf pitfall."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Strings",          "path": "/c/c-strings" },
+    "next": { "label": "Next: C Structures →", "path": "/c/c-type-casting" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Input stream",         "dd": "stdin (keyboard by default)" },
+      { "dt": "scanf rule",           "dd": "& for variables; %lf for double; check the return value" },
+      { "dt": "Safe line input",      "dd": "fgets(buf, sizeof buf, stdin)" },
+      { "dt": "Leftover newline fix", "dd": "scanf(\" %c\") or a getchar clearing loop" },
+      { "dt": "Validate numbers",     "dd": "fgets + strtol with end-pointer check" },
+      { "dt": "End of input",         "dd": "Ctrl+D (Unix) or Ctrl+Z + Enter (Windows)" }
+    ],
+    "tags": ["C User Input","scanf","fgets","getchar","sscanf","Input Validation","Input Buffer","Leftover Newline","strtol","EOF","stdin","Command-Line Arguments","Format Specifiers","Safe Input"]
+  }
+}

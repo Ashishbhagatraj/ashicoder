@@ -1,5 +1,7 @@
 // AUTO GENERATED — mat chhedna
+import c_c_arrays from '../data/c/c-arrays.json';
 import c_c_block from '../data/c/c-block.json';
+import c_c_boolean from '../data/c/c-boolean.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
 import c_c_constants from '../data/c/c-constants.json';
@@ -9,7 +11,10 @@ import c_c_identifier from '../data/c/c-identifier.json';
 import c_c_installation from '../data/c/c-installation.json';
 import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
+import c_c_operators from '../data/c/c-operators.json';
+import c_c_strings from '../data/c/c-strings.json';
 import c_c_syntax from '../data/c/c-syntax.json';
+import c_c_user_input from '../data/c/c-user-input.json';
 import c_c_variables from '../data/c/c-variables.json';
 import cpp_cpp_home from '../data/cpp/cpp-home.json';
 import css_css_home from '../data/css/css-home.json';
@@ -156,7 +161,9 @@ import sql_sql_home from '../data/sql/sql-home.json';
 import swift_swift_home from '../data/swift/swift-home.json';
 
 export const allTopicData: Record<string, any> = {
+  "c/c-arrays": c_c_arrays,
   "c/c-block": c_c_block,
+  "c/c-boolean": c_c_boolean,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
   "c/c-constants": c_c_constants,
@@ -166,7 +173,10 @@ export const allTopicData: Record<string, any> = {
   "c/c-installation": c_c_installation,
   "c/c-intro": c_c_intro,
   "c/c-keywords": c_c_keywords,
+  "c/c-operators": c_c_operators,
+  "c/c-strings": c_c_strings,
   "c/c-syntax": c_c_syntax,
+  "c/c-user-input": c_c_user_input,
   "c/c-variables": c_c_variables,
   "cpp/cpp-home": cpp_cpp_home,
   "css/css-home": css_css_home,

@@ -1,0 +1,1382 @@
+{
+  "meta": {
+    "title": "C Strings | Null Terminator, string.h Functions, fgets & Safe Handling | Ashi Coder",
+    "description": "Complete guide to strings in C. Learn how C strings work as null-terminated char arrays, declaration and initialization, printf and fgets input, string.h functions (strlen, strcpy, strcat, strcmp, strstr, strtok), safe copying with snprintf, ctype.h, conversions with strtol, arrays of strings, buffer overflow dangers, and interview questions with examples.",
+    "keywords": "c strings, string in c, char array c, null terminator c, strlen c, strcpy c, strcat c, strcmp c, strncpy c, fgets c, scanf string c, string.h functions, strtok c, strstr c, snprintf c, array of strings c, string literal c, buffer overflow c, c programming strings",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-strings/",
+    "ogTitle": "C Strings | Null Terminator, string.h Functions, fgets & Safe Handling | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to strings in C: null-terminated char arrays, string.h functions, safe input and copying, string literals, arrays of strings, and the buffer-overflow traps to avoid.",
+    "ogUrl": "https://ashicoder.com/c/c-strings/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "28 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-05-02",
+    "schemaDateModified": "2026-11-30",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 8600
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Strings" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔤 C Data Structures",
+    "title": "Strings in C — Complete Guide with Examples",
+    "subtitle": "Learn how C represents text: null-terminated character arrays, the string.h library, safe input and copying, string literals, arrays of strings, and the buffer-overflow mistakes that every C programmer must know how to avoid."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-11-30", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "28 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-string",
+      "title": "What Is a String in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C has <strong>no built-in string type</strong>. Unlike Python, Java or JavaScript, where a string is a ready-made object, a C string is simply an <strong>array of <code>char</code> whose last meaningful element is the null character <code>'\\0'</code></strong> (a byte with the value zero). That single zero byte, called the <strong>null terminator</strong>, is how every string function knows where the text ends."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This design has a famous consequence: <strong>a C string does not remember its own length</strong>. To find it, a function must walk through the characters one by one until it meets the terminator. The design is tiny, fast and flexible, but it also means that forgetting the terminator, or writing past the end of the array, leads to some of the most serious bugs and security holes in software history."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because strings are arrays, everything you learned in the previous chapter about indexing, bounds, decay and sizes applies directly. This guide adds the string-specific parts: how to create strings, read and print them safely, use the <code>&lt;string.h&gt;</code> and <code>&lt;ctype.h&gt;</code> libraries, convert between text and numbers, and avoid the traps."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declaring-strings",
+      "title": "Declaring and Initialising Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There are several ways to create a string. They look similar but differ in where the characters live, whether they can be changed, and how much space they use."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "Array Size", "Modifiable?", "Notes"],
+          "rows": [
+            ["char s[] = \"Hello\";", "6 (5 letters + '\\0')", "Yes", "Size inferred; the compiler adds the terminator automatically"],
+            ["char s[10] = \"Hello\";", "10", "Yes", "Extra elements are filled with zeros, so there is room to grow"],
+            ["char s[] = {'H','i','\\0'};", "3", "Yes", "Character-by-character form; you must write the '\\0' yourself"],
+            ["const char *p = \"Hello\";", "Pointer (typically 8 bytes)", "No, the literal is read-only", "p points to a string literal stored in read-only memory"],
+            ["char s[5] = \"Hello\";", "5", "Yes, but it is NOT a string", "Legal in C, but there is no room for '\\0'; printing it reads past the end"],
+            ["char s[3] = \"Hello\";", "3", "n/a", "Error or warning: initialiser string is too long"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "string_declare.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char a[]    = \"Hello\";",
+            "    char b[10]  = \"Hello\";",
+            "    char c[]    = {'H', 'i', '\\0'};",
+            "    const char *p = \"Hello\";",
+            "",
+            "    printf(\"a: sizeof = %zu, strlen = %zu\\n\", sizeof a, strlen(a));",
+            "    printf(\"b: sizeof = %zu, strlen = %zu\\n\", sizeof b, strlen(b));",
+            "    printf(\"c: sizeof = %zu, strlen = %zu\\n\", sizeof c, strlen(c));",
+            "    printf(\"p: sizeof = %zu, strlen = %zu\\n\", sizeof p, strlen(p));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical 64-bit system)",
+          "lines": [
+            "a: sizeof = 6, strlen = 5",
+            "b: sizeof = 10, strlen = 5",
+            "c: sizeof = 3, strlen = 2",
+            "p: sizeof = 8, strlen = 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the output carefully, because it holds the most important idea in this chapter: <strong><code>sizeof</code> measures the <em>array</em>; <code>strlen</code> measures the <em>text</em></strong>. For <code>b</code>, the array is 10 bytes but the text is only 5 characters. For <code>p</code>, <code>sizeof</code> gives the size of the <em>pointer</em>, which has nothing to do with the string's length."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "null-terminator",
+      "title": "The Null Terminator — Why '\\0' Matters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is how the string <code>\"Ashi\"</code> actually sits in memory. Notice the fifth element: it is the terminator, and it is what turns a plain array of characters into a string."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Index", "0", "1", "2", "3", "4"],
+          "rows": [
+            ["Character", "'A'", "'s'", "'h'", "'i'", "'\\0'"],
+            ["Numeric value (ASCII)", "65", "115", "104", "105", "0"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every standard string function, from <code>printf(\"%s\")</code> to <code>strlen</code>, simply <strong>scans forward until it finds the first zero byte</strong>. If that byte is missing, the scan continues into whatever memory follows: it may print garbage, crash, or expose private data."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "'\\0' is not the digit '0'", "text": " — '\\0' has the value 0 and ends a string. The character '0' has the value 48 and is an ordinary digit." },
+            { "strong": "Length excludes the terminator", "text": " — strlen(\"Ashi\") is 4, but the array needs at least 5 bytes. Always allocate length + 1." },
+            { "strong": "Text can end early", "text": " — an embedded '\\0' cuts the string short for every library function. strlen(\"A\\0B\") is 1, even though sizeof(\"A\\0B\") is 4." },
+            { "strong": "String literals add it for you", "text": " — writing \"Hello\" in your code automatically includes the terminator. Only the manual {'H','i'} form requires you to add it." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "literals-vs-arrays",
+      "title": "String Literals vs Character Arrays",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two declarations that look almost identical behave very differently, and this difference is one of the most common sources of crashes among beginners."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "literal_vs_array.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    char arr[]      = \"cat\";   /* a modifiable COPY of the text      */",
+            "    const char *ptr = \"cat\";   /* points at a read-only literal      */",
+            "",
+            "    arr[0] = 'b';              /* fine: arr is now \"bat\"            */",
+            "    puts(arr);",
+            "",
+            "    /* ptr[0] = 'b'; */        /* wrong: undefined behaviour (often a crash) */",
+            "",
+            "    ptr = \"dog\";               /* fine: re-pointing the pointer is allowed */",
+            "    puts(ptr);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "bat",
+            "dog"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "char arr[] = \"cat\";", "const char *ptr = \"cat\";"],
+          "rows": [
+            ["What is stored", "The 4 characters, inside the array itself", "Only an address; the text lives elsewhere"],
+            ["Can edit characters?", "Yes", "No, it is undefined behaviour"],
+            ["Can re-point to other text?", "No, an array name is fixed", "Yes, ptr = \"dog\";"],
+            ["sizeof", "4 (the whole array)", "Size of a pointer, typically 8"],
+            ["Best used when", "You need to change the text or build it up", "You only need to read fixed text"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A good habit: whenever you point at a string literal, declare the pointer as <code>const char *</code>. The compiler will then refuse any attempt to modify the literal, turning a run-time crash into a compile-time error."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "printing-strings",
+      "title": "Printing Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>%s</code> conversion in <code>printf</code> prints characters starting at the given address until it reaches the terminator. There are also simpler output functions for plain text."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Example", "Behaviour"],
+          "rows": [
+            ["printf(\"%s\")", "printf(\"Name: %s\\n\", name);", "Formatted output; you add the newline yourself"],
+            ["puts(s)", "puts(name);", "Prints the string and automatically appends a newline"],
+            ["putchar(c)", "putchar('A');", "Prints a single character"],
+            ["fputs(s, stdout)", "fputs(name, stdout);", "Prints the string without adding a newline"],
+            ["printf(\"%.3s\")", "printf(\"%.3s\", \"Hello\");", "Prints at most 3 characters: Hel"],
+            ["printf(\"%10s\")", "printf(\"%10s\", \"Hi\");", "Right-aligns in a 10-character field; %-10s left-aligns"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "print_strings.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    const char *name = \"Hello\";",
+            "",
+            "    printf(\"[%s]\\n\", name);",
+            "    printf(\"[%.3s]\\n\", name);",
+            "    printf(\"[%10s]\\n\", name);",
+            "    printf(\"[%-10s]\\n\", name);",
+            "    puts(name);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "[Hello]",
+            "[Hel]",
+            "[     Hello]",
+            "[Hello     ]",
+            "Hello"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One security warning: never pass user-controlled text as the <strong>format string</strong> itself, as in <code>printf(userText);</code>. If the text contains <code>%s</code> or <code>%n</code>, the program misbehaves, and attackers can exploit this. Always write <code>printf(\"%s\", userText);</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading-strings",
+      "title": "Reading Strings — scanf vs fgets",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reading text safely is harder than printing it, because you must prevent the input from overflowing your array. C offers two common tools, and they behave very differently."
+        },
+        { "type": "subHeading", "text": "scanf(\"%s\") — Stops at Whitespace, Unsafe Without a Limit" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "scanf_string.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    char name[20];",
+            "",
+            "    printf(\"Enter your name: \");",
+            "    scanf(\"%19s\", name);          /* no & needed; 19 leaves room for '\\0' */",
+            "    printf(\"Name = %s\\n\", name);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: Ashi Coder)",
+          "lines": [
+            "Enter your name: Ashi Coder",
+            "Name = Ashi"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two lessons here. First, <code>%s</code> stops at the first whitespace, so only <code>Ashi</code> was read; <code>Coder</code> remains waiting in the input buffer. Second, the array name decays to an address, so <strong>no <code>&amp;</code> is used</strong>. The width in <code>%19s</code> is essential: a plain <code>%s</code> accepts unlimited input and happily overflows the array."
+        },
+        { "type": "subHeading", "text": "fgets — The Recommended Way to Read a Line" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fgets_line.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char line[50];",
+            "",
+            "    printf(\"Enter your full name: \");",
+            "    if (fgets(line, sizeof line, stdin) != NULL) {",
+            "        line[strcspn(line, \"\\n\")] = '\\0';   /* remove the trailing newline */",
+            "        printf(\"Hello, %s!\\n\", line);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: Ashi Coder)",
+          "lines": [
+            "Enter your full name: Ashi Coder",
+            "Hello, Ashi Coder!"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "fgets reads a whole line, spaces included", "text": " — it stores at most size - 1 characters and always adds the '\\0', so it cannot overflow the array when given the correct size." },
+            { "strong": "It keeps the newline", "text": " — if the line fit, the '\\n' is stored in the string. The idiom line[strcspn(line, \"\\n\")] = '\\0'; removes it safely, even when no newline is present." },
+            { "strong": "It signals end of input", "text": " — fgets returns NULL at end-of-file or on error, so always check its return value." },
+            { "strong": "Never use gets()", "text": " — it cannot limit the input length, which makes it impossible to use safely. It was removed from the language in C11." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "string-library",
+      "title": "The string.h Library at a Glance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since a string is just an array, C provides no operators for strings: you cannot join them with <code>+</code>, copy them with <code>=</code> or compare them with <code>==</code>. Instead, the <code>&lt;string.h&gt;</code> header supplies functions for each of these jobs."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Purpose", "Returns", "Key Caution"],
+          "rows": [
+            ["strlen(s)", "Length of s, excluding '\\0'", "size_t", "Walks the whole string each call (O(n))"],
+            ["strcpy(dst, src)", "Copy src into dst", "dst", "No size check; dst must be large enough"],
+            ["strncpy(dst, src, n)", "Copy at most n characters", "dst", "Does NOT add '\\0' if src is n or longer"],
+            ["strcat(dst, src)", "Append src to the end of dst", "dst", "No size check; dst must have room for both"],
+            ["strncat(dst, src, n)", "Append at most n characters, plus '\\0'", "dst", "n limits what is appended, not the total size"],
+            ["strcmp(a, b)", "Compare two strings", "0 if equal, <0 or >0 otherwise", "Zero means EQUAL, which reads as false"],
+            ["strncmp(a, b, n)", "Compare the first n characters", "Same as strcmp", "Handy for prefix tests"],
+            ["strchr(s, c)", "Find first occurrence of character c", "Pointer or NULL", "The terminator itself can be 'found'"],
+            ["strrchr(s, c)", "Find last occurrence of character c", "Pointer or NULL", "Useful for file extensions"],
+            ["strstr(s, sub)", "Find first occurrence of a substring", "Pointer or NULL", "Subtract s to get the index"],
+            ["strtok(s, delims)", "Split a string into tokens", "Next token or NULL", "Modifies the string; not thread-safe"],
+            ["strspn / strcspn", "Length of a prefix made of (or free of) given characters", "size_t", "strcspn(s, \"\\n\") finds the newline"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every function in this table relies on the null terminator. Passing it an array that is <em>not</em> terminated, or a destination that is too small, is undefined behaviour. The next sections show each group in action."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "strlen-copy-concat",
+      "title": "Length, Copying and Concatenation",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "copy_concat.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char s[20] = \"Hello\";",
+            "",
+            "    strcat(s, \" C\");               /* append: \"Hello C\" */",
+            "    printf(\"%s (length %zu)\\n\", s, strlen(s));",
+            "",
+            "    strcpy(s, \"Bye\");              /* overwrite from the start */",
+            "    printf(\"%s (length %zu)\\n\", s, strlen(s));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Hello C (length 7)",
+            "Bye (length 3)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "These calls work here only because the 20-byte array has enough room. <strong><code>strcpy</code> and <code>strcat</code> never check the destination size.</strong> If <code>s</code> had been declared as <code>char s[8]</code>, the same <code>strcat</code> would write past the end. This is the classic buffer overflow, covered in detail below."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "strcmp",
+      "title": "Comparing Strings with strcmp",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You cannot compare strings with <code>==</code>. For two strings, <code>a == b</code> compares the <strong>addresses</strong> of their first characters, not their contents, so two identical texts stored in different arrays are reported as 'not equal'. Use <code>strcmp</code> instead, which compares character by character using their numeric (ASCII) codes."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["strcmp(a, b) returns", "Meaning"],
+          "rows": [
+            ["Negative number", "a comes before b (the first differing character of a is smaller)"],
+            ["0", "a and b are identical"],
+            ["Positive number", "a comes after b"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "strcmp_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char a[] = \"cat\";",
+            "    char b[] = \"cat\";",
+            "",
+            "    printf(\"a == b            : %d\\n\", a == b);",
+            "    printf(\"strcmp(a, b) == 0 : %d\\n\", strcmp(a, b) == 0);",
+            "",
+            "    printf(\"apple vs banana   : %s\\n\",",
+            "           strcmp(\"apple\", \"banana\") < 0 ? \"apple comes first\" : \"banana comes first\");",
+            "    printf(\"Zebra vs apple    : %s\\n\",",
+            "           strcmp(\"Zebra\", \"apple\") < 0 ? \"Zebra comes first\" : \"apple comes first\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "a == b            : 0",
+            "strcmp(a, b) == 0 : 1",
+            "apple vs banana   : apple comes first",
+            "Zebra vs apple    : Zebra comes first"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last line surprises many people: <code>\"Zebra\"</code> sorts before <code>\"apple\"</code> because uppercase letters have smaller ASCII codes (<code>'Z'</code> is 90, <code>'a'</code> is 97). For case-insensitive or dictionary-order comparison, convert characters with <code>tolower</code> in your own loop, or use a platform function such as <code>strcasecmp</code> (POSIX, not standard C)."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "And remember the trap from the Boolean chapter: <code>strcmp</code> returns <strong>zero for equal</strong>, so <code>if (strcmp(a, b))</code> is true when the strings <em>differ</em>. Always write <code>strcmp(a, b) == 0</code> to test for equality."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "safe-copying",
+      "title": "Safe String Copying — Avoiding Buffer Overflows",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>buffer overflow</strong> happens when a program writes more characters into an array than it can hold. The extra bytes overwrite neighbouring memory, causing crashes, corrupted data, or, in the worst case, letting an attacker run their own code. String functions that do not check sizes are the most common cause."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "overflow_danger.c",
+          "lines": [
+            "char small[8];",
+            "",
+            "strcpy(small, \"Hello, World\");   /* wrong: needs 13 bytes, only 8 available */",
+            "",
+            "gets(small);                      /* wrong: removed from C11, cannot be made safe */",
+            "",
+            "sprintf(small, \"%s\", \"Hello, World\");   /* wrong: sprintf has no size limit */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The best general-purpose fix is <code>snprintf</code>. It takes the destination size, never writes more than that many bytes, <strong>always</strong> terminates the result (when the size is at least 1), and returns the length the full text would have needed, so you can detect truncation."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "snprintf_safe.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    char dst[8];",
+            "",
+            "    int needed = snprintf(dst, sizeof dst, \"%s\", \"Hello, World\");",
+            "",
+            "    printf(\"dst = \\\"%s\\\"\\n\", dst);",
+            "    printf(\"full text needs %d characters\\n\", needed);",
+            "",
+            "    if (needed >= (int) sizeof dst)",
+            "        printf(\"warning: output was truncated\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "dst = \"Hello, \"",
+            "full text needs 12 characters",
+            "warning: output was truncated"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Dangerous Function", "Problem", "Safer Alternative"],
+          "rows": [
+            ["gets(buf)", "No limit on input length; removed in C11", "fgets(buf, sizeof buf, stdin)"],
+            ["strcpy(dst, src)", "No destination size check", "snprintf(dst, sizeof dst, \"%s\", src), or check strlen(src) first"],
+            ["strcat(dst, src)", "No destination size check", "Check the remaining space, or build the result with snprintf"],
+            ["sprintf(dst, ...)", "No destination size check", "snprintf(dst, sizeof dst, ...)"],
+            ["scanf(\"%s\", buf)", "No width limit", "scanf(\"%49s\", buf) with a width, or fgets"],
+            ["strncpy(dst, src, n)", "Leaves dst unterminated when src is n or longer; pads with zeros", "If you must use it, set dst[n - 1] = '\\0' afterwards"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>strncpy</code> deserves its own warning because its name suggests safety, but it was designed for fixed-width records, not for ordinary strings. When the source is as long as the limit or longer, it copies exactly <code>n</code> characters and <strong>does not add the terminator</strong>, leaving an unterminated array that later string functions will read past."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "manual-processing",
+      "title": "Processing Strings Character by Character",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because a string is an array ending in <code>'\\0'</code>, the standard way to process one is a loop that runs until it reaches the terminator. Writing your own <code>strlen</code> and a reversal function shows exactly how the library works."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "manual_strings.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "size_t my_strlen(const char *s) {",
+            "    size_t n = 0;",
+            "    while (s[n] != '\\0') n++;",
+            "    return n;",
+            "}",
+            "",
+            "void reverse(char *s) {",
+            "    size_t n = strlen(s);",
+            "    for (size_t i = 0; i < n / 2; i++) {",
+            "        char t = s[i];",
+            "        s[i] = s[n - 1 - i];",
+            "        s[n - 1 - i] = t;",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    char word[] = \"Ashi\";",
+            "",
+            "    printf(\"my_strlen = %zu\\n\", my_strlen(word));",
+            "    reverse(word);",
+            "    printf(\"reversed  = %s\\n\", word);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "my_strlen = 4",
+            "reversed  = ihsA"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop condition <code>s[i] != '\\0'</code> is the universal idiom. The reverse function swaps characters from both ends, stopping at the middle, and notably works on a <code>char</code> array (modifiable) but would crash if given a string literal."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A performance tip: <code>strlen</code> walks the whole string every time it is called, so writing <code>for (i = 0; i &lt; strlen(s); i++)</code> rescans the string on every iteration and turns a linear loop into a quadratic one. Either test for <code>s[i] != '\\0'</code> directly, or call <code>strlen</code> once and store the result."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "ctype-functions",
+      "title": "Character Classification with ctype.h",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>&lt;ctype.h&gt;</code> header provides functions to classify and convert single characters. They are the building blocks of tokenisers, validators and text analysers."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Tests / Does", "Example"],
+          "rows": [
+            ["isalpha(c)", "Is c a letter?", "isalpha('x') is true"],
+            ["isdigit(c)", "Is c a decimal digit 0-9?", "isdigit('7') is true"],
+            ["isalnum(c)", "Is c a letter or a digit?", "isalnum('_') is false"],
+            ["isspace(c)", "Is c whitespace (space, tab, newline, ...)?", "isspace('\\n') is true"],
+            ["isupper(c) / islower(c)", "Is c an uppercase / lowercase letter?", "isupper('a') is false"],
+            ["ispunct(c)", "Is c a punctuation character?", "ispunct('!') is true"],
+            ["toupper(c)", "Converts a lowercase letter to uppercase", "toupper('a') gives 'A'"],
+            ["tolower(c)", "Converts an uppercase letter to lowercase", "tolower('Q') gives 'q'"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "count_vowels.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <ctype.h>",
+            "",
+            "int main(void) {",
+            "    const char *s = \"Programming in C\";",
+            "    int vowels = 0;",
+            "",
+            "    for (size_t i = 0; s[i] != '\\0'; i++) {",
+            "        char c = (char) tolower((unsigned char) s[i]);",
+            "        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u')",
+            "            vowels++;",
+            "    }",
+            "",
+            "    printf(\"Vowels: %d\\n\", vowels);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Vowels: 4"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Cast to unsigned char", "text": " — the ctype functions expect a value in the range of unsigned char (or EOF). Passing a plain char that is negative (for example an accented character) is undefined behaviour, so write isalpha((unsigned char) s[i])." },
+            { "strong": "Results are non-zero, not 1", "text": " — these functions return any non-zero value for true. Test them with if (isdigit(c)) and never compare the result to true or 1." },
+            { "strong": "Only single characters", "text": " — toupper and tolower work on one char at a time, so uppercasing a whole string means looping over it, as the complete example later shows." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "searching-splitting",
+      "title": "Searching and Splitting Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three functions cover most search needs: <code>strchr</code> for a character, <code>strstr</code> for a substring, and <code>strtok</code> for splitting text at delimiters."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "search_split.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    const char *text = \"Hello, World\";",
+            "    const char *p = strstr(text, \"World\");",
+            "",
+            "    if (p != NULL)",
+            "        printf(\"Found at index %td\\n\", p - text);",
+            "",
+            "    char csv[] = \"red,green,blue\";    /* must be a modifiable array */",
+            "    for (char *tok = strtok(csv, \",\"); tok != NULL; tok = strtok(NULL, \",\")) {",
+            "        printf(\"%s\\n\", tok);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Found at index 7",
+            "red",
+            "green",
+            "blue"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "strstr returns a pointer, not an index", "text": " — subtract the start of the string (p - text) to get the position, as shown. The result type is ptrdiff_t, printed with %td. A NULL result means 'not found'." },
+            { "strong": "strtok modifies the string", "text": " — it overwrites each delimiter with '\\0', so you can never use it on a string literal, and the original text is chopped up afterwards." },
+            { "strong": "strtok remembers state", "text": " — the first call passes the string; later calls pass NULL to continue. Because of this hidden state it is not thread-safe, and two interleaved tokenising loops will interfere with each other. POSIX provides strtok_r for those situations." },
+            { "strong": "Consecutive delimiters collapse", "text": " — strtok treats several delimiters in a row as one, so it silently skips empty fields in CSV-like data." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "string-number-conversion",
+      "title": "Converting Between Strings and Numbers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A string such as <code>\"123\"</code> is text, not a number. Programs constantly convert between the two, and C offers tools with very different safety levels."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Direction", "Function", "Error Detection?", "Recommendation"],
+          "rows": [
+            ["String to int", "atoi(s)", "None: returns 0 for invalid text, so you cannot tell \"0\" from \"abc\"", "Avoid in serious code"],
+            ["String to long", "strtol(s, &end, base)", "Yes: end points to the first unconverted character; errno signals overflow", "Preferred"],
+            ["String to double", "strtod(s, &end)", "Yes, same style as strtol", "Preferred"],
+            ["Number to string", "snprintf(buf, size, \"%d\", n)", "Yes: returns the length needed", "Preferred, since it is bounds-safe"],
+            ["Number to string", "sprintf(buf, \"%d\", n)", "No size limit", "Avoid"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "conversions.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    const char *input = \"123abc\";",
+            "    char *end;",
+            "    long value = strtol(input, &end, 10);",
+            "",
+            "    printf(\"value = %ld, rest = \\\"%s\\\"\\n\", value, end);",
+            "",
+            "    if (*end != '\\0')",
+            "        printf(\"input was not fully numeric\\n\");",
+            "",
+            "    char buf[32];",
+            "    snprintf(buf, sizeof buf, \"%d\", 2026);",
+            "    printf(\"as text: %s\\n\", buf);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "value = 123, rest = \"abc\"",
+            "input was not fully numeric",
+            "as text: 2026"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>end</code> pointer is what makes <code>strtol</code> trustworthy. After the call, <code>*end == '\\0'</code> means the entire string was consumed; anything else means leftover characters. A complete validator also checks that <code>end != input</code> (at least one digit was read) and examines <code>errno</code> for overflow."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "arrays-of-strings",
+      "title": "Arrays of Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To store a list of names, words or commands, you need an array of strings. C gives you two different ways to build one, with different trade-offs."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "string_arrays.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    /* 2D char array: 3 rows of 10 chars, all storage inside the array */",
+            "    char names[3][10] = {\"Ana\", \"Ben\", \"Chandra\"};",
+            "",
+            "    /* Array of pointers: each element points to a string literal */",
+            "    const char *colors[] = {\"red\", \"green\", \"blue\"};",
+            "",
+            "    printf(\"%s %s\\n\", names[2], colors[1]);",
+            "    printf(\"sizeof names  = %zu\\n\", sizeof names);",
+            "    printf(\"sizeof colors = %zu\\n\", sizeof colors);",
+            "",
+            "    names[0][0] = 'U';            /* fine: names is modifiable */",
+            "    printf(\"%s\\n\", names[0]);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical 64-bit system)",
+          "lines": [
+            "Chandra green",
+            "sizeof names  = 30",
+            "sizeof colors = 24",
+            "Una"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "char names[3][10]", "const char *colors[3]"],
+          "rows": [
+            ["Storage", "One contiguous 30-byte block", "3 pointers (24 bytes) plus the literals elsewhere"],
+            ["Row length", "Fixed at 10; short names waste space", "Each string can be any length"],
+            ["Strings modifiable?", "Yes", "No, if they point at literals"],
+            ["Longest allowed string", "9 characters plus '\\0'", "Unlimited"],
+            ["Typical use", "Editable names, fixed-width records", "Menu labels, command tables, error messages"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You already use an array of strings in every command-line program: <code>int main(int argc, char *argv[])</code> receives <code>argc</code> strings in the array <code>argv</code>, where <code>argv[0]</code> is the program name."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "strings-and-functions",
+      "title": "Passing Strings to Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Strings are passed exactly like arrays: the function receives a pointer to the first character. Since the terminator marks the end, you usually <strong>do not need to pass a length</strong> for read-only operations. Use <code>const char *</code> whenever the function should not modify the text."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "string_functions.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int count_char(const char *s, char target) {",
+            "    int count = 0;",
+            "    for (; *s != '\\0'; s++) {",
+            "        if (*s == target) count++;",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"'a' appears %d times in banana\\n\", count_char(\"banana\", 'a'));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "'a' appears 3 times in banana"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Use const char * for inputs", "text": " — it lets callers pass both arrays and string literals, and the compiler stops the function from accidentally modifying them." },
+            { "strong": "Functions that write need a size", "text": " — a function that fills a buffer must receive the buffer's capacity (char *out, size_t cap) and respect it, because it cannot discover the size itself." },
+            { "strong": "Never return a local array", "text": " — char buf[20]; ... return buf; returns a pointer to memory that vanishes when the function exits. Return a string literal, a static buffer, a malloc'd string the caller frees, or fill a caller-supplied buffer." },
+            { "strong": "Pointer walking is idiomatic", "text": " — for (; *s != '\\0'; s++) is the classic way to traverse a string without an index variable." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How C Processes a String — Step-by-Step Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every string function, from <code>strlen</code> to <code>printf(\"%s\")</code>, follows the same simple pattern. Understanding it explains both why strings work and why a missing terminator is so dangerous."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "🔤 Function Receives Address", "sublabel": "A pointer to the first character",             "type": "start" },
+            { "id": "2", "label": "👉 Look at Current Character", "sublabel": "Read the byte at the current position",         "type": "process" },
+            { "id": "3", "label": "❓ Is It '\\0'?",              "sublabel": "The null terminator marks the end",             "type": "decision" },
+            { "id": "4", "label": "⚙️ Process the Character",     "sublabel": "Count it, print it, copy it, compare it...",    "type": "process" },
+            { "id": "5", "label": "➡️ Advance to Next Position",  "sublabel": "Move the pointer forward by one character",     "type": "process" },
+            { "id": "6", "label": "🏁 Stop and Return Result",    "sublabel": "Length, copy, comparison result, etc.",         "type": "end" },
+            { "id": "7", "label": "💥 No '\\0' Found?",           "sublabel": "Loop runs past the array: undefined behaviour", "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "begin scan" },
+            { "from": "2", "to": "3", "label": "character read" },
+            { "from": "3", "to": "4", "label": "no, it is real text" },
+            { "from": "4", "to": "5", "label": "work done" },
+            { "from": "5", "to": "2", "label": "repeat" },
+            { "from": "3", "to": "6", "label": "yes, end of string" },
+            { "from": "5", "to": "7", "label": "terminator was missing" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop has only one exit: finding <code>'\\0'</code>. If the terminator is absent, the loop keeps reading beyond the array, which is the root of buffer over-reads and many security vulnerabilities."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "unicode-note",
+      "title": "Strings, Bytes and Unicode",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C <code>char</code> is one <strong>byte</strong>, and <code>strlen</code> counts bytes, not human-visible characters. This matters as soon as your text goes beyond plain English letters."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "UTF-8 is the modern norm", "text": " — it encodes ASCII characters in one byte and other characters in two to four bytes. Most systems and source files today use it." },
+            { "strong": "strlen counts bytes", "text": " — with UTF-8 text, a single accented letter such as 'e' with an acute accent typically takes 2 bytes, so strlen reports 2 for that one visible character." },
+            { "strong": "Byte-wise editing can break characters", "text": " — reversing a UTF-8 string byte by byte, or cutting it at an arbitrary index, can split a multi-byte character and produce invalid text." },
+            { "strong": "Standard options", "text": " — wchar_t and the <wchar.h> functions, the u8, u and U literal prefixes, and in C23 the char8_t type give more structured Unicode support. For serious internationalisation, most projects use a dedicated library such as ICU." },
+            { "strong": "ctype and ASCII", "text": " — functions like isalpha and toupper are designed for single-byte characters and do not handle multi-byte UTF-8 letters correctly." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for Strings in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "➕", "title": "Always Allocate Length + 1", "text": "Reserve one extra byte for the terminator. A buffer for a 10-character name must be at least 11 bytes." },
+            { "icon": "🔒", "title": "Use const char * for Literals", "text": "Declare pointers to string literals as const so the compiler blocks writes to read-only memory." },
+            { "icon": "📏", "title": "Pass and Respect Buffer Sizes", "text": "Any function that writes into a buffer should receive its capacity, and use bounded functions like snprintf and fgets." },
+            { "icon": "🚫", "title": "Ban the Dangerous Functions", "text": "Never use gets, and avoid unbounded strcpy, strcat, sprintf and scanf(\"%s\") on data you do not fully control." },
+            { "icon": "⚖️", "title": "Compare with strcmp(...) == 0", "text": "Never use == on strings, and always spell out == 0 so readers do not misread strcmp's zero-means-equal convention." },
+            { "icon": "🔁", "title": "Cache strlen Results", "text": "Call strlen once outside a loop, or test for '\\0' directly, instead of rescanning the string on every iteration." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "strings-proscons",
+      "title": "C-Style Strings — Strengths and Limitations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Null-terminated strings are one of the most influential and most criticised design decisions in programming. Here is an honest look at both sides."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Tiny Overhead", "text": "A string costs just its characters plus one byte. There is no hidden length field, header or allocation record." },
+            { "title": "Simple and Universal", "text": "Any char array ending in zero is a string, so strings interoperate with files, networks, operating-system APIs and every C library without conversion." },
+            { "title": "Easy to Slice", "text": "A pointer into the middle of a string is itself a valid string (the suffix), which makes parsing and tokenising very efficient." },
+            { "title": "Full Control", "text": "You decide where the text lives (stack, heap or static memory) and exactly how it is manipulated, which suits embedded and systems code." }
+          ],
+          "cons": [
+            { "title": "Length Costs O(n)", "text": "Finding the length means scanning to the terminator every time, so repeated strlen calls can silently ruin performance." },
+            { "title": "Buffer Overflows", "text": "Nothing stops you from writing past the end of the array. Unbounded copying is the source of countless vulnerabilities." },
+            { "title": "No Embedded Zeros", "text": "Text containing a zero byte is cut short, so binary data cannot be stored as a plain C string." },
+            { "title": "Manual Memory Management", "text": "Growing, copying and joining strings is your job. There is no automatic resizing, so careful size tracking is required." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with Strings in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Almost every beginner makes these mistakes, and many experienced programmers still meet them in legacy code. Learn to recognise each one."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Forgetting space for the terminator", "text": " — char name[5] = \"Hello\"; fits only the letters, so the array is not a string. Use char name[] = \"Hello\"; or size 6." },
+            { "strong": "Comparing strings with ==", "text": " — it compares addresses. Use strcmp(a, b) == 0." },
+            { "strong": "Assigning strings with =", "text": " — char a[10]; a = \"Hi\"; is a compile error. Copy with strcpy, memcpy or snprintf instead (initialisation at declaration is the only place = works)." },
+            { "strong": "Modifying a string literal", "text": " — char *p = \"abc\"; p[0] = 'X'; is undefined behaviour. Use char p[] = \"abc\"; for editable text." },
+            { "strong": "Overflowing a buffer", "text": " — strcpy, strcat, sprintf, gets and unbounded scanf(\"%s\") write without checking the destination size." },
+            { "strong": "Using strncpy as if it were safe", "text": " — it may leave the destination unterminated. Terminate manually or prefer snprintf." },
+            { "strong": "Confusing 'a' and \"a\"", "text": " — single quotes give one character (an int); double quotes give a two-byte string. printf(\"%s\", 'a') crashes." },
+            { "strong": "Using & with scanf(\"%s\")", "text": " — the array name already decays to an address. scanf(\"%s\", &name) is a type mismatch (it happens to work for arrays, but is wrong for pointers)." },
+            { "strong": "Leaving the newline from fgets", "text": " — the stored string ends in '\\n', which breaks later comparisons. Remove it with line[strcspn(line, \"\\n\")] = '\\0';." },
+            { "strong": "Returning a pointer to a local array", "text": " — the array is destroyed on return. Use static storage, malloc, or a caller-provided buffer." },
+            { "strong": "Calling strlen in a loop condition", "text": " — it rescans the string on every iteration. Compute it once or test for '\\0'." },
+            { "strong": "Using sizeof on a pointer parameter", "text": " — inside a function, sizeof s on a char *s gives the pointer size, not the string length. Use strlen for the text or pass the capacity." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program analyses a sentence: it measures its length, counts letters, spaces and words, and builds an uppercase copy. It combines <code>strlen</code>, <code>ctype.h</code>, a bounds check before copying, and manual null termination. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "text_analyzer.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "#include <ctype.h>",
+            "",
+            "int main(void) {",
+            "    const char *text = \"C strings are simple\";",
+            "    char upper[64];",
+            "    size_t letters = 0, spaces = 0, words = 0;",
+            "    int inWord = 0;",
+            "",
+            "    size_t n = strlen(text);",
+            "    if (n >= sizeof upper) return 1;      /* make sure it fits, with room for '\\0' */",
+            "",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        unsigned char c = (unsigned char) text[i];",
+            "",
+            "        upper[i] = (char) toupper(c);",
+            "        if (isalpha(c)) letters++;",
+            "",
+            "        if (isspace(c)) {",
+            "            spaces++;",
+            "            inWord = 0;",
+            "        } else if (!inWord) {",
+            "            inWord = 1;",
+            "            words++;",
+            "        }",
+            "    }",
+            "    upper[n] = '\\0';                      /* terminate the copy ourselves */",
+            "",
+            "    printf(\"Text    : %s\\n\", text);",
+            "    printf(\"Upper   : %s\\n\", upper);",
+            "    printf(\"Length  : %zu\\n\", n);",
+            "    printf(\"Letters : %zu\\n\", letters);",
+            "    printf(\"Spaces  : %zu\\n\", spaces);",
+            "    printf(\"Words   : %zu\\n\", words);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Text    : C strings are simple",
+            "Upper   : C STRINGS ARE SIMPLE",
+            "Length  : 20",
+            "Letters : 17",
+            "Spaces  : 3",
+            "Words   : 4"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n\nint main(void) {\n    const char *text = \"C strings are simple\";\n    char upper[64];\n    size_t letters = 0, spaces = 0, words = 0;\n    int inWord = 0;\n\n    size_t n = strlen(text);\n    if (n >= sizeof upper) return 1;\n\n    for (size_t i = 0; i < n; i++) {\n        unsigned char c = (unsigned char) text[i];\n\n        upper[i] = (char) toupper(c);\n        if (isalpha(c)) letters++;\n\n        if (isspace(c)) {\n            spaces++;\n            inWord = 0;\n        } else if (!inWord) {\n            inWord = 1;\n            words++;\n        }\n    }\n    upper[n] = '\\0';\n\n    printf(\"Text    : %s\\n\", text);\n    printf(\"Upper   : %s\\n\", upper);\n    printf(\"Length  : %zu\\n\", n);\n    printf(\"Letters : %zu\\n\", letters);\n    printf(\"Spaces  : %zu\\n\", spaces);\n    printf(\"Words   : %zu\\n\", words);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C Strings?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I know what a C string is", "text": " — a char array ending in '\\0', with no built-in length." },
+            { "strong": "☑️ I can tell sizeof from strlen", "text": " — sizeof measures the array (including '\\0'); strlen counts the text before it." },
+            { "strong": "☑️ I can distinguish array and pointer strings", "text": " — char s[] is an editable copy; const char *p points to a read-only literal." },
+            { "strong": "☑️ I read input safely", "text": " — I use fgets (and strip the newline) or scanf with a width, and never gets." },
+            { "strong": "☑️ I use string.h correctly", "text": " — strcmp(a, b) == 0 for equality, and I know strcpy, strcat and strncpy have size pitfalls." },
+            { "strong": "☑️ I can avoid buffer overflows", "text": " — I check sizes and prefer snprintf for bounded copying." },
+            { "strong": "☑️ I can convert text and numbers", "text": " — strtol with error checking to parse, snprintf to format." },
+            { "strong": "☑️ I understand strings are bytes", "text": " — strlen counts bytes, which matters for UTF-8 text." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Strings — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "String questions are staples of <strong>campus placements and lab vivas</strong>, because they combine arrays, pointers, memory and security in a single topic."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a string in C?",
+              "a": "C has no dedicated string type. A string is a one-dimensional array of char whose last element is the null character '\\0'. The terminator is how library functions find the end of the text, since a C string does not store its own length. A string literal such as \"Hello\" automatically includes the terminator, so it occupies 6 bytes.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between char s[] = \"hello\"; and char *s = \"hello\";?",
+              "a": "The first creates an array of 6 chars that is initialised with a copy of the text, so its characters can be modified, and sizeof gives 6. The second creates a pointer to a string literal stored in read-only memory: the pointer can be re-pointed, but modifying the characters is undefined behaviour, and sizeof gives the size of a pointer. Pointers to literals should be declared const char *.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between sizeof and strlen for a string?",
+              "a": "sizeof is a compile-time operator that returns the size of the whole array in bytes, including the null terminator and any unused space. strlen is a run-time function that counts characters up to, but not including, the first '\\0'. For char s[10] = \"Hi\"; sizeof is 10 and strlen is 2. For a pointer, sizeof returns the pointer size, not the string length.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why can't you compare two strings with ==?",
+              "a": "A string name decays to the address of its first character, so a == b compares two addresses, not the text. Two identical strings stored in different arrays have different addresses and compare as not equal. Use strcmp(a, b), which returns 0 when the contents are equal, and write the test as strcmp(a, b) == 0.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What happens if a character array is not null-terminated?",
+              "a": "Functions that expect a string keep reading past the end of the array until they happen to find a zero byte. This causes garbage output, crashes, or leaks neighbouring memory, and is undefined behaviour. It commonly happens with char s[5] = \"Hello\"; (no room for the terminator), with strncpy when the source is long, or when forgetting to add '\\0' after manual character copying.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Why is scanf(\"%s\", name) considered unsafe, and what is the alternative?",
+              "a": "Without a width, %s reads an unlimited number of non-whitespace characters, so long input overflows the array. It also stops at the first space, so it cannot read a full name. Safer options are scanf(\"%49s\", name) with a width one less than the array size, or, better, fgets(name, sizeof name, stdin), which reads a whole line and never exceeds the buffer, followed by removing the trailing newline.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why is strcpy dangerous, and is strncpy the fix?",
+              "a": "strcpy copies until it finds the source's terminator and never checks the destination size, so a long source overflows the destination. strncpy limits the number of characters but has its own flaw: if the source is as long as the limit or longer, it does not add a null terminator, leaving an unterminated array. The better solution is snprintf(dst, sizeof dst, \"%s\", src), which always terminates and reports truncation.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. Why was gets() removed from the C standard?",
+              "a": "gets reads a line into a buffer without any way to specify the buffer's size, so any input longer than the buffer overflows it. It is impossible to use safely, so it was deprecated and then removed entirely in C11. fgets is the replacement, as it takes the buffer size, though it keeps the trailing newline.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q9. What is the difference between 'A' and \"A\" in C?",
+              "a": "'A' is a character constant of type int with the value 65. \"A\" is a string literal: an array of two chars, 'A' followed by '\\0', so sizeof(\"A\") is 2. Passing one where the other is expected, such as printf(\"%s\", 'A'), is a type error that typically crashes the program.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. How does strtok work, and what are its limitations?",
+              "a": "The first call strtok(str, delims) finds the first token, overwrites the delimiter after it with '\\0', and returns a pointer to it. Later calls with NULL continue from where the previous call stopped, using hidden internal state. It modifies the original string (so it cannot be used on literals), skips consecutive delimiters, and is not thread-safe or reentrant. POSIX strtok_r provides a safe variant with explicit state.",
+              "tag": "Current Affairs"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of Strings",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. For char s[] = \"Hello\";, what are sizeof s and strlen(s)?",
+              "a": "sizeof s is 6 and strlen(s) is 5. The array holds five letters plus the null terminator, but strlen stops at the terminator and does not count it.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is the output of: char s[10] = \"Hi\"; printf(\"%zu %zu\", sizeof s, strlen(s));",
+              "a": "It prints 10 2. The array is declared with 10 elements, so sizeof is 10, while the text before the terminator is only 'H' and 'i', so strlen is 2.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does this print? char s[] = \"abc\"; s[1] = 'X'; puts(s);",
+              "a": "It prints aXc. Because s is a character array (a modifiable copy of the literal), its elements can be changed. puts then prints the string followed by a newline.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is wrong with: char s[5] = \"Hello\"; printf(\"%s\", s);",
+              "a": "The array has exactly five elements, so the five letters fill it and there is no room for the null terminator. C allows this initialisation, but s is then not a string, so printf reads past the end of the array looking for a zero byte, which is undefined behaviour. The fix is char s[] = \"Hello\"; or a size of at least 6.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What do strlen(\"A\\0B\") and sizeof(\"A\\0B\") return?",
+              "a": "strlen returns 1 and sizeof returns 4. The literal contains the bytes 'A', '\\0', 'B' and the automatic terminator, so the array has 4 elements, but strlen stops at the first zero byte after 'A'.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What does this print? char a[] = \"cat\"; char b[] = \"cat\"; printf(\"%d\", a == b);",
+              "a": "It prints 0. The == operator compares the addresses of the two arrays, which are different objects in memory, so the comparison is false even though the text is identical. To compare contents use strcmp(a, b) == 0.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What happens with: char *p = \"hello\"; p[0] = 'H'; and how do you fix it?",
+              "a": "It is undefined behaviour: p points to a string literal in read-only memory, so on most systems the program crashes with a segmentation fault. To fix it, make a modifiable array with char p[] = \"hello\"; or declare the pointer as const char * so the compiler rejects the write.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "8. Write a safe way to copy the string src into char dst[16], detecting truncation.",
+              "a": "int n = snprintf(dst, sizeof dst, \"%s\", src); if (n < 0 || n >= (int) sizeof dst) { /* truncated or error */ }. snprintf never writes more than sizeof dst bytes, always terminates the result, and returns the length the full output would need, so a value greater than or equal to the buffer size signals truncation.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Text Is Just Bytes Plus a Zero",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C strings are beautifully simple and dangerously honest: a run of bytes ending in zero, with nothing else to protect you. That simplicity is why C text handling is fast, small and universally compatible, and also why careful size tracking is an essential professional habit."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how strings are stored and terminated, how to declare them as arrays or literals, how to print and read them safely, how to use the <code>string.h</code> and <code>ctype.h</code> libraries, how to search, split and convert text, how to build arrays of strings, how to pass them to functions, and above all how to avoid buffer overflows with <code>fgets</code> and <code>snprintf</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Representation", "✅ A char array ending in '\\0'; the length is not stored"],
+            ["Size vs length", "✅ sizeof measures the array; strlen counts the text before '\\0'"],
+            ["Literals", "✅ Read-only; use const char * or copy into a char array"],
+            ["Input", "✅ fgets with sizeof; strip the newline; never gets"],
+            ["Comparison", "✅ strcmp(a, b) == 0, never =="],
+            ["Copying", "✅ Check sizes; prefer snprintf over strcpy, strcat and sprintf"],
+            ["Conversion", "✅ strtol with error checks to parse; snprintf to format"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will explore <strong>C Pointers</strong>, the concept that has quietly been working behind every array and string in this tutorial: addresses, dereferencing and pointer arithmetic."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> every string needs a terminator, and every buffer needs a size. Honour those two rules and your C text code will be both correct and secure. 🔤"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "How do I read a string with spaces in C?",
+        "a": "Use fgets(buffer, sizeof buffer, stdin). Unlike scanf(\"%s\"), which stops at the first whitespace, fgets reads the entire line including spaces. It keeps the trailing newline, which you can remove with buffer[strcspn(buffer, \"\\n\")] = '\\0';. As an alternative, scanf(\"%49[^\\n]\", buffer) reads up to a newline with a width limit."
+      },
+      {
+        "q": "How do I remove the newline that fgets leaves in my string?",
+        "a": "Use buffer[strcspn(buffer, \"\\n\")] = '\\0';. The strcspn function returns the index of the first newline, or the string's length if there is none, so the assignment safely truncates the string in both cases. It is preferred over searching with strchr, since it needs no NULL check."
+      },
+      {
+        "q": "Why does my string print garbage characters after the text?",
+        "a": "Almost always because the array is not null-terminated, so printf keeps reading past the end of your text. Common causes are an array too small for the text plus terminator, using strncpy without adding '\\0', or building a string character by character and forgetting to set the final element to '\\0'. Always allocate length + 1 and terminate explicitly."
+      },
+      {
+        "q": "How do I compare two strings ignoring case?",
+        "a": "Standard C has no such function, but POSIX systems provide strcasecmp (and Windows has _stricmp). For portable code, write a small loop that compares tolower((unsigned char) a[i]) with tolower((unsigned char) b[i]) until a difference or the terminator is reached."
+      },
+      {
+        "q": "How do I convert an integer to a string in C?",
+        "a": "Use snprintf(buf, sizeof buf, \"%d\", number). It writes the digits into your buffer, never exceeds its size, and returns the length needed so you can detect truncation. A buffer of 12 bytes is enough for any 32-bit int, including the sign and terminator. Avoid the non-standard itoa function, which is not portable."
+      },
+      {
+        "q": "Does strlen work correctly for Unicode or emoji text?",
+        "a": "strlen counts bytes, not visible characters. In UTF-8, characters outside basic ASCII take two to four bytes, so a string with accented letters or emoji reports a larger length than the number of characters a user sees. To count actual characters you need to decode the encoding yourself or use a Unicode-aware library such as ICU."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Arrays",          "path": "/c/c-arrays" },
+    "next": { "label": "Next: C User Inputs →",  "path": "/c/c-user-input" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Representation",    "dd": "char array ending in '\\0'" },
+      { "dt": "Length vs size",    "dd": "strlen = text; sizeof = whole array" },
+      { "dt": "Safe line input",   "dd": "fgets(buf, sizeof buf, stdin)" },
+      { "dt": "Compare strings",   "dd": "strcmp(a, b) == 0, never ==" },
+      { "dt": "Safe copy",         "dd": "snprintf(dst, sizeof dst, \"%s\", src)" },
+      { "dt": "Removed in C11",    "dd": "gets() - never use it" }
+    ],
+    "tags": ["C Strings","Null Terminator","string.h","strlen","strcpy","strcat","strcmp","strncpy","fgets","scanf","snprintf","strtok","strstr","ctype.h","Buffer Overflow","String Literals","Array of Strings","strtol"]
+  }
+}
