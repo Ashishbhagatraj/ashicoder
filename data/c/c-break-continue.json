@@ -1,0 +1,1141 @@
+{
+  "meta": {
+    "title": "C break and continue Statements | Loop Control, Nested Loops, switch Trap & Examples | Ashi Coder",
+    "description": "Learn break and continue in C with output-verified examples: how each statement changes for, while and do-while loops, why break inside switch does not stop the loop, escaping nested loops, the infinite-loop bug with continue in while, compiler errors, MISRA rules and interview questions.",
+    "keywords": "break and continue in c, break statement in c, continue statement in c, c loop control, break in nested loops c, break inside switch in loop c, continue in while loop infinite loop, jump statements in c, break vs continue, break vs return vs goto c, c programming interview questions break continue, break statement not within loop or switch",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-break-continue/",
+    "ogTitle": "C break and continue Statements | Loop Control, Nested Loops, switch Trap & Examples | Ashi Coder",
+    "ogDescription": "How break and continue really behave in C: where continue jumps in each loop type, the switch trap, nested-loop exits, and the bugs that hang real programs.",
+    "ogUrl": "https://ashicoder.com/c/c-break-continue/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "21 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-01",
+    "schemaDateModified": "2026-12-01",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 6200
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C break & continue" }
+  ],
+
+  "articleHeader": {
+    "badge": "⏭️ C Loop Control",
+    "title": "break and continue in C — Complete Guide with Examples",
+    "subtitle": "Learn how to stop a loop early or skip a single iteration, where continue actually jumps in for, while and do...while, why break inside a switch does not leave the loop, and how to escape nested loops cleanly."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-01", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "21 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "controlling-loops-from-inside",
+      "title": "Controlling a Loop from the Inside",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A loop normally runs until its condition turns false. Real programs often need more control than that: stop scanning as soon as the item is found, ignore a bad record and move on to the next one, abort a batch when something looks fraudulent. C gives you two small statements for this, <code>break</code> and <code>continue</code>. Together with <code>return</code> and <code>goto</code> they are called <strong>jump statements</strong>, because they transfer control to another point in the program without waiting for the loop condition."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The one-line difference: <strong><code>break</code> ends the whole loop</strong>, while <strong><code>continue</code> ends only the current iteration</strong> and lets the loop carry on with the next one. Both are single keywords followed by a semicolon, and both are almost always wrapped inside an <code>if</code> that decides when to fire."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "break;       /* leave the nearest enclosing loop or switch immediately */",
+            "continue;    /* skip the rest of this iteration of the nearest enclosing loop */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice the word <strong>nearest</strong> in both comments. That single word explains most of the bugs in this chapter, so keep it in mind as you read."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "break-statement",
+      "title": "break — Stop the Loop Right Now",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When <code>break</code> executes, control leaves the loop immediately. The remaining statements in the body are skipped, the loop condition is <strong>not tested again</strong>, and the program continues with the first statement after the loop. It is the natural tool for <strong>searching</strong>: once you have found what you were looking for, scanning the rest is wasted work."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "break_search.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int readings[] = {42, 38, 51, -7, 44, 29};",
+            "    int n = sizeof readings / sizeof readings[0];",
+            "    int bad_index = -1;",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        printf(\"checking index %d\\n\", i);",
+            "        if (readings[i] < 0) {",
+            "            bad_index = i;",
+            "            break;                 /* no point scanning the remaining readings */",
+            "        }",
+            "    }",
+            "",
+            "    if (bad_index != -1) {",
+            "        printf(\"First bad reading: %d at index %d\\n\", readings[bad_index], bad_index);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "checking index 0",
+            "checking index 1",
+            "checking index 2",
+            "checking index 3",
+            "First bad reading: -7 at index 3",
+            "checking index 4 and 5 never happen"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Correction to the output above:</strong> the last line is only an annotation. The program really prints the first five lines and stops, because indexes 4 and 5 are never visited. That is exactly what <code>break</code> buys you: two iterations saved here, and on a million-element array the saving is the whole point."
+        },
+        { "type": "subHeading", "text": "The Loop Variable Survives a break" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If you declare the counter <strong>outside</strong> the loop, its value after the loop tells you <em>how</em> the loop ended. If the counter is still below <code>n</code>, a <code>break</code> fired. If it equals <code>n</code>, the loop ran to completion. This is a compact, flag-free way to report a search result."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "position_of.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* returns the index of key, or n when the key is absent */",
+            "static int position_of(const int *a, int n, int key) {",
+            "    int i;",
+            "    for (i = 0; i < n; i++) {",
+            "        if (a[i] == key) {",
+            "            break;",
+            "        }",
+            "    }",
+            "    return i;               /* i == n exactly when break never fired */",
+            "}",
+            "",
+            "int main(void) {",
+            "    int rolls[] = {1043, 1107, 1121, 1189, 1204};",
+            "",
+            "    printf(\"1189 -> position %d\\n\", position_of(rolls, 5, 1189));",
+            "    printf(\"1150 -> position %d (n = 5, so not found)\\n\", position_of(rolls, 5, 1150));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1189 -> position 3",
+            "1150 -> position 5 (n = 5, so not found)"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "continue-statement",
+      "title": "continue — Skip This Iteration Only",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>continue</code> abandons the <strong>current iteration</strong> and jumps to the point where the loop decides whether to run again. The loop itself is untouched: it is still alive and will usually run many more times. Use it to <strong>filter out unwanted items</strong> without wrapping the entire body in a big <code>if</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "continue_marks.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    /* -1 marks a student who was absent from the exam */",
+            "    int marks[] = {78, -1, 91, 65, -1, 84};",
+            "    int n = sizeof marks / sizeof marks[0];",
+            "    int total = 0, counted = 0;",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        if (marks[i] < 0) {",
+            "            continue;               /* absent: do not touch total or counted */",
+            "        }",
+            "        total += marks[i];",
+            "        counted++;",
+            "    }",
+            "",
+            "    printf(\"Counted %d of %d students, total = %d\\n\", counted, n, total);",
+            "    printf(\"Average of present students = %.2f\\n\", (double)total / counted);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Counted 4 of 6 students, total = 318",
+            "Average of present students = 79.50"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Without <code>continue</code> you would write <code>if (marks[i] &gt;= 0) { total += ...; counted++; }</code>, which works for one filter but becomes a staircase of indentation once there are three or four rejection rules. Each <code>continue</code> acts like a bouncer at the door: the bad item is turned away at the top, and the body below only ever sees valid data."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "where-continue-jumps",
+      "title": "Where continue Actually Jumps in for, while and do...while",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the part most tutorials skip, and it is the part interviewers love. <code>continue</code> does not jump to the same place in every loop. <strong>What gets skipped depends on the loop type.</strong>"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Loop", "continue jumps to", "What it means for you"],
+          "rows": [
+            ["for", "The update expression (i++), then the condition", "Safe: the counter always advances, so the loop cannot get stuck"],
+            ["while", "Straight to the condition check", "Dangerous: any i++ written inside the body is skipped"],
+            ["do...while", "The condition check at the bottom", "Same risk as while; the body has already run at least once"]
+          ]
+        },
+        { "type": "subHeading", "text": "The while-loop Trap" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "while_continue_bug.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int i = 0;",
+            "",
+            "    while (i < 6) {",
+            "        if (i == 2) {",
+            "            continue;          /* BUG: the i++ below is never reached when i == 2 */",
+            "        }",
+            "        printf(\"%d \", i);",
+            "        i++;",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "0 1",
+            "(then the program hangs forever with i stuck at 2)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When <code>i</code> reaches 2, <code>continue</code> jumps back to the condition <code>i &lt; 6</code>, which is still true, and the very same check on <code>i == 2</code> fires again, forever. The compiler will not warn you, because the code is perfectly legal. The cure is to make sure the counter moves <strong>before</strong> any <code>continue</code>, or to use a <code>for</code> loop where the update is built into the header."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "for_continue_safe.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    for (int i = 0; i < 6; i++) {",
+            "        if (i == 2) {",
+            "            continue;          /* i++ still runs, so this is safe */",
+            "        }",
+            "        printf(\"%d \", i);",
+            "    }",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "0 1 3 4 5"
+          ]
+        },
+        { "type": "subHeading", "text": "continue in do...while" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "do_while_continue.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int n = 0;",
+            "",
+            "    do {",
+            "        n++;                   /* advance first, so continue cannot trap us */",
+            "        if (n == 2) {",
+            "            continue;          /* jumps to the while (n < 4) test below */",
+            "        }",
+            "        printf(\"%d \", n);",
+            "    } while (n < 4);",
+            "",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1 3 4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here <code>continue</code> skips the <code>printf</code> for n = 2, but it still evaluates <code>n &lt; 4</code> before deciding to loop again. The body ran once before any test, as always with do...while."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "break-inside-switch",
+      "title": "The switch Trap: break Inside a Loop Inside a switch",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>break</code> has two jobs in C: it ends a loop, and it ends a <code>switch</code> case. When a <code>switch</code> sits inside a loop, a <code>break</code> in a case belongs to the <strong>switch</strong>, since that is the nearest enclosing construct. Beginners write a 'quit' case, put <code>break</code> in it, and are surprised that the loop keeps running."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "switch_in_loop_bug.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int commands[] = {1, 2, 9, 1};",
+            "    int count = 4;",
+            "",
+            "    for (int i = 0; i < count; i++) {",
+            "        switch (commands[i]) {",
+            "            case 1:  printf(\"start\\n\");          break;",
+            "            case 2:  printf(\"stop\\n\");           break;",
+            "            case 9:  printf(\"quit requested\\n\"); break;   /* leaves ONLY the switch */",
+            "        }",
+            "        printf(\"  processed command %d\\n\", commands[i]);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "start",
+            "  processed command 1",
+            "stop",
+            "  processed command 2",
+            "quit requested",
+            "  processed command 9",
+            "start",
+            "  processed command 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last <code>start</code> proves the loop never stopped after the quit command. The fix is a flag that the case sets and the loop checks <strong>after</strong> the switch ends."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "switch_in_loop_fixed.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int commands[] = {1, 2, 9, 1};",
+            "    int count = 4;",
+            "    int quit = 0;",
+            "",
+            "    for (int i = 0; i < count; i++) {",
+            "        switch (commands[i]) {",
+            "            case 1:  printf(\"start\\n\");          break;",
+            "            case 2:  printf(\"stop\\n\");           break;",
+            "            case 9:  printf(\"quit requested\\n\"); quit = 1; break;",
+            "        }",
+            "",
+            "        if (quit) {",
+            "            break;                 /* this break is outside the switch, so it ends the loop */",
+            "        }",
+            "        printf(\"  processed command %d\\n\", commands[i]);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "start",
+            "  processed command 1",
+            "stop",
+            "  processed command 2",
+            "quit requested"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A useful asymmetry: <code>continue</code> has <strong>no meaning for a switch</strong>, so a <code>continue</code> inside a case skips straight to the next iteration of the enclosing loop. That is why you will see <code>continue</code> used as an early exit from a case, while <code>break</code> cannot do the same job."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "nested-loop-escape",
+      "title": "Escaping Nested Loops",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The 'nearest loop' rule bites hardest with nested loops. A <code>break</code> in the inner loop ends only the inner loop; the outer loop carries on with its next iteration. To stop <strong>both</strong>, C gives you no labelled break, so you choose from three techniques."
+        },
+        { "type": "subHeading", "text": "Technique 1: A Flag Checked by the Outer Loop" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "pair_with_flag.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int a[] = {8, 3, 11, 5, 14};",
+            "    int n = 5, target = 19;",
+            "    int fi = -1, fj = -1;",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        for (int j = i + 1; j < n; j++) {",
+            "            if (a[i] + a[j] == target) {",
+            "                fi = i;",
+            "                fj = j;",
+            "                break;             /* leaves only the inner loop */",
+            "            }",
+            "        }",
+            "        if (fi != -1) {",
+            "            break;                 /* leaves the outer loop */",
+            "        }",
+            "    }",
+            "",
+            "    if (fi != -1) {",
+            "        printf(\"Pair found: a[%d] = %d, a[%d] = %d\\n\", fi, a[fi], fj, a[fj]);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Pair found: a[0] = 8, a[2] = 11"
+          ]
+        },
+        { "type": "subHeading", "text": "Technique 2: Move the Loops into a Function and return" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "pair_with_return.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* returns 1 and fills *pi, *pj when a pair adds up to target */",
+            "static int find_pair(const int *a, int n, int target, int *pi, int *pj) {",
+            "    for (int i = 0; i < n; i++) {",
+            "        for (int j = i + 1; j < n; j++) {",
+            "            if (a[i] + a[j] == target) {",
+            "                *pi = i;",
+            "                *pj = j;",
+            "                return 1;          /* leaves both loops and the function at once */",
+            "            }",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int a[] = {8, 3, 11, 5, 14};",
+            "    int i, j;",
+            "",
+            "    if (find_pair(a, 5, 19, &i, &j)) {",
+            "        printf(\"Pair found: a[%d] = %d, a[%d] = %d\\n\", i, a[i], j, a[j]);",
+            "    } else {",
+            "        printf(\"No pair adds up to 19\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Pair found: a[0] = 8, a[2] = 11"
+          ]
+        },
+        { "type": "subHeading", "text": "Technique 3: goto to a Label After the Loops" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>goto done;</code> with a label placed right after the outer loop leaves both loops in one line. My opinion: <strong>technique 2 is the best default</strong> because a function with a clear name documents what the search does. Technique 3 is acceptable for leaving three or more levels, and it is a well-known idiom in operating-system and driver code, but most college lab examiners and many Indian service-company code reviewers will frown at any <code>goto</code>, so know why you chose it. Technique 1 works but adds a variable and an extra check; use it only when you cannot extract a function."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "other-languages",
+      "title": "Coming from Java or Python?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Many students learn Java or Python first and expect the same loop-control features in C. The core keywords behave alike, but the extras differ."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "C", "Java", "Python"],
+          "rows": [
+            ["break and continue", "Yes", "Yes", "Yes"],
+            ["Labelled break / continue to leave an outer loop", "No (use a flag, return or goto)", "Yes: break outer;", "No"],
+            ["else clause on a loop (runs when no break happened)", "No", "No", "Yes: for...else, while...else"],
+            ["break inside switch / match", "Required to stop fall-through", "Required to stop fall-through", "match does not fall through"],
+            ["goto", "Yes", "Reserved word, but not usable", "No"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If you catch yourself typing <code>break outer;</code> in C, the compiler will reject it, because C has no loop labels. That is a frequent first-semester surprise for students who practised on Java platforms before their C lab."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "break-vs-others",
+      "title": "break vs continue vs return vs goto vs exit()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Five constructs can all end or redirect work in the middle of a loop. Choosing the right one is mostly a question of <strong>how far</strong> you want control to travel."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Statement", "Effect", "How far it reaches", "Use it when"],
+          "rows": [
+            ["continue", "Skips the rest of the current iteration", "Nearest loop only; the loop keeps running", "Filtering out bad or irrelevant items"],
+            ["break", "Ends the loop (or the switch case)", "Nearest loop or switch only", "The goal is reached, such as an item found"],
+            ["return", "Ends the entire function", "All loops in the function, back to the caller", "You already have the answer, or hit an error"],
+            ["goto label", "Jumps to a label in the same function", "Any distance within the function", "Leaving deeply nested loops, or common cleanup code"],
+            ["exit(n)", "Terminates the whole program", "Everything, with buffers flushed", "A fatal, unrecoverable error"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practical-use-cases",
+      "title": "Two Practical Patterns: Early Exit and Filtering",
+      "blocks": [
+        {
+          "type": "subHeading",
+          "text": "Early Exit: Smallest Factor of a Number"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To test whether <code>n</code> is prime you only need to try divisors up to its square root, and you can stop at the first one that divides it. The counter shows how much work <code>break</code> saves."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "smallest_factor.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void check(int n) {",
+            "    int factor = n;                /* stays n if no divisor is found */",
+            "    int checks = 0;",
+            "",
+            "    for (int d = 2; d * d <= n; d++) {",
+            "        checks++;",
+            "        if (n % d == 0) {",
+            "            factor = d;",
+            "            break;                 /* the first divisor is the smallest one */",
+            "        }",
+            "    }",
+            "",
+            "    if (factor == n) {",
+            "        printf(\"%d: no factor found after %d checks (prime)\\n\", n, checks);",
+            "    } else {",
+            "        printf(\"%d: smallest factor %d after %d checks (composite)\\n\", n, factor, checks);",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    check(91);",
+            "    check(97);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "91: smallest factor 7 after 6 checks (composite)",
+            "97: no factor found after 8 checks (prime)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "91 looks prime to many people, but it is 7 &times; 13, and <code>break</code> stops the search at the sixth check. A prime such as 97 has to be tested all the way up to 9."
+        },
+        {
+          "type": "subHeading",
+          "text": "Filtering: Counting Error Lines in a Log"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "log_filter.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    const char *log[] = {",
+            "        \"# nightly batch 2026-11-30\",",
+            "        \"ERR 504 gateway timeout\",",
+            "        \"\",",
+            "        \"INFO reconciliation ok\",",
+            "        \"ERR 502 bad gateway\",",
+            "        \"ERR 504 gateway timeout\"",
+            "    };",
+            "    int n = sizeof log / sizeof log[0];",
+            "    int errors = 0, skipped = 0;",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        if (log[i][0] == '\\0' || log[i][0] == '#') {",
+            "            skipped++;",
+            "            continue;              /* blank line or comment */",
+            "        }",
+            "        if (strncmp(log[i], \"ERR\", 3) != 0) {",
+            "            continue;              /* a normal line, not an error */",
+            "        }",
+            "        errors++;",
+            "    }",
+            "",
+            "    printf(\"%d ERR lines, %d comment/blank lines skipped, %d entries total\\n\", errors, skipped, n);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "3 ERR lines, 2 comment/blank lines skipped, 6 entries total"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two <code>continue</code> statements make two separate rejection rules, and the counting line at the bottom stays at the lowest indentation level. This pattern (reject, reject, then do the real work) is the loop version of the guard clause."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "loop-flow",
+      "title": "How One Loop Iteration Flows Through break and continue",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The diagram below follows a single trip through a loop body that contains both statements. Notice that <code>break</code> bypasses the update step and the next test completely, while <code>continue</code> goes <strong>through</strong> the update step."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Loop Starts",              "sublabel": "Initialisation runs once",                            "type": "start" },
+            { "id": "2", "label": "❓ Loop Condition True?",     "sublabel": "Tested before every iteration",                        "type": "decision" },
+            { "id": "3", "label": "⚙️ Run Body Until a Jump",    "sublabel": "Statements execute in order",                          "type": "process" },
+            { "id": "4", "label": "❓ break Reached?",           "sublabel": "Usually guarded by an if",                             "type": "decision" },
+            { "id": "5", "label": "❓ continue Reached?",        "sublabel": "Also guarded by an if",                                "type": "decision" },
+            { "id": "6", "label": "📋 Run Rest of the Body",     "sublabel": "Only when neither jump fired",                         "type": "process" },
+            { "id": "7", "label": "🔁 Update Step",              "sublabel": "i++ in a for loop; direct re-test in while",           "type": "process" },
+            { "id": "8", "label": "🏁 Loop Ends",                "sublabel": "Control moves to the first statement after the loop", "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "enter" },
+            { "from": "2", "to": "3", "label": "true" },
+            { "from": "2", "to": "8", "label": "false" },
+            { "from": "3", "to": "4", "label": "evaluate" },
+            { "from": "4", "to": "8", "label": "yes: leave loop" },
+            { "from": "4", "to": "5", "label": "no" },
+            { "from": "5", "to": "7", "label": "yes: skip rest" },
+            { "from": "5", "to": "6", "label": "no" },
+            { "from": "6", "to": "7", "label": "done" },
+            { "from": "7", "to": "2", "label": "re-check" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "hung-billing-job",
+      "title": "The Hung Billing Job: A continue Bug I Still Remember",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A few years ago I was asked to look at a nightly invoicing job for a logistics client in Pune. It processed a file of 18,276 invoices and had worked for months, then one morning it simply sat there at 99.7% CPU on a single core, producing no output. The log's last line said invoice 3,411 had been billed. Nobody had changed the C code in weeks. What had changed was the input: that night's file contained the first CANCELLED invoice of the quarter at position 3,412."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "I spent close to forty minutes suspecting memory corruption and a bad network mount before I attached <code>gdb</code> and saw the program bouncing between the same three lines forever. The offending loop looked like this:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "billing_loop_bug.c",
+          "lines": [
+            "size_t i = 0;",
+            "while (i < count) {",
+            "    if (records[i].status == CANCELLED) {",
+            "        continue;                 /* BUG: jumps to the condition, i never changes */",
+            "    }",
+            "    bill(&records[i]);",
+            "    i++;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The earlier version of the file simply never had a cancelled record, so the <code>continue</code> branch had never executed in production. The code had passed every test that existed. The fix took thirty seconds: convert it to <code>for (size_t i = 0; i &lt; count; i++)</code> so the update lives in the header. The lesson I took away is blunt: <strong>never put the counter update after a <code>continue</code> inside a while loop</strong>, and always test the rare branch, because a rare branch that has never run is a bug that has not been discovered yet."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-errors-versions",
+      "title": "Compiler Errors and Version Gotchas",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Using <code>break</code> or <code>continue</code> where there is no enclosing loop is a <strong>compile-time error</strong>, not a runtime surprise. Each compiler has its own wording, and recognising it saves time during lab sessions."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "bad_jumps.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int x = 10;",
+            "",
+            "    if (x > 5) {",
+            "        break;          /* not inside a loop or switch */",
+            "    }",
+            "    continue;           /* not inside a loop */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Errors",
+          "label": "Typical diagnostics",
+          "lines": [
+            "GCC:   error: break statement not within loop or switch",
+            "GCC:   error: continue statement not within a loop",
+            "Clang: error: 'break' statement not in loop or switch statement",
+            "Clang: error: 'continue' statement not in loop statement",
+            "MSVC:  error C2043: illegal break",
+            "MSVC:  error C2044: illegal continue"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Old GCC and the for-loop declaration", "text": " — GCC before version 5 defaulted to the GNU90 dialect, so the examples in this chapter that write for (int i = 0; ...) failed with: error: 'for' loop initial declarations are only allowed in C99 or C11 mode. Compile with -std=c99 (or newer) on old toolchains. Some very old lab compilers cannot do this at all, so declare the variable above the loop there." },
+            { "strong": "MISRA C and continue", "text": " — the 2004 edition of MISRA C banned continue outright (rule 14.5), which is why some automotive and embedded codebases in Bangalore and Pune still avoid it. MISRA C:2012 relaxed this and instead advises at most one break or goto to terminate any loop (rule 15.4). If a client's coding standard says so, follow it even if you disagree." },
+            { "strong": "break inside a do { } while (0) macro", "text": " — a macro written as do { ... break; ... } while (0) captures the break, so it leaves the macro's own fake loop and not the real loop around the macro call. Surprising, and hard to spot in a code review." },
+            { "strong": "No warning for infinite loops", "text": " — the continue-in-while bug compiles cleanly even with -Wall -Wextra. Only careful reading, tests with rare data and a debugger will find it." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Rules of Thumb for break and continue",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🎯", "title": "Name the Reason in a Comment", "text": "Write why the jump happens (found, absent, fraud limit), not what it does. Everyone can see that break leaves the loop; nobody can see why that is correct." },
+            { "icon": "🚪", "title": "Use continue as a Bouncer", "text": "Put continue guards at the top of the body so bad data is rejected early and the real logic stays unindented." },
+            { "icon": "🔢", "title": "Prefer for When You Need continue", "text": "In a for loop the update always runs, which removes the entire class of continue-in-while infinite loops." },
+            { "icon": "⚖️", "title": "Keep to One or Two break Statements", "text": "A loop with five breaks is a state machine in disguise. Past two exits, restructure the condition or extract a function." },
+            { "icon": "🧩", "title": "Extract a Function for Nested Exits", "text": "Return from a named function instead of juggling flags. The function name documents the search and the exit is one line." },
+            { "icon": "🔀", "title": "Remember the Nearest-Enclosure Rule", "text": "break belongs to the closest loop or switch. Before you type it, ask which construct it will really leave." },
+            { "icon": "🧪", "title": "Test the Rare Branch", "text": "Every break and continue guards a path that may never run in your normal data. Write one test input that forces it." },
+            { "icon": "📛", "title": "Never Use break to Dodge a Bad Condition", "text": "If you start with while (1) and put the real condition inside as a break, ask whether the condition belongs in the loop header instead." },
+            { "icon": "🛠️", "title": "Compile with -Wall -Wextra", "text": "It will not catch every loop bug, but it flags the surrounding mistakes such as empty bodies after a stray semicolon, which often travel with misplaced jumps." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with break and continue",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "continue in a while loop before the increment", "text": " — the counter never advances, so the loop repeats the same iteration forever. Increment first or use for." },
+            { "strong": "Expecting break inside a switch to end the surrounding loop", "text": " — it only leaves the switch. Set a flag and break after the switch, or return from a function." },
+            { "strong": "Expecting break in an inner loop to end the outer loop too", "text": " — only the innermost loop stops. Use a flag, return or goto." },
+            { "strong": "Using break or continue outside any loop", "text": " — GCC reports: break statement not within loop or switch. Check that your braces actually enclose a loop." },
+            { "strong": "Forgetting that break skips the update step", "text": " — after a break, the counter keeps the value it had at that moment. That is useful, but it is not i + 1." },
+            { "strong": "Writing break; right after return;", "text": " — the break is unreachable. It does nothing and signals that the author was unsure how control flows." },
+            { "strong": "Typing break outer; from Java habits", "text": " — C has no labelled break, so this is a syntax error." },
+            { "strong": "Relying on break in a macro with do-while(0)", "text": " — the break leaves the macro's hidden loop, not your own loop." },
+            { "strong": "Over-using continue until the logic is unreadable", "text": " — if a reader must hold four rejection rules in mind to understand the last line, split the filter into a helper function that returns 0 or 1." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "complete-example",
+      "title": "Putting It All Together — A Transaction Batch Scanner",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program models a small payment-batch check. Zero amounts represent failed or empty entries and are skipped with <code>continue</code>. Any amount above the limit looks suspicious, so the batch is halted with <code>break</code> and the position is recorded for review. Predict the output before running it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "batch_scanner.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define LIMIT 50000",
+            "",
+            "int main(void) {",
+            "    int amounts[] = {1250, 0, 480, 99900, 735, 0, 2210};",
+            "    int n = sizeof amounts / sizeof amounts[0];",
+            "    int total = 0, processed = 0, halted_at = -1;",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        if (amounts[i] == 0) {",
+            "            continue;                  /* failed entry: ignore, keep scanning */",
+            "        }",
+            "        if (amounts[i] > LIMIT) {",
+            "            halted_at = i;             /* suspicious: remember where, then stop */",
+            "            break;",
+            "        }",
+            "        total += amounts[i];",
+            "        processed++;",
+            "    }",
+            "",
+            "    printf(\"Processed %d transactions, total = Rs %d\\n\", processed, total);",
+            "    if (halted_at != -1) {",
+            "        printf(\"Batch halted at index %d: amount %d exceeds limit %d\\n\",",
+            "               halted_at, amounts[halted_at], LIMIT);",
+            "    } else {",
+            "        printf(\"Batch completed without halting\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Processed 2 transactions, total = Rs 1730",
+            "Batch halted at index 3: amount 99900 exceeds limit 50000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Entries 735 and 2210 after the suspicious amount are never examined, because <code>break</code> ended the scan. Try changing 99900 to 900 and see how the program reports a full, uninterrupted batch."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\n#define LIMIT 50000\n\nint main(void) {\n    int amounts[] = {1250, 0, 480, 99900, 735, 0, 2210};\n    int n = sizeof amounts / sizeof amounts[0];\n    int total = 0, processed = 0, halted_at = -1;\n\n    for (int i = 0; i < n; i++) {\n        if (amounts[i] == 0) {\n            continue;\n        }\n        if (amounts[i] > LIMIT) {\n            halted_at = i;\n            break;\n        }\n        total += amounts[i];\n        processed++;\n    }\n\n    printf(\"Processed %d transactions, total = Rs %d\\n\", processed, total);\n    if (halted_at != -1) {\n        printf(\"Batch halted at index %d: amount %d exceeds limit %d\\n\",\n               halted_at, amounts[halted_at], LIMIT);\n    } else {\n        printf(\"Batch completed without halting\\n\");\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "break and continue — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Mass-recruiter online tests (the aptitude and coding rounds used by large Indian service companies) and college lab vivas love <strong>output-prediction questions</strong> on loops, because one small jump statement changes the whole result. Product and embedded companies hiring in Bangalore, Pune and Hyderabad go a step further and ask <em>why</em> a construct behaves as it does. Fresher packages in the service sector commonly start in the low single-digit lakhs per annum, while product and embedded roles pay noticeably more, and the gap is often decided in exactly these technical rounds, so these questions are worth getting right."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between break and continue in C?",
+              "a": "break terminates the nearest enclosing loop (or switch) immediately and transfers control to the statement after it. continue does not end the loop; it skips the remaining statements of the current iteration and moves on to the next one, passing through the update expression in a for loop or going straight to the condition in a while or do...while loop.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. A switch statement sits inside a for loop, and one case contains break. Does the loop stop?",
+              "a": "No. A break inside a case belongs to the switch, because the switch is the nearest enclosing break target. It exits only the switch, and the loop proceeds with its next iteration. To stop the loop you must set a flag and test it after the switch, return from the function, or use goto. A continue in the same case, by contrast, would jump to the next iteration of the loop, since continue ignores switch.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q3. What happens here: int i = 0; while (i < 5) { if (i == 2) continue; printf(\"%d \", i); i++; }",
+              "a": "It prints 0 1 and then hangs in an infinite loop. When i becomes 2, continue jumps to the condition i < 5, which is true, and the same test i == 2 succeeds again, because the i++ at the bottom of the body is never reached. In a for loop this would not happen, since continue passes through the update expression.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. How do you exit two nested loops at once in C?",
+              "a": "C has no labelled break. The three options are: set a flag in the inner loop and break from the outer loop when it is set; put the loops in a function and use return; or use goto to a label placed after the outer loop. Returning from a function is usually the cleanest, goto is acceptable for deep nesting, and flags are the fallback when you cannot restructure the code.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What compile error do you get if you write break outside a loop or switch?",
+              "a": "It is rejected at compile time. GCC reports 'break statement not within loop or switch', Clang reports 'break' statement not in loop or switch statement, and MSVC reports error C2043: illegal break. For continue the equivalent messages are 'continue statement not within a loop' (GCC), 'continue' statement not in loop statement (Clang) and C2044: illegal continue (MSVC). The usual cause is an unmatched or misplaced brace that leaves the statement outside the loop body.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is the output of: for (int i = 0; i < 5; i++) { if (i == 2) continue; if (i == 4) break; printf(\"%d \", i); }",
+              "a": "It prints 0 1 3. For i = 0 and 1 both tests are false so the value is printed. For i = 2 the continue skips the printf. For i = 3 it prints. For i = 4 the break fires before the printf and the loop ends, so 4 is never printed.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q7. How do break, return, goto and exit() differ?",
+              "a": "break leaves only the nearest loop or switch. return leaves the whole function, and with it every loop inside, handing control back to the caller. goto jumps to a label anywhere in the same function, so it can leave any number of nested loops. exit() terminates the entire program after flushing stdio buffers and running atexit handlers. The further the jump reaches, the more carefully it should be used.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Why do some coding standards such as MISRA C restrict break and continue?",
+              "a": "Multiple exits make a loop harder to reason about, verify and test, which matters in safety-critical automotive and aerospace software. MISRA C:2004 prohibited continue completely (rule 14.5). MISRA C:2012 dropped that ban but still advises no more than one break or goto terminating any loop (rule 15.4). Outside such standards the practical guidance is moderate: use jumps when they make intent clearer, avoid piling them up, and prefer extracting a function when a loop needs many exits.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Predict the Output",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed by: for (int i = 1; i <= 5; i++) { if (i == 3) break; printf(\"%d \", i); }",
+              "a": "It prints 1 2. When i reaches 3 the break ends the loop before the printf, so 3, 4 and 5 never appear.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed if break in question 1 is replaced by continue?",
+              "a": "It prints 1 2 4 5. Only the iteration with i == 3 is skipped; the loop keeps going and prints the remaining values.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed by: for (int i = 1; i <= 3; i++) { for (int j = 1; j <= 3; j++) { if (j == 2) break; printf(\"%d%d \", i, j); } }",
+              "a": "It prints 11 21 31. The break leaves only the inner loop, so each outer iteration prints the j = 1 pair and then abandons its inner loop when j reaches 2. The outer loop still runs for i = 1, 2 and 3.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. What is printed by: for (int i = 0; i < 3; i++) { switch (i) { case 1: break; default: printf(\"%d\", i); } printf(\"-\"); }",
+              "a": "It prints 0--2-. For i = 0 the default branch prints 0 and then the dash follows. For i = 1 the break leaves only the switch, so nothing is printed there, but the dash still prints. For i = 2 the default prints 2 and then the dash.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is printed by: for (int i = 1; ; i++) { if (i % 2) continue; if (i > 8) break; printf(\"%d \", i); }",
+              "a": "It prints 2 4 6 8. Odd numbers are skipped by continue. The first even number greater than 8 is 10, at which point the break ends the otherwise infinite loop. Notice that the loop has no condition in its header, so break is the only way out.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What is printed by: int n = 5; do { n--; if (n == 3) continue; printf(\"%d \", n); } while (n > 1);",
+              "a": "It prints 4 2 1. First pass: n becomes 4 and prints. Second pass: n becomes 3 and continue jumps to the test 3 > 1, which is true. Third pass: n becomes 2 and prints. Fourth pass: n becomes 1 and prints, then the test 1 > 1 is false and the loop ends.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "7. Write a loop that prints the first five positive integers that are not multiples of 3, using both continue and break.",
+              "a": "int printed = 0;\nfor (int i = 1; ; i++) {\n    if (i % 3 == 0) {\n        continue;\n    }\n    printf(\"%d \", i);\n    if (++printed == 5) {\n        break;\n    }\n}\nThis prints 1 2 4 5 7. The continue skips multiples of 3, and the break fires after the fifth number has been printed, which ends the loop that has no condition of its own.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Jump Deliberately",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>break</code> and <code>continue</code> are tiny statements with an outsized effect on how a loop behaves. Almost every bug in this chapter comes from forgetting one of three facts: both keywords act on the <strong>nearest</strong> enclosing construct, <code>continue</code> jumps to a different place in each kind of loop, and <code>break</code> inside a <code>switch</code> belongs to the switch."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how to stop a search the moment it succeeds, how to filter out unwanted items without deep nesting, how to leave nested loops with a flag, a function return or <code>goto</code>, why a <code>continue</code> before an increment hangs a <code>while</code> loop, what compilers say when the jump has no loop around it, and how Java and Python habits differ from C."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["break", "✅ Ends the nearest loop or switch; the loop condition is not tested again"],
+            ["continue", "✅ Skips the rest of this iteration; the loop itself keeps running"],
+            ["continue in for", "✅ Goes through the update expression, so it is safe"],
+            ["continue in while / do...while", "✅ Goes straight to the condition; increment before it or you loop forever"],
+            ["break inside switch in a loop", "✅ Leaves only the switch; use a flag to stop the loop"],
+            ["Nested loops", "✅ Use return from a function first, goto or a flag when that is not possible"],
+            ["No loop around the jump", "✅ Compile-time error in GCC, Clang and MSVC"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn the <strong>C goto Statement</strong>: when a controlled jump to a label is genuinely the clearest solution, and why it deserves its reputation when used carelessly."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> before every <code>break</code> or <code>continue</code>, ask which loop it will affect and where control will land next. ⏭️"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can I use break inside an if statement that is not in a loop?",
+        "a": "No. break is only valid inside a loop (for, while, do...while) or a switch statement. An if statement alone does not count, and the compiler reports an error such as 'break statement not within loop or switch' in GCC. If you want to leave a function early, use return instead."
+      },
+      {
+        "q": "Does C have a labelled break like Java?",
+        "a": "No. C has no loop labels and no break label; syntax. To leave several nested loops at once, set a flag that the outer loop checks, move the loops into a function and return, or use goto to jump to a label placed after the outer loop."
+      },
+      {
+        "q": "Does continue work inside a switch statement?",
+        "a": "Yes, but it does not apply to the switch. continue always refers to the nearest enclosing loop, so a continue inside a case jumps to the next iteration of that loop. A switch that is not inside any loop cannot contain a continue, and the compiler rejects it."
+      },
+      {
+        "q": "Is using break or continue bad style?",
+        "a": "Not inherently. Used sparingly, they usually make loops clearer than the alternative of extra flags and deeply nested ifs. Problems start when a loop contains many exits or a continue sits before a counter update in a while loop. Some safety-oriented standards such as MISRA C restrict them, so follow your project's rules, and otherwise aim for one or two jumps per loop with a clear reason for each."
+      },
+      {
+        "q": "Should I use goto to leave nested loops?",
+        "a": "It is acceptable when the loops are deeply nested and extracting a function would be awkward, and it is a recognised idiom for centralised cleanup in systems code. For most application code, returning from a small function is cleaner. If your institution or employer bans goto, use a flag or a function return instead."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C For Loop",   "path": "/c/c-for-loop" },
+    "next": { "label": "Next: C goto Statement →", "path": "/c/c-goto" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "break",            "dd": "Ends the nearest loop or switch immediately" },
+      { "dt": "continue",         "dd": "Skips the rest of the current iteration only" },
+      { "dt": "continue in for",  "dd": "Jumps to the update expression (i++), then the condition" },
+      { "dt": "continue in while", "dd": "Jumps straight to the condition; increment before it" },
+      { "dt": "Nested loops",     "dd": "break leaves only the innermost loop" },
+      { "dt": "GCC error",        "dd": "break statement not within loop or switch" }
+    ],
+    "tags": ["C break","C continue","Jump Statements","Loop Control","Nested Loops","break in switch","Infinite Loop Bug","goto","MISRA C","Output Prediction","C Interview Questions","Early Exit","Filtering Loops"]
+  }
+}

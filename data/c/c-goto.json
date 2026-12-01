@@ -1,0 +1,830 @@
+{
+  "meta": {
+    "title": "C goto Statement | Syntax, Labels, Nested Loop Exit, Cleanup Pattern & Why It Is Debated | Ashi Coder",
+    "description": "Learn the goto statement in C with output-verified examples: label rules, forward and backward jumps, leaving nested loops, the centralised cleanup idiom used in the Linux kernel, the missing-return bug, compiler errors, MISRA rules, Dijkstra's argument and interview questions.",
+    "keywords": "goto in c, goto statement in c, c goto label, goto in nested loops c, goto error handling c, goto cleanup pattern c, goto considered harmful, is goto bad in c, label used but not defined, goto vs break c, goto interview questions c, misra c goto, jump statements in c",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-goto/",
+    "ogTitle": "C goto Statement | Syntax, Labels, Nested Loop Exit, Cleanup Pattern & Why It Is Debated | Ashi Coder",
+    "ogDescription": "An honest guide to goto in C: how labels work, where a jump is genuinely the clearest tool, where it causes bugs, and what to say about it in an interview.",
+    "ogUrl": "https://ashicoder.com/c/c-goto/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "19 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-01",
+    "schemaDateModified": "2026-12-01",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 5600
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C goto Statement" }
+  ],
+
+  "articleHeader": {
+    "badge": "🧭 C Jump Statements",
+    "title": "goto in C — Labels, Jumps, Cleanup Patterns and the Great Debate",
+    "subtitle": "Understand exactly how goto and labels work, when a jump is the clearest solution (leaving nested loops, centralised cleanup), when it turns code into a maze, and what compilers and coding standards say about it."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-01", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "19 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-goto-exists",
+      "title": "What goto Does and Why C Still Has It",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>goto</code> is the most direct control-flow statement in C: it transfers execution to a <strong>labelled statement</strong> somewhere else in the same function, with no condition and no loop around it. While <code>break</code> and <code>continue</code> jump to a fixed place decided by the language (the end of the loop, the next iteration), <code>goto</code> lets <em>you</em> name the destination."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every textbook warns you about it, and many college labs ban it. Yet the Linux kernel, many embedded firmware projects and the C library implementations you use every day contain it. Both facts are true, and a good C programmer understands <strong>why</strong>: <code>goto</code> is a sharp tool with two or three genuinely good uses and a thousand bad ones. This chapter teaches the mechanics first, then the good uses, then the traps."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "goto label_name;          /* jump */",
+            "",
+            "label_name:               /* the destination: a name, then a colon */",
+            "    statement;            /* the label labels the statement that follows it */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A label is just an identifier followed by a colon. It marks a position; it does nothing by itself, and execution can arrive at it either by a <code>goto</code> <strong>or by simply falling through from the line above</strong>. That second fact causes one of the most common <code>goto</code> bugs, which you will meet later in this chapter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "label-rules",
+      "title": "The Rules of Labels",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Function scope", "text": " — a label is visible in the entire function that contains it, even before its definition. That is why a forward goto works. You cannot jump to a label in a different function." },
+            { "strong": "Their own namespace", "text": " — a label name never clashes with a variable, function or typedef of the same name. int done = 0; and a label done: can coexist, although doing that is confusing." },
+            { "strong": "Unique within the function", "text": " — two labels with the same name in one function are an error. Different functions may reuse names freely." },
+            { "strong": "A label must be followed by a statement", "text": " — before C23, a label directly before a closing brace is an error. If there is nothing to run, write an empty statement: end: ;" },
+            { "strong": "Fall-through is normal", "text": " — a label is not a barrier. Code before it flows straight into it unless something such as return or goto intervenes." },
+            { "strong": "No jumping between functions", "text": " — goto is local to one function. For non-local jumps C offers setjmp and longjmp in <setjmp.h>, which are a different and much more dangerous tool." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "forward-backward",
+      "title": "Forward Jumps and Backward Jumps",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>forward jump</strong> goes to a label further down and skips the code in between. A <strong>backward jump</strong> goes to a label above the <code>goto</code> and repeats code, which makes it behave like a loop. Backward jumps are the ones that give <code>goto</code> its reputation, because loops written this way hide their shape."
+        },
+        { "type": "subHeading", "text": "Backward Jump: A Hand-Made Loop" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "goto_loop.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int i = 1;",
+            "",
+            "again:                          /* label: the loop starts here */",
+            "    printf(\"%d \", i);",
+            "    i++;",
+            "    if (i <= 5) {",
+            "        goto again;              /* jump backwards while the condition holds */",
+            "    }",
+            "",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1 2 3 4 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This does exactly what <code>for (int i = 1; i &lt;= 5; i++)</code> does, in more lines and with the loop's boundaries invisible. It is a good way to <strong>understand</strong> what a loop is underneath (a label plus a conditional jump), and a poor way to write one in real code."
+        },
+        { "type": "subHeading", "text": "Forward Jump: Skipping Code" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "goto_skip.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int stock = 0;",
+            "",
+            "    if (stock == 0) {",
+            "        goto out_of_stock;       /* skip the whole billing section */",
+            "    }",
+            "",
+            "    printf(\"Generating invoice...\\n\");",
+            "    printf(\"Updating inventory...\\n\");",
+            "",
+            "out_of_stock:",
+            "    printf(\"Request complete.\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Request complete."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here a plain <code>if</code> around the two billing lines would be simpler. The forward jump becomes worthwhile only when the code being skipped is long, deeply nested, or when the same destination is reached from several different places, as in the next two sections."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "leaving-nested-loops",
+      "title": "The Legitimate Use #1: Leaving Nested Loops",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>break</code> leaves only the innermost loop. To abandon two or three levels at once, C has no labelled break, so a forward <code>goto</code> to a label placed just after the outermost loop is the shortest honest solution."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "first_free_seat.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    /* 1 = booked, 0 = free: three rows of four seats */",
+            "    int seats[3][4] = {",
+            "        {1, 1, 1, 1},",
+            "        {1, 1, 0, 1},",
+            "        {1, 1, 1, 0}",
+            "    };",
+            "    int r, c;                       /* declared OUTSIDE the loops: needed after them */",
+            "",
+            "    for (r = 0; r < 3; r++) {",
+            "        for (c = 0; c < 4; c++) {",
+            "            if (seats[r][c] == 0) {",
+            "                goto found;         /* leaves both loops at once */",
+            "            }",
+            "        }",
+            "    }",
+            "",
+            "    printf(\"Housefull\\n\");",
+            "    return 0;",
+            "",
+            "found:",
+            "    printf(\"First free seat: row %d, column %d\\n\", r, c);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "First free seat: row 1, column 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two details matter. First, <code>r</code> and <code>c</code> are declared <strong>before</strong> the loops. If you wrote <code>for (int r = 0; ...)</code>, the variable would stop existing when the loop ended, and the <code>printf</code> after the label would fail to compile with <em>'r' undeclared</em>. Second, notice the explicit <code>return 0;</code> before the label: without it the 'Housefull' path would fall straight into <code>found:</code> and print a nonsense seat number."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cleanup-pattern",
+      "title": "The Legitimate Use #2: Centralised Cleanup",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C has no exceptions and no destructors. A function that acquires several resources (a file, a buffer, a table) must release them on <strong>every</strong> failure path, and the naive approach produces either deeply nested <code>if</code>s or the same <code>free</code> calls pasted at every <code>return</code>. The usual professional answer is one cleanup block at the bottom, reached by <code>goto</code> from every failure. The Linux kernel coding style documents exactly this under 'centralized exiting of functions'."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "cleanup_pattern.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "/* fail_step simulates a failure at that step: 0 means everything succeeds */",
+            "static int run(int fail_step) {",
+            "    int rc = -1;                    /* pessimistic: assume failure until proven otherwise */",
+            "    FILE *fp = NULL;",
+            "    char *buf = NULL;",
+            "    int *table = NULL;",
+            "",
+            "    fp = tmpfile();",
+            "    if (fp == NULL || fail_step == 1) {",
+            "        printf(\"  step 1 failed\\n\");",
+            "        goto cleanup;",
+            "    }",
+            "    printf(\"  step 1 ok: temp file open\\n\");",
+            "",
+            "    buf = malloc(4096);",
+            "    if (buf == NULL || fail_step == 2) {",
+            "        printf(\"  step 2 failed\\n\");",
+            "        goto cleanup;",
+            "    }",
+            "    printf(\"  step 2 ok: 4096-byte buffer\\n\");",
+            "",
+            "    table = malloc(250 * sizeof *table);",
+            "    if (table == NULL || fail_step == 3) {",
+            "        printf(\"  step 3 failed\\n\");",
+            "        goto cleanup;",
+            "    }",
+            "    printf(\"  step 3 ok: table of 250 ints\\n\");",
+            "",
+            "    rc = 0;                         /* reached only if every step succeeded */",
+            "",
+            "cleanup:                            /* runs on success AND on every failure */",
+            "    free(table);                    /* free(NULL) is guaranteed harmless */",
+            "    free(buf);",
+            "    if (fp != NULL) {",
+            "        fclose(fp);                 /* fclose(NULL) is NOT safe, so test it */",
+            "    }",
+            "    printf(\"  cleanup done\\n\");",
+            "    return rc;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"run(2):\\n\");",
+            "    printf(\"  returned %d\\n\", run(2));",
+            "    printf(\"run(0):\\n\");",
+            "    printf(\"  returned %d\\n\", run(0));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "run(2):",
+            "  step 1 ok: temp file open",
+            "  step 2 failed",
+            "  cleanup done",
+            "  returned -1",
+            "run(0):",
+            "  step 1 ok: temp file open",
+            "  step 2 ok: 4096-byte buffer",
+            "  step 3 ok: table of 250 ints",
+            "  cleanup done",
+            "  returned 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The trick that makes a single label safe is <strong>initialising every resource to NULL</strong> at the top. Whatever step fails, the cleanup block can release everything without knowing how far the function got. In my own code I prefer this one-label form to the 'ladder' of labels (<code>free_table:</code>, <code>free_buf:</code>, <code>close_file:</code>), because a ladder depends on getting the order of fall-through exactly right, as the next sections show."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cleanup-flow",
+      "title": "How Control Flows Through a Cleanup Function",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The diagram shows the shape of the pattern above with three resources. Every failure and the success path converge on the <strong>same</strong> cleanup block, and only the return code differs."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Function Starts",          "sublabel": "rc = -1; all pointers set to NULL",                   "type": "start" },
+            { "id": "2", "label": "📂 Acquire Resource 1",       "sublabel": "For example open a file",                              "type": "process" },
+            { "id": "3", "label": "❓ Step 1 OK?",               "sublabel": "On failure: goto cleanup",                             "type": "decision" },
+            { "id": "4", "label": "🧱 Acquire Resource 2",       "sublabel": "For example malloc a buffer",                          "type": "process" },
+            { "id": "5", "label": "❓ Step 2 OK?",               "sublabel": "On failure: goto cleanup",                             "type": "decision" },
+            { "id": "6", "label": "✅ Do the Work, Set rc = 0",  "sublabel": "Reached only when every step succeeded",               "type": "process" },
+            { "id": "7", "label": "🧹 cleanup: Release Everything", "sublabel": "free(NULL) is harmless, so no step tracking needed", "type": "process" },
+            { "id": "8", "label": "🏁 return rc",                "sublabel": "-1 on any failure, 0 on success",                      "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "begin" },
+            { "from": "2", "to": "3", "label": "check" },
+            { "from": "3", "to": "4", "label": "yes" },
+            { "from": "3", "to": "7", "label": "no: goto" },
+            { "from": "4", "to": "5", "label": "check" },
+            { "from": "5", "to": "6", "label": "yes" },
+            { "from": "5", "to": "7", "label": "no: goto" },
+            { "from": "6", "to": "7", "label": "fall through" },
+            { "from": "7", "to": "8", "label": "done" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "missing-return-bug",
+      "title": "The Double Free I Spent a Morning On",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "While maintaining a policy-administration module for an insurance client in Chennai, I was handed a crash report: the process died intermittently with <code>free(): double free detected in tcache 2</code>. The crash happened in the caller, nowhere near the code that was actually wrong. It took two <code>valgrind</code> runs, whose <code>Invalid free() / delete / delete[] / realloc()</code> report finally said the block had been freed 'by thread 1' inside <code>init_session</code>, before I found it. The function used a cleanup ladder:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "init_session_bug.c",
+          "lines": [
+            "int init_session(session_t *s) {",
+            "    char *a = NULL;",
+            "    char *b = NULL;",
+            "",
+            "    a = malloc(128);",
+            "    if (a == NULL) goto fail;",
+            "    b = malloc(256);",
+            "    if (b == NULL) goto free_a;",
+            "",
+            "    s->a = a;",
+            "    s->b = b;",
+            "    /* BUG: no \"return 0;\" here. The success path falls into the labels below. */",
+            "",
+            "free_a:",
+            "    free(a);                        /* success path frees a, but s->a still points to it */",
+            "fail:",
+            "    return -1;                      /* and reports failure to the caller as well */",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Labels are not walls. On success the code ran straight through <code>free_a:</code>, released the block that <code>s-&gt;a</code> now pointed to, and returned -1. The caller, seeing a failure, tore the session down and freed <code>s-&gt;a</code> a second time. The one-line fix was <code>return 0;</code> before the first cleanup label, plus (while I was there) rewriting the function to the single-label form from the previous section so no ladder ordering could go wrong again."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My takeaway: <strong>the line before the first cleanup label must always be a return or an explicit 'rc = 0'</strong>. When I review C code I look at that line first."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "harmful-debate",
+      "title": "Why goto Has a Bad Reputation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In March 1968, Edsger Dijkstra published a short letter in <em>Communications of the ACM</em> that the editors titled <strong>'Go To Statement Considered Harmful'</strong>. His argument was not that <code>goto</code> cannot work, but that a program riddled with jumps is hard to reason about: to know the state at any point you must know every place that can jump there. Soon after, structured programming (sequence, selection, iteration) became the norm, and the Böhm–Jacopini result from 1966 showed that those three constructs are enough to express any computation, so <code>goto</code> is never <em>strictly required</em>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The debate did not end there. In 1974 Donald Knuth wrote 'Structured Programming with go to Statements', arguing that a few well-chosen jumps (such as leaving a loop or a deep nest) can make a program clearer, not worse. In practice the C community settled somewhere in the middle: <strong>avoid goto for ordinary control flow, and accept it for early exit and cleanup.</strong>"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One famous incident is often blamed on <code>goto</code> unfairly. Apple's 2014 'goto fail' SSL bug (CVE-2014-1266) was a duplicated <code>goto fail;</code> line sitting under an <strong>unbraced</strong> <code>if</code>, so the second jump ran unconditionally and skipped a signature check. The true culprit was the missing braces, which is exactly why this site tells you to always write them. The jump merely carried out the mistake."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-diagnostics",
+      "title": "What the Compiler Says: Errors, Warnings and Version Gotchas",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "bad_labels.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    goto finish;              /* error: no label named finish exists */",
+            "",
+            "retry:                        /* warning: label defined but never used */",
+            "    printf(\"hello\\n\");",
+            "",
+            "dup:",
+            "    printf(\"first\\n\");",
+            "dup:                          /* error: same label defined twice */",
+            "    printf(\"second\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "Typical diagnostics",
+          "lines": [
+            "GCC:   error: label 'finish' used but not defined",
+            "Clang: error: use of undeclared label 'finish'",
+            "GCC:   warning: label 'retry' defined but not used      (enabled by -Wall)",
+            "GCC:   error: duplicate label 'dup'",
+            "Clang: error: redefinition of label 'dup'"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Label before a closing brace", "text": " — before C23, writing end: } is rejected by older GCC and Clang releases with 'label at end of compound statement'. C23 allows it, but to stay portable across lab compilers write end: ; with an empty statement." },
+            { "strong": "Jumping past a variable's initialisation is legal in C", "text": " — if goto skips the line int x = 10; and you then read x, the value is indeterminate and the behaviour is undefined. Compilers do not always warn. C++ forbids this jump, which is one more reason to keep C code that may be ported to C++ free of such jumps." },
+            { "strong": "Jumping into a variable length array's scope is an error", "text": " — GCC reports 'jump into scope of identifier with variably modified type', and Clang reports 'cannot jump from this goto statement to its label'. Declare VLAs so that no label sits between their declaration and a jump that bypasses it." },
+            { "strong": "-Wall catches unused labels", "text": " — a leftover label after you refactor away its goto is dead documentation. Treat the warning as a cleanup reminder." },
+            { "strong": "MISRA C:2012 on goto", "text": " — rule 15.1 advises that goto should not be used, while rules 15.2 and 15.3 (both mandatory when goto is used) require jumps to go forward only, and to a label in the same block or an enclosing block. Embedded and automotive teams in Pune and Bengaluru follow these, so know them even if your college does not." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "goto-alternatives",
+      "title": "goto or Something Else? A Decision Table",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before typing <code>goto</code>, ask whether a plainer construct covers the same need. Here is how I choose in practice."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Situation", "Without goto", "With goto", "My pick"],
+          "rows": [
+            ["Leave 2 nested loops", "Extract a function and return, or use a flag", "goto to a label after the loops", "Function with return; goto only if extraction is awkward"],
+            ["Leave 3 or more nested loops", "Several flags checked at every level", "One goto", "goto: the flags add more noise than the jump"],
+            ["Cleanup after several acquisitions", "Nested ifs, or repeated free calls at every return", "Single cleanup label", "goto cleanup, with every pointer initialised to NULL"],
+            ["Retry an operation up to N times", "for loop with break on success", "Label plus backward jump", "for loop: the bounds are visible in the header"],
+            ["Skip a block under a condition", "if statement around the block", "Forward goto", "if: shorter and obvious"],
+            ["State machine with many states", "switch inside a loop", "Label per state and goto between them", "switch: easier to read and to test, unless generated code"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pros-cons",
+      "title": "goto: An Honest Balance Sheet",
+      "blocks": [
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Shortest Exit from Deep Nesting", "text": "One goto replaces a chain of flags and checks across three loop levels, and it is clear where control lands." },
+            { "title": "Single Cleanup Path", "text": "Every error path converges on one block, so a resource is released in exactly one place instead of being duplicated at many returns." },
+            { "title": "No Runtime Cost", "text": "A goto compiles to a single jump instruction. There is no hidden machinery as with exceptions." },
+            { "title": "Common in Systems Code", "text": "Kernel, driver and firmware readers expect the cleanup idiom, so using it there is following convention rather than breaking it." }
+          ],
+          "cons": [
+            { "title": "Hides the Shape of the Program", "text": "Loops and branches written with goto lose their visible boundaries, so readers must hunt for labels to follow the flow." },
+            { "title": "Easy to Break with a Missing return", "text": "Labels do not stop fall-through. Forget one return before a cleanup label and the success path runs the failure code." },
+            { "title": "Skips Initialisation Silently", "text": "A jump over a declaration with an initialiser leaves the variable uninitialised, and C will not stop you." },
+            { "title": "Reviewer and Examiner Resistance", "text": "Many labs, code reviewers and interviewers expect a justification for every goto, so you must be ready to explain why a plainer form would not do." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Rules I Follow When I Use goto",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "⬇️", "title": "Jump Forward Only", "text": "Forward jumps to a cleanup or exit label are easy to follow. Backward jumps are loops in disguise, so use a real loop instead." },
+            { "icon": "🏷️", "title": "Name Labels by Purpose", "text": "Use cleanup, out_unlock or found, not l1 or label2. The name should say what happens after the jump." },
+            { "icon": "🔚", "title": "Put return Before the Cleanup Label", "text": "The line above the first cleanup label must be a return or the point where rc is set. This one habit prevents the fall-through bug." },
+            { "icon": "0️⃣", "title": "Initialise Resources to NULL", "text": "With every pointer NULL and every handle invalid at the top, one cleanup block can safely release whatever was acquired." },
+            { "icon": "📦", "title": "Declare Variables Before the First goto", "text": "This avoids skipped initialisers and the 'variable not in scope at the label' compile error." },
+            { "icon": "🧮", "title": "Keep Jumps Within a Screen", "text": "If the label is more than a screenful away from its goto, split the function. Long-range jumps are where readers get lost." },
+            { "icon": "🔔", "title": "Compile with -Wall -Wextra", "text": "You get unused-label warnings for free, and the other warnings catch surrounding mistakes such as unbraced if bodies." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common goto Mistakes",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Forgetting the return before the cleanup labels", "text": " — the success path flows into the failure code. Always end the normal path with return or rc = 0 immediately above the label." },
+            { "strong": "Using for (int i...) and then jumping to code that needs i", "text": " — the variable no longer exists after the loop. Declare it outside the loop when a label after the loop needs it." },
+            { "strong": "Writing a label with no statement after it", "text": " — older compilers reject end: }. Write end: ; instead." },
+            { "strong": "Jumping backwards to build loops", "text": " — you lose the visible loop boundaries. Use for, while or do...while." },
+            { "strong": "Jumping over an initialised declaration", "text": " — the variable is uninitialised at the label, and reading it is undefined behaviour." },
+            { "strong": "Freeing the same resource in two labels", "text": " — in a ladder, falling through the wrong label releases a pointer twice. The glibc message is free(): double free detected in tcache 2. A single cleanup label with NULL-initialised pointers is less error-prone." },
+            { "strong": "Trying to goto into another function", "text": " — labels are function-scoped, so this is a compile error. Use return values or, rarely, setjmp and longjmp." },
+            { "strong": "Leaving unused labels behind", "text": " — -Wall warns 'label defined but not used'. Remove the label when you remove the jump." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "complete-example",
+      "title": "Putting It All Together — A Connection Retry with Two Jumps",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program simulates a client that tries to connect up to four times. A backward <code>goto retry</code> repeats the attempt, and a forward <code>goto done</code> skips the give-up message once it succeeds. The stand-in <code>try_connect</code> succeeds on the third attempt. Predict the output first."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "retry_connect.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* stand-in for a real network call: succeeds from the 3rd attempt onwards */",
+            "static int try_connect(int attempt) {",
+            "    return attempt >= 3;",
+            "}",
+            "",
+            "int main(void) {",
+            "    const int max_attempts = 4;",
+            "    int attempt = 0;",
+            "",
+            "retry:",
+            "    attempt++;",
+            "    printf(\"attempt %d: \", attempt);",
+            "",
+            "    if (try_connect(attempt)) {",
+            "        printf(\"connected\\n\");",
+            "        goto done;                  /* success: skip the give-up code */",
+            "    }",
+            "",
+            "    printf(\"failed\\n\");",
+            "    if (attempt < max_attempts) {",
+            "        goto retry;                 /* try again */",
+            "    }",
+            "",
+            "    printf(\"giving up after %d attempts\\n\", attempt);",
+            "    return 1;",
+            "",
+            "done:",
+            "    printf(\"session started after %d attempt(s)\\n\", attempt);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "attempt 1: failed",
+            "attempt 2: failed",
+            "attempt 3: connected",
+            "session started after 3 attempt(s)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "It works, but I would not write it this way in production. A <code>for (attempt = 1; attempt &lt;= max_attempts; attempt++)</code> loop with a <code>break</code> on success shows the retry limit in the header and needs no labels at all. Try rewriting it that way in the editor below; if your version is shorter and clearer, you have understood this chapter."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\nstatic int try_connect(int attempt) {\n    return attempt >= 3;\n}\n\nint main(void) {\n    const int max_attempts = 4;\n    int attempt = 0;\n\nretry:\n    attempt++;\n    printf(\"attempt %d: \", attempt);\n\n    if (try_connect(attempt)) {\n        printf(\"connected\\n\");\n        goto done;\n    }\n\n    printf(\"failed\\n\");\n    if (attempt < max_attempts) {\n        goto retry;\n    }\n\n    printf(\"giving up after %d attempts\\n\", attempt);\n    return 1;\n\ndone:\n    printf(\"session started after %d attempt(s)\\n\", attempt);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C goto — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>goto</code> shows up in Indian campus vivas mainly as a <strong>discussion question</strong> ('is goto bad?') and in written tests as an output-prediction puzzle. Interviewers at product and embedded companies use it to see whether you can argue a position with evidence instead of repeating 'goto is bad'. Candidates who can explain the cleanup idiom and its pitfalls stand out, and in firmware and systems roles, which commonly pay more than the service-sector fresher average, that depth is often what separates offers."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the goto statement in C, and what are the rules for labels?",
+              "a": "goto label; transfers control unconditionally to the statement marked label: within the same function. A label is an identifier followed by a colon; it has function scope (visible throughout the function, so forward jumps are possible), lives in its own namespace separate from variables, must be unique within the function, and in versions before C23 must be followed by a statement. goto cannot jump to a label in another function.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why is goto considered harmful, and is it always wrong?",
+              "a": "Dijkstra's 1968 letter argued that unrestricted jumps make it hard to reason about program state, because you must consider every place that can jump to a given point. It is not always wrong: leaving deeply nested loops and centralised error cleanup are widely accepted uses (the Linux kernel coding style documents the latter), while using goto to build loops or tangle control flow is poor practice. The sensible position is to use it rarely, forward-only, and with a stated reason.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. Can goto jump from one function to another?",
+              "a": "No. A label's scope is the function that contains it, so a goto naming a label in another function is a compile error (GCC: 'label used but not defined'). For non-local jumps C provides setjmp and longjmp in <setjmp.h>, which can unwind several call frames, but they bypass normal cleanup and are far more dangerous than goto.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is the output of: int i = 0; again: i++; if (i % 2 == 0) goto again; printf(\"%d \", i); if (i < 5) goto again;",
+              "a": "It prints 1 3 5. The first pass makes i = 1, which is odd, so it prints 1 and jumps back because 1 < 5. The second pass makes i = 2, which is even, so it jumps back without printing. The third pass makes i = 3, which prints and jumps. The fourth makes i = 4, which jumps back silently. The fifth makes i = 5, which prints, and since 5 < 5 is false the program ends.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q5. What happens if goto jumps over the initialisation of a local variable?",
+              "a": "In C this is legal: the declaration is skipped, so the variable exists at the label but holds an indeterminate value, and reading it before assigning is undefined behaviour. Compilers do not always warn. C++ forbids such a jump, so the same code would not compile there. For variable length arrays C is stricter: jumping into their scope is an error in GCC and Clang.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Why does this fail to compile: for (int r = 0; r < 3; r++) { ... goto found; } found: printf(\"%d\", r);",
+              "a": "The variable r is declared in the for header, so its scope ends with the loop. At the label after the loop the name r is no longer visible, and the compiler reports that r is undeclared. Declare int r before the loop if the code after the label needs the value.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. Why do GCC or Clang sometimes reject a label placed just before a closing brace?",
+              "a": "Before C23, the grammar required a label to be followed by a statement, so end: } was an error ('label at end of compound statement' in older compilers). The workaround that works everywhere is an empty statement: end: ; . C23 relaxed the rule, but portable code, and code compiled with older lab toolchains, should still use the empty statement.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. Why does the Linux kernel use goto so heavily, and how is it done safely?",
+              "a": "C has no exceptions or destructors, so a function that acquires several resources must release them on every failure path. The kernel style uses goto to jump to labelled cleanup code at the end of the function, which avoids duplicated release code and deep nesting. It is made safe by jumping only forward, naming labels by what they release, ensuring the success path returns before the cleanup labels, and, in the simpler single-label form, initialising resources to NULL so one block can free whatever was acquired.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. Can every goto be removed from a program?",
+              "a": "Yes. The Böhm–Jacopini theorem (1966) shows that any computation can be expressed using only sequence, selection and iteration, so goto is never strictly necessary. Removing it can, however, require extra flags, duplicated code or extra functions, which is why some uses, such as breaking out of nested loops and centralised cleanup, are still considered acceptable.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Follow the Jumps",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed by: int i = 1; start: printf(\"%d \", i); i++; if (i <= 3) goto start;",
+              "a": "It prints 1 2 3. After printing 3, i becomes 4, the condition 4 <= 3 is false, and the program continues past the if without jumping.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed by: int x = 5; if (x > 3) goto big; printf(\"small\\n\"); big: printf(\"big\\n\");",
+              "a": "It prints big. Since 5 > 3 the goto skips the printf(\"small\\n\") line and lands on the label, so only the second message appears.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed by: int n = 0; loop: n += 2; if (n < 7) goto loop; printf(\"%d\", n);",
+              "a": "It prints 8. The value of n goes 2, 4, 6, and because 6 < 7 the jump repeats once more to make 8. At 8 the condition fails and the printf runs.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is printed by: goto second; first: printf(\"1\"); second: printf(\"2\"); third: printf(\"3\"); and what does gcc -Wall report?",
+              "a": "It prints 23. The goto skips the printf(\"1\") and lands on second, and labels do not stop execution, so third is reached by falling through. With -Wall, GCC warns that the label 'first' is defined but not used, and the label 'third' also triggers the same warning since nothing jumps to it.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why does this fail to compile? for (int r = 0; r < 3; r++) { if (r == 1) goto found; } found: printf(\"%d\", r);",
+              "a": "The variable r is declared inside the for header and goes out of scope when the loop ends, so the printf after the label refers to an undeclared name. The fix is to declare int r; before the loop and use for (r = 0; r < 3; r++).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Rewrite this goto-based retry using a for loop: attempt = 0; retry: attempt++; if (try_connect(attempt)) goto done; if (attempt < 4) goto retry; puts(\"giving up\"); return 1; done: puts(\"ok\"); return 0;",
+              "a": "int attempt;\nfor (attempt = 1; attempt <= 4; attempt++) {\n    if (try_connect(attempt)) {\n        puts(\"ok\");\n        return 0;\n    }\n}\nputs(\"giving up\");\nreturn 1;\nThe loop header now shows the limit of four attempts, the return on success replaces goto done, and the code has no labels at all.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — A Sharp Tool, Used Sparingly",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>goto</code> is neither the villain of the textbooks nor a normal everyday tool. It is a plain jump to a label in the same function, and everything that makes it risky follows from that simplicity: it does not respect loop boundaries, it can skip initialisations, and its labels do not stop execution from falling through."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know the label rules, how forward and backward jumps behave, how to leave nested loops, how the centralised cleanup idiom works and why it needs a <code>return</code> above the label, what the compilers and MISRA say, why Dijkstra objected, and how to argue both sides in an interview."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Syntax", "✅ goto label; and label: statement; in the same function"],
+            ["Label scope", "✅ Whole function, own namespace, unique name, never across functions"],
+            ["Backward goto", "✅ Works like a loop, but use for, while or do...while instead"],
+            ["Nested loop exit", "✅ A forward goto, or better a function with return"],
+            ["Cleanup", "✅ One label, NULL-initialised resources, return before the label"],
+            ["Fall-through", "✅ Labels are not barriers; the line above must be a return"],
+            ["Compiler messages", "✅ 'used but not defined', 'duplicate label', and -Wall's unused-label warning"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C Functions</strong>: how to package code into reusable, named units with parameters and return values, which is also what lets you avoid a lot of the nested-loop gymnastics you saw in this chapter."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> jump forward, name the label by its purpose, put a <code>return</code> above the cleanup, and be ready to explain why a plainer construct would not do. 🧭"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Should I use goto in my college exams and labs?",
+        "a": "Check your institution's rules first, because many labs and examiners expect structured code and mark goto down. Unless a question asks for it, use loops and functions. Knowing how goto works is still useful, since vivas and written tests often include output-prediction questions about it."
+      },
+      {
+        "q": "Can goto jump into the middle of a loop or an if block?",
+        "a": "In C it is legal to jump into the body of a loop or an if block, as long as you stay inside the same function, although the result is nearly always confusing. Variables declared inside that block may be skipped over, leaving them uninitialised. Jumping into the scope of a variable length array is an error. Treat any jump into a block as a design smell."
+      },
+      {
+        "q": "Does goto make a program slower?",
+        "a": "No. A goto compiles to a single jump instruction, the same kind a compiler generates for loops and conditions. Modern optimisers produce equivalent machine code for goto-based and structured versions of the same logic. Readability and correctness are the real costs, not speed."
+      },
+      {
+        "q": "Is goto available in C++, Java and Python?",
+        "a": "C++ has goto, with the stricter rule that it may not jump over an initialised variable declaration. Java reserves the word goto but gives it no function, and offers labelled break and continue instead. Python has no goto at all."
+      },
+      {
+        "q": "What is the difference between goto and break?",
+        "a": "break is limited: it only leaves the nearest enclosing loop or switch, and it always lands on the statement after it. goto can jump to any label in the same function, forwards or backwards, so it can leave many nested loops at once or repeat earlier code. That freedom is why break is preferred for simple loop exits and goto is reserved for the few cases it cannot handle."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C break & continue",   "path": "/c/c-break-continue" },
+    "next": { "label": "Next: C Functions →",    "path": "/c/c-functions" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Syntax",           "dd": "goto label;  ...  label: statement;" },
+      { "dt": "Scope",            "dd": "A label is visible in its whole function only" },
+      { "dt": "Good uses",        "dd": "Leaving nested loops; centralised cleanup" },
+      { "dt": "Biggest trap",     "dd": "Labels do not stop fall-through; return before cleanup" },
+      { "dt": "GCC error",        "dd": "label 'x' used but not defined" },
+      { "dt": "MISRA C:2012",     "dd": "Rule 15.1 advises against goto; 15.2 and 15.3 restrict it" }
+    ],
+    "tags": ["C goto","Labels","Jump Statements","Nested Loop Exit","Cleanup Pattern","Error Handling in C","Dijkstra","goto fail","Linux Kernel Style","MISRA C","Fall-through","Output Prediction","C Interview Questions"]
+  }
+}

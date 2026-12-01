@@ -1,0 +1,1150 @@
+{
+  "meta": {
+    "title": "C Type Casting | Implicit & Explicit Conversion, Promotion Rules Explained | Ashi Coder",
+    "description": "Complete guide to type casting in C. Learn implicit and explicit type conversion, integer promotion, the usual arithmetic conversions, float to int truncation, signed and unsigned pitfalls, pointer casts, casting malloc, overflow before casting, and interview questions with examples.",
+    "keywords": "c type casting, type conversion in c, implicit type conversion c, explicit type casting c, integer promotion c, usual arithmetic conversions, int to float c, float to int c, signed unsigned conversion c, pointer cast c, cast malloc c, narrowing conversion c, double to int truncation, wconversion c, c programming type casting",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-type-casting/",
+    "ogTitle": "C Type Casting | Implicit & Explicit Conversion, Promotion Rules Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to type casting in C: implicit conversions, integer promotion, explicit casts, truncation, signed and unsigned traps, pointer casts, and the mistakes that cause silent bugs.",
+    "ogUrl": "https://ashicoder.com/c/c-type-casting/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "25 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-06-08",
+    "schemaDateModified": "2026-12-01",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 7800
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Type Casting" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔄 C Fundamentals",
+    "title": "Type Casting in C — Complete Guide with Examples",
+    "subtitle": "Understand how C converts values between types: implicit conversions the compiler performs on its own, explicit casts you write yourself, integer promotion, truncation, signed and unsigned surprises, and the casting mistakes that cause silent bugs."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-01", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "25 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-type-casting",
+      "title": "What Is Type Casting in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Type casting</strong> (also called <strong>type conversion</strong>) means changing a value from one data type to another. Every value in C has a type, such as <code>int</code>, <code>double</code> or <code>char</code>, and operators and functions expect their operands to have matching types. When the types differ, C must convert one or both values before it can continue."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Consider the expression <code>7 / 2</code>. Both operands are <code>int</code>, so the result is the integer <code>3</code>, with the fraction discarded. If you want <code>3.5</code>, you must make at least one operand a floating-point value, and that is exactly what a cast does: <code>(double) 7 / 2</code> converts the <code>7</code> to <code>7.0</code> first, so the division is performed in floating point."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Type conversion in C is powerful and silent. The compiler converts values automatically in many situations, usually helpfully, but occasionally in ways that lose data or change a number's sign without any error message. Understanding exactly when and how conversions happen is what separates programmers who guess from programmers who <em>know</em> what their arithmetic will produce."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One important idea to hold on to: <strong>a cast never changes the variable itself</strong>. Writing <code>(double) x</code> produces a new, temporary value of type <code>double</code>. The variable <code>x</code> remains exactly as it was, with its original type and value."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "implicit-vs-explicit",
+      "title": "Implicit vs Explicit Conversion at a Glance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C performs conversions in two ways, and the difference lies in who makes the decision."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "Implicit Conversion (Automatic)", "Explicit Conversion (Cast)"],
+          "rows": [
+            ["Who performs it", "The compiler, automatically", "The programmer, deliberately"],
+            ["Syntax", "None; it just happens", "(type) expression"],
+            ["When it occurs", "Mixed-type arithmetic, assignments, function arguments, return values", "Wherever you write the cast"],
+            ["Typical direction", "Towards the 'wider' type, to avoid losing data", "Any direction, including narrowing"],
+            ["Risk", "Silent surprises: truncation, sign changes, promotion", "Hides problems if used carelessly: a cast silences compiler warnings"],
+            ["Example", "double d = 5;  (5 becomes 5.0)", "int n = (int) 3.99;  (n becomes 3)"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The best way to write conversion-safe code is to <strong>know the implicit rules</strong>, so you can predict what the compiler will do, and to use <strong>explicit casts sparingly</strong>, only where you genuinely want a conversion and want readers to see that you meant it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "integer-promotion",
+      "title": "Integer Promotion — Small Types Become int",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before arithmetic is performed, C automatically converts any integer type <strong>smaller than <code>int</code></strong> (<code>char</code>, <code>short</code>, <code>_Bool</code> and bit-fields) to <code>int</code>. This is called <strong>integer promotion</strong>. (If <code>int</code> cannot hold every value of the smaller type, it is promoted to <code>unsigned int</code> instead, which is rare on modern systems.) As a result, arithmetic on tiny types never happens in tiny types."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "integer_promotion.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    char a = 100, b = 100;",
+            "    int sum = a + b;               /* a and b are promoted to int first */",
+            "",
+            "    printf(\"a + b = %d\\n\", sum);",
+            "    printf(\"sizeof(a) = %zu\\n\", sizeof a);",
+            "    printf(\"sizeof(a + b) = %zu\\n\", sizeof(a + b));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical system)",
+          "lines": [
+            "a + b = 200",
+            "sizeof(a) = 1",
+            "sizeof(a + b) = 4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>char</code> typically holds values only up to 127 when signed, yet <code>100 + 100</code> gave the correct 200. That works because both operands were promoted to <code>int</code> before the addition. The expression <code>a + b</code> has type <code>int</code>, not <code>char</code>, which is why its size is 4. The danger comes only later, if you <em>store</em> that result back into a <code>char</code>, which would not fit."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Promotion also explains why <code>printf(\"%d\", c)</code> works for a <code>char</code>: variadic arguments such as those of <code>printf</code> undergo the <strong>default argument promotions</strong>, where <code>char</code> and <code>short</code> become <code>int</code> and <code>float</code> becomes <code>double</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "usual-arithmetic-conversions",
+      "title": "The Usual Arithmetic Conversions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a binary operator receives two operands of different types, C converts them to a <strong>common type</strong> using a fixed set of rules called the <strong>usual arithmetic conversions</strong>. The key idea is that the 'narrower' operand is converted to the 'wider' one, so that no information is lost in the calculation itself."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Step", "Rule", "Example"],
+          "rows": [
+            ["1", "If either operand is long double, the other is converted to long double", "long double + int gives long double"],
+            ["2", "Otherwise, if either is double, the other becomes double", "int * double gives double"],
+            ["3", "Otherwise, if either is float, the other becomes float", "int + float gives float"],
+            ["4", "Otherwise, apply integer promotion to both (small types become int)", "char + short gives int"],
+            ["5", "If both now have the same type, stop", "int + int gives int"],
+            ["6", "If both are signed or both unsigned, convert to the type of higher rank", "int + long gives long"],
+            ["7", "If the unsigned operand has rank equal to or higher than the signed one, convert the signed operand to unsigned", "int + unsigned int gives unsigned int"],
+            ["8", "Otherwise, if the signed type can represent every value of the unsigned type, convert to the signed type", "long + unsigned int gives long (when long is wider)"],
+            ["9", "Otherwise, convert both to the unsigned version of the signed type", "Rare edge case"]
+          ]
+        },
+        { "type": "subHeading", "text": "The Conversion Hierarchy" },
+        {
+          "type": "comparisonTable",
+          "headers": ["Rank (low to high)", "Types"],
+          "rows": [
+            ["Lowest (promoted to int first)", "_Bool, char, signed char, unsigned char, short, unsigned short"],
+            ["Integer types", "int, unsigned int, long, unsigned long, long long, unsigned long long"],
+            ["Floating types (always above all integer types)", "float, double, long double"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "mixed_arithmetic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int    i = 5;",
+            "    double d = 2.0;",
+            "",
+            "    printf(\"5 / 2 = %d\\n\", 5 / 2);            /* int / int      -> int    */",
+            "    printf(\"5 / 2.0 = %.1f\\n\", 5 / 2.0);       /* int / double   -> double */",
+            "    printf(\"i / d = %.1f\\n\", i / d);           /* i becomes 5.0            */",
+            "    printf(\"i * 1.5 = %.1f\\n\", i * 1.5);       /* int * double   -> double */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "5 / 2 = 2",
+            "5 / 2.0 = 2.5",
+            "i / d = 2.5",
+            "i * 1.5 = 7.5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that conversion happens <strong>per operator</strong>, not for the whole expression. In <code>5 / 2 * 2.0</code>, the division <code>5 / 2</code> is performed first, entirely in integers (giving 2), and only then is the <code>2</code> converted to <code>2.0</code> for the multiplication, so the result is 4.0, not 5.0."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "assignment-conversion",
+      "title": "Conversion on Assignment — Where Data Gets Lost",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When you assign a value to a variable of a different type, the value is converted to the <strong>type of the variable on the left</strong>. Converting to a wider type is safe. Converting to a narrower type can <strong>lose information</strong>, and C does so without any error."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "assignment_conversion.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int    x = 3.99;      /* double -> int: fraction is discarded      */",
+            "    int    y = -3.99;     /* truncation is towards zero, not downwards */",
+            "    double d = 7;         /* int -> double: exact, no loss             */",
+            "",
+            "    printf(\"x = %d, y = %d, d = %.1f\\n\", x, y, d);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "x = 3, y = -3, d = 7.0"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Conversion", "Safe?", "What Happens"],
+          "rows": [
+            ["int to double", "Usually yes", "Exact for any 32-bit int; very large 64-bit integers may lose low-order digits"],
+            ["int to float", "Not always", "float has only about 7 significant digits, so large ints can be rounded"],
+            ["float / double to int", "No", "The fractional part is discarded (truncated towards zero); out-of-range values are undefined behaviour"],
+            ["long long to int", "No", "If the value does not fit, the result is implementation-defined (usually the low-order bits)"],
+            ["int to char / short", "No", "Out-of-range values are implementation-defined for signed targets"],
+            ["Signed to unsigned", "No", "Negative values wrap around to large positive numbers"],
+            ["Unsigned to signed", "No", "Values too big for the signed type give an implementation-defined result"],
+            ["Any non-zero value to bool", "Yes, by design", "Becomes exactly 1; zero becomes 0"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "None of these produces an error by default. To make the compiler warn you about risky implicit conversions, compile with <code>-Wconversion</code> (and <code>-Wsign-conversion</code> for sign changes): <code>gcc -Wall -Wextra -Wconversion file.c</code>. It is one of the most valuable warning flags you can switch on."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "explicit-casting",
+      "title": "Explicit Type Casting with the Cast Operator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <strong>explicit cast</strong> converts a value to a type of your choice by writing the target type in parentheses in front of an expression."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "(target_type) expression",
+            "",
+            "double result = (double) total / count;",
+            "int    whole  = (int) 3.99;",
+            "char   letter = (char) 66;"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The cast is a <strong>unary operator</strong> with high precedence, higher than <code>*</code>, <code>/</code> and <code>+</code>. It therefore applies to the <em>nearest operand only</em>. This single fact decides whether many calculations are correct, as the next example shows."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "cast_precedence.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int a = 7, b = 2;",
+            "",
+            "    printf(\"a / b = %d\\n\", a / b);",
+            "    printf(\"(double) a / b = %.2f\\n\", (double) a / b);",
+            "    printf(\"(double) (a / b) = %.2f\\n\", (double) (a / b));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "a / b = 3",
+            "(double) a / b = 3.50",
+            "(double) (a / b) = 3.00"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In <code>(double) a / b</code>, the cast binds to <code>a</code> alone, so the division becomes <code>7.0 / 2</code>, giving 3.5. In <code>(double) (a / b)</code>, the integer division <code>7 / 2 = 3</code> happens <em>first</em>, and the cast only converts the already-damaged result to <code>3.0</code>. <strong>Cast the operand, not the result.</strong>"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "A cast produces a value, not a variable", "text": " — (int) x is not an lvalue, so (int) x = 5; is an error, and x itself keeps its original type." },
+            { "strong": "Casting to the same type does nothing", "text": " — (int) i where i is already an int has no effect, other than documenting intent." },
+            { "strong": "Casting to void discards a value", "text": " — (void) expr; evaluates the expression and ignores the result. It is commonly used to silence 'unused parameter' or 'unused result' warnings on purpose." },
+            { "strong": "A cast is a promise to the compiler", "text": " — it tells the compiler 'I know what I am doing', which also suppresses useful warnings. Every cast in your code should have a reason." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "float-to-int",
+      "title": "Casting Floating-Point Values to Integers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Converting a floating-point value to an integer <strong>truncates towards zero</strong>: the fractional part is simply dropped, with no rounding. That means <code>(int) 3.99</code> is <code>3</code>, and <code>(int) -3.99</code> is <code>-3</code> (not -4). Many beginners expect rounding and are surprised."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "float_to_int.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    double pos = 3.99, neg = -3.99;",
+            "",
+            "    printf(\"(int) pos = %d\\n\", (int) pos);",
+            "    printf(\"(int) neg = %d\\n\", (int) neg);",
+            "    printf(\"(int)(pos + 0.5) = %d\\n\", (int)(pos + 0.5));",
+            "    printf(\"(int)(neg + 0.5) = %d\\n\", (int)(neg + 0.5));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "(int) pos = 3",
+            "(int) neg = -3",
+            "(int)(pos + 0.5) = 4",
+            "(int)(neg + 0.5) = -3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last two lines show the classic 'add 0.5 to round' trick. It works for <strong>positive</strong> numbers (3.99 becomes 4), but fails for negatives (-3.99 should round to -4, yet gives -3). For correct rounding of any value, include <code>&lt;math.h&gt;</code> and use <code>round()</code>, or <code>floor()</code> and <code>ceil()</code> for the other directions."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Goal", "Tool", "3.7 gives", "-3.7 gives"],
+          "rows": [
+            ["Drop the fraction (towards zero)", "(int) x", "3", "-3"],
+            ["Round down (towards minus infinity)", "floor(x)", "3", "-4"],
+            ["Round up (towards plus infinity)", "ceil(x)", "4", "-3"],
+            ["Round to nearest (halves away from zero)", "round(x)", "4", "-4"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Range warning:</strong> if the floating-point value, after truncation, cannot be represented in the target integer type, the behaviour is <strong>undefined</strong>. That includes values too large for an <code>int</code>, infinity and NaN. Check the range first (for example, against <code>INT_MIN</code> and <code>INT_MAX</code> from <code>&lt;limits.h&gt;</code>) when the value comes from untrusted input or a long calculation."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "narrowing-integers",
+      "title": "Narrowing Between Integer Types",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Casting a larger integer to a smaller one is called a <strong>narrowing conversion</strong>. What happens when the value does not fit depends on whether the target type is signed."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Unsigned target: always well defined", "text": " — the value is reduced modulo 2 to the power of the number of bits. Converting 300 to unsigned char gives 300 - 256 = 44." },
+            { "strong": "Signed target: implementation-defined", "text": " — if the value does not fit, the result is implementation-defined (or an implementation-defined signal is raised). Most compilers wrap around using the low-order bits, but portable code must not rely on it." },
+            { "strong": "Plain char has no guaranteed sign", "text": " — whether char behaves as signed or unsigned depends on the platform, so (char) 200 may be 200 or -56. Use signed char or unsigned char when the numeric value matters." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "narrowing.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int big = 300;",
+            "",
+            "    unsigned char u = (unsigned char) big;   /* 300 mod 256 = 44 */",
+            "    unsigned int  m = (unsigned int) -1;     /* wraps to the largest unsigned int */",
+            "",
+            "    printf(\"u = %d\\n\", u);",
+            "    printf(\"m = %u\\n\", m);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (32-bit unsigned int)",
+          "lines": [
+            "u = 44",
+            "m = 4294967295"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The cast <code>(unsigned int) -1</code> is actually a well-known idiom: it yields the largest value the type can hold, with every bit set. It is guaranteed by the standard, because unsigned conversion is defined modulo 2<sup>N</sup>. When you need exact-width types for this kind of work, include <code>&lt;stdint.h&gt;</code> and use <code>uint8_t</code>, <code>int32_t</code> and so on."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "signed-unsigned",
+      "title": "The Signed and Unsigned Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Mixing signed and unsigned values in an expression is one of the most common sources of silent bugs in C. According to the usual arithmetic conversions, when an <code>int</code> meets an <code>unsigned int</code>, the <strong>signed value is converted to unsigned</strong>. A negative number then becomes a huge positive one."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "signed_unsigned.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    unsigned int u = 3;",
+            "    int          i = -5;",
+            "",
+            "    printf(\"u + i = %u\\n\", u + i);",
+            "    printf(\"(int)(u + i) = %d\\n\", (int)(u + i));",
+            "",
+            "    if (i < u)",
+            "        printf(\"-5 is less than 3\\n\");",
+            "    else",
+            "        printf(\"-5 is NOT less than 3 (surprise!)\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (32-bit int, typical implementation)",
+          "lines": [
+            "u + i = 4294967294",
+            "(int)(u + i) = -2",
+            "-5 is NOT less than 3 (surprise!)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The value <code>-5</code> was converted to <code>unsigned int</code>, becoming 4294967291. Adding 3 gives 4294967294, and the comparison <code>-5 &lt; 3</code> fails because the left side is now a gigantic number. Casting the result back to <code>int</code> recovers <code>-2</code> on typical systems."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "sizeof and strlen are unsigned", "text": " — they return size_t. In if (strlen(s) - 10 > 0), when the string is shorter than 10, the subtraction wraps to a huge value and the condition is always true. Compare with if (strlen(s) > 10) instead." },
+            { "strong": "Loop counters going below zero", "text": " — for (unsigned i = n; i >= 0; i--) never ends, because an unsigned value is always greater than or equal to zero." },
+            { "strong": "Prefer one signedness per expression", "text": " — keep both operands signed or both unsigned, or cast deliberately and add a comment explaining why." },
+            { "strong": "Let the compiler help", "text": " — -Wsign-compare (part of -Wextra) warns about comparisons between signed and unsigned values." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "overflow-before-cast",
+      "title": "Overflow Happens Before the Cast",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A very common mistake is to cast the <strong>result</strong> of a calculation to a wider type, hoping to avoid overflow. By then it is too late: the calculation has already been performed in the narrower type."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "overflow_before_cast.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int a = 100000, b = 100000;",
+            "",
+            "    /* wrong: a * b is computed in int first and overflows (undefined behaviour) */",
+            "    /* long long bad = (long long)(a * b); */",
+            "",
+            "    /* correct: widen one operand BEFORE the multiplication */",
+            "    long long ok = (long long) a * b;",
+            "",
+            "    printf(\"%lld\\n\", ok);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "10000000000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same principle applies to literals. <code>long long big = 100000 * 100000;</code> multiplies two <code>int</code> constants and overflows before the assignment. Writing <code>100000LL * 100000</code> makes the multiplication happen in <code>long long</code>. <strong>The rule: convert operands first, never results afterwards.</strong>"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "char-int-conversion",
+      "title": "Casting Between char and int",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>char</code> is just a small integer holding a character code, so converting between characters and numbers is very natural in C. Two idioms appear in almost every program that processes text or digits."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "char_int.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    char c = 'A';",
+            "",
+            "    printf(\"c + 1 = %d\\n\", c + 1);                 /* promoted to int: 66 */",
+            "    printf(\"(char)(c + 1) = %c\\n\", (char)(c + 1)); /* back to a character  */",
+            "",
+            "    char digit = '7';",
+            "    int  value = digit - '0';                       /* character to number  */",
+            "    char back  = (char)('0' + 5);                   /* number to character  */",
+            "",
+            "    printf(\"value = %d, back = %c\\n\", value, back);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "c + 1 = 66",
+            "(char)(c + 1) = B",
+            "value = 7, back = 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The digit trick <code>digit - '0'</code> works because the standard guarantees that the characters <code>'0'</code> through <code>'9'</code> are <strong>consecutive</strong> in every character set. Subtracting <code>'0'</code> therefore yields the digit's numeric value. (The same is <em>not</em> guaranteed for the letters, although it holds in ASCII.) Note that <code>c + 1</code> has type <code>int</code> through promotion, so <code>%d</code> prints its number while an explicit <code>(char)</code> cast is needed to treat it as a character again."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-casts",
+      "title": "Pointer Casts",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Pointers can be cast too, and this is where casting becomes both powerful and dangerous. A pointer cast does not change the data. It only tells the compiler to <em>interpret</em> the same address as pointing to a different type."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Cast", "Typical Purpose", "Safety"],
+          "rows": [
+            ["void * to T * (and back)", "Generic code such as malloc results and qsort comparison callbacks", "Safe in C; no cast is required for the conversion from void *"],
+            ["T * to unsigned char * (or char *)", "Inspecting or copying the raw bytes of any object", "Safe: character types may alias any object"],
+            ["T * to U * (unrelated types)", "Reinterpreting data, for example int bits as float", "Dangerous: usually violates strict aliasing (undefined behaviour); use memcpy instead"],
+            ["Removing const (const T * to T *)", "Calling old APIs that forgot to declare const", "Undefined behaviour if the object is really const and you write to it"],
+            ["Pointer to uintptr_t and back", "Storing an address as an integer, alignment checks", "Round-trip is guaranteed for void *; arithmetic on the integer is implementation-specific"],
+            ["Integer to pointer", "Memory-mapped hardware registers", "Implementation-defined; only for embedded and system code"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "inspect_bytes.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    unsigned int n = 0x01020304;",
+            "    unsigned char *p = (unsigned char *) &n;    /* view the same memory byte by byte */",
+            "",
+            "    for (size_t i = 0; i < sizeof n; i++) {",
+            "        printf(\"%02x \", p[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (little-endian machine, e.g. x86 and most ARM systems)",
+          "lines": [
+            "04 03 02 01 "
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reading an object through a <code>char</code> pointer is always legal, which is why this is the standard way to see how a value is laid out in memory (here revealing that the machine stores the least significant byte first, called <strong>little-endian</strong> order). Using other pointer types to reinterpret data, such as <code>*(float *) &amp;n</code>, breaks the <strong>strict aliasing rule</strong> and may be silently miscompiled by an optimising compiler. To reinterpret bits portably, copy them with <code>memcpy</code> into an object of the target type."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cast-malloc",
+      "title": "Should You Cast the Result of malloc?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>malloc</code> returns a <code>void *</code>, a generic pointer that C converts to any object pointer type automatically. In C, the cast is therefore <strong>unnecessary</strong>, and most style guides recommend leaving it out."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "malloc_cast.c",
+          "lines": [
+            "#include <stdlib.h>",
+            "",
+            "int *a = malloc(10 * sizeof *a);          /* recommended in C                */",
+            "int *b = (int *) malloc(10 * sizeof *b);  /* legal, but redundant in C       */"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Why leaving it out is preferred", "text": " — a cast can hide a real bug: if you forget #include <stdlib.h> in older C code, the compiler assumes malloc returns int, and the cast silences the resulting warning, truncating the pointer on 64-bit systems." },
+            { "strong": "Using sizeof *a, not sizeof(int)", "text": " — if the pointer's type changes later, the allocation size stays correct automatically." },
+            { "strong": "C++ is different", "text": " — C++ does require the cast from void * to another pointer type, which is why code meant to compile as both languages includes it. Pure C code should not." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "casting-and-printf",
+      "title": "Casting for printf and Other Variadic Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Functions with a variable argument list, such as <code>printf</code>, cannot check argument types at compile time (beyond what warnings detect). The <strong>format specifier must match the real type</strong> of the argument, otherwise the behaviour is undefined. A cast is the way to make the type fit the specifier."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "printf_casts.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    printf(\"%d\\n\", (int) 3.7);               /* correct: cast double to int      */",
+            "    printf(\"%f\\n\", (double) 5);              /* correct: int converted to double */",
+            "    printf(\"%zu\\n\", sizeof(int));            /* correct: %zu is for size_t       */",
+            "    printf(\"%d\\n\", (int) sizeof(int));       /* also correct: cast to match %d   */",
+            "",
+            "    /* wrong, all undefined behaviour:                                  */",
+            "    /* printf(\"%d\", 3.7);      double passed where int is expected      */",
+            "    /* printf(\"%f\", 5);        int passed where double is expected      */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "3",
+            "5.000000",
+            "4",
+            "4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compile with <code>-Wall</code> (specifically <code>-Wformat</code>) and GCC and Clang will warn about mismatched specifiers. Unlike ordinary function calls, where the compiler converts arguments to the parameter types for you, a call to <code>printf</code> performs only the default promotions, so conversions that you take for granted elsewhere do <em>not</em> happen."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How C Decides the Type of a Mixed Expression — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every time C evaluates a binary operator on two values of different types, it follows the same decision process. Seeing it as a flow makes the usual arithmetic conversions easy to remember."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "🧮 Binary Operator, Two Operands", "sublabel": "e.g. a + b with different types",                  "type": "start" },
+            { "id": "2", "label": "🔢 Is Either Operand Floating-Point?", "sublabel": "float, double or long double",              "type": "decision" },
+            { "id": "3", "label": "⬆️ Convert to the Wider Floating Type", "sublabel": "long double > double > float",             "type": "process" },
+            { "id": "4", "label": "🪶 Apply Integer Promotion",        "sublabel": "char, short, _Bool become int",                    "type": "process" },
+            { "id": "5", "label": "⚖️ Same Type Now?",                "sublabel": "If yes, no further conversion is needed",          "type": "decision" },
+            { "id": "6", "label": "🔀 Match Rank and Signedness",      "sublabel": "Higher rank wins; unsigned wins ties of rank",     "type": "process" },
+            { "id": "7", "label": "✅ Operation Performed in Common Type", "sublabel": "The result has that type",                    "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "check the types" },
+            { "from": "2", "to": "3", "label": "yes" },
+            { "from": "2", "to": "4", "label": "no, both are integers" },
+            { "from": "4", "to": "5", "label": "promotions applied" },
+            { "from": "5", "to": "7", "label": "yes" },
+            { "from": "5", "to": "6", "label": "no, types differ" },
+            { "from": "6", "to": "7", "label": "common type chosen" },
+            { "from": "3", "to": "7", "label": "both now floating" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The process runs again for <em>every</em> operator in an expression, which is why the order of operations affects types as well as values. That is exactly why <code>5 / 2 * 2.0</code> and <code>5 / 2.0 * 2</code> give different answers."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for Type Casting in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🎯", "title": "Cast the Operand, Not the Result", "text": "Write (double) total / count, not (double)(total / count). The integer division would already have thrown away the fraction." },
+            { "icon": "🔔", "title": "Switch On -Wconversion", "text": "Compile with -Wall -Wextra -Wconversion so the compiler flags implicit narrowing and sign changes you did not intend." },
+            { "icon": "🧾", "title": "Make Intentional Conversions Visible", "text": "When you really want to narrow a value, write the cast. It tells readers (and warning tools) that the loss is deliberate, not an oversight." },
+            { "icon": "🪢", "title": "Keep Signedness Consistent", "text": "Avoid mixing signed and unsigned values in one expression. Use size_t for sizes and indices, and compare like with like." },
+            { "icon": "🧼", "title": "Do Not Cast malloc in C", "text": "Let void * convert automatically, and use sizeof *ptr so the allocation size follows the pointer's type." },
+            { "icon": "📐", "title": "Use Exact-Width Types for Bit Work", "text": "For protocols, hashing and bit manipulation, use uint8_t, uint32_t and friends from stdint.h so widths and wrap-around are predictable." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "casting-proscons",
+      "title": "Explicit Casts — Strengths and Risks",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Casts are necessary tools, but each one overrides the compiler's type checking. A balanced view helps you decide when one is justified."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Controls Arithmetic", "text": "A cast lets you choose where a calculation happens, such as forcing floating-point division or 64-bit multiplication." },
+            { "title": "Documents Intent", "text": "An explicit cast shows readers that a narrowing or sign change is deliberate, which is far clearer than a silent implicit conversion." },
+            { "title": "Matches API Expectations", "text": "Casts adapt values to function parameters and format specifiers, such as converting size_t to int for a %d or an int to unsigned char for a byte buffer." },
+            { "title": "Enables Low-Level Work", "text": "Byte inspection, generic callbacks with void *, and hardware access all rely on well-placed casts." }
+          ],
+          "cons": [
+            { "title": "Silences the Compiler", "text": "A cast suppresses warnings, so a wrong cast can hide a real bug that the compiler would otherwise have reported." },
+            { "title": "Can Lose Data Silently", "text": "Narrowing casts truncate or wrap without any error, and out-of-range floating-point to integer casts are undefined behaviour." },
+            { "title": "Can Break Strict Aliasing", "text": "Reinterpreting an object through an unrelated pointer type is undefined behaviour and may be miscompiled when optimised." },
+            { "title": "Clutters Code When Overused", "text": "Casts sprinkled everywhere usually signal a design problem, such as variables of poorly chosen types." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with Type Casting in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These errors appear again and again in student code and production bugs. Learn to spot each of them."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Casting the result instead of the operand", "text": " — (double)(a / b) divides integers first. Write (double) a / b." },
+            { "strong": "Expecting float-to-int to round", "text": " — (int) 3.99 is 3. Use round() from math.h when you want rounding." },
+            { "strong": "Assuming 1/3 is 0.333", "text": " — double d = 1 / 3; stores 0.0, since the division is done in integers. Write 1.0 / 3." },
+            { "strong": "Overflowing before widening", "text": " — long long x = a * b; with int operands overflows in int first. Write (long long) a * b." },
+            { "strong": "Comparing signed and unsigned values", "text": " — -1 < 1u is false, because -1 becomes a huge unsigned number. Keep types consistent or cast deliberately." },
+            { "strong": "Unsigned loops that never end", "text": " — for (unsigned i = 10; i >= 0; i--) is an infinite loop, since unsigned values are never negative." },
+            { "strong": "Mismatched printf specifiers", "text": " — printf(\"%d\", 3.7) and printf(\"%f\", 5) are undefined behaviour. Cast so the type matches the specifier." },
+            { "strong": "Casting away const and writing", "text": " — modifying an object that was defined const through a cast pointer is undefined behaviour." },
+            { "strong": "Casting pointers between unrelated types", "text": " — it violates strict aliasing. Use memcpy to reinterpret bits, or char pointers to inspect bytes." },
+            { "strong": "Assuming a plain char is signed (or unsigned)", "text": " — it is platform-dependent. Use signed char or unsigned char when the numeric value matters." },
+            { "strong": "Using a cast to make a warning disappear without understanding it", "text": " — the warning often points at a real problem. Fix the cause before silencing it." },
+            { "strong": "Casting malloc in C without need", "text": " — it adds clutter and can hide a missing stdlib.h include on older compilers." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program computes a student's total and average marks and shows precisely what happens with integer division, correct floating-point division, truncation and rounding. It combines implicit conversion, an explicit cast of the <em>operand</em>, and the add-0.5 rounding idiom for a positive value. Predict the output, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "marks_casting.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int marks[] = {78, 85, 91};",
+            "    int n       = sizeof marks / sizeof marks[0];",
+            "    int total   = 0;",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        total += marks[i];",
+            "    }",
+            "",
+            "    int    intAvg = total / n;              /* integer division: fraction lost   */",
+            "    double avg    = (double) total / n;     /* cast the operand: exact average   */",
+            "",
+            "    printf(\"Total          : %d\\n\", total);",
+            "    printf(\"Integer average: %d\\n\", intAvg);",
+            "    printf(\"Real average   : %.2f\\n\", avg);",
+            "    printf(\"Rounded        : %d\\n\", (int)(avg + 0.5));",
+            "    printf(\"Truncated      : %d\\n\", (int) avg);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Total          : 254",
+            "Integer average: 84",
+            "Real average   : 84.67",
+            "Rounded        : 85",
+            "Truncated      : 84"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\nint main(void) {\n    int marks[] = {78, 85, 91};\n    int n       = sizeof marks / sizeof marks[0];\n    int total   = 0;\n\n    for (int i = 0; i < n; i++) {\n        total += marks[i];\n    }\n\n    int    intAvg = total / n;\n    double avg    = (double) total / n;\n\n    printf(\"Total          : %d\\n\", total);\n    printf(\"Integer average: %d\\n\", intAvg);\n    printf(\"Real average   : %.2f\\n\", avg);\n    printf(\"Rounded        : %d\\n\", (int)(avg + 0.5));\n    printf(\"Truncated      : %d\\n\", (int) avg);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C Type Casting?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I can tell implicit from explicit conversion", "text": " — the compiler's automatic work versus a cast I write myself." },
+            { "strong": "☑️ I understand integer promotion", "text": " — char and short become int before arithmetic, so a + b on chars has type int." },
+            { "strong": "☑️ I can apply the usual arithmetic conversions", "text": " — floating types win over integers, higher rank wins, and unsigned wins ties." },
+            { "strong": "☑️ I know a cast applies to the nearest operand", "text": " — so (double) a / b and (double)(a / b) differ." },
+            { "strong": "☑️ I know float to int truncates", "text": " — towards zero, with no rounding, and out-of-range values are undefined." },
+            { "strong": "☑️ I can spot signed and unsigned traps", "text": " — negative values becoming huge, comparisons going wrong, and loops that never end." },
+            { "strong": "☑️ I know overflow happens before the cast", "text": " — and I widen operands first, as in (long long) a * b." },
+            { "strong": "☑️ I understand pointer casts", "text": " — char pointers for bytes, no needless malloc casts, and memcpy for reinterpretation." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Type Casting — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Type conversion is a favourite topic in <strong>campus placements and lab vivas</strong>, because output-prediction questions on it quickly reveal whether a candidate truly understands how C evaluates expressions."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between implicit and explicit type conversion in C?",
+              "a": "Implicit conversion is performed automatically by the compiler when types are mixed, for example when an int is combined with a double in arithmetic, or a value is assigned to a variable of a different type. Explicit conversion, or type casting, is requested by the programmer with the cast operator, written as (type) expression. Implicit conversions follow fixed rules (promotion and the usual arithmetic conversions), while explicit ones let you override or force a particular conversion.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is integer promotion?",
+              "a": "Integer promotion is the automatic conversion of operands of types smaller than int (char, short, _Bool and bit-fields) to int, or to unsigned int if int cannot represent all their values, before arithmetic or bitwise operations. As a result, the expression a + b for two chars has type int, which is why 100 + 100 does not overflow a char during the calculation. It also applies to variadic arguments, where char and short are promoted to int.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between (double) a / b and (double)(a / b)?",
+              "a": "The cast operator has higher precedence than division, so in (double) a / b only a is converted to double, and the division is performed in floating point (7 and 2 give 3.5). In (double)(a / b), the integer division a / b is evaluated first, discarding the fraction (7 / 2 gives 3), and only then is the result converted to double (3.0). To keep the fraction, cast an operand before the division.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What are the values of int x = 3.99; and int y = -3.99;?",
+              "a": "x is 3 and y is -3. Converting a floating-point value to an integer type truncates towards zero, discarding the fractional part rather than rounding. If the truncated value cannot be represented in the target type, the behaviour is undefined. To round, use the round(), floor() or ceil() functions from math.h.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What happens when you mix signed and unsigned operands in an expression?",
+              "a": "Under the usual arithmetic conversions, if the unsigned operand's rank is equal to or higher than the signed operand's, the signed value is converted to unsigned. A negative number then wraps to a very large positive value. For example, with 32-bit ints, -1 < 1u is false, because -1 becomes 4294967295. This is a classic source of bugs in comparisons, loops, and calculations with size_t.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Does a cast change the type of the original variable?",
+              "a": "No. A cast produces a new temporary value of the target type; the original variable keeps its type and value. The result of a cast is not an lvalue, so you cannot assign to it. For example, after double d = (double) i;, the variable i is still an int with its original value.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why is long long x = a * b; wrong for int a and b when the product is large, and how do you fix it?",
+              "a": "The multiplication a * b is performed in int, because both operands are ints, so it overflows before the result is assigned to the wider variable. Signed overflow is undefined behaviour. The fix is to widen at least one operand before the operation: long long x = (long long) a * b;. Casting the product afterwards, as in (long long)(a * b), is too late.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. Should you cast the return value of malloc in C?",
+              "a": "No. malloc returns void *, which converts implicitly to any object pointer type in C, so the cast is redundant. It can even hide a bug: in older code, if stdlib.h is not included, the compiler assumes malloc returns int, and the cast suppresses the warning while truncating the pointer on 64-bit systems. In C++, however, the cast is required, because implicit conversion from void * is not allowed.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What is the strict aliasing rule, and how does it relate to pointer casts?",
+              "a": "The strict aliasing rule says an object may only be accessed through an lvalue of a compatible type (or a character type). Casting a pointer to an unrelated type and dereferencing it, for example reading an int's bits through a float pointer, violates this rule and is undefined behaviour, because the optimiser assumes such pointers do not alias. Safe alternatives are accessing the bytes through unsigned char *, copying the bytes with memcpy into an object of the target type, or using a union where the implementation permits it.",
+              "tag": "Current Affairs"
+            },
+            {
+              "q": "Q10. What is wrong with printf(\"%d\", 3.5);?",
+              "a": "The %d specifier expects an int, but a double is passed. printf reads its arguments according to the format string without any conversion, so the mismatch is undefined behaviour and typically prints garbage. Either use the matching specifier, printf(\"%f\", 3.5), or cast the value to the type the specifier expects, printf(\"%d\", (int) 3.5), which prints 3.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of Type Casting",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What do printf(\"%d\", 10 / 4); and printf(\"%f\", (double) 10 / 4); print?",
+              "a": "The first prints 2, because int / int performs integer division and discards the fraction. The second prints 2.500000, because the cast converts 10 to 10.0 first, so the division is done in floating point.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is the value of (int) -2.7?",
+              "a": "-2. Conversion from floating-point to an integer type truncates towards zero, so the fractional part .7 is dropped and the result is -2, not -3.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Given char c = 'A';, what do printf(\"%d\", c + 1); and printf(\"%c\", c + 1); print?",
+              "a": "The first prints 66 and the second prints B. The expression c + 1 has type int (through integer promotion), and its value is 66. %d prints the number, while %c converts the int value 66 to the character with that code, which is 'B' in ASCII.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is the value of (unsigned char)(256 + 5)?",
+              "a": "5. Converting a value to an unsigned type reduces it modulo 2 to the power of the number of bits: for an 8-bit unsigned char, 261 mod 256 is 5. This wrap-around behaviour is guaranteed by the standard for unsigned types.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is wrong with long long big = 100000 * 100000; and how do you fix it?",
+              "a": "Both constants are ints, so the multiplication is performed in int and overflows (undefined behaviour) before the result is assigned to the long long. Make one operand long long before the multiplication: long long big = 100000LL * 100000; or (long long) 100000 * 100000.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What does double d = 1 / 3; store, and how should it be written to get 0.333...?",
+              "a": "It stores 0.0, because 1 / 3 is an integer division that yields 0, which is then converted to double. To get a third, make at least one operand floating-point: double d = 1.0 / 3; or (double) 1 / 3.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. For unsigned int u = 3; int i = -5; what is u + i, and is the expression negative?",
+              "a": "On a system with 32-bit int, u + i is 4294967294, and it is not negative. The int -5 is converted to unsigned int (4294967291) before the addition, so the sum is an unsigned value that wraps. Casting the result back to int, (int)(u + i), typically gives -2.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. How do you safely print the individual bytes of an int n, and why not use an int pointer cast to another type?",
+              "a": "Cast the address to unsigned char * and loop over sizeof n elements: unsigned char *p = (unsigned char *) &n; for (size_t i = 0; i < sizeof n; i++) printf(\"%02x \", p[i]); Accessing any object through a character type pointer is always allowed. Casting to an unrelated type, such as float *, and dereferencing violates the strict aliasing rule and is undefined behaviour; to reinterpret bits as another type, use memcpy.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Know What Your Types Are Doing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Type casting is where C's closeness to the hardware becomes visible. Every value has a type, every operator expects types to agree, and the compiler quietly reconciles any differences, usually sensibly, sometimes destructively. Mastering this topic means being able to look at an expression and say, with certainty, what type it has and what value it produces."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now understand implicit and explicit conversion, integer promotion, the usual arithmetic conversions and the conversion hierarchy, what really happens when floating-point values are truncated, how narrowing and signed-to-unsigned conversions behave, why overflow happens before a cast, how to convert between <code>char</code> and <code>int</code>, how pointer casts work and when they are dangerous, and why <code>malloc</code> needs no cast in C."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Implicit conversion", "✅ Automatic, rule-based, per operator; small types promote to int first"],
+            ["Explicit cast", "✅ (type) expression applies to the nearest operand and creates a temporary value"],
+            ["Float to int", "✅ Truncates towards zero; use round(), floor() or ceil() for other behaviour"],
+            ["Narrowing", "✅ Unsigned targets wrap predictably; signed targets are implementation-defined"],
+            ["Signed with unsigned", "✅ The signed operand becomes unsigned; negatives turn into huge values"],
+            ["Overflow", "✅ Widen operands before the operation: (long long) a * b"],
+            ["Pointers", "✅ Use char pointers for bytes, memcpy for reinterpretation, and no cast on malloc"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With conversions understood, you are ready for <strong>C Decision Making</strong>, where conditions built from relational and logical operators, and the values they produce, steer your programs through <code>if</code>, <code>else</code> and <code>switch</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> cast the operand, not the result; widen before you multiply; keep signed and unsigned apart; and let <code>-Wconversion</code> be your second pair of eyes. 🔄"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Why does 5 / 2 give 2 in C, and how do I get 2.5?",
+        "a": "Because both operands are integers, C performs integer division and discards the fraction. To get 2.5, make at least one operand floating-point before the division: 5 / 2.0, 5.0 / 2, or (double) 5 / 2. Casting the result, as in (double)(5 / 2), is too late: it gives 2.0."
+      },
+      {
+        "q": "How do I round a double to the nearest int in C?",
+        "a": "A plain cast (int) x truncates towards zero and does not round. Include <math.h> and use (int) round(x) for rounding to the nearest integer (halves away from zero), or floor() and ceil() for rounding down and up. The popular (int)(x + 0.5) trick is correct only for non-negative numbers, since it rounds negative values the wrong way."
+      },
+      {
+        "q": "What is the difference between a type cast and a conversion function like atoi?",
+        "a": "A cast converts between numeric (or pointer) types by changing the representation of a value, for example from int to double. It cannot interpret text. Functions such as atoi, strtol and strtod parse a string of characters, such as \"123\", and produce a number. Casting the string pointer, as in (int) \"123\", converts the address of the text to an integer, which is almost never what you want."
+      },
+      {
+        "q": "Does a cast slow my program down?",
+        "a": "Casts between integer types of the same size, and pointer casts, usually cost nothing at run time, because they only change how the compiler views the bits. Conversions between integers and floating-point values require a real machine instruction, but it is very fast on modern processors. Never avoid a necessary cast for performance reasons; correctness matters far more."
+      },
+      {
+        "q": "How can I make the compiler warn me about risky implicit conversions?",
+        "a": "Compile with -Wconversion, which warns when an implicit conversion may change a value (such as double to int, or long to int), and -Wsign-conversion for changes of signedness, alongside -Wall and -Wextra. For example: gcc -Wall -Wextra -Wconversion -Wsign-conversion file.c. Clang supports the same options. Intentional narrowing can then be marked with an explicit cast."
+      },
+      {
+        "q": "Can I cast a pointer to an int and back?",
+        "a": "Converting between pointers and integers is implementation-defined. If you need to store an address in an integer, use the optional type uintptr_t from <stdint.h>, which is guaranteed to round-trip a void * without loss when it exists. Using plain int is wrong on 64-bit platforms, where it is too small to hold an address."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C UserInputs",              "path": "/c/c-user-input" },
+    "next": { "label": "Next: C Storage Classes →",  "path": "/c/c-storage-classes" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Cast syntax",           "dd": "(type) expression" },
+      { "dt": "Implicit rule",         "dd": "Small types promote to int; narrower converts to wider" },
+      { "dt": "float to int",          "dd": "Truncates towards zero; no rounding" },
+      { "dt": "Signed with unsigned",  "dd": "Signed operand becomes unsigned" },
+      { "dt": "Safe widening",         "dd": "(long long) a * b, not (long long)(a * b)" },
+      { "dt": "Helpful warning flag",  "dd": "-Wall -Wextra -Wconversion" }
+    ],
+    "tags": ["C Type Casting","Implicit Conversion","Explicit Cast","Integer Promotion","Usual Arithmetic Conversions","Truncation","Narrowing","Signed Unsigned","Pointer Cast","Strict Aliasing","malloc Cast","Wconversion","Type Conversion","Undefined Behaviour"]
+  }
+}

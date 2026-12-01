@@ -2,20 +2,29 @@
 import c_c_arrays from '../data/c/c-arrays.json';
 import c_c_block from '../data/c/c-block.json';
 import c_c_boolean from '../data/c/c-boolean.json';
+import c_c_break_continue from '../data/c/c-break-continue.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
 import c_c_constants from '../data/c/c-constants.json';
 import c_c_data_types from '../data/c/c-data-types.json';
+import c_c_do_while_loop from '../data/c/c-do-while-loop.json';
+import c_c_for_loop from '../data/c/c-for-loop.json';
+import c_c_goto from '../data/c/c-goto.json';
 import c_c_home from '../data/c/c-home.json';
 import c_c_identifier from '../data/c/c-identifier.json';
+import c_c_if_else from '../data/c/c-if-else.json';
 import c_c_installation from '../data/c/c-installation.json';
 import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
 import c_c_operators from '../data/c/c-operators.json';
+import c_c_storage_classes from '../data/c/c-storage-classes.json';
 import c_c_strings from '../data/c/c-strings.json';
+import c_c_switch from '../data/c/c-switch.json';
 import c_c_syntax from '../data/c/c-syntax.json';
+import c_c_type_casting from '../data/c/c-type-casting.json';
 import c_c_user_input from '../data/c/c-user-input.json';
 import c_c_variables from '../data/c/c-variables.json';
+import c_c_while_loop from '../data/c/c-while-loop.json';
 import cpp_cpp_home from '../data/cpp/cpp-home.json';
 import css_css_home from '../data/css/css-home.json';
 import django_django_home from '../data/django/django-home.json';
@@ -164,20 +173,29 @@ export const allTopicData: Record<string, any> = {
   "c/c-arrays": c_c_arrays,
   "c/c-block": c_c_block,
   "c/c-boolean": c_c_boolean,
+  "c/c-break-continue": c_c_break_continue,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
   "c/c-constants": c_c_constants,
   "c/c-data-types": c_c_data_types,
+  "c/c-do-while-loop": c_c_do_while_loop,
+  "c/c-for-loop": c_c_for_loop,
+  "c/c-goto": c_c_goto,
   "c/c-home": c_c_home,
   "c/c-identifier": c_c_identifier,
+  "c/c-if-else": c_c_if_else,
   "c/c-installation": c_c_installation,
   "c/c-intro": c_c_intro,
   "c/c-keywords": c_c_keywords,
   "c/c-operators": c_c_operators,
+  "c/c-storage-classes": c_c_storage_classes,
   "c/c-strings": c_c_strings,
+  "c/c-switch": c_c_switch,
   "c/c-syntax": c_c_syntax,
+  "c/c-type-casting": c_c_type_casting,
   "c/c-user-input": c_c_user_input,
   "c/c-variables": c_c_variables,
+  "c/c-while-loop": c_c_while_loop,
   "cpp/cpp-home": cpp_cpp_home,
   "css/css-home": css_css_home,
   "django/django-home": django_django_home,
