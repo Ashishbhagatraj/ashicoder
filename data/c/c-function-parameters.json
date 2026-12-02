@@ -1,0 +1,1310 @@
+{
+  "meta": {
+    "title": "C Function Parameters | Pointers, const, 2D Arrays, Structs, Callbacks & Variadic Functions Explained | Ashi Coder",
+    "description": "Master function parameters in C with output-verified examples: argument conversion, output parameters, pointer to pointer, const pointers, 2D array and VLA parameters, struct by value vs pointer, function pointer callbacks, default-argument patterns, variadic functions, argc and argv, compiler errors and interview questions.",
+    "keywords": "function parameters in c, parameters in c, formal and actual parameters c, pass by value c, const pointer parameter c, pointer to pointer function parameter c, 2d array as function parameter c, struct as function parameter c, function pointer as parameter c, variadic function c, va_arg float promoted to double, argc argv c, default arguments in c, passing argument from incompatible pointer type, discards const qualifier c",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-function-parameters/",
+    "ogTitle": "C Function Parameters | Pointers, const, 2D Arrays, Structs, Callbacks & Variadic Functions Explained | Ashi Coder",
+    "ogDescription": "How data really flows into a C function: conversions, pointers, const, arrays, structs, callbacks, variadic arguments and the compiler errors each mistake produces.",
+    "ogUrl": "https://ashicoder.com/c/c-function-parameters/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "22 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-02",
+    "schemaDateModified": "2026-12-02",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 6900
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Function Parameters" }
+  ],
+
+  "articleHeader": {
+    "badge": "📥 C Functions",
+    "title": "Function Parameters in C — Complete Guide with Examples",
+    "subtitle": "Learn how data enters a C function: how arguments are converted, when to pass values, pointers, const pointers, arrays, structs or callbacks, how to simulate default arguments, how variadic functions work, and what the compiler says when you get it wrong."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-02", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "22 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "parameters-overview",
+      "title": "Parameters Are the Doorway into a Function",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Everything a function knows about the outside world arrives through its <strong>parameters</strong> (or through global variables, which you should avoid). The names written in the function definition are the <strong>formal parameters</strong>; the values supplied by the caller are the <strong>actual parameters</strong>, usually called <strong>arguments</strong>. The previous chapter showed that C copies every argument into its parameter. This chapter asks the next question: <em>what exactly should that copy be?</em> A number, an address, a read-only address, a whole struct, or even another function?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Choosing the right parameter style is the single biggest factor in whether a C function is safe to call. Most real bugs in function interfaces are not logic errors; they are <strong>interface errors</strong>: a pointer where a value was expected, a lost array length, a missing <code>const</code>. We will go through each style, show the error it produces when misused, and finish with a flowchart for choosing."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "argument-matching",
+      "title": "How Arguments Are Matched and Converted",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Rule", "What Happens", "Example or Message"],
+          "rows": [
+            ["Count", "With a visible prototype the number of arguments must equal the number of parameters", "GCC: error: too few arguments to function 'area'"],
+            ["Order", "Arguments match parameters by position, never by name", "area(5, 3) and area(3, 5) give the parameters opposite values"],
+            ["Types", "Each argument is converted to the parameter's type, as in an assignment", "A double passed to an int parameter loses its fraction"],
+            ["No prototype, or the ... part of a variadic call", "Default argument promotions: float becomes double; char and short become int", "printf(\"%f\", 1.5f) works because the float is promoted to double"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "argument_conversion.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void show(int whole, double ratio) {",
+            "    printf(\"whole = %d, ratio = %.2f\\n\", whole, ratio);",
+            "}",
+            "",
+            "static void tiny(unsigned char x) {",
+            "    printf(\"tiny received %d\\n\", x);",
+            "}",
+            "",
+            "int main(void) {",
+            "    show(3.9, 7);       /* 3.9 is truncated to 3; 7 becomes 7.0 */",
+            "    tiny(300);          /* 300 does not fit: it wraps modulo 256 */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "whole = 3, ratio = 7.00",
+            "tiny received 44"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both calls compile, and the damage is silent. <code>-Wall</code> does not warn about the first one; add <strong><code>-Wconversion</code></strong> and GCC reports <em>conversion from 'double' to 'int' may change value</em>. The second is a constant that cannot fit, so GCC warns by default (<code>-Woverflow</code>) that the value changes from 300 to 44. In a billing or payments program, one silently truncated argument is the kind of bug that surfaces only when someone reconciles the numbers at month end."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "output-parameters",
+      "title": "Pointer Parameters as Outputs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since a function returns one value, a pointer parameter is how it hands back <strong>extra results</strong>. A widely followed convention is: <strong>inputs first, outputs last</strong>, and the return value reports success or failure. The next example also exposes a classic interview trap about the sign of the remainder."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "divmod.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* returns 0 on success, -1 when the divisor is zero */",
+            "static int divmod(int a, int b, int *quotient, int *remainder) {",
+            "    if (b == 0) {",
+            "        return -1;                  /* outputs are left untouched on failure */",
+            "    }",
+            "    *quotient = a / b;",
+            "    *remainder = a % b;",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int tests[][2] = { {17, 5}, {-17, 5}, {9, 0} };",
+            "",
+            "    for (int i = 0; i < 3; i++) {",
+            "        int q, r;",
+            "        if (divmod(tests[i][0], tests[i][1], &q, &r) == 0) {",
+            "            printf(\"%d / %d = %d remainder %d\\n\", tests[i][0], tests[i][1], q, r);",
+            "        } else {",
+            "            printf(\"%d / %d: division by zero rejected\\n\", tests[i][0], tests[i][1]);",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "17 / 5 = 3 remainder 2",
+            "-17 / 5 = -3 remainder -2",
+            "9 / 0: division by zero rejected"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since C99, integer division <strong>truncates toward zero</strong>, so -17 / 5 is -3 and the remainder takes the sign of the dividend (-2). Many students expect a remainder of 3, as in Python's modulo. Before C99 this was implementation-defined, which is one reason older lab textbooks disagree with each other."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-to-pointer",
+      "title": "When the Function Must Change the Caller's Pointer",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passing <code>&amp;x</code> lets a function change the caller's <code>int</code>. To change the caller's <strong>pointer</strong>, for example to make it point somewhere else or to receive freshly allocated memory, you must pass the address of the pointer: a <strong>pointer to pointer</strong>. Assigning to an ordinary pointer parameter changes only the function's own copy."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "pointer_to_pointer.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int fallback = -1;",
+            "",
+            "static void bad_point(int *p)   { p = &fallback; }    /* retargets only the local copy */",
+            "static void good_point(int **pp) { *pp = &fallback; } /* retargets the caller's pointer */",
+            "",
+            "int main(void) {",
+            "    int value = 42;",
+            "    int *cursor = &value;",
+            "",
+            "    bad_point(cursor);",
+            "    printf(\"after bad_point:  *cursor = %d\\n\", *cursor);",
+            "",
+            "    good_point(&cursor);",
+            "    printf(\"after good_point: *cursor = %d\\n\", *cursor);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "after bad_point:  *cursor = 42",
+            "after good_point: *cursor = -1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most common real use is a function that allocates for its caller. If it took <code>char *out</code> and called <code>malloc</code> into it, the caller's pointer would stay <code>NULL</code> and the allocation would leak. The correct signature takes <code>char **out</code>:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "make_buffer.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "/* allocates n bytes, fills n-1 dots and a terminator; returns 0 or -1 */",
+            "static int make_buffer(char **out, size_t n) {",
+            "    if (n == 0) {",
+            "        return -1;",
+            "    }",
+            "    *out = malloc(n);",
+            "    if (*out == NULL) {",
+            "        return -1;",
+            "    }",
+            "    memset(*out, '.', n - 1);",
+            "    (*out)[n - 1] = '\\0';",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    char *buf = NULL;",
+            "",
+            "    if (make_buffer(&buf, 6) == 0) {",
+            "        printf(\"buffer: %s (%zu chars)\\n\", buf, strlen(buf));",
+            "        free(buf);                  /* the caller owns the memory */",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "buffer: ..... (5 chars)"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "const-parameters",
+      "title": "const Parameters: Promising Not to Touch",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Marking a pointer parameter <code>const</code> is a <strong>promise checked by the compiler</strong>: the function will not modify the data it points to. It also tells callers they can safely pass read-only data. Three forms exist, and the position of <code>const</code> relative to the <code>*</code> decides what is frozen."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "Can the Pointer Move?", "Can the Target Change?", "Typical Use"],
+          "rows": [
+            ["const int *p  (same as int const *p)", "Yes", "No", "A read-only input array: the most common form"],
+            ["int *const p", "No", "Yes", "Rare in parameters; useful for fixed handles"],
+            ["const int *const p", "No", "No", "Fully frozen pointer and data"],
+            ["const int x  (by value)", "Not a pointer", "The local copy cannot change", "Allowed, but gives callers no extra guarantee"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "const_forms.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void demo(const int *ro, int *const fixed) {",
+            "    ro++;                    /* legal: the pointer itself may move */",
+            "    *fixed = 99;             /* legal: the target may change */",
+            "    /* *ro = 5;                illegal: target is read-only  */",
+            "    /* fixed++;                illegal: the pointer is fixed */",
+            "    printf(\"*ro = %d, *fixed = %d\\n\", *ro, *fixed);",
+            "}",
+            "",
+            "int main(void) {",
+            "    int data[] = {10, 20, 30};",
+            "    int box = 5;",
+            "",
+            "    demo(data, &box);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "*ro = 20, *fixed = 99"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "Breaking the promise",
+          "lines": [
+            "Writing through const int *a:",
+            "GCC:   error: assignment of read-only location '*a'",
+            "Clang: error: read-only variable is not assignable",
+            "",
+            "Passing a const pointer to a plain pointer parameter:",
+            "GCC:   warning: passing argument 1 of 'fill' discards 'const' qualifier from pointer target type [-Wdiscarded-qualifiers]"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My rule: <strong>every pointer parameter starts as <code>const</code></strong>, and I remove the qualifier only when the function really must write. It documents intent, it lets callers pass string literals and read-only tables, and it catches accidental writes at compile time."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "string-parameters",
+      "title": "Strings as Parameters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A string parameter is just a <code>char *</code> pointing at the first character; the function finds the end by looking for <code>'\\0'</code>. If the function only reads the text, declare it <code>const char *</code>. That single qualifier lets it accept both character arrays and string literals."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "count_vowels.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <ctype.h>",
+            "",
+            "static int count_vowels(const char *s) {",
+            "    int count = 0;",
+            "",
+            "    for (; *s != '\\0'; s++) {",
+            "        switch (tolower((unsigned char)*s)) {   /* cast: tolower needs an unsigned char value */",
+            "            case 'a': case 'e': case 'i': case 'o': case 'u':",
+            "                count++;",
+            "        }",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"vowels in \\\"Namaste Bharat\\\" = %d\\n\", count_vowels(\"Namaste Bharat\"));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "vowels in \"Namaste Bharat\" = 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The cast to <code>unsigned char</code> before <code>tolower</code> or <code>toupper</code> is not decoration. These functions are defined only for values in the range of <code>unsigned char</code> and <code>EOF</code>; passing a negative <code>char</code> (possible for non-ASCII bytes) is undefined behaviour."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "literal-crash-anecdote",
+      "title": "The Normaliser That Crashed After We Changed the Compiler",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A few years ago I was helping a team in Noida move a telecom billing utility from an old Turbo C-era codebase to GCC on Linux. Our first run of the unit tests died on the very first case with <code>Segmentation fault (core dumped)</code>. <code>gdb</code> showed <code>Program received signal SIGSEGV</code> inside a tiny helper that converted plan names to upper case. The helper had run happily for more than a decade. Here is the shape of the bug:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "literal_crash.c",
+          "lines": [
+            "#include <ctype.h>",
+            "#include <stdio.h>",
+            "",
+            "static void to_upper_inplace(char *s) {",
+            "    for (; *s != '\\0'; s++) {",
+            "        *s = (char)toupper((unsigned char)*s);   /* writes into the caller's text */",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    to_upper_inplace(\"prepaid\");    /* BUG: a string literal is not writable memory */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A string literal can be placed in <strong>read-only memory</strong>, and modern GCC and Clang on Linux do exactly that. Writing to it is undefined behaviour, and in practice an immediate crash. The old compiler had apparently kept literals in writable data, which hid the bug for years. The fix was to give the function a real, writable array to work on:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "literal_fixed.c",
+          "lines": [
+            "int main(void) {",
+            "    char plan[] = \"prepaid\";      /* an array: a writable copy of the characters */",
+            "",
+            "    to_upper_inplace(plan);",
+            "    printf(\"%s\\n\", plan);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "PREPAID"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The diagnostic habit I took from this: compile with <strong><code>-Wwrite-strings</code></strong>. It makes literals <code>const char[]</code>, so the call above is flagged at compile time with <em>passing argument 1 of 'to_upper_inplace' discards 'const' qualifier from pointer target type</em>. A one-flag change would have found the bug on day one instead of after the migration."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "array-parameters",
+      "title": "Array Parameters: Two Dimensions and Variable Sizes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A one-dimensional array parameter decays to a pointer, as you saw before. For a <strong>two-dimensional</strong> array, the function must know the size of every dimension except the first, because it needs the row width to compute where row <em>r</em> begins. That is why <code>int m[][4]</code> is legal and <code>int m[][]</code> is not."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "row_sum.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int row_sum(int m[][4], int row) {     /* int m[][4] means int (*m)[4] */",
+            "    int total = 0;",
+            "    for (int c = 0; c < 4; c++) {",
+            "        total += m[row][c];",
+            "    }",
+            "    return total;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int seats[3][4] = { {1, 0, 1, 1}, {0, 0, 1, 0}, {1, 1, 1, 1} };",
+            "",
+            "    for (int r = 0; r < 3; r++) {",
+            "        printf(\"row %d: %d booked\\n\", r, row_sum(seats, r));",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "row 0: 3 booked",
+            "row 1: 1 booked",
+            "row 2: 4 booked"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "Typical 2-D array mistakes",
+          "lines": [
+            "int m[][]  as a parameter:",
+            "GCC:   error: array type has incomplete element type 'int[]'",
+            "Clang: error: array has incomplete element type 'int []'",
+            "",
+            "Passing a real 2-D array to an int ** parameter:",
+            "GCC (before 14): warning: passing argument 1 of 'f' from incompatible pointer type [-Wincompatible-pointer-types]",
+            "GCC 14 and later: error: passing argument 1 of 'f' from incompatible pointer type"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>int **</code> is <strong>not</strong> the same as a 2-D array. A <code>int[3][4]</code> is one contiguous block; an <code>int **</code> points to an array of row pointers. Treating one as the other reads the numbers as addresses and crashes. Old GCC only warned about this; <strong>GCC 14 turns it into an error by default</strong>, so lab programs that compiled with a warning may stop building after an upgrade."
+        },
+        { "type": "subHeading", "text": "Sizes Supplied at Runtime (C99 Variably Modified Parameters)" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C99 lets a parameter's array size use <strong>earlier parameters</strong>, so one function can handle any row and column count. The size parameters must come <em>before</em> the array."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "grid_total.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int grid_total(int rows, int cols, int g[rows][cols]) {",
+            "    int total = 0;",
+            "    for (int r = 0; r < rows; r++) {",
+            "        for (int c = 0; c < cols; c++) {",
+            "            total += g[r][c];",
+            "        }",
+            "    }",
+            "    return total;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int grid[2][3] = { {4, 8, 15}, {16, 23, 42} };",
+            "",
+            "    printf(\"grid total = %d\\n\", grid_total(2, 3, grid));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "grid total = 108"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A portability warning: <strong>MSVC does not support variable length arrays</strong>, so a program using this style compiles in GCC or Clang but fails in Visual Studio. If your code must build everywhere (or your college lab runs Windows), pass a flat pointer and compute the index yourself: <code>g[r * cols + c]</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "struct-parameters",
+      "title": "Struct Parameters: By Value or By Pointer?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A struct passed by value is <strong>copied member by member</strong>, including any array inside it. That makes it safe (the callee cannot damage your data) and, for large structs, slow. Passing a pointer copies only an address, but lets the callee modify the original unless you add <code>const</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "struct_params.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    char   name[16];",
+            "    int    roll;",
+            "    double marks;",
+            "} Student;",
+            "",
+            "static void curve_by_value(Student s)    { s.marks += 5.0; }    /* edits a copy */",
+            "static void curve_by_pointer(Student *s) { s->marks += 5.0; }   /* edits the original */",
+            "",
+            "int main(void) {",
+            "    Student a = {\"Meera\", 1017, 61.5};",
+            "",
+            "    printf(\"sizeof(Student) = %zu bytes\\n\", sizeof(Student));",
+            "",
+            "    curve_by_value(a);",
+            "    printf(\"after by value:   %.1f\\n\", a.marks);",
+            "",
+            "    curve_by_pointer(&a);",
+            "    printf(\"after by pointer: %.1f\\n\", a.marks);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical 64-bit system)",
+          "lines": [
+            "sizeof(Student) = 32 bytes",
+            "after by value:   61.5",
+            "after by pointer: 66.5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Why 32 and not 28 (16 + 4 + 8)? The compiler inserts 4 bytes of padding after <code>roll</code> so that the <code>double</code> starts on an 8-byte boundary. Always ask the compiler with <code>sizeof</code>; never add up the member sizes yourself."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Style", "Cost", "Can the Callee Change the Original?", "I Use It When"],
+          "rows": [
+            ["Student s", "Copies the whole struct on every call", "No", "The struct is small and acts as an immutable value, like a 2-D point"],
+            ["Student *s", "Copies one address", "Yes", "The function must update the record"],
+            ["const Student *s", "Copies one address", "No (compiler-enforced)", "Any read-only access to a record of more than a few fields: my default"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A useful side effect: <strong>a struct is the only way to pass an array by value in C</strong>. Wrap the array in a struct and the whole thing is copied. That is occasionally what you want for small fixed-size data, and almost never for large buffers."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "callback-parameters",
+      "title": "Function Pointers as Parameters (Callbacks)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a function needs the <em>caller</em> to decide part of its behaviour, you pass a function pointer. The standard library's <code>qsort</code> is the model: it knows how to sort but not how to compare, so you hand it a comparison function. The comparator receives <code>const void *</code> pointers to two elements and returns negative, zero or positive."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "qsort_callback.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "static int by_value_asc(const void *pa, const void *pb) {",
+            "    int x = *(const int *)pa;",
+            "    int y = *(const int *)pb;",
+            "    return (x > y) - (x < y);        /* -1, 0 or 1: it can never overflow */",
+            "}",
+            "",
+            "int main(void) {",
+            "    int temps[] = {2000000000, -7, 19, -2000000000, 3};",
+            "    int n = sizeof temps / sizeof temps[0];",
+            "",
+            "    qsort(temps, n, sizeof temps[0], by_value_asc);",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        printf(\"%d \", temps[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "-2000000000 -7 3 19 2000000000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The tempting shortcut <code>return x - y;</code> fails exactly on data like this. 2,000,000,000 minus -2,000,000,000 is 4,000,000,000, which exceeds the 32-bit <code>int</code> maximum of 2,147,483,647; signed overflow is undefined behaviour and typically wraps to -294,967,296, so the comparator claims the larger number is smaller. The comparison form <code>(x &gt; y) - (x &lt; y)</code> is both safe and branch-free."
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "Wrong comparator signature",
+          "lines": [
+            "Clang 16 and later: error: incompatible function pointer types passing 'int (int *, int *)' to parameter of type '__compar_fn_t' ... [-Wincompatible-function-pointer-types]",
+            "GCC: warning: passing argument 4 of 'qsort' from incompatible pointer type [-Wincompatible-pointer-types]  (an error from GCC 14)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Declare the comparator with the exact <code>const void *</code> parameters, and cast <strong>inside</strong> it. Casting the function pointer itself to silence the compiler is undefined behaviour waiting for the right platform."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "default-arguments",
+      "title": "No Default or Named Arguments: The Config-Struct Pattern",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C has no default parameter values, no named arguments and no overloading. A function with six optional settings would need six parameters and force every caller to remember their order. A clean C99 workaround is to bundle the options in a struct and build it at the call site with a <strong>compound literal and designated initialisers</strong>. Any member you do not mention is automatically zero, which gives you <strong>zero as the default</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "config_struct.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "typedef struct {",
+            "    int  width;",
+            "    int  precision;",
+            "    char fill;",
+            "} FmtOptions;",
+            "",
+            "static void print_num(double value, FmtOptions o) {",
+            "    char digits[32];",
+            "    char fill = (o.fill != '\\0') ? o.fill : ' ';    /* default fill: a space */",
+            "",
+            "    snprintf(digits, sizeof digits, \"%.*f\", o.precision, value);",
+            "    for (int pad = o.width - (int)strlen(digits); pad > 0; pad--) {",
+            "        putchar(fill);",
+            "    }",
+            "    puts(digits);",
+            "}",
+            "",
+            "int main(void) {",
+            "    print_num(3.14159, (FmtOptions){ .width = 10, .precision = 3, .fill = '*' });",
+            "    print_num(42.0,    (FmtOptions){ .width = 8 });          /* defaults: precision 0, fill ' ' */",
+            "    print_num(7.5,     (FmtOptions){ .precision = 1 });      /* default width 0: no padding */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "*****3.142",
+            "      42",
+            "7.5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every call is self-documenting (<code>.precision = 3</code> says more than a bare 3), and adding a new option later does not break existing callers. Two cautions: design each member so that <strong>zero is a sensible default</strong>, and remember that this is C99 syntax. It is not standard C++ (designated initialisers arrived only in C++20, and compound literals are a compiler extension there), so headers shared with C++ code need care."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "variadic-parameters",
+      "title": "Variadic Parameters: Functions with ...",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>printf</code> accepts any number of arguments because its prototype ends in <code>...</code>. You can write such functions with the macros in <code>&lt;stdarg.h&gt;</code>. The catch is that the compiler <strong>cannot check the types</strong> of the extra arguments, and the function has no way to know how many were passed. You must supply both pieces of information yourself, usually as a count or a format string."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "variadic_average.c",
+          "lines": [
+            "#include <stdarg.h>",
+            "#include <stdio.h>",
+            "",
+            "/* count tells the function how many doubles follow */",
+            "static double average(int count, ...) {",
+            "    va_list ap;",
+            "    double total = 0.0;",
+            "",
+            "    va_start(ap, count);              /* start after the last named parameter */",
+            "    for (int i = 0; i < count; i++) {",
+            "        total += va_arg(ap, double);  /* callers MUST pass doubles here */",
+            "    }",
+            "    va_end(ap);",
+            "",
+            "    return count > 0 ? total / count : 0.0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"average = %.2f\\n\", average(3, 72.5, 64.0, 81.5));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "average = 72.67"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Now change <code>64.0</code> to <code>64</code>. The call still compiles, but the function reads a <code>double</code> where an <code>int</code> was passed: <strong>undefined behaviour</strong>, usually garbage in the result. Nothing in the language can protect you."
+        },
+        { "type": "subHeading", "text": "Default Argument Promotions" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Arguments matched by <code>...</code> are promoted: <code>float</code> becomes <code>double</code>, and <code>char</code>, <code>short</code> and <code>bool</code> become <code>int</code>. So the type you ask <code>va_arg</code> for must be the <strong>promoted</strong> type. Asking for <code>float</code> or <code>char</code> is invalid:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "va_arg with an unpromoted type",
+          "lines": [
+            "GCC: warning: 'float' is promoted to 'double' when passed through '...'",
+            "GCC: note: (so you should pass 'double' not 'float' to 'va_arg')",
+            "GCC: note: if this code is reached, the program will abort",
+            "",
+            "Mismatched printf arguments (also variadic):",
+            "GCC: warning: format '%d' expects argument of type 'int', but argument 2 has type 'double' [-Wformat=]",
+            "GCC: warning: format '%d' expects argument of type 'int', but argument 2 has type 'long unsigned int' [-Wformat=]   (use %zu for sizeof)"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Why printf is checked but your function is not", "text": " — GCC and Clang have built-in knowledge of printf's format string. To get the same checking on your own logging wrapper, GCC and Clang accept the extension __attribute__((format(printf, 1, 2))) on the declaration, which marks parameter 1 as the format and parameters from 2 onwards as the arguments." },
+            { "strong": "va_start in older and newer standards", "text": " — before C23, va_start needed the last named parameter as its second argument, and a variadic function had to have at least one named parameter. C23 makes the second argument unnecessary and allows int f(...) with no named parameter, but older compilers and lab setups will not accept that." },
+            { "strong": "Prefer a count or a sentinel", "text": " — pass how many values follow (as above) or end the list with a known marker such as a NULL pointer. A variadic function with no way to detect the end is a crash waiting for a caller who miscounts." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "main-parameters",
+      "title": "The Parameters of main: argc and argv",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>main</code> can receive the command line. <code>argc</code> is the number of arguments, and <code>argv</code> is an array of strings. By convention <code>argv[0]</code> is the program name (the standard allows it to be empty), the real arguments start at <code>argv[1]</code>, and <code>argv[argc]</code> is guaranteed to be a null pointer."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "greet.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(int argc, char *argv[]) {",
+            "    printf(\"argc = %d\\n\", argc);",
+            "    for (int i = 0; i < argc; i++) {",
+            "        printf(\"argv[%d] = %s\\n\", i, argv[i]);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Running ./greet Asha Ravi",
+          "lines": [
+            "argc = 3",
+            "argv[0] = ./greet",
+            "argv[1] = Asha",
+            "argv[2] = Ravi"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The shell splits words on spaces, so <code>./greet \"Asha Ravi\"</code> gives <code>argc = 2</code>. Every argument arrives as <strong>text</strong>. To read a number, prefer <code>strtol</code> over <code>atoi</code>: <code>atoi(\"abc\")</code> and <code>atoi(\"0\")</code> both return 0, so errors cannot be told apart from real zeros, and overflow is undefined."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "parse_count.c (excerpt)",
+          "lines": [
+            "char *end;",
+            "long n = strtol(argv[1], &end, 10);",
+            "",
+            "if (end == argv[1] || *end != '\\0') {",
+            "    fprintf(stderr, \"invalid number: %s\\n\", argv[1]);",
+            "    return 2;                     /* reject \"abc\" and \"4x\" instead of treating them as 0 or 4 */",
+            "}"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "choosing-parameter-style",
+      "title": "Choosing the Right Parameter Style",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before writing a signature, I walk through these questions in order. The flowchart condenses them into the decision I actually make."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "🧭 Data Must Reach a Function",           "sublabel": "Decide how the parameter is declared",                       "type": "start" },
+            { "id": "2", "label": "❓ Must the Function Change It?",         "sublabel": "Modify the caller's variable or fill an output",             "type": "decision" },
+            { "id": "3", "label": "❓ Is It an Array or Buffer?",            "sublabel": "Several elements, not a single object",                      "type": "decision" },
+            { "id": "4", "label": "📤 Pass a Plain Pointer",                 "sublabel": "T *p, plus size_t n for arrays; T **pp to change a pointer", "type": "process" },
+            { "id": "5", "label": "❓ Is It a Larger Struct?",               "sublabel": "More than a couple of machine words, such as a full record", "type": "decision" },
+            { "id": "6", "label": "🔒 Pass a const Pointer",                 "sublabel": "const T *p, plus the length for arrays",                     "type": "process" },
+            { "id": "7", "label": "📋 Pass by Value",                        "sublabel": "int, double, char, small structs",                           "type": "process" },
+            { "id": "8", "label": "🏁 Signature Chosen",                     "sublabel": "Now validate pointers for NULL at the top of the function",  "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "start" },
+            { "from": "2", "to": "4", "label": "yes" },
+            { "from": "2", "to": "3", "label": "no" },
+            { "from": "3", "to": "6", "label": "yes: read only" },
+            { "from": "3", "to": "5", "label": "no" },
+            { "from": "5", "to": "6", "label": "yes" },
+            { "from": "5", "to": "7", "label": "no" },
+            { "from": "4", "to": "8", "label": "done" },
+            { "from": "6", "to": "8", "label": "done" },
+            { "from": "7", "to": "8", "label": "done" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "Parameter Errors the Compiler Will Show You",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "A field guide",
+          "lines": [
+            "Wrong number of arguments:",
+            "GCC:   error: too many arguments to function 'area'",
+            "GCC:   error: too few arguments to function 'area'",
+            "",
+            "An integer where a pointer is expected (forgot the &):",
+            "GCC:   warning: passing argument 1 of 'inc' makes pointer from integer without a cast [-Wint-conversion]   (an error from GCC 14)",
+            "GCC:   note: expected 'int *' but argument is of type 'int'",
+            "",
+            "A parameter without a name in the definition:",
+            "GCC and Clang before C23: error: parameter name omitted"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "GCC 14 raised the bar", "text": " — implicit function declarations, implicit int, int-conversion and incompatible-pointer-types, all warnings in older releases, became errors by default. Old programs that build with a screenful of warnings may stop compiling after a toolchain upgrade. Clang 16 did the same for incompatible function pointer types." },
+            { "strong": "Unnamed parameters in definitions", "text": " — C23 allows a definition such as void handler(int) { ... } when the parameter is unused. Older standards reject it with 'parameter name omitted'. The portable alternative is to name the parameter and silence the unused warning with (void)name; inside the function." },
+            { "strong": "Order of evaluation of arguments", "text": " — C does not define it. f(i++, i) or printf(\"%d %d\", i, i++) is undefined behaviour, and GCC reports 'operation on i may be undefined' with -Wsequence-point (part of -Wall). Compute the values on separate lines first." },
+            { "strong": "Useful flags to add", "text": " — -Wall -Wextra -Wconversion -Wwrite-strings. For code that must stay portable to old compilers, use -Werror=incompatible-pointer-types and -Werror=int-conversion so these two serious mistakes are hard errors everywhere." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "How I Design Parameter Lists",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📏", "title": "Always Send the Length with the Pointer", "text": "Use size_t n alongside const T *p. A pointer alone cannot tell the function where the data ends, and sizeof inside the function measures the pointer." },
+            { "icon": "🔒", "title": "Make Read-Only Pointers const", "text": "const char * for text and const T * for arrays or records that are only read. The compiler then enforces the promise and callers can pass literals." },
+            { "icon": "↔️", "title": "Inputs First, Outputs Last", "text": "Follow divmod(a, b, &q, &r). A consistent order lets readers see at a glance which arguments change." },
+            { "icon": "🛡️", "title": "Check Pointer Parameters at the Top", "text": "A guard clause that rejects NULL (and a zero length) keeps the rest of the function free of nested checks and turns a crash into a returned error." },
+            { "icon": "✂️", "title": "Keep the List to Four or Five Parameters", "text": "Past that, related values belong in a struct. A config struct with designated initialisers also gives you readable calls and zero-valued defaults." },
+            { "icon": "💱", "title": "Make Units Visible in Names", "text": "timeout_ms, amount_paise, angle_deg. For real billing code I store money as integer paise, never double; the invoice example below uses double only to keep the chapter short." },
+            { "icon": "🪟", "title": "Prefer Pointer plus Length over VLA Parameters", "text": "Variably modified parameters are neat, but MSVC does not support them. If a program must build on Windows lab machines, pass a flat pointer and compute the index yourself." },
+            { "icon": "🔔", "title": "Turn Interface Mistakes into Errors", "text": "Compile with -Wall -Wextra -Wconversion, and make incompatible-pointer-types and int-conversion hard errors with -Werror=. They catch the nastiest parameter bugs for free." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Parameter Mistakes in C",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Passing x when the function expects &x", "text": " — the compiler reports 'makes pointer from integer without a cast', and from GCC 14 it is an error. Check the prototype before passing a variable to an output parameter." },
+            { "strong": "Assigning to a pointer parameter and expecting the caller to notice", "text": " — p = &other changes only the copy. To retarget the caller's pointer, take an int ** and write *pp = ...." },
+            { "strong": "Passing a 2-D array to int **", "text": " — they are different types. Use int m[][COLS], int (*m)[COLS], or a variably modified parameter." },
+            { "strong": "Writing the parameter as int m[][] ", "text": " — only the first dimension can be left empty. GCC: array type has incomplete element type." },
+            { "strong": "Using sizeof on an array parameter", "text": " — it measures the pointer. Pass the element count separately." },
+            { "strong": "Modifying a string literal through a char * parameter", "text": " — undefined behaviour and usually a crash. Copy the text into an array first, and use const char * for read-only text." },
+            { "strong": "Subtracting in a qsort comparator", "text": " — return a - b overflows for large values. Use (a > b) - (a < b)." },
+            { "strong": "Passing int or float where va_arg expects double", "text": " — the compiler cannot check variadic arguments, so the result is garbage or a crash. Use 64.0, not 64, and ask va_arg for double, never float." },
+            { "strong": "Passing large structs by value in a hot loop", "text": " — every call copies the whole struct. Use const T *." },
+            { "strong": "Trusting argv[1] without checking argc", "text": " — with no arguments argv[1] is the null terminator, and using it crashes. Test argc first, and parse numbers with strtol, not atoi." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "complete-example",
+      "title": "Putting It All Together — An Invoice Calculator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program combines five parameter styles in one small design: a <code>const</code> pointer to an array of records, a length, a <strong>callback</strong> that supplies the tax rule, two <strong>output pointers</strong> for the results, and a status return value. Predict the output first, including the line for the invalid call."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "invoice.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    const char *item;",
+            "    int         qty;",
+            "    double      unit_price;",
+            "} Line;",
+            "",
+            "typedef double (*TaxFn)(double amount);       /* callback type */",
+            "",
+            "static double gst_18(double amount) { return amount * 0.18; }",
+            "static double gst_5(double amount)  { return amount * 0.05; }",
+            "",
+            "static double line_total(const Line *l) {",
+            "    return l->qty * l->unit_price;",
+            "}",
+            "",
+            "/* returns 0 on success, -1 on invalid input; results come back through pointers */",
+            "static int invoice(const Line *lines, int n, TaxFn tax, double *subtotal, double *tax_out) {",
+            "    if (lines == NULL || n <= 0 || tax == NULL || subtotal == NULL || tax_out == NULL) {",
+            "        return -1;                               /* guard clause: reject bad input first */",
+            "    }",
+            "",
+            "    double sum = 0.0;",
+            "    for (int i = 0; i < n; i++) {",
+            "        sum += line_total(&lines[i]);",
+            "    }",
+            "",
+            "    *subtotal = sum;",
+            "    *tax_out = tax(sum);",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    const Line cart[] = {",
+            "        {\"USB-C cable\",  3,  349.00},",
+            "        {\"Power bank\",   1, 1799.00},",
+            "        {\"Screen guard\", 2,  149.50}",
+            "    };",
+            "    double sub, tax;",
+            "",
+            "    if (invoice(cart, 3, gst_18, &sub, &tax) == 0) {",
+            "        printf(\"Subtotal: %.2f\\n\", sub);",
+            "        printf(\"GST @18%%: %.2f, payable %.2f\\n\", tax, sub + tax);",
+            "    }",
+            "",
+            "    if (invoice(cart, 3, gst_5, &sub, &tax) == 0) {",
+            "        printf(\"GST @5%%: %.2f, payable %.2f\\n\", tax, sub + tax);",
+            "    }",
+            "",
+            "    if (invoice(cart, 0, gst_18, &sub, &tax) != 0) {",
+            "        printf(\"empty cart rejected\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Subtotal: 3145.00",
+            "GST @18%: 566.10, payable 3711.10",
+            "GST @5%: 157.25, payable 3302.25",
+            "empty cart rejected"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace the subtotal: 3 &times; 349.00 = 1047.00, plus 1799.00, plus 2 &times; 149.50 = 299.00, giving 3145.00. Notice how every parameter has a reason: the array is <code>const</code> because the function only reads it, the tax rule is a callback so new rates need no change to <code>invoice</code>, and the results travel through pointers so the return value can report failure. Try adding a third tax function, or passing <code>NULL</code> for <code>tax</code>, and predict the result."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\ntypedef struct {\n    const char *item;\n    int         qty;\n    double      unit_price;\n} Line;\n\ntypedef double (*TaxFn)(double amount);\n\nstatic double gst_18(double amount) { return amount * 0.18; }\nstatic double gst_5(double amount)  { return amount * 0.05; }\n\nstatic double line_total(const Line *l) {\n    return l->qty * l->unit_price;\n}\n\nstatic int invoice(const Line *lines, int n, TaxFn tax, double *subtotal, double *tax_out) {\n    if (lines == NULL || n <= 0 || tax == NULL || subtotal == NULL || tax_out == NULL) {\n        return -1;\n    }\n\n    double sum = 0.0;\n    for (int i = 0; i < n; i++) {\n        sum += line_total(&lines[i]);\n    }\n\n    *subtotal = sum;\n    *tax_out = tax(sum);\n    return 0;\n}\n\nint main(void) {\n    const Line cart[] = {\n        {\"USB-C cable\",  3,  349.00},\n        {\"Power bank\",   1, 1799.00},\n        {\"Screen guard\", 2,  149.50}\n    };\n    double sub, tax;\n\n    if (invoice(cart, 3, gst_18, &sub, &tax) == 0) {\n        printf(\"Subtotal: %.2f\\n\", sub);\n        printf(\"GST @18%%: %.2f, payable %.2f\\n\", tax, sub + tax);\n    }\n\n    if (invoice(cart, 3, gst_5, &sub, &tax) == 0) {\n        printf(\"GST @5%%: %.2f, payable %.2f\\n\", tax, sub + tax);\n    }\n\n    if (invoice(cart, 0, gst_18, &sub, &tax) != 0) {\n        printf(\"empty cart rejected\\n\");\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Function Parameters — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Parameter-passing questions appear in two forms. <strong>Campus written tests</strong> from large recruiters ask short output predictions (does the caller's variable change? what does the pointer point to afterwards?). <strong>Technical interviews</strong> for embedded and systems roles in Bengaluru, Pune and Hyderabad probe the reasoning: why <code>int **</code> is not a 2-D array, why <code>va_arg(ap, float)</code> is wrong, what <code>const</code> really protects. Such roles commonly pay above the typical fresher service-company baseline, and these topics are a favourite filter, so give a reason with every answer."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between formal and actual parameters?",
+              "a": "Formal parameters are the variables named in the function definition; they behave as local variables inside the function. Actual parameters (arguments) are the expressions supplied in the call. Each argument is evaluated and its value is copied, after conversion to the parameter's type, into the matching formal parameter, matched strictly by position.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What happens if the argument's type differs from the parameter's type?",
+              "a": "When a prototype is visible, the argument is converted to the parameter type as if by assignment, so a double passed to an int parameter is truncated and an out-of-range integer passed to an unsigned char wraps modulo 256 (300 becomes 44). Without a prototype, and for the ... part of a variadic function, only the default argument promotions apply: float becomes double, and char and short become int. GCC reports lossy conversions with -Wconversion.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. A function does p = &x on its pointer parameter. Does the caller's pointer change?",
+              "a": "No. The pointer parameter is a copy of the caller's pointer, so assigning to it changes only the copy. To change the caller's pointer the function must receive a pointer to the pointer (int **pp) and assign through it with *pp = &x. This is also why a function that allocates memory into a plain pointer parameter leaks the block and leaves the caller's pointer NULL.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. Explain const int *p, int *const p and const int *const p.",
+              "a": "const int *p means the data is read-only but the pointer may be moved. int *const p means the pointer is fixed but the data it points to may be changed. const int *const p freezes both. A quick reading rule: read the declaration right to left, so const int *p is 'p is a pointer to const int'. Writing through the first form fails with 'assignment of read-only location' in GCC.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why must the column size be given for a 2-D array parameter, and why is int ** not the same thing?",
+              "a": "To find element m[r][c] the compiler computes the address as base + (r * columns + c) * element size, so it needs the number of columns, though not the number of rows. A real int[3][4] is one contiguous block, and as a parameter it becomes int (*)[4]. An int ** is a pointer to an array of row pointers, a different memory layout, so passing one as the other reads data as addresses. Old GCC warned about the mismatch; GCC 14 makes it an error.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Why can't you write va_arg(ap, float) or va_arg(ap, char)?",
+              "a": "Arguments passed through the ... of a variadic function undergo default argument promotions: float is promoted to double, and char and short are promoted to int. The type given to va_arg must match the promoted type, so you must request double and int. Requesting float or char is undefined behaviour, and GCC warns that 'float' is promoted to 'double' when passed through '...'.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Should you pass a struct by value or by pointer?",
+              "a": "By value copies every member, including embedded arrays, so the callee cannot change your data but large structs cost time and stack space on each call. By pointer copies only an address and lets the callee modify the original. A good default is const T * for read-only access to a record, plain T * when the function must update it, and by value only for small, immutable value types. Since C does not let you pass an array by value, wrapping it in a struct is the only way to copy it.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. A function that converts a string to upper case in place crashes when called with a string literal. Why?",
+              "a": "A string literal may be stored in read-only memory, and modifying it is undefined behaviour; with modern GCC and Clang on Linux it typically causes a segmentation fault. The fix is to pass a writable array initialised from the literal, such as char s[] = \"text\";. For functions that only read text, declare the parameter const char *, and compile with -Wwrite-strings so the compiler flags such calls.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. What is printed by: int i = 1; printf(\"%d %d\", i, i++);",
+              "a": "The behaviour is undefined, so there is no single correct answer. C does not specify the order in which function arguments are evaluated, and reading i while modifying it without a sequence point violates the rules. One compiler may print 2 1, another 1 1. GCC warns with -Wsequence-point ('operation on i may be undefined'). Compute values on separate statements instead.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q10. What are argc and argv, and what is argv[argc]?",
+              "a": "argc is the number of command-line arguments including the program name, and argv is an array of argc + 1 strings. By convention argv[0] is the program name (the standard allows it to be empty), argv[1] onwards are the user's arguments, and argv[argc] is guaranteed to be a null pointer. Arguments are always text, so numbers must be converted; strtol is preferred over atoi because it reports invalid input and overflow.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Predict and Fix",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed by: void f(int x) { x *= 2; } ... int a = 3; f(a); printf(\"%d\", a);",
+              "a": "It prints 3. The parameter x is a copy of a, so doubling it changes only the copy, which disappears when f returns.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed by: void g(int *p) { *p *= 2; } ... int a = 3; g(&a); g(&a); printf(\"%d\", a);",
+              "a": "It prints 12. Each call doubles the value stored at the address of a, so a goes from 3 to 6 and then to 12.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. For ./a.out 10 20 30, what does printf(\"%d\", argc) print in main(int argc, char *argv[])?",
+              "a": "It prints 4. argc counts the program name as well as the three arguments, so argv[0] is \"./a.out\" and argv[3] is \"30\".",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is printed by: void h(int *p) { int t = 7; p = &t; } ... int a = 1; int *q = &a; h(q); printf(\"%d\", *q);",
+              "a": "It prints 1. The function retargets only its local copy of the pointer, and that copy is then discarded, so q still points to a. To change q, h must take int ** and assign *pp = &t, which would still be wrong here because t dies when h returns.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is printed by: void show(double d) { printf(\"%.1f\", d); } ... show(7 / 2);",
+              "a": "It prints 3.0. The expression 7 / 2 is integer division and yields 3 before the call, and the int 3 is then converted to the double 3.0 for the parameter. Writing show(7 / 2.0) would print 3.5.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Fix the declaration that fails to compile: int total(int m[][], int rows, int cols);",
+              "a": "Only the first dimension may be left empty. For a fixed width write int total(int m[][4], int rows). For sizes known at runtime use a variably modified parameter with the sizes first: int total(int rows, int cols, int m[rows][cols]). Where Visual Studio compatibility matters, pass a flat int *m and index it as m[r * cols + c].",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What is wrong with this call to average(int count, ...) that reads doubles with va_arg: average(3, 72.5, 64, 81.5)?",
+              "a": "The middle argument 64 is an int, but the function reads a double there, which is undefined behaviour: the result is typically garbage, and the compiler cannot warn because variadic arguments are unchecked. Pass 64.0 instead. Also keep the count in step with the number of values passed.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Write a qsort comparator that sorts an array of Student structs (with a double marks member) from highest marks to lowest.",
+              "a": "static int by_marks_desc(const void *a, const void *b) {\n    const Student *x = a;\n    const Student *y = b;\n    return (x->marks < y->marks) - (x->marks > y->marks);\n}\nThe comparator takes const void * pointers and converts them inside. When x has more marks it must come first, so the function returns -1 (0 - 1); when x has fewer it returns 1. Subtracting the marks would be wrong anyway, because a difference such as 0.4 would be truncated to 0 when converted to int.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Design the Interface Before the Body",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function's parameter list is its contract with every caller. Most bugs in this chapter come from a contract that said too little: no length with a pointer, no <code>const</code> on read-only data, a plain pointer where a pointer-to-pointer was needed, or a variadic list that the compiler could not check."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how arguments are matched and converted; how to return extra results through pointers; how to change a caller's pointer; what the three forms of <code>const</code> mean; why string literals must not be modified; how 2-D and variable-sized arrays are passed; when to pass structs by value or pointer; how callbacks and the <code>qsort</code> comparator work; how a config struct replaces default arguments; how variadic functions and <code>argc</code>/<code>argv</code> behave; and which compiler message belongs to which mistake."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Argument conversion", "✅ With a prototype, arguments are converted to the parameter type; -Wconversion reveals lossy cases"],
+            ["Output parameters", "✅ Inputs first, outputs last, and the return value reports success or failure"],
+            ["Changing a pointer", "✅ Pass T ** and assign through it; a plain pointer parameter is only a copy"],
+            ["const pointers", "✅ const T *p freezes the data; make read-only pointers const by default"],
+            ["2-D arrays", "✅ Every dimension except the first must be given; int ** is a different type"],
+            ["Structs", "✅ By value copies everything; use const T * for read-only access to records"],
+            ["Variadic functions", "✅ Unchecked by the compiler: pass a count, use promoted types (double, int)"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C Recursion</strong>: how a function that calls itself uses these same parameters, one stack frame per call, and how to design base cases that always terminate."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> pass the length with every pointer, make read-only pointers <code>const</code>, never modify a string literal, and let the compiler warnings review your function signatures. 📥"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Why does my function change the array I pass but not the integer?",
+        "a": "An integer is copied into the parameter, so the function works on its own copy. An array name decays to a pointer to its first element, so the function receives the address of the original data and every write through it changes the caller's array. If you do not want the array modified, declare the parameter const int *a or const int a[]."
+      },
+      {
+        "q": "Does C support default argument values or named arguments?",
+        "a": "No. C has neither default parameters nor named arguments, and no function overloading. Common substitutes are a wrapper function that calls the full function with fixed values, passing NULL or 0 to mean 'use the default', and bundling options in a struct that the caller fills with designated initialisers, where unspecified members are zero."
+      },
+      {
+        "q": "Is there any difference between int *p and int p[] as a function parameter?",
+        "a": "In a parameter list they are exactly the same: the compiler converts int p[] to int *p, so the function sees a pointer and sizeof p gives the pointer size. The bracket form is just a hint to the reader that the pointer refers to an array. Likewise int m[][4] is the same as int (*m)[4]."
+      },
+      {
+        "q": "Can I pass an array to a function by value?",
+        "a": "Not directly, because an array always decays to a pointer. The only way to copy an array into a function is to wrap it in a struct and pass the struct by value, which copies the embedded array with it. That is reasonable for small fixed-size data and wasteful for large buffers, where a const pointer plus a length is the right tool."
+      },
+      {
+        "q": "Is it better to pass small structs by value or by pointer?",
+        "a": "For small, immutable value types such as a two-field point or a date, by value is clear and safe, and some calling conventions pass small structs in registers, though this varies by platform. For records with many fields or embedded arrays, pass a const pointer for read-only access. My rule: if I would be unhappy copying it in a loop, I pass a pointer."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Functions",          "path": "/c/c-functions/" },
+    "next": { "label": "Next: C Recursion →",    "path": "/c/c-function-recursion/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Passing rule",       "dd": "Every argument is copied into its parameter" },
+      { "dt": "Change caller's int", "dd": "Pass &x and write through int *p" },
+      { "dt": "Change caller's pointer", "dd": "Pass &p and write through T **pp" },
+      { "dt": "Read-only data",     "dd": "const T *p, plus the length for arrays" },
+      { "dt": "2-D array",          "dd": "int m[][COLS]; int ** is a different type" },
+      { "dt": "Variadic types",     "dd": "va_arg needs double or int, never float or char" }
+    ],
+    "tags": ["C Function Parameters","Formal and Actual Parameters","Pointer to Pointer","const Pointer","2D Array Parameter","VLA Parameter","Struct Parameter","Callback","qsort","Variadic Functions","argc argv","Default Arguments","Argument Promotion","C Interview Questions"]
+  }
+}

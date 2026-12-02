@@ -1,0 +1,1307 @@
+{
+  "meta": {
+    "title": "C Scope | Block, File, Function Scope, Shadowing & Lexical Scoping Explained | Ashi Coder",
+    "description": "Complete guide to scope in C in 2026. Learn the four kinds of scope (block, file, function, function prototype), where a scope begins, local vs global variables, name shadowing, lexical scoping, loop variable scope, name spaces, the switch declaration trap, scope vs lifetime vs linkage, common mistakes, and interview questions with examples.",
+    "keywords": "c scope, scope of variables in c, local variable c, global variable c, block scope c, file scope c, function scope c, variable shadowing c, lexical scoping c, scope vs lifetime c, name spaces in c, for loop variable scope c99, wshadow c, undeclared identifier c, c programming scope",
+    "author": "Tech Sustainify",
+    "canonical": "https://ashicoder.com/c/c-scope/",
+    "ogTitle": "C Scope | Block, File, Function Scope, Shadowing & Lexical Scoping Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to scope in C: block, file, function and prototype scope, shadowing, lexical scoping, name spaces, and the declaration traps that cause real bugs.",
+    "ogUrl": "https://ashicoder.com/c/c-scope/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "24 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-08-20",
+    "schemaDateModified": "2026-12-02",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 7600
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Scope" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔭 C Functions",
+    "title": "Scope in C — Complete Guide with Examples",
+    "subtitle": "Learn where in your code a name can be used: block, file, function and prototype scope, where a scope begins, how inner names shadow outer ones, why C scoping is lexical, and the declaration traps that cause real bugs."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-02", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "24 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-scope",
+      "title": "What Is Scope in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <strong>scope</strong> of an identifier is the region of the source code in which that name can be used. Every variable, function, label and type name in a C program has a scope, and outside it the name simply does not exist as far as the compiler is concerned. Try to use a variable beyond its scope and you get the familiar error <em>'x' undeclared</em>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Scope exists for the same reason that rooms have walls. It lets different parts of a program use the same convenient names, such as <code>i</code>, <code>count</code> or <code>temp</code>, without interfering with each other, and it keeps data close to the code that needs it. A variable that is visible only inside five lines can be changed only by those five lines, so there is far less to reason about when something goes wrong."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three words are easily confused, and separating them is the key to this chapter: <strong>scope</strong> is about <em>where a name is visible in the source code</em>; <strong>lifetime</strong> is about <em>how long an object exists while the program runs</em>; and <strong>linkage</strong> is about <em>whether the same name in different files refers to the same object</em>. This chapter focuses on scope, and shows exactly how it relates to the other two."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "kinds-of-scope",
+      "title": "The Four Kinds of Scope in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The C standard defines exactly four kinds of scope. Most day-to-day code uses only the first two, but knowing all four explains several rules that otherwise seem arbitrary."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Scope Kind", "Applies To", "Begins", "Ends", "Example"],
+          "rows": [
+            ["Block scope", "Identifiers declared inside a block { }, including function parameters and variables declared in a for header", "At the end of its declarator (just after the name is declared)", "At the closing brace of the block", "{ int b = 2; }"],
+            ["File scope", "Identifiers declared outside every function: global variables, function names, typedefs", "At the end of its declarator", "At the end of the source file (translation unit)", "int total = 0;  (outside any function)"],
+            ["Function scope", "Labels only (the targets of goto)", "Anywhere in the function, even before the label appears", "At the end of the function", "retry:"],
+            ["Function prototype scope", "Parameter names inside a function prototype", "At the end of the parameter's declarator", "At the end of the prototype", "void f(int n, int arr[n]);"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In everyday language, a variable with block scope is called a <strong>local variable</strong> and a variable with file scope is called a <strong>global variable</strong>. Those are informal names, but they map exactly onto the first two rows of this table."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "block-scope",
+      "title": "Block Scope — Local Variables",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>block</strong> is any group of statements wrapped in braces: a function body, the body of an <code>if</code> or loop, or even a bare pair of braces written just for scoping. A variable declared inside a block is visible <strong>from the point of its declaration to the closing brace</strong>, including inside any blocks nested within it, but nowhere else."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "block_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int a = 1;                          /* visible in all of main from here on */",
+            "",
+            "    {",
+            "        int b = 2;                      /* visible only inside this inner block */",
+            "        printf(\"inner: a = %d, b = %d\\n\", a, b);    /* inner code can see a and b */",
+            "    }",
+            "",
+            "    printf(\"outer: a = %d\\n\", a);",
+            "    /* printf(\"%d\", b); */              /* error: b no longer exists here */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "inner: a = 1, b = 2",
+            "outer: a = 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The rule is: <strong>inner blocks can see outwards, but outer code cannot see inwards.</strong> The inner block read <code>a</code> from its enclosing block with no trouble, but <code>main</code> cannot see <code>b</code> after the closing brace. If you try, the compiler stops you."
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Error",
+          "label": "Using a variable outside its block (GCC)",
+          "lines": [
+            "if (1) { int inner = 5; }",
+            "printf(\"%d\\n\", inner);",
+            "",
+            "error: 'inner' undeclared (first use in this function)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Variables with block scope are, by default, <strong>automatic</strong>: they are created when execution enters the block and destroyed when it leaves. (A local variable declared <code>static</code> keeps its block scope but gains a program-long lifetime, which is the distinction covered in the Storage Classes chapter.) Each call to a function gets its own fresh set of locals, which is why two functions can both use a variable named <code>i</code> with no conflict at all."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declaration-point",
+      "title": "Where a Scope Begins — The Point of Declaration",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A name is not visible throughout its block. Its scope <strong>begins at the point where it is declared</strong>, and before that point the name refers to something else, or to nothing at all. This subtle rule explains why the order of statements matters, and why an inner variable does not affect code written above it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "declaration_point.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int x = 5;                       /* file-scope x */",
+            "",
+            "int main(void) {",
+            "    int y = x;                   /* x here still means the global x, which is 5 */",
+            "    int x = 7;                   /* from this line on, x means the new local one */",
+            "",
+            "    printf(\"y = %d, x = %d\\n\", y, x);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "y = 5, x = 7"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When <code>y</code> was initialised, the local <code>x</code> had not yet been declared, so the name referred to the global. Only after the second declaration did <code>x</code> start to mean the local variable. In the standard's precise wording, the scope of an identifier begins <strong>just after the end of its declarator</strong>, which is also why <code>int n = n + 1;</code> is a bug: the <code>n</code> on the right already refers to the variable being declared, which has no value yet."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Order matters at file scope too", "text": " — a global variable or function is visible only to the code below its declaration. Using it above that point is an error (or, for functions in older C, a silent guess)." },
+            { "strong": "C99 allows declarations anywhere in a block", "text": " — in C89 all declarations had to come at the top of a block. Modern C lets you declare a variable at its first use, which keeps its scope as small as possible." },
+            { "strong": "The initialiser is inside the scope", "text": " — in int n = n + 1; the right-hand n is the new, uninitialised variable. Reading it is undefined behaviour, so never write a declaration that depends on itself." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "file-scope",
+      "title": "File Scope — Global Variables and Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An identifier declared <strong>outside every function</strong> has file scope. It is visible from its declaration to the end of the source file, in every function defined below it. This applies to global variables, to function names, and to type names created with <code>typedef</code>, <code>struct</code> and <code>enum</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "file_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int counter = 0;                 /* file scope: visible to everything below */",
+            "",
+            "void tick(void) {",
+            "    counter++;                   /* a function can use and change the global */",
+            "}",
+            "",
+            "int main(void) {",
+            "    tick();",
+            "    tick();",
+            "    tick();",
+            "    printf(\"counter = %d\\n\", counter);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "counter = 3"
+          ]
+        },
+        { "type": "subHeading", "text": "Functions Must Be Declared Before Use" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because file scope begins at the declaration, a function called <em>above</em> its definition is not yet visible. Old C89 compilers silently assumed such a function returned <code>int</code>, which produced baffling bugs. Modern C requires a declaration, and compilers report a warning or an error such as <em>implicit declaration of function 'helper'</em>, depending on the version and settings."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "declare_before_use.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int square(int n);                 /* prototype: makes square visible from here on */",
+            "",
+            "int main(void) {",
+            "    printf(\"square(7) = %d\\n\", square(7));    /* legal because of the prototype */",
+            "    return 0;",
+            "}",
+            "",
+            "int square(int n) {                /* the definition can come later */",
+            "    return n * n;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "square(7) = 49"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two ways to satisfy the rule: define every function <strong>before</strong> the code that calls it, or place <strong>prototypes</strong> near the top of the file (or in a header). Prototypes are the usual choice, and they let functions call each other in either direction."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Whether a file-scope name is also visible to <em>other</em> files depends on <strong>linkage</strong>, not scope: ordinary globals have external linkage, while those marked <code>static</code> are private to their file. Scope decides where a name works within one translation unit; linkage decides whether other units can share it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "parameter-scope",
+      "title": "Function Parameters and Their Scope",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function's parameters behave exactly like local variables declared at the very start of the function body. They have <strong>block scope</strong>, covering the whole function, and they are initialised with the argument values on entry. They are visible only inside that function, so two functions may use the same parameter names without interfering."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "parameter_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int add(int a, int b) {            /* a and b exist only inside add */",
+            "    return a + b;",
+            "}",
+            "",
+            "int multiply(int a, int b) {       /* a different a and b: no conflict */",
+            "    return a * b;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"add = %d, multiply = %d\\n\", add(3, 4), multiply(3, 4));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "add = 7, multiply = 12"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There is one rule that surprises people: a parameter and the <strong>outermost block of the function body share the same scope</strong>, so you cannot redeclare a parameter name directly inside the function. You may, however, shadow it in a <em>nested</em> block."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "redeclare_parameter.c",
+          "lines": [
+            "void f(int a) {",
+            "    int a = 2;          /* error: 'a' redeclared as different kind of symbol (wording varies) */",
+            "}",
+            "",
+            "void g(int a) {",
+            "    {",
+            "        int a = 2;      /* legal: a nested block may shadow the parameter */",
+            "    }",
+            "}"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "loop-scope",
+      "title": "Scope of Loop Variables",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since C99, you may declare a variable in the <strong>initialisation part of a <code>for</code> loop</strong>. Its scope is the loop itself, covering the condition, the update expression and the body, and it disappears when the loop ends. This is the recommended style, because the counter cannot be misused after the loop."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "loop_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    for (int i = 0; i < 3; i++) {",
+            "        printf(\"%d \", i);",
+            "    }",
+            "    printf(\"\\n\");",
+            "",
+            "    /* printf(\"%d\", i); */      /* error: 'i' undeclared; it ended with the loop */",
+            "",
+            "    for (int i = 0; i < 2; i++) {   /* a second loop can reuse the name i */",
+            "        printf(\"loop2:%d \", i);",
+            "    }",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "0 1 2 ",
+            "loop2:0 loop2:1 "
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Needs C99 or later", "text": " — with a strict C89 compiler (-std=c89), declare the counter before the loop instead. Modern compilers default to a newer standard." },
+            { "strong": "Use the value after the loop? Declare it outside", "text": " — if you need the final counter value (for example to see where a search stopped), declare the variable before the for statement." },
+            { "strong": "The body is a nested block", "text": " — in C, the loop body is a block nested inside the loop's scope, so declaring another i inside the body is legal. It shadows the loop counter and is almost always a bug." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "shadowed_loop_variable.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    for (int i = 0; i < 2; i++) {",
+            "        int i = 10;                 /* legal in C, but hides the loop counter */",
+            "        printf(\"%d \", i);",
+            "    }",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "10 10 "
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop still runs exactly twice, because the loop machinery uses the <em>outer</em> counter, but the body prints the inner variable both times. (In C++ this redeclaration is an error, which is one more reason such code is confusing.) Compile with <code>-Wshadow</code> to catch it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "function-scope-labels",
+      "title": "Function Scope — The Special Case of Labels",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Function scope</strong> applies to just one kind of identifier: the <strong>labels</strong> used as targets for <code>goto</code>. Unlike every other name, a label is visible throughout the <em>entire function in which it appears</em>, even before the line that defines it, and regardless of block nesting. That is what makes a forward <code>goto</code> possible."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "label_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int i = 0;",
+            "",
+            "    goto check;                 /* jumps forward to a label that appears later */",
+            "",
+            "loop:",
+            "    printf(\"%d \", i++);",
+            "",
+            "check:",
+            "    if (i < 3) goto loop;       /* jumps back to an earlier label */",
+            "",
+            "    printf(\"done\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "0 1 2 done"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Labels cannot be seen from other functions, so the same label name may appear in many functions without conflict. In practice, <code>goto</code> is rarely recommended, but it has a legitimate role in C for <strong>cleaning up after errors</strong> (a single <code>cleanup:</code> label that frees resources) and for breaking out of deeply nested loops. The scope rule is simply how the language makes that jump legal."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "prototype-scope",
+      "title": "Function Prototype Scope",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The parameter names in a function <strong>prototype</strong> have a scope that ends at the closing parenthesis of the prototype. They are visible only <em>inside the parameter list itself</em>, which is why you can write a prototype with any names, or none at all: <code>int add(int, int);</code> and <code>int add(int a, int b);</code> are equivalent."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The only time these names matter is when an <strong>earlier parameter is used in a later one</strong>, most often to give an array parameter its size. Since C99, a parameter such as <code>int arr[n]</code> may use the earlier parameter <code>n</code>, provided <code>n</code> comes first in the list."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "prototype_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int sum(size_t n, const int arr[n]);     /* n is in scope for arr's declaration */",
+            "",
+            "int main(void) {",
+            "    int a[] = {1, 2, 3, 4};",
+            "    printf(\"sum = %d\\n\", sum(4, a));",
+            "    return 0;",
+            "}",
+            "",
+            "int sum(size_t n, const int arr[n]) {",
+            "    int total = 0;",
+            "    for (size_t i = 0; i < n; i++) total += arr[i];",
+            "    return total;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "sum = 10"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Writing <code>const int arr[n], size_t n</code> (the other way round) would be an error, because <code>n</code> would not yet be declared when <code>arr</code> is processed. Note too that the <code>n</code> inside the brackets is documentation and a hint to tools; for an ordinary array parameter the compiler still treats <code>arr</code> as a pointer."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "shadowing",
+      "title": "Name Shadowing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When an inner scope declares a name that already exists in an outer scope, the inner declaration <strong>shadows</strong> (hides) the outer one for as long as the inner scope lasts. Both objects still exist; only the name is hidden. The outer name becomes visible again the moment the inner scope ends."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "shadowing.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int x = 10;                         /* file scope */",
+            "",
+            "int main(void) {",
+            "    int x = 20;                     /* shadows the file-scope x */",
+            "",
+            "    {",
+            "        int x = 30;                 /* shadows the previous x */",
+            "        printf(\"innermost: %d\\n\", x);",
+            "    }",
+            "",
+            "    printf(\"middle   : %d\\n\", x);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "innermost: 30",
+            "middle   : 20"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Situation", "Result", "Risk Level"],
+          "rows": [
+            ["Local variable shadows a global", "The global is hidden inside that function", "Medium: you may believe you are changing the global"],
+            ["Inner-block variable shadows an outer local", "The outer variable is hidden inside the inner block", "Medium: edits go to the wrong variable"],
+            ["Local variable shadows a function parameter (in a nested block)", "The parameter is hidden in the inner block", "High: the parameter looks unused or ignored"],
+            ["Inner variable shadows a loop counter", "The loop body sees the inner variable", "High: output is confusing and rarely intended"],
+            ["Local variable shadows a library function name", "For example a variable named index or time hides the function", "Medium: calls to the function then fail to compile"]
+          ]
+        },
+        { "type": "subHeading", "text": "Reaching a Shadowed Global" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C has no scope-resolution operator (C++'s <code>::</code>), so you cannot simply name a hidden global from inside the shadowing scope. The clean solution is to <strong>rename</strong> one of the variables. As an advanced trick, a block-scope <code>extern</code> declaration brings the file-scope variable back into view, because it declares a name with external linkage that refers to the global."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "extern_trick.c (advanced; rarely a good idea)",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int x = 10;",
+            "",
+            "int main(void) {",
+            "    int x = 20;",
+            "",
+            "    {",
+            "        extern int x;               /* refers to the file-scope x again */",
+            "        printf(\"global x = %d\\n\", x);",
+            "    }",
+            "",
+            "    printf(\"local x  = %d\\n\", x);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (GCC and Clang)",
+          "lines": [
+            "global x = 10",
+            "local x  = 20"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The trick works, but it exists mostly as a curiosity. The professional answer is to avoid shadowing in the first place by choosing distinct, descriptive names. Compile with <code>-Wshadow</code> and the compiler will report every case: <code>gcc -Wall -Wextra -Wshadow file.c</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "lexical-scoping",
+      "title": "Lexical (Static) Scoping — What C Does",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There are two ways a language could decide which variable a name refers to. With <strong>lexical (static) scoping</strong>, the answer depends only on <em>where the name is written in the source code</em>. With <strong>dynamic scoping</strong>, it would depend on <em>which function called which at run time</em>. C is lexically scoped, and the difference is easy to demonstrate."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "lexical_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int x = 10;                         /* file scope */",
+            "",
+            "void show(void) {",
+            "    printf(\"show sees x = %d\\n\", x);   /* x here is the global, decided at compile time */",
+            "}",
+            "",
+            "int main(void) {",
+            "    int x = 99;                     /* a local x in the caller */",
+            "",
+            "    show();                         /* does show() see the caller's local x? */",
+            "    printf(\"main sees x = %d\\n\", x);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "show sees x = 10",
+            "main sees x = 99"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Even though <code>main</code> has a local <code>x</code> equal to 99 at the moment it calls <code>show</code>, the function prints 10. The name <code>x</code> inside <code>show</code> was resolved by looking at the <em>text surrounding</em> that function, which contains only the global. A function can never see its caller's locals. Anything a function needs from its caller must be passed as an argument."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Predictable by reading", "text": " — you can determine which declaration a name refers to just by looking outward from the use, with no need to trace the call history." },
+            { "strong": "No nested functions in standard C", "text": " — functions cannot be defined inside other functions, so there is no 'enclosing function scope' to capture. GCC offers nested functions as an extension, but portable code must not use them." },
+            { "strong": "No closures", "text": " — a C function cannot remember variables from where it was defined. The usual substitutes are static locals, global state, or passing a context pointer to the function." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "name-spaces",
+      "title": "Name Spaces — The Same Name for Different Things",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A distinct idea that is often confused with scope is the <strong>name space</strong>. C divides identifiers into several independent categories, and the same spelling may be used once in each category within the same scope without conflict. The compiler tells them apart by how they are used."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Name Space", "What It Holds", "Example"],
+          "rows": [
+            ["Labels", "goto label names", "retry:"],
+            ["Tags", "Names after struct, union and enum", "struct point, enum Color"],
+            ["Members", "Members of each struct or union (a separate space per type)", "p.x, ptr->x"],
+            ["Ordinary identifiers", "Variables, functions, typedef names and enumeration constants", "count, main, size_t, RED"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "name_spaces.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "struct point {                    /* 'point' as a tag */",
+            "    int x;",
+            "    int y;",
+            "};",
+            "",
+            "struct point point = {3, 4};      /* 'point' again, as an ordinary variable */",
+            "",
+            "int main(void) {",
+            "    printf(\"(%d, %d)\\n\", point.x, point.y);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "(3, 4)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The tag <code>point</code> and the variable <code>point</code> live in different name spaces, so the declaration is legal. It is a good example of why you must write <code>struct point</code> in full (unless you add a <code>typedef</code>): the word <code>struct</code> tells the compiler to look in the tag name space. Reusing names this way is legal but confusing, so treat it as something to <em>recognise</em> rather than imitate."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scope-of-types-macros",
+      "title": "Scope of Enum Constants, Struct Members and Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Not everything that looks like a block creates a scope, and not everything that looks like an identifier follows the scope rules. These four cases are worth memorising."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Item", "Where It Is Visible", "Surprise"],
+          "rows": [
+            ["Enumeration constants (RED, GREEN)", "The scope that contains the enum declaration", "The braces of an enum do NOT create a scope, so RED is visible outside them; two enums in the same scope cannot reuse a constant name"],
+            ["struct and union members", "Only through a struct object (a.x or p->x)", "Members never leak into the surrounding scope; the braces of a struct do not make their members ordinary names"],
+            ["struct, union and enum tags", "From the point of declaration to the end of the enclosing scope", "A tag declared inside a function is invisible outside it, which makes the type unusable in the function's signature"],
+            ["Preprocessor macros", "From #define to the end of the file (or an #undef)", "Macros have no scope at all in the C sense: they are text substitution that ignores braces, blocks and functions"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "enum_scope.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "enum Color { RED, GREEN, BLUE };     /* RED, GREEN and BLUE join the file scope */",
+            "",
+            "int main(void) {",
+            "    enum Color c = GREEN;",
+            "    printf(\"c = %d, BLUE = %d\\n\", c, BLUE);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "c = 1, BLUE = 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because enumeration constants share the ordinary-identifier name space of the enclosing scope, a second enum such as <code>enum Light { RED, YELLOW };</code> in the same scope would be an <strong>error</strong>: <code>RED</code> would be declared twice. Programmers avoid this by prefixing constants (<code>COLOR_RED</code>, <code>LIGHT_RED</code>)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scope-lifetime-linkage",
+      "title": "Scope vs Lifetime vs Linkage",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the most useful table in the chapter. The three properties are <strong>independent</strong>: knowing one tells you almost nothing about the others. Scope concerns the source text, lifetime concerns the running program, and linkage concerns the linker."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "Scope (where the name works)", "Lifetime (how long the object exists)", "Linkage (shared across files?)"],
+          "rows": [
+            ["int x; inside a function", "That block, from the declaration onward", "From entering the block until it ends (automatic)", "None"],
+            ["static int x; inside a function", "That block only", "The entire program run", "None"],
+            ["int x; outside functions", "File scope: from the declaration to the end of the file", "The entire program run", "External: other files can use it via extern"],
+            ["static int x; outside functions", "File scope", "The entire program run", "Internal: private to this file"],
+            ["Function parameter", "The function body", "Until the function returns", "None"],
+            ["Label (goto target)", "The whole function", "Not an object", "None"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The row for a <strong>static local variable</strong> captures the classic confusion: its scope is tiny (one block) but its lifetime is the whole run. The name stops being usable when the block ends, yet the object survives, which is why returning its address is safe while returning the address of an ordinary local is not. A name going out of scope does <strong>not</strong> mean the object is destroyed."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "switch-declaration-trap",
+      "title": "The Declaration-Inside-switch Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>switch</code> statement has a single block shared by all of its <code>case</code> labels. A variable declared in one case is therefore in scope in <strong>every later case</strong>, but jumping past its initialiser means the initialisation may never run. Before C23, a label also had to be followed by a <em>statement</em>, and a declaration is not a statement, so a declaration directly after <code>case</code> was rejected."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "switch_declaration.c",
+          "lines": [
+            "switch (n) {",
+            "    case 1:",
+            "        int t = n * 2;          /* error before C23: a label can only be part of a statement */",
+            "        printf(\"%d\\n\", t);",
+            "        break;",
+            "    case 2:",
+            "        printf(\"%d\\n\", t);     /* t is in scope here, but was never initialised */",
+            "        break;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The fix is to give each case that needs a variable <strong>its own braces</strong>, creating a small block whose scope ends before the next label."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "switch_braces.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int n = 1;",
+            "",
+            "    switch (n) {",
+            "        case 1: {                       /* braces create a private scope */",
+            "            int t = n * 2;",
+            "            printf(\"%d\\n\", t);",
+            "            break;",
+            "        }",
+            "        case 2: {",
+            "            int t = n * 3;              /* a different t: no clash */",
+            "            printf(\"%d\\n\", t);",
+            "            break;",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Even though C23 now permits a label before a declaration, the underlying hazard (one shared scope across all cases, with initialisers that can be skipped) is unchanged. Braces around any case that declares a variable remain the safest style."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How the Compiler Resolves a Name — Step-by-Step Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Whenever you use a name, the compiler looks for its declaration by searching outward from the point of use. Seeing the search as a flow explains shadowing, declaration order, and the 'undeclared identifier' error."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "🔤 A Name Is Used in Code",               "sublabel": "e.g. total inside some function",                   "type": "start" },
+            { "id": "2", "label": "🧱 Declared Earlier in This Block?",      "sublabel": "Only declarations above the use count",            "type": "decision" },
+            { "id": "3", "label": "✅ Use That Declaration",                 "sublabel": "The innermost match wins; this is shadowing",       "type": "end" },
+            { "id": "4", "label": "🪆 In an Enclosing Block or Parameter List?", "sublabel": "Search outward, one block at a time",          "type": "decision" },
+            { "id": "5", "label": "📄 At File Scope, Above This Point?",     "sublabel": "Globals, functions and typedefs declared earlier",  "type": "decision" },
+            { "id": "6", "label": "❌ Error: Undeclared Identifier",         "sublabel": "The name does not exist at this point",            "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "start searching" },
+            { "from": "2", "to": "3", "label": "yes" },
+            { "from": "2", "to": "4", "label": "no" },
+            { "from": "4", "to": "3", "label": "yes" },
+            { "from": "4", "to": "5", "label": "no" },
+            { "from": "5", "to": "3", "label": "yes" },
+            { "from": "5", "to": "6", "label": "no" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two rules fall out of this flow. First, the search stops at the <strong>innermost</strong> match, which is exactly why an inner variable hides an outer one. Second, only declarations that appear <strong>above</strong> the use are considered, which is why a function must be declared before it is called."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for Scope in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔬", "title": "Keep Scope as Small as Possible", "text": "Declare each variable in the innermost block that needs it, at or near its first use. A variable that can only be touched by five lines cannot cause bugs elsewhere." },
+            { "icon": "🌐", "title": "Minimise Global Variables", "text": "Prefer parameters and return values over globals. When a global is unavoidable, make it static so it stays private to the file." },
+            { "icon": "👥", "title": "Never Reuse Names Across Nested Scopes", "text": "Give every variable a distinct, descriptive name so that shadowing never happens by accident. Enable -Wshadow to enforce it." },
+            { "icon": "🔁", "title": "Declare Loop Counters in the for Header", "text": "Write for (int i = 0; ...) so the counter cannot leak into the surrounding code, and use a different name for each nested loop." },
+            { "icon": "📦", "title": "Brace Every switch Case That Declares", "text": "Wrap a case body in braces whenever it declares a variable, so each case has its own scope and no initialiser can be skipped." },
+            { "icon": "📜", "title": "Declare Before Use with Prototypes", "text": "Put function prototypes in headers or at the top of the file, so functions can be defined in any order and implicit declarations never occur." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declaration-style-proscons",
+      "title": "Declaring at First Use vs Declaring at the Top",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C89 required all of a block's declarations to appear before any statement. C99 removed that rule. Today there are two styles in use, and the trade-offs reflect everything this chapter has covered."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Smaller Scope, Fewer Bugs", "text": "Declaring a variable where it is first used keeps its scope as narrow as possible, so fewer lines can misuse it." },
+            { "title": "Always Initialised", "text": "You can declare and initialise in one step with the real value, instead of leaving an uninitialised variable waiting at the top of the function." },
+            { "title": "Easier to Read", "text": "The reader sees the type and the purpose of a variable right where it matters, with no need to scroll up to find its declaration." },
+            { "title": "Supports const Locals", "text": "A variable computed once can be declared const at the point of computation, which is impossible if it must be declared before the value is known." }
+          ],
+          "cons": [
+            { "title": "Needs C99 or Later", "text": "Strict C89 compilers reject declarations after statements, which matters for very old toolchains and some embedded projects." },
+            { "title": "Declarations Scatter Through the Code", "text": "In long functions the variables are harder to list at a glance than in a single block at the top." },
+            { "title": "Jumps Can Skip Initialisers", "text": "With goto and switch, control can jump past a declaration's initialiser into the variable's scope, leaving it uninitialised." },
+            { "title": "Inconsistent Style Risk", "text": "Mixing both styles in one code base makes it look untidy; teams should agree on one convention and enforce it with their linter." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with Scope in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in beginner code and in real projects. Learn to recognise each one."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Using a variable after its block has ended", "text": " — a variable declared inside an if, loop or bare block is gone at the closing brace. Declare it in the enclosing scope if you need it later." },
+            { "strong": "Using the loop variable after the loop", "text": " — with for (int i = 0; ...) the name i does not exist after the loop. Declare i before the loop if you need its final value." },
+            { "strong": "Accidentally shadowing a variable", "text": " — int count = 0; inside a function creates a new local and leaves the outer count unchanged. Compile with -Wshadow." },
+            { "strong": "Expecting a function to see the caller's locals", "text": " — C is lexically scoped, so a function can never access its caller's variables. Pass them as arguments." },
+            { "strong": "Calling a function before declaring it", "text": " — the call becomes an implicit declaration (a warning or error in modern C). Add a prototype or move the definition above the call." },
+            { "strong": "Redeclaring a parameter in the function body", "text": " — void f(int a) { int a; } is an error, because the parameter shares the body's outermost scope. Use a different name." },
+            { "strong": "Writing int n = n + 1;", "text": " — the n on the right is the variable being declared, which has no value yet. Reading it is undefined behaviour." },
+            { "strong": "Declaring a variable directly after a case label", "text": " — it was a compile error before C23 and still a trap for skipped initialisers. Wrap the case in braces." },
+            { "strong": "Confusing scope with lifetime", "text": " — a name going out of scope does not destroy a static object, and a pointer to an out-of-scope automatic variable dangles. Keep the two ideas separate." },
+            { "strong": "Overusing global variables", "text": " — any function can change them, so bugs have no fixed location. Use parameters, and mark necessary globals static." },
+            { "strong": "Reusing enumeration constant names", "text": " — enum constants join the enclosing scope, so two enums with a constant called RED in one scope collide. Prefix them." },
+            { "strong": "Assuming macros respect scope", "text": " — a #define applies everywhere after it, ignoring braces and functions. A macro called max or index can silently break unrelated code." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program uses one name, <code>level</code>, in four different scopes: file, function-local, a nested block and a loop body. It shows how the declaration point changes the meaning of a name, how shadowing works, and that a called function still sees the <em>file-scope</em> variable (lexical scoping). Predict the output of every line, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "scope_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int level = 1;                      /* file scope */",
+            "",
+            "static void show(const char *where) {",
+            "    printf(\"%-10s level = %d\\n\", where, level);   /* always the file-scope level */",
+            "}",
+            "",
+            "int main(void) {",
+            "    show(\"file\");                   /* before the local exists: prints 1 */",
+            "",
+            "    int level = 2;                  /* from here on, level means this local */",
+            "    printf(\"%-10s level = %d\\n\", \"main\", level);",
+            "",
+            "    {",
+            "        int level = 3;              /* nested block: shadows again */",
+            "        printf(\"%-10s level = %d\\n\", \"inner\", level);",
+            "        show(\"callee\");             /* lexical scope: still the file-scope level */",
+            "    }",
+            "",
+            "    for (int i = 0; i < 2; i++) {",
+            "        int level = 10 * (i + 1);   /* a fresh variable on every iteration */",
+            "        printf(\"%-10s level = %d\\n\", \"loop\", level);",
+            "    }",
+            "",
+            "    printf(\"%-10s level = %d\\n\", \"main again\", level);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "file       level = 1",
+            "main       level = 2",
+            "inner      level = 3",
+            "callee     level = 1",
+            "loop       level = 10",
+            "loop       level = 20",
+            "main again level = 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Walk through it. The first <code>show</code> call comes <em>before</em> the local <code>level</code> is declared, but <code>show</code> would print the global anyway, because it can only see the file-scope name. The inner block's <code>3</code> and the loop's <code>10</code> and <code>20</code> disappear at their closing braces, so the final line sees the <code>2</code> from <code>main</code> again."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\nint level = 1;\n\nstatic void show(const char *where) {\n    printf(\"%-10s level = %d\\n\", where, level);\n}\n\nint main(void) {\n    show(\"file\");\n\n    int level = 2;\n    printf(\"%-10s level = %d\\n\", \"main\", level);\n\n    {\n        int level = 3;\n        printf(\"%-10s level = %d\\n\", \"inner\", level);\n        show(\"callee\");\n    }\n\n    for (int i = 0; i < 2; i++) {\n        int level = 10 * (i + 1);\n        printf(\"%-10s level = %d\\n\", \"loop\", level);\n    }\n\n    printf(\"%-10s level = %d\\n\", \"main again\", level);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C Scope?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I can name the four kinds of scope", "text": " — block, file, function (labels only) and function prototype." },
+            { "strong": "☑️ I know where a scope begins", "text": " — just after the declarator, so earlier code cannot see the name." },
+            { "strong": "☑️ I understand local and global variables", "text": " — block scope versus file scope, and the order rule for globals and functions." },
+            { "strong": "☑️ I can predict shadowing", "text": " — the innermost declaration wins, and the outer name returns when the inner scope ends." },
+            { "strong": "☑️ I know C is lexically scoped", "text": " — a function never sees its caller's local variables." },
+            { "strong": "☑️ I can separate scope, lifetime and linkage", "text": " — three independent properties, with the static local variable as the classic example." },
+            { "strong": "☑️ I know the loop and switch rules", "text": " — a for-header variable ends with the loop, and switch cases that declare variables need braces." },
+            { "strong": "☑️ I can use the compiler's help", "text": " — -Wall -Wextra -Wshadow to catch shadowing, and prototypes to avoid implicit declarations." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Scope — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Scope questions are common in <strong>campus placements and lab vivas</strong> because short snippets with shadowed names quickly show whether a candidate understands how C resolves identifiers."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is scope in C, and what kinds of scope are there?",
+              "a": "The scope of an identifier is the region of source code in which it is visible and can be used. The C standard defines four kinds: block scope (identifiers declared inside a block, including parameters), file scope (identifiers declared outside all functions), function scope (applies only to goto labels, visible throughout the function) and function prototype scope (parameter names in a prototype, ending at the end of the prototype).",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between a local and a global variable?",
+              "a": "A local variable is declared inside a block or function, has block scope, is usually automatic (created on entry and destroyed on exit), lives on the stack, and holds garbage until initialised. A global variable is declared outside all functions, has file scope from its declaration to the end of the file, has static storage duration (it exists for the whole program run) and is zero-initialised by default. Globals can be shared across files with extern, but make code harder to reason about, so locals are preferred.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is variable shadowing, and how do you access a shadowed global in C?",
+              "a": "Shadowing occurs when an inner scope declares a name that is already declared in an outer scope; the inner declaration hides the outer one until the inner scope ends. C has no scope-resolution operator like C++'s ::, so the usual solution is to rename one of the variables. A block-scope declaration extern int x; can bring the file-scope x back into view, but it is rarely good practice. The -Wshadow compiler flag reports shadowing.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is the difference between lexical and dynamic scoping? Which does C use?",
+              "a": "With lexical (static) scoping, a name refers to the declaration found by looking outward from where the name is written in the source code. With dynamic scoping, it would refer to the most recent binding in the call chain at run time. C is lexically scoped, so a function that uses a global x always sees the global, even if its caller has a local variable also named x.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the difference between scope, lifetime and linkage?",
+              "a": "Scope is where in the source text a name is visible. Lifetime (storage duration) is how long the object exists at run time: automatic, static, thread or allocated. Linkage determines whether the same identifier in different scopes or translation units refers to the same object: external, internal or none. They are independent; for example a static local variable has block scope, static lifetime and no linkage.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. Where does the scope of a variable begin, and what does int x = x + 1; do?",
+              "a": "The scope of a block-level identifier begins just after the end of its declarator, before its initialiser. That means in int x = x + 1; the x on the right already refers to the newly declared variable, which is uninitialised, so reading it is undefined behaviour. It also means that code above the declaration cannot see the variable, and that in int y = x; int x = 7; the first x refers to an outer declaration.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What is the scope of a function parameter, and can you redeclare it inside the function body?",
+              "a": "A function parameter has block scope covering the whole function body, as if it were declared at the start of the outermost block. You cannot redeclare the same name in that outermost block: void f(int a) { int a; } is an error. You can, however, redeclare it in a nested block, where the new variable shadows the parameter.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What is special about the scope of labels?",
+              "a": "Labels are the only identifiers with function scope: a label is visible anywhere in the function that contains it, even before the label's definition and across nested blocks, which allows forward goto jumps. Labels are invisible to other functions, so the same label name can be reused in different functions, and labels live in their own name space, separate from variables.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. What is the scope of a variable declared in the header of a for loop?",
+              "a": "In C99 and later, a variable declared in the initialisation clause, as in for (int i = 0; ...), has a scope limited to the loop: the condition, the update expression and the body. It cannot be used after the loop. In C89 such a declaration is not allowed, and the variable must be declared before the loop, in which case it remains visible afterwards.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. What are name spaces in C, and how are they different from scopes?",
+              "a": "C divides identifiers into separate name spaces: labels, struct/union/enum tags, the members of each struct or union, and ordinary identifiers (variables, functions, typedef names and enumeration constants). The same spelling can be used in each name space in the same scope without conflict, as in struct point { int x; }; struct point point;. A scope describes where a declaration is visible, while a name space describes which category of identifier it competes with.",
+              "tag": "Current Affairs"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of Scope",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is the output? int x = 10; void show(void) { printf(\"%d \", x); } int main(void) { int x = 99; show(); printf(\"%d\", x); }",
+              "a": "It prints 10 99. C is lexically scoped, so the x inside show refers to the file-scope variable, regardless of the local x in main. After show returns, main prints its own local x, which is 99.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Does this compile? { int a = 1; } printf(\"%d\", a);",
+              "a": "No. The variable a has block scope limited to the braces, so after the closing brace the name does not exist. The compiler reports an error such as 'a' undeclared (first use in this function). To use a after the block, declare it in the enclosing scope.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What happens with for (int i = 0; i < 3; i++) { } printf(\"%d\", i); in C99, and how do you fix it if you need the final value?",
+              "a": "It fails to compile: the variable i is declared in the for header, so its scope ends with the loop and the name is undeclared afterwards. To use the final value, declare the variable before the loop: int i; for (i = 0; i < 3; i++) { } printf(\"%d\", i); which prints 3.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is the output? int x = 1; { int x = 2; { int x = 3; } printf(\"%d\", x); } printf(\"%d\", x);",
+              "a": "It prints 21. The innermost block's x is 3 but is gone by the first printf. That printf, inside the middle block, sees the x equal to 2. After the middle block closes, the final printf sees the outermost x, which is 1.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. With a global int x = 5; what are y and x after: int y = x; int x = 7; inside main?",
+              "a": "y is 5 and the new local x is 7. When y is initialised, the local x has not yet been declared, so the name x refers to the global, which is 5. The scope of the local x begins just after its own declarator, so only code below that line sees 7.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Is void f(int a) { int a = 2; } valid? What about void g(int a) { { int a = 2; } }?",
+              "a": "The first is invalid: a parameter shares the scope of the function body's outermost block, so int a there is a redeclaration in the same scope. The second is valid: the inner braces create a nested block, where the new a shadows the parameter, although -Wshadow will warn about it.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Is struct s { int s; } s; legal in C? Explain.",
+              "a": "Yes. The tag s, the member s and the variable s each belong to different name spaces (tags, members of that struct, and ordinary identifiers), so there is no conflict. The variable would be declared with the type struct s, and accessed as s.s. This is legal but confusing and should be avoided in real code.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. A function main calls helper() before helper is defined or declared. What goes wrong, and what are two ways to fix it?",
+              "a": "File scope begins at the declaration, so helper is not yet visible at the call. Older C89 compilers assumed an implicit int return type (a silent source of bugs), while C99 and later compilers report a warning or an error such as implicit declaration of function. Fix it by adding a prototype, such as void helper(void); above main (or in a header), or by moving the definition of helper above main.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Names Have Neighbourhoods",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Scope is the set of rules that decides which names are visible where, and the whole system reduces to one simple search: look outward from the point of use, from the innermost block to the file, and stop at the first declaration you find that appeared <em>above</em> you. Shadowing, declaration order, the loop-variable rule and the lexical behaviour of functions are all consequences of that single idea."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now understand the four kinds of scope and what each applies to, how a scope begins at the declarator, how file-scope names and function prototypes interact with declaration order, why parameters and the function body share a scope, how loop and <code>switch</code> variables behave, how shadowing works and how to avoid it, why C uses lexical scoping, what name spaces are, and how scope differs from lifetime and linkage."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Block scope", "✅ From the declarator to the closing brace; inner blocks see outwards, never the reverse"],
+            ["File scope", "✅ From the declaration to the end of the file; declare functions before use"],
+            ["Function scope", "✅ Applies only to labels, which are visible throughout the function"],
+            ["Shadowing", "✅ The innermost declaration wins; avoid it and compile with -Wshadow"],
+            ["Lexical scoping", "✅ A function never sees its caller's locals; pass arguments instead"],
+            ["Scope vs lifetime vs linkage", "✅ Three independent properties; a static local has small scope but program-long life"],
+            ["Style", "✅ Declare variables at first use, in the smallest block that needs them"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will study <strong>C Recursion</strong>, where a function calls itself and every call gets its own set of local variables, with the scope and lifetime rules from this chapter applied to every level of the call stack."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> keep scopes small, keep names distinct, never trust a name you cannot see in the text above it, and let <code>-Wshadow</code> catch the rest. 🔭"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between scope and lifetime in C?",
+        "a": "Scope is a property of a name: the part of the source code where the name can be used. Lifetime is a property of an object: the time during execution when its memory exists. They often coincide for ordinary local variables, but not always. A static local variable has block scope but lives for the whole program, and an object created with malloc has no name or scope of its own, yet lives until you free it."
+      },
+      {
+        "q": "Can two different functions use the same variable names?",
+        "a": "Yes. Local variables and parameters have block scope limited to their own function, and each call creates its own copies, so the functions cannot interfere with each other. This is why helpful short names like i, n, count and temp can be reused in every function without conflict."
+      },
+      {
+        "q": "Why can't I use a variable declared in a for loop after the loop?",
+        "a": "A variable declared in the for header has a scope that ends with the loop, which is a feature that prevents the counter from being misused later. If you need its final value, for example to find where a search stopped, declare the variable before the loop and omit the type from the for header: int i; for (i = 0; ...)."
+      },
+      {
+        "q": "How do I access a global variable that is hidden by a local variable with the same name?",
+        "a": "C has no scope-resolution operator such as C++'s ::. The best fix is to rename the local or the global so they do not clash. A block-scope declaration extern int x; inside the inner block makes the name refer to the file-scope variable again, but it is an obscure trick that harms readability. Compiling with -Wshadow helps you spot these clashes."
+      },
+      {
+        "q": "Should I use global variables?",
+        "a": "Use them sparingly. Globals can be changed by any function, which hides dependencies, makes bugs hard to trace and complicates testing and multithreading. Prefer passing values as parameters and returning results. When shared state is genuinely needed, declare it static at file scope so it is private to one source file, and expose access through well-named functions."
+      },
+      {
+        "q": "Does C have nested functions or closures?",
+        "a": "Not in the standard language. Functions are defined only at file scope, so a function cannot see the local variables of another function, and there is no way to capture variables from where a function was defined. GCC provides nested functions as a non-standard extension, but portable code should instead use static variables, global state, or a context pointer passed to the function."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C call-by-reference",   "path": "/c/c-call-by-reference/" },
+    "next": { "label": "Next: C Pointers →",   "path": "/c/c-pointers/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Kinds of scope",      "dd": "Block, file, function (labels), function prototype" },
+      { "dt": "Scope begins",        "dd": "Just after the declarator, not at the start of the block" },
+      { "dt": "Shadowing rule",      "dd": "The innermost declaration wins" },
+      { "dt": "C is",                "dd": "Lexically scoped: a function never sees its caller's locals" },
+      { "dt": "Loop counter (C99)",  "dd": "for (int i...) ends with the loop" },
+      { "dt": "Useful flag",         "dd": "-Wall -Wextra -Wshadow" }
+    ],
+    "tags": ["C Scope","Block Scope","File Scope","Function Scope","Prototype Scope","Local Variables","Global Variables","Shadowing","Lexical Scoping","Name Spaces","Wshadow","Scope vs Lifetime","Loop Variable Scope","switch Declarations"]
+  }
+}

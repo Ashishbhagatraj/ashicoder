@@ -1,0 +1,1024 @@
+{
+  "meta": {
+    "title": "C Function Pointers | Syntax, Callbacks, Dispatch Tables & Common Mistakes Explained | Ashi Coder",
+    "description": "Complete guide to function pointers in C. Learn declaration syntax, calling through a pointer, typedef, callbacks, qsort comparators, arrays of function pointers, dispatch tables, structs with function members, NULL checks, common mistakes and interview questions with examples.",
+    "keywords": "function pointer in c, c function pointers, callback function c, array of function pointers c, qsort comparator c, typedef function pointer c, dispatch table c, pointer to function c, returning function pointer c, c programming function pointer, void pointer callback context",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-function-pointer/",
+    "ogTitle": "C Function Pointers | Syntax, Callbacks, Dispatch Tables & Common Mistakes Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to function pointers in C: declaration syntax, callbacks, qsort, dispatch tables, structs of handlers, and the mistakes that cause real crashes.",
+    "ogUrl": "https://ashicoder.com/c/c-function-pointer/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "17 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-02",
+    "schemaDateModified": "2026-12-02",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4200
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Function Pointers" }
+  ],
+
+  "articleHeader": {
+    "badge": "🎯 C Pointers",
+    "title": "Function Pointers in C — Complete Guide with Examples",
+    "subtitle": "Learn how a C program can store a function in a variable: the confusing-looking declaration syntax, calling through a pointer, callbacks, qsort, dispatch tables and structs of handlers, and the traps such as NULL calls and mismatched signatures."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-02", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "17 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-function-pointer",
+      "title": "What Is a Function Pointer in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every function in a C program lives somewhere in memory, and that location is its <strong>address</strong>. A <strong>function pointer</strong> is a variable that stores such an address, so you can decide <strong>which function to call while the program is running</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This one idea powers a lot of real C code: sorting with a custom rule (<code>qsort</code>), event handlers and callbacks, menu tables, plugin systems and the 'objects' found in operating-system and driver code. Instead of writing a long <code>if</code> or <code>switch</code> that names every function, you pass or store the function itself."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The concept is simple, but the <strong>declaration syntax</strong> looks strange at first because of extra parentheses. This guide explains how to read it, then moves to the patterns you will actually use, and finally the mistakes that cause crashes."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-comparison",
+      "title": "Data Pointers vs Function Pointers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function pointer behaves differently from the data pointers you already know, and several familiar pointer habits simply do not apply."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "Data Pointer (int *p)", "Function Pointer (int (*fp)(int))"],
+          "rows": [
+            ["Points to", "A variable or array element", "The code of a function"],
+            ["Used to", "Read or change data", "Call a function"],
+            ["Pointer arithmetic (p++, p + 1)", "Allowed", "Not allowed"],
+            ["Can be compared with ==", "Yes", "Yes, for equality with another function address or NULL"],
+            ["Can be passed to free()", "Yes, if it came from malloc", "Never: functions are not allocated"],
+            ["Type includes", "The type of the target data", "The return type and the parameter types"],
+            ["Conversion to void *", "Always safe", "Not guaranteed by the C standard"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declaration",
+      "title": "Declaring a Function Pointer",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The declaration must describe the function it can point to: the <strong>return type</strong> and the <strong>parameter types</strong>. The name of the pointer sits inside parentheses together with the asterisk."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "return_type (*pointer_name)(parameter_types);",
+            "",
+            "int (*fp)(int, int);       /* pointer to a function taking two ints, returning int */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The parentheses around <code>*fp</code> are <strong>essential</strong>. Without them, <code>*</code> binds to the return type instead, and you declare something quite different."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "What fp Is"],
+          "rows": [
+            ["int (*fp)(int)", "A pointer to a function taking int and returning int"],
+            ["int *fp(int)", "NOT a pointer: a function that returns int *"],
+            ["void (*cb)(void)", "A pointer to a function with no parameters and no return value"],
+            ["const char *(*name_of)(int)", "A pointer to a function taking int and returning const char *"],
+            ["int (*ops[3])(int, int)", "An array of three function pointers"],
+            ["int (*pick(char))(int)", "A function taking char that returns a pointer to a function (int to int)"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>How to read them:</strong> start at the name, then go outwards, handling parentheses first. For <code>int (*fp)(int)</code>: 'fp is a pointer (<code>*fp</code>) to a function taking int (<code>(int)</code>) returning int'."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "first-example",
+      "title": "Your First Function Pointer",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fp_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int square(int x) {",
+            "    return x * x;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int (*fp)(int) = square;             /* store the address of square */",
+            "",
+            "    printf(\"fp(5)     = %d\\n\", fp(5));      /* call through the pointer */",
+            "    printf(\"(*fp)(5)  = %d\\n\", (*fp)(5));   /* older, explicit style    */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "fp(5)     = 25",
+            "(*fp)(5)  = 25"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both call forms are identical in meaning. The short form <code>fp(5)</code> is the common modern style, while <code>(*fp)(5)</code> makes it obvious that a pointer is involved. Choose one and use it consistently."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "name-decay",
+      "title": "A Function Name Is Already an Address",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In most expressions, a function name automatically <strong>converts into a pointer to that function</strong>, much like an array name becomes a pointer to its first element. That is why you can write <code>fp = square;</code> without the address-of operator, although <code>fp = &amp;square;</code> means the same thing."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "name_decay.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int square(int x) {",
+            "    return x * x;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int (*a)(int) = square;",
+            "    int (*b)(int) = &square;",
+            "",
+            "    printf(\"square == &square : %d\\n\", square == &square);",
+            "    printf(\"a == b            : %d\\n\", a == b);",
+            "    printf(\"(*square)(4)      : %d\\n\", (*square)(4));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "square == &square : 1",
+            "a == b            : 1",
+            "(*square)(4)      : 16"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Remember the distinction: <code>square</code> or <code>&amp;square</code> is the <strong>function's address</strong>, while <code>square(4)</code> is a <strong>call</strong> that produces a value. Writing <code>fp = square(4);</code> by mistake stores an int into a pointer, which the compiler will warn about."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "callbacks",
+      "title": "Passing a Function as an Argument — Callbacks",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most common use is to pass a function into another function, which <strong>calls it back</strong> at the right moment. The receiving function stays general, and the caller supplies the specific behaviour."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "callback_apply.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int doubled(int x) { return x * 2; }",
+            "int negate(int x)  { return -x; }",
+            "",
+            "/* applies op to every element: the caller chooses the behaviour */",
+            "void apply(int *a, size_t n, int (*op)(int)) {",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        a[i] = op(a[i]);",
+            "    }",
+            "}",
+            "",
+            "void show(const int *a, size_t n) {",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        printf(\"%d \", a[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "}",
+            "",
+            "int main(void) {",
+            "    int a[] = {1, 2, 3, 4};",
+            "",
+            "    apply(a, 4, doubled);",
+            "    show(a, 4);",
+            "",
+            "    apply(a, 4, negate);",
+            "    show(a, 4);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "2 4 6 8 ",
+            "-2 -4 -6 -8 "
+          ]
+        },
+        { "type": "subHeading", "text": "Giving a Callback Some Context" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A plain function pointer carries no data of its own. The usual C solution is an extra <code>void *</code> parameter that the caller fills with whatever the callback needs, such as a running total."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "callback_context.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef void (*Visitor)(int value, void *ctx);",
+            "",
+            "void for_each(const int *a, size_t n, Visitor visit, void *ctx) {",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        visit(a[i], ctx);",
+            "    }",
+            "}",
+            "",
+            "void add_to_total(int value, void *ctx) {",
+            "    int *total = ctx;              /* recover the real type */",
+            "    *total += value;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int a[] = {4, 8, 15, 16};",
+            "    int total = 0;",
+            "",
+            "    for_each(a, 4, add_to_total, &total);",
+            "    printf(\"Total = %d\\n\", total);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Total = 43"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "typedef",
+      "title": "typedef — Making Function Pointers Readable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Long declarations become hard to read, especially when a function takes or returns a function pointer. A <code>typedef</code> gives the type a simple name, so the rest of the code looks like ordinary C."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "typedef_pick.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef int (*BinaryOp)(int, int);       /* BinaryOp is a pointer type */",
+            "",
+            "int add(int a, int b) { return a + b; }",
+            "int mul(int a, int b) { return a * b; }",
+            "",
+            "/* without the typedef this would be: int (*pick(char sym))(int, int) */",
+            "BinaryOp pick(char sym) {",
+            "    switch (sym) {",
+            "        case '+': return add;",
+            "        case '*': return mul;",
+            "        default:  return NULL;",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char symbols[] = {'+', '*', '%'};",
+            "",
+            "    for (int i = 0; i < 3; i++) {",
+            "        BinaryOp op = pick(symbols[i]);",
+            "        if (op == NULL) {",
+            "            printf(\"8 %c 3 is not supported\\n\", symbols[i]);",
+            "        } else {",
+            "            printf(\"8 %c 3 = %d\\n\", symbols[i], op(8, 3));",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "8 + 3 = 11",
+            "8 * 3 = 24",
+            "8 % 3 is not supported"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the typedef already contains the <code>*</code>, writing <code>BinaryOp op;</code> declares a <strong>pointer</strong>. Some teams prefer to typedef the function type itself and add the asterisk at each use. Either style is fine if it is applied consistently."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "dispatch-table",
+      "title": "Arrays of Function Pointers — Dispatch Tables",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When several functions share one signature, store them in an <strong>array</strong> and choose by index. This replaces a long <code>switch</code> with a single lookup."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "dispatch_table.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef int (*BinaryOp)(int, int);",
+            "",
+            "int add(int a, int b) { return a + b; }",
+            "int sub(int a, int b) { return a - b; }",
+            "int mul(int a, int b) { return a * b; }",
+            "",
+            "int main(void) {",
+            "    BinaryOp table[]    = {add, sub, mul};",
+            "    const char *names[] = {\"add\", \"sub\", \"mul\"};",
+            "    size_t n = sizeof table / sizeof table[0];",
+            "",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        printf(\"%s(12, 4) = %d\\n\", names[i], table[i](12, 4));",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "add(12, 4) = 16",
+            "sub(12, 4) = 8",
+            "mul(12, 4) = 48"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If the index comes from user input or a file, <strong>check its range first</strong>. An index outside the array reads garbage, and calling that garbage as a function is a classic way for programs to crash or be exploited."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "qsort",
+      "title": "Real-World Callback: qsort and Comparators",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard library function <code>qsort</code> sorts any array, because it asks <strong>you</strong> to supply the comparison rule. The comparator receives two <code>const void *</code> pointers, and must return a negative value, zero or a positive value for 'less', 'equal' or 'greater'."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "qsort_compare.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int by_ascending(const void *pa, const void *pb) {",
+            "    int x = *(const int *)pa;",
+            "    int y = *(const int *)pb;",
+            "    return (x > y) - (x < y);          /* -1, 0 or 1, and no overflow */",
+            "}",
+            "",
+            "int by_descending(const void *pa, const void *pb) {",
+            "    return by_ascending(pb, pa);       /* swap the arguments */",
+            "}",
+            "",
+            "static void show(const int *v, size_t n) {",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        printf(\"%d \", v[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "}",
+            "",
+            "int main(void) {",
+            "    int v[] = {42, 7, 19, 3, 25};",
+            "    size_t n = sizeof v / sizeof v[0];",
+            "",
+            "    qsort(v, n, sizeof v[0], by_ascending);",
+            "    show(v, n);",
+            "",
+            "    qsort(v, n, sizeof v[0], by_descending);",
+            "    show(v, n);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "3 7 19 25 42 ",
+            "42 25 19 7 3 "
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A tempting shortcut is <code>return x - y;</code>, but the subtraction can <strong>overflow</strong> for large or negative values and give a wrong sign. The expression <code>(x &gt; y) - (x &lt; y)</code> is always safe. Related library functions that take callbacks include <code>bsearch</code> and <code>atexit</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "struct-members",
+      "title": "Function Pointers Inside Structs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A struct can hold function pointers next to its data. This is how C programs imitate <strong>objects with behaviour</strong>: each record knows which function to use for itself."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "struct_handlers.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    const char *name;",
+            "    double (*area)(double);          /* behaviour stored with the data */",
+            "} Shape;",
+            "",
+            "double circle_area(double r) { return 3.14159 * r * r; }",
+            "double square_area(double s) { return s * s; }",
+            "",
+            "int main(void) {",
+            "    Shape shapes[] = {",
+            "        {\"circle\", circle_area},",
+            "        {\"square\", square_area}",
+            "    };",
+            "",
+            "    for (int i = 0; i < 2; i++) {",
+            "        printf(\"%s of size 2.0 -> area %.2f\\n\",",
+            "               shapes[i].name, shapes[i].area(2.0));",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "circle of size 2.0 -> area 12.57",
+            "square of size 2.0 -> area 4.00"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Large systems, including the Linux kernel's driver interfaces, use this pattern: a struct of function pointers describes what a driver can do, and the core code calls through it without knowing which driver it is."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "safe-dispatch-flow",
+      "title": "Calling Through a Pointer Safely — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Calling a pointer that is <code>NULL</code> or wrong is <strong>undefined behaviour</strong>, usually a crash. Whenever a handler may be missing, check it before the call."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Receive a Command",        "sublabel": "From input, a file or another module",          "type": "start" },
+            { "id": "2", "label": "🔎 Look Up the Handler",      "sublabel": "Search a table or choose an array index",       "type": "process" },
+            { "id": "3", "label": "❓ Handler Is NULL?",          "sublabel": "No match, or an invalid index",                 "type": "decision" },
+            { "id": "4", "label": "⚠️ Report the Error",         "sublabel": "Never call a NULL function pointer",            "type": "process" },
+            { "id": "5", "label": "📞 Call the Handler",         "sublabel": "handler(arguments)",                            "type": "process" },
+            { "id": "6", "label": "🏁 Continue",                 "sublabel": "The program stays in a known state",            "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "received" },
+            { "from": "2", "to": "3", "label": "check" },
+            { "from": "3", "to": "4", "label": "yes" },
+            { "from": "3", "to": "5", "label": "no" },
+            { "from": "4", "to": "6", "label": "done" },
+            { "from": "5", "to": "6", "label": "done" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "Subtle Traps with Function Pointers",
+      "blocks": [
+        { "type": "subHeading", "text": "1. Calling a NULL Pointer" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "null_call.c (do not run)",
+          "lines": [
+            "int (*fp)(int) = NULL;",
+            "",
+            "int r = fp(3);                 /* undefined behaviour: usually a crash */"
+          ]
+        },
+        { "type": "subHeading", "text": "2. A Cast That Hides a Wrong Signature" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A cast silences the compiler, but it does not change what the function really expects. Calling a function through a pointer of an <strong>incompatible type</strong> is undefined behaviour, even if it happens to work on your machine today."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "wrong_signature.c (do not run)",
+          "lines": [
+            "int add(int a, int b) { return a + b; }",
+            "",
+            "int (*fp)(int) = (int (*)(int))add;     /* the cast hides the mismatch */",
+            "int r = fp(5);                          /* undefined behaviour */"
+          ]
+        },
+        { "type": "subHeading", "text": "3. Missing Parentheses in the Declaration" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "missing_parens.c (does not do what you want)",
+          "lines": [
+            "int *fp(int);          /* declares a FUNCTION returning int *       */",
+            "int (*fp)(int);        /* declares a POINTER to a function         */"
+          ]
+        },
+        { "type": "subHeading", "text": "4. Pointer Arithmetic and void *" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Writing <code>fp + 1</code> or <code>fp++</code> is a compile error, because code has no 'next element'. Also avoid storing a function pointer in a <code>void *</code>: the C standard does not guarantee that conversion. Use a generic function pointer type such as <code>void (*)(void)</code> when you need to store pointers of mixed types, and cast back to the exact type before calling."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for Function Pointers in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🏷️", "title": "Use typedef", "text": "Name every non-trivial function pointer type. Declarations such as BinaryOp op are far easier to read than nested parentheses." },
+            { "icon": "🛡️", "title": "Check for NULL", "text": "Test any pointer that may be unset, especially optional callbacks, before calling it." },
+            { "icon": "📏", "title": "Validate Indexes", "text": "Check an index against the table size before using table[i]. Never call a value read from outside the array." },
+            { "icon": "🧳", "title": "Pass Context Explicitly", "text": "Give callbacks a void * context parameter instead of using global variables, so they stay reusable and thread-friendly." },
+            { "icon": "🔒", "title": "Make Tables const", "text": "Declare fixed dispatch tables as static const so they sit in read-only memory and cannot be overwritten by accident." },
+            { "icon": "🔔", "title": "Build with -Wall -Wextra", "text": "Compilers warn about incompatible pointer types. Treat those warnings as bugs and avoid casting them away." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fp-proscons",
+      "title": "Advantages and Limitations of Function Pointers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Function pointers give C a form of runtime flexibility, but they also hide control flow and bypass some type checking."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Flexible Behaviour", "text": "The same code can do different things depending on which function it is given, as qsort shows." },
+            { "title": "Replaces Long Chains", "text": "A table lookup is shorter and easier to extend than a switch that lists every case." },
+            { "title": "Decouples Modules", "text": "A library can call your code without knowing it exists, through a callback." },
+            { "title": "Enables Plugins", "text": "Handlers can be registered, swapped or loaded at runtime." }
+          ],
+          "cons": [
+            { "title": "Hard to Read", "text": "The declaration syntax is unusual, and a call such as handler(x) does not show which function runs." },
+            { "title": "Weaker Safety", "text": "A wrong cast or a NULL value is only caught at runtime, usually as a crash." },
+            { "title": "Harder to Debug", "text": "Stack traces and 'find usages' tools show an indirect call instead of the real target." },
+            { "title": "Often Not Inlined", "text": "An indirect call is harder for the compiler to optimise than a direct one, which can matter in tight loops." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with Function Pointers in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in student code and in real bug reports."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Forgetting the parentheses around *fp", "text": " — int *fp(int) declares a function, not a pointer." },
+            { "strong": "Calling instead of assigning", "text": " — fp = square(4) stores the result of a call. Write fp = square." },
+            { "strong": "Calling a NULL pointer", "text": " — always test optional callbacks before using them." },
+            { "strong": "Mismatched signature", "text": " — the pointer type must match the function's return type and parameter types exactly." },
+            { "strong": "Hiding errors with a cast", "text": " — a cast removes the warning but not the undefined behaviour." },
+            { "strong": "Using x - y in a comparator", "text": " — it can overflow. Return (x > y) - (x < y)." },
+            { "strong": "Wrong cast inside the comparator", "text": " — qsort passes pointers to elements, so cast to const int * and then dereference." },
+            { "strong": "Unchecked table index", "text": " — an out-of-range index calls arbitrary memory." },
+            { "strong": "Trying pointer arithmetic", "text": " — fp + 1 is invalid for function pointers." },
+            { "strong": "Storing it in void *", "text": " — the standard does not guarantee that conversion." },
+            { "strong": "Calling a function that no longer exists", "text": " — for example after unloading a plugin library." },
+            { "strong": "Using global state in callbacks", "text": " — pass a context pointer instead." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This small command dispatcher combines a <code>typedef</code>, a table of structs, a lookup function that returns a function pointer and a <code>NULL</code> check. It runs on a fixed list of commands, so no keyboard input is needed. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "command_dispatcher.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "typedef void (*Handler)(int);",
+            "",
+            "typedef struct {",
+            "    const char *name;",
+            "    Handler run;",
+            "} Command;",
+            "",
+            "void on_start(int v)  { printf(\"Starting with level %d\\n\", v); }",
+            "void on_stop(int v)   { printf(\"Stopping (code %d)\\n\", v); }",
+            "void on_status(int v) { printf(\"Status check %d: all good\\n\", v); }",
+            "",
+            "static const Command commands[] = {",
+            "    {\"start\",  on_start},",
+            "    {\"stop\",   on_stop},",
+            "    {\"status\", on_status}",
+            "};",
+            "",
+            "Handler find_handler(const char *name) {",
+            "    size_t n = sizeof commands / sizeof commands[0];",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        if (strcmp(commands[i].name, name) == 0) {",
+            "            return commands[i].run;",
+            "        }",
+            "    }",
+            "    return NULL;                       /* no such command */",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char *input[] = {\"start\", \"status\", \"reboot\", \"stop\"};",
+            "",
+            "    for (int i = 0; i < 4; i++) {",
+            "        Handler h = find_handler(input[i]);",
+            "        if (h == NULL) {",
+            "            printf(\"Unknown command: %s\\n\", input[i]);",
+            "            continue;",
+            "        }",
+            "        h(i + 1);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Starting with level 1",
+            "Status check 2: all good",
+            "Unknown command: reboot",
+            "Stopping (code 4)"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <string.h>\n\ntypedef void (*Handler)(int);\n\ntypedef struct {\n    const char *name;\n    Handler run;\n} Command;\n\nvoid on_start(int v)  { printf(\"Starting with level %d\\n\", v); }\nvoid on_stop(int v)   { printf(\"Stopping (code %d)\\n\", v); }\nvoid on_status(int v) { printf(\"Status check %d: all good\\n\", v); }\n\nstatic const Command commands[] = {\n    {\"start\",  on_start},\n    {\"stop\",   on_stop},\n    {\"status\", on_status}\n};\n\nHandler find_handler(const char *name) {\n    size_t n = sizeof commands / sizeof commands[0];\n    for (size_t i = 0; i < n; i++) {\n        if (strcmp(commands[i].name, name) == 0) {\n            return commands[i].run;\n        }\n    }\n    return NULL;\n}\n\nint main(void) {\n    const char *input[] = {\"start\", \"status\", \"reboot\", \"stop\"};\n\n    for (int i = 0; i < 4; i++) {\n        Handler h = find_handler(input[i]);\n        if (h == NULL) {\n            printf(\"Unknown command: %s\\n\", input[i]);\n            continue;\n        }\n        h(i + 1);\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C Function Pointers?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I can read and write the declaration", "text": " — return_type (*name)(parameter_types), with the parentheses in the right place." },
+            { "strong": "☑️ I know a function name is an address", "text": " — fp = square and fp = &square mean the same thing." },
+            { "strong": "☑️ I can call through a pointer", "text": " — both fp(x) and (*fp)(x) work." },
+            { "strong": "☑️ I can write a callback", "text": " — pass a function as an argument and add a void * context when needed." },
+            { "strong": "☑️ I can use typedef", "text": " — to keep pointer types and returning functions readable." },
+            { "strong": "☑️ I can build a dispatch table", "text": " — an array or struct table with a range check and a NULL check." },
+            { "strong": "☑️ I can write a qsort comparator", "text": " — cast the void pointers correctly and avoid subtraction overflow." },
+            { "strong": "☑️ I know the dangers", "text": " — NULL calls, mismatched signatures and invalid arithmetic." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Function Pointers — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Function pointers are a favourite in <strong>embedded, systems and campus interviews</strong>, usually as declaration-reading and callback questions."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a function pointer in C?",
+              "a": "It is a variable that stores the address of a function. Its type records the function's return type and parameter types. It allows a program to choose, store, pass and call functions at runtime.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between int *f(int) and int (*f)(int)?",
+              "a": "In int *f(int), f is a function that takes an int and returns a pointer to int. In int (*f)(int), the parentheses make f a pointer to a function that takes an int and returns an int.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. How do you call a function through a pointer?",
+              "a": "Write fp(args) or the equivalent (*fp)(args). Both call the function whose address is stored in fp, so they are interchangeable.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. Are square and &square the same?",
+              "a": "In an expression, yes. A function name automatically converts to a pointer to the function, so both give the same address. This is why fp = square works without the ampersand.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is a callback function?",
+              "a": "It is a function whose address is passed to another function, which calls it later. The library or framework supplies the general algorithm, and the caller supplies the specific action. qsort and signal handlers are common examples.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. How does qsort use a function pointer?",
+              "a": "qsort receives a comparator, a function taking two const void * pointers to elements, and returns a negative value, zero or a positive value. It calls this function whenever it needs to order two elements, which lets it sort any element type.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why use a typedef with function pointers?",
+              "a": "It names a complicated declaration, so code such as BinaryOp op is easy to read. It matters most for arrays of function pointers, parameters and functions that return function pointers.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. How would you implement a menu without a switch?",
+              "a": "Store the handler functions in an array, or in a table of structs that pair a name with a function pointer. Look up the entry for the chosen option, verify that the index is valid and that the pointer is not NULL, then call it.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What happens if you call a NULL function pointer?",
+              "a": "The behaviour is undefined. On most systems the program crashes with a segmentation fault. Always test an optional callback against NULL before calling it.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q10. Can you do arithmetic on function pointers or convert them to void *?",
+              "a": "Arithmetic such as fp + 1 is not allowed, because functions are not stored in arrays of equal-sized elements. Converting to void * is not guaranteed by the C standard, although some platforms, such as POSIX systems, support it. Use a generic function pointer type like void (*)(void) and cast back before the call.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of Function Pointers",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is the output of: int (*p)(int, int) = add; printf(\"%d\", p(2, 3)); where add returns a + b.",
+              "a": "It prints 5. The pointer holds the address of add, and p(2, 3) calls add(2, 3).",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Write a declaration for a pointer cmp to a function that takes two const void * arguments and returns int.",
+              "a": "int (*cmp)(const void *, const void *); This is exactly the type qsort expects for its comparator.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed by: int (*p)(int) = square; printf(\"%d\", (*p)(4) == p(4));",
+              "a": "It prints 1. Calling through (*p)(4) and p(4) are the same, so both produce 16 and the comparison is true.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is printed by: int (*t[])(int) = {square, doubled}; printf(\"%d\", t[1](t[0](3))); where square returns x * x and doubled returns x * 2.",
+              "a": "It prints 18. t[0](3) is square(3), which is 9, and t[1](9) is doubled(9), which is 18.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is the output of: int v[] = {1, 3, 2}; qsort(v, 3, sizeof v[0], by_descending); for (int i = 0; i < 3; i++) printf(\"%d \", v[i]); using the by_descending comparator from this chapter.",
+              "a": "It prints 3 2 1. by_descending swaps the arguments of by_ascending, so larger values are ordered first.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. After typedef int (*Op)(int, int); what are a and b in: Op a, b;",
+              "a": "Both are pointers to functions taking two ints and returning int. The asterisk is part of the typedef, so every variable declared with Op is a pointer. This differs from int *a, b; where only a is a pointer.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What is printed by: printf(\"%d %d\", square == &square, *square == square);",
+              "a": "It prints 1 1. A function name converts to its address, so square, &square and *square all denote the same function address.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Declare pick as a function taking an int and returning a pointer to a function that takes an int and returns an int. Then rewrite the declaration with a typedef.",
+              "a": "Without a typedef: int (*pick(int))(int); With a typedef: typedef int (*IntFn)(int); IntFn pick(int); The typedef version is far easier to read.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Treat Functions as Values",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function pointer turns a function into a value that you can store, pass, return and choose at runtime. The unusual syntax is the only real obstacle, and a <code>typedef</code> removes most of it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how to declare and read function pointers, call through them, pass callbacks with context, write <code>qsort</code> comparators, build dispatch tables, attach behaviour to structs and guard against <code>NULL</code> and mismatched signatures."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Declaration", "✅ return_type (*name)(parameter_types); keep the parentheses"],
+            ["Assignment", "✅ fp = function; no call parentheses, & is optional"],
+            ["Calling", "✅ fp(args) and (*fp)(args) are the same"],
+            ["Callbacks", "✅ Pass the function, and a void * for context"],
+            ["typedef", "✅ Name the type to keep code readable"],
+            ["Tables", "✅ Check the index and NULL before calling"],
+            ["Limits", "✅ No arithmetic, and no safe conversion to void *"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C Dynamic Memory Allocation</strong>, where <code>malloc</code>, <code>calloc</code>, <code>realloc</code> and <code>free</code> let a program request memory while it runs."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> match the signature exactly, name the type with a typedef, and never call a pointer you have not checked. 🎯"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Why do function pointer declarations need so many parentheses?",
+        "a": "Because the call operator () binds more tightly than the pointer operator *. Without parentheses, int *fp(int) is read as a function returning a pointer. Writing int (*fp)(int) forces fp to be a pointer first."
+      },
+      {
+        "q": "Do I need the & when assigning a function to a pointer?",
+        "a": "No. A function name converts to its address automatically, so fp = square and fp = &square are equivalent. Many programmers omit the ampersand for brevity."
+      },
+      {
+        "q": "Can a function pointer point to different functions over time?",
+        "a": "Yes, as long as each function has the same return type and parameter types as the pointer. You can reassign it freely, for example to switch between sorting rules."
+      },
+      {
+        "q": "How is a function pointer different from a C++ lambda or std::function?",
+        "a": "C has none of those. A function pointer holds only an address and no captured variables, so extra data must be passed separately, usually through a void * context argument."
+      },
+      {
+        "q": "Can I compare two function pointers?",
+        "a": "Yes. You can test them for equality with == or != and compare them with NULL. Relational comparisons such as < or > are not meaningful for function pointers."
+      },
+      {
+        "q": "Are function pointers slower than direct calls?",
+        "a": "An indirect call is usually slightly slower, mainly because the compiler often cannot inline it. In most programs the difference is negligible, so choose them for design reasons and measure first if speed is critical."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Pointers",                         "path": "/c/c-dangling-pointer/" },
+    "next": { "label": "Next: C One Dimensional Array →",  "path": "/c/c-c-one-dimensional-array/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Declaration",     "dd": "int (*fp)(int, int);" },
+      { "dt": "Assign",          "dd": "fp = function_name;" },
+      { "dt": "Call",            "dd": "fp(a, b) or (*fp)(a, b)" },
+      { "dt": "Typical use",     "dd": "Callbacks and dispatch tables" },
+      { "dt": "Not allowed",     "dd": "Pointer arithmetic (fp + 1)" },
+      { "dt": "Helpful flags",   "dd": "-Wall -Wextra" }
+    ],
+    "tags": ["C Function Pointer","Callback Function","Dispatch Table","qsort","typedef","Array of Function Pointers","Pointer to Function","Returning Function Pointer","Struct of Handlers","void Pointer Context","NULL Check","Pointers in C"]
+  }
+}

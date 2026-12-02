@@ -1,0 +1,1322 @@
+{
+  "meta": {
+    "title": "C Dangling Pointer | Use After Free, Returning Local Addresses, realloc & Fixes Explained | Ashi Coder",
+    "description": "Complete guide to the dangling pointer in C. Learn what a dangling pointer is, object lifetimes and storage duration, use after free, returning the address of a local variable, block scope exit, realloc invalidation, aliases and double free, deleting from linked lists, callback context lifetimes, safe returns with static, string literals and caller buffers, ownership transfer, stale-handle detection, GCC warnings, AddressSanitizer and Valgrind, and interview questions with examples.",
+    "keywords": "dangling pointer in c, use after free c, dangling pointer example, dangling pointer vs wild pointer, return local variable address c, realloc invalidates pointer, double free c, free and set NULL c, stack use after return, heap use after free, AddressSanitizer use after free, Wdangling-pointer, Wuse-after-free, pointers in c, c programming dangling pointer",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-dangling-pointer/",
+    "ogTitle": "C Dangling Pointer | Use After Free, Returning Local Addresses, realloc & Fixes Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to the dangling pointer in C: how pointers outlive their objects, the eight common causes, how to detect them and how to design them away.",
+    "ogUrl": "https://ashicoder.com/c/c-dangling-pointer/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "27 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2024-07-24",
+    "schemaDateModified": "2026-12-01",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 7600
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Dangling Pointer" }
+  ],
+
+  "articleHeader": {
+    "badge": "🪦 C Pointers",
+    "title": "Dangling Pointer in C — Complete Guide with Examples",
+    "subtitle": "Learn what a dangling pointer is, how a pointer can outlive the object it points to, the eight common ways it happens, why a NULL check cannot catch it, and how to prevent, detect and design it away."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-01", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "27 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-dangling-pointer",
+      "title": "What Is a Dangling Pointer in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every object in C has a <strong>lifetime</strong>: a period during which it exists and its address is valid. A local variable lives until its block ends, heap memory lives until you call <code>free</code>, and a global lives for the whole program. A <strong>dangling pointer</strong> is a pointer that still holds the address of an object whose <strong>lifetime has ended</strong>. The pointer itself is fine, it is the thing it points to that is gone."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the previous chapters you met the <strong>wild pointer</strong>, which was <em>never</em> valid, and the <strong>NULL pointer</strong>, which deliberately points to nothing. A dangling pointer is different from both: it <em>was</em> valid, and that is what makes it treacherous. The address still looks real, it passes every <code>p != NULL</code> check, and the memory behind it may even still contain the old data, so the program can seem to work for a long time."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Using a dangling pointer is <strong>undefined behaviour</strong>. The memory may have been reused for another variable, handed out again by <code>malloc</code>, or returned to the operating system. Reading it gives stale or unrelated data; writing it corrupts someone else's data. Use-after-free is one of the most exploited classes of security bugs in real software. This guide shows every common way a pointer ends up dangling, then the habits and tools that remove the problem."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-states",
+      "title": "Dangling vs Wild vs NULL vs Valid — The Four States",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The cleanest way to separate the four states is to ask two questions: <strong>was the pointer ever valid</strong>, and <strong>is its object alive now</strong>?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["State", "Was It Ever Valid?", "Object Alive Now?", "Can p == NULL Detect It?"],
+          "rows": [
+            ["Valid", "Yes", "Yes", "Not NULL, so the check passes (correctly)"],
+            ["NULL", "Not applicable: it points to nothing on purpose", "No object", "Yes, this is the detectable kind"],
+            ["Wild", "Never: it holds garbage from the start", "No", "No, garbage is almost never NULL"],
+            ["Dangling", "Yes, it once pointed to a real object", "No: freed, expired or moved", "No, unless you reset it to NULL when the object died"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A useful rule of thumb: <strong>wild pointers are an initialisation bug, dangling pointers are a lifetime bug</strong>. You prevent the first by giving every pointer a value when it is declared, and the second by making sure no pointer outlives the object it refers to."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "lifetimes",
+      "title": "Object Lifetimes — Which Pointers Can Dangle?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Whether a pointer can dangle depends entirely on the <strong>storage duration</strong> of the object it points to. Learn this table once and you can judge any pointer in any program."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Object Kind", "Lifetime Ends When", "Pointer to It Can Dangle?", "Example"],
+          "rows": [
+            ["Automatic (ordinary local)", "Its enclosing block ends (not just the function)", "Yes", "int x = 5;  inside a function or an inner { } block"],
+            ["Function parameter", "The function returns", "Yes", "&param returned to the caller"],
+            ["Allocated (malloc, calloc, realloc)", "free is called, or realloc moves the block", "Yes", "int *p = malloc(...);  free(p);"],
+            ["static local or global", "The program ends", "No, safe to return its address", "static int counter;"],
+            ["String literal", "The program ends", "No, safe to return", "return \"hello\";"],
+            ["Compound literal", "The enclosing block ends (automatic)", "Yes, if it was created in a block", "(int[]){1, 2, 3}"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice the first row: automatic objects die at the end of their <strong>block</strong>, which can be a loop body or a plain pair of braces, not only at the end of a function. Many dangling pointers come from forgetting that an inner block ended earlier than the function."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "dangling-causes",
+      "title": "Eight Ways a Pointer Becomes Dangling",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most dangling pointers come from a small set of patterns. Recognise these eight and you will spot almost all of them on sight."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["#", "Cause", "Example", "Fix"],
+          "rows": [
+            ["1", "Using memory after free", "free(p);  *p = 1;", "Set p = NULL right after free; never use p again"],
+            ["2", "Returning the address of a local variable", "int x; return &x;", "Return a value, a static or literal, a caller buffer or heap memory"],
+            ["3", "Pointer outlives an inner block", "{ int x; p = &x; }  *p", "Declare the object in an outer scope"],
+            ["4", "realloc moves the block", "q = &arr[1];  arr = realloc(arr, ...);  *q", "Keep indexes, or re-derive pointers after realloc"],
+            ["5", "Another alias still holds the old address", "q = p;  free(p);  *q", "Single owner; transfer or share ownership explicitly"],
+            ["6", "Using a node after freeing it", "free(n);  n = n->next;", "Save n->next before the free"],
+            ["7", "Callback or thread outlives its context", "Pass &local to code that runs later", "Allocate the context on the heap, or wait for completion"],
+            ["8", "Container freed while element pointers remain", "e = &list->items[2];  list_free(list);  *e", "Do not keep element pointers beyond the container's life"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The next sections walk through each important one with a bug, a fix and, where behaviour is defined, a verified output."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "use-after-free",
+      "title": "Cause 1 — Using Memory After free",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>free(p)</code> releases the block, but it does <strong>not</strong> change <code>p</code>. The variable still holds the old address, which now belongs to the allocator. Any later read or write through it is a <strong>use-after-free</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "use_after_free.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *p = malloc(sizeof *p);",
+            "    if (p == NULL) {",
+            "        return 1;",
+            "    }",
+            "",
+            "    *p = 99;",
+            "    free(p);                  /* the block is released, but p still holds its address */",
+            "",
+            "    printf(\"%d\\n\", *p);      /* BUG: use after free, undefined behaviour */",
+            "    *p = 5;                   /* BUG: writes into memory that may belong to someone else */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program has <strong>no defined output</strong>. It may print 99 (the old bytes are still there), print garbage (the allocator reused the block), or crash. The write is worse: it can silently damage the allocator's own bookkeeping, and the program then fails later, somewhere unrelated. The standard goes even further: after <code>free(p)</code> the <em>value</em> of <code>p</code> itself becomes indeterminate, so even comparing it is technically undefined."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The habit that removes most of these bugs is two lines long: <strong>release, then reset</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "free_then_reset.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *p = malloc(sizeof *p);",
+            "    if (p == NULL) {",
+            "        return 1;",
+            "    }",
+            "",
+            "    *p = 99;",
+            "    printf(\"value = %d\\n\", *p);",
+            "",
+            "    free(p);",
+            "    p = NULL;                 /* from now on p is detectable, not dangling */",
+            "",
+            "    if (p == NULL) {",
+            "        printf(\"p was released and reset\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "value = 99",
+            "p was released and reset"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Resetting converts a silent, unpredictable bug into a loud, repeatable one: dereferencing NULL crashes at the same place every run. But, as Cause 5 shows, it protects only the one pointer you reset."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "return-local",
+      "title": "Cause 2 — Returning the Address of a Local Variable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A local variable lives in the function's stack frame. When the function returns, the frame is reclaimed and reused by the very next call. Returning <code>&amp;x</code> hands the caller a pointer to storage that no longer belongs to <code>x</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "return_local_bug.c",
+          "lines": [
+            "int *make_number(void) {",
+            "    int x = 42;",
+            "    return &x;               /* BUG: x is destroyed when the function returns */",
+            "}                            /* gcc warns: function returns address of local variable */",
+            "",
+            "char *make_name(void) {",
+            "    char name[] = \"Ashi\";",
+            "    return name;             /* BUG: an array decays to a pointer to a local */",
+            "}",
+            "",
+            "int *p = make_number();",
+            "printf(\"%d\\n\", *p);         /* undefined behaviour: the frame is gone */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Often the buggy program <strong>seems to work</strong>: the old value is still sitting in the stack slot, so the first read prints 42. The next function call overwrites that slot and the value changes mysteriously. That delay is what makes the bug so confusing. There are four correct ways to give the caller what it needs:"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Technique", "How", "Who Owns the Result?", "Best For"],
+          "rows": [
+            ["Return the value itself", "int make_number(void) { return 42; }", "The caller's own copy", "Small values and structs"],
+            ["Return a pointer to static or literal data", "return \"Tue\";  or a static object", "Nobody: lives for the whole program", "Constant strings and lookup tables"],
+            ["Fill a caller-supplied buffer", "snprintf(buf, size, ...)", "The caller", "Strings of bounded size"],
+            ["Return heap memory", "char *p = malloc(...); return p;", "The caller, who must free it", "Results of unknown or large size"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "safe_returns.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "/* 1. string literals live for the whole program: always safe to return */",
+            "const char *day_name(int d) {",
+            "    static const char *names[] = {\"Mon\", \"Tue\", \"Wed\"};",
+            "    if (d < 0 || d > 2) {",
+            "        return \"?\";",
+            "    }",
+            "    return names[d];",
+            "}",
+            "",
+            "/* 2. the caller supplies the storage */",
+            "int format_id(char *buf, size_t size, int id) {",
+            "    return snprintf(buf, size, \"ID-%04d\", id);",
+            "}",
+            "",
+            "/* 3. heap memory: ownership passes to the caller */",
+            "char *make_greeting(const char *name) {",
+            "    size_t len = strlen(\"Hello, \") + strlen(name) + 1;",
+            "    char *buf = malloc(len);",
+            "    if (buf == NULL) {",
+            "        return NULL;",
+            "    }",
+            "    snprintf(buf, len, \"Hello, %s\", name);",
+            "    return buf;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"%s\\n\", day_name(1));",
+            "    printf(\"%s\\n\", day_name(9));",
+            "",
+            "    char buf[16];",
+            "    int n = format_id(buf, sizeof buf, 42);",
+            "    printf(\"%s\\n\", buf);",
+            "    printf(\"length = %d\\n\", n);",
+            "",
+            "    char *g = make_greeting(\"Asha\");",
+            "    if (g != NULL) {",
+            "        printf(\"%s\\n\", g);",
+            "        free(g);              /* the caller owns it, so the caller frees it */",
+            "        g = NULL;",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Tue",
+            "?",
+            "ID-0042",
+            "length = 7",
+            "Hello, Asha"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>static</code> local is safe to return by address but has a catch: every call shares the same object, so a second call overwrites the first result, and it is not thread-safe. Use it for constant data, not for results that change per call."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "block-scope",
+      "title": "Cause 3 — A Pointer That Outlives Its Block",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Automatic objects die when the <strong>block</strong> in which they are declared closes. Loop bodies, <code>if</code> bodies and bare <code>{ }</code> pairs are all blocks."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "block_scope_bug.c",
+          "lines": [
+            "int *best = NULL;",
+            "",
+            "for (int i = 0; i < 3; i++) {",
+            "    int square = i * i;",
+            "    if (square == 4) {",
+            "        best = &square;       /* BUG: square dies at the end of this iteration */",
+            "    }",
+            "}",
+            "",
+            "printf(\"%d\\n\", *best);        /* undefined behaviour: the object is gone */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>square</code> is created and destroyed on every pass, so <code>best</code> points at an object whose lifetime already ended. The cure is to point at an object that lives <strong>at least as long as the pointer</strong>, such as an element of an array declared outside the loop, or to store the <em>value</em> or the <em>index</em> instead of an address."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "block_scope_fixed.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int data[] = {3, 9, 4};              /* lives for the whole of main */",
+            "    int n = sizeof data / sizeof data[0];",
+            "    int *max = &data[0];",
+            "",
+            "    for (int i = 1; i < n; i++) {",
+            "        if (data[i] > *max) {",
+            "            max = &data[i];              /* points into data, which outlives the loop */",
+            "        }",
+            "    }",
+            "",
+            "    printf(\"max = %d at index %d\\n\", *max, (int)(max - data));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "max = 9 at index 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compilers can catch the simplest forms of this: GCC 12 and newer have <code>-Wdangling-pointer</code>, which warns when the address of a local is stored in a pointer that outlives it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "realloc-invalidation",
+      "title": "Cause 4 — realloc Invalidates Every Old Pointer",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>realloc</code> may extend a block in place, or it may <strong>allocate a new block, copy the data and free the old one</strong>. In the second case <em>every</em> pointer into the old block dangles, not just the one you passed to <code>realloc</code>. This is the C version of 'iterator invalidation' in other languages, and it bites growing arrays, buffers and string builders."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "realloc_dangling.c",
+          "lines": [
+            "int *arr = malloc(2 * sizeof *arr);",
+            "arr[0] = 10;",
+            "arr[1] = 20;",
+            "",
+            "int *second = &arr[1];                 /* pointer into the block */",
+            "",
+            "int *tmp = realloc(arr, 1000 * sizeof *arr);   /* may move the block */",
+            "if (tmp == NULL) { free(arr); return 1; }",
+            "arr = tmp;",
+            "",
+            "printf(\"%d\\n\", *second);               /* BUG if the block moved: second dangles */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Whether the block moves depends on the allocator and on free space, so the bug appears on one machine and vanishes on another. The robust fix is to <strong>store an index instead of a pointer</strong>: an index stays correct no matter where the block lives, and you build the pointer fresh when you need it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "realloc_index.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *arr = malloc(2 * sizeof *arr);",
+            "    if (arr == NULL) {",
+            "        return 1;",
+            "    }",
+            "    arr[0] = 10;",
+            "    arr[1] = 20;",
+            "",
+            "    size_t keep = 1;                          /* remember the INDEX, not &arr[1] */",
+            "",
+            "    int *tmp = realloc(arr, 8 * sizeof *arr);",
+            "    if (tmp == NULL) {",
+            "        free(arr);",
+            "        return 1;",
+            "    }",
+            "    arr = tmp;                                /* the block may have moved */",
+            "    arr[2] = 30;",
+            "",
+            "    printf(\"element %zu = %d\\n\", keep, arr[keep]);   /* pointer built fresh */",
+            "    printf(\"element 2 = %d\\n\", arr[2]);",
+            "",
+            "    free(arr);",
+            "    arr = NULL;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "element 1 = 20",
+            "element 2 = 30"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same rule applies to any pointer that refers <em>into</em> a block you plan to grow: pointers to elements, pointers into a string, and any cached <code>end</code> pointer. After a <code>realloc</code>, rebuild all of them from the new base."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "aliases-double-free",
+      "title": "Cause 5 — Aliases, Double Free and Ownership",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Several pointers can hold the same address. When one of them is passed to <code>free</code>, <strong>all the others dangle at once</strong>, and setting only the one you freed to NULL does not help them."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "alias_bug.c",
+          "lines": [
+            "char *a = malloc(16);",
+            "char *b = a;                  /* b is an alias: same address */",
+            "",
+            "free(a);",
+            "a = NULL;                     /* a is safe now ... */",
+            "",
+            "strcpy(b, \"hi\");              /* BUG: ... but b dangles: use after free */",
+            "free(b);                      /* BUG: double free of the same block */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A double free corrupts the allocator's internal lists and is a classic security hole. The professional answer is not more NULL assignments but a clear rule about <strong>ownership</strong>: for every heap block, exactly one pointer is the <em>owner</em> and is responsible for calling <code>free</code>; all others are <em>borrowers</em> that must not outlive the owner. When ownership moves, the old owner gives up its pointer explicitly."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "ownership_transfer.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "/* moves ownership out of *src: the caller gets the block, *src becomes NULL */",
+            "char *take(char **src) {",
+            "    char *p = *src;",
+            "    *src = NULL;",
+            "    return p;",
+            "}",
+            "",
+            "int main(void) {",
+            "    char *a = malloc(6);",
+            "    if (a == NULL) {",
+            "        return 1;",
+            "    }",
+            "    strcpy(a, \"hello\");",
+            "",
+            "    char *b = take(&a);           /* b is now the only owner */",
+            "",
+            "    printf(\"a is NULL: %s\\n\", a == NULL ? \"yes\" : \"no\");",
+            "    printf(\"b = %s\\n\", b);",
+            "",
+            "    free(b);                      /* exactly one free for the one block */",
+            "    free(a);                      /* a is NULL, so this is a harmless no-op */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "a is NULL: yes",
+            "b = hello"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passing the <strong>address of the pointer</strong> (<code>char **src</code>) lets <code>take</code> reset the caller's variable, the same technique you saw for allocating inside a function in the wild-pointer chapter. When several parts of a program genuinely need to share a block, use <strong>reference counting</strong>: keep a counter next to the data, increment it for each new user, and free only when it reaches zero."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "list-delete",
+      "title": "Cause 6 — Using a Node After Freeing It",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Linked-list code produces a very common dangling pointer: freeing a node and <strong>then</strong> reading its <code>next</code> field to move on."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "list_free_bug.c",
+          "lines": [
+            "for (struct Node *p = head; p != NULL; p = p->next) {",
+            "    free(p);                  /* BUG: p is freed, then p->next is read in the update */",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop's update expression <code>p = p-&gt;next</code> runs <strong>after</strong> the body, so it reads a field of memory that was just released. The fix is to copy <code>next</code> into a local variable <strong>before</strong> the <code>free</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "list_free.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "struct Node {",
+            "    int value;",
+            "    struct Node *next;",
+            "};",
+            "",
+            "struct Node *push(struct Node *head, int value) {",
+            "    struct Node *n = malloc(sizeof *n);",
+            "    if (n == NULL) {",
+            "        return head;              /* allocation failed: list unchanged */",
+            "    }",
+            "    n->value = value;",
+            "    n->next = head;",
+            "    return n;",
+            "}",
+            "",
+            "int free_list(struct Node *head) {",
+            "    int count = 0;",
+            "",
+            "    while (head != NULL) {",
+            "        struct Node *next = head->next;   /* save BEFORE freeing */",
+            "        free(head);",
+            "        head = next;",
+            "        count++;",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void) {",
+            "    struct Node *head = NULL;",
+            "",
+            "    head = push(head, 1);",
+            "    head = push(head, 2);",
+            "    head = push(head, 3);",
+            "",
+            "    printf(\"List: \");",
+            "    for (struct Node *p = head; p != NULL; p = p->next) {",
+            "        printf(\"%d -> \", p->value);",
+            "    }",
+            "    printf(\"NULL\\n\");",
+            "",
+            "    printf(\"Freed %d nodes\\n\", free_list(head));",
+            "    head = NULL;                          /* the caller's head would otherwise dangle */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "List: 3 -> 2 -> 1 -> NULL",
+            "Freed 3 nodes"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice the last line of <code>main</code>: <code>free_list</code> received a <em>copy</em> of <code>head</code>, so the caller's <code>head</code> still holds the address of the first, now freed, node. Resetting it to NULL at the call site closes that gap. The same 'read the link before releasing the node' rule applies to deleting from the middle of a list or a tree."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "callbacks-containers",
+      "title": "Causes 7 and 8 — Callbacks, Threads and Containers That Outlive Their Data",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the void-pointer chapter you saw the <code>void *ctx</code> pattern, where a library hands your pointer back to a callback later. That 'later' is the danger. If the context is a local variable, and the callback fires after the function has returned, the callback receives a dangling pointer. The same applies to the argument of a thread started with <code>pthread_create</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "callback_lifetime.c",
+          "lines": [
+            "void start_job(void) {",
+            "    Stats stats = {0, 0};              /* automatic: dies when start_job returns */",
+            "    schedule(on_done, &stats);         /* BUG: on_done runs LATER, after stats is gone */",
+            "}",
+            "",
+            "void start_job_fixed(void) {",
+            "    Stats *stats = calloc(1, sizeof *stats);   /* lives until the callback frees it */",
+            "    if (stats == NULL) {",
+            "        return;",
+            "    }",
+            "    schedule(on_done, stats);          /* on_done must free(stats) when it finishes */",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Rule: <strong>the context must live at least as long as the callback can run</strong>. Either allocate it on the heap and document who frees it, or make the function wait until the work completes before it returns."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The eighth cause is the same idea one level up: a <strong>container</strong> (an array, list or hash table) owns its elements, so a pointer to an element must never outlive the container, and, as Cause 4 showed, not even a <em>resize</em> of it. If other code needs to refer to an element for a long time, give it a stable <strong>key or handle</strong> instead of an address, which is the design at the end of this chapter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "safe-return-table",
+      "title": "Quick Decision Guide — Is This Pointer Safe to Keep?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When you hold a pointer for longer than one statement, ask what it points to and when that object dies. This table answers the question for the usual situations."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["The Pointer Points To", "Safe Until", "Becomes Dangling When"],
+          "rows": [
+            ["A local variable or local array", "The end of its block", "The block or the function ends"],
+            ["A function parameter", "The function returns", "The function returns (the caller's original object stays alive, the parameter does not)"],
+            ["A malloc'd block", "free(p) or a moving realloc", "Any free of the block, from any alias; a realloc that moves it"],
+            ["An element inside a malloc'd array", "The array is freed or moved", "free or realloc of the array"],
+            ["A static or global object", "Program end", "Never"],
+            ["A string literal", "Program end", "Never (but do not modify it)"],
+            ["A member of a returned struct temporary", "The end of the full expression that created it", "As soon as the statement ends"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "handles",
+      "title": "Designing Dangling Pointers Away — Handles with a Generation Counter",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Resetting to NULL cannot protect aliases, and ownership rules depend on discipline. A stronger technique, widely used in game engines and resource managers, is to <strong>hand out a handle instead of a pointer</strong>. A handle is a small value made of an <strong>index</strong> into a table plus a <strong>generation number</strong>. Every time a slot is released, its generation increases. A handle whose generation no longer matches is <strong>stale</strong>, and the lookup simply refuses it. A stale handle can be detected, whereas a stale pointer cannot."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "handle_idea.c",
+          "lines": [
+            "typedef struct {",
+            "    unsigned index;       /* which slot in the table */",
+            "    unsigned gen;         /* which 'life' of that slot this handle belongs to */",
+            "} Handle;",
+            "",
+            "/* lookup: return the object only if the slot is in use AND the generation matches */",
+            "/* release: free the object, then gen++ so every old handle is instantly stale     */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The complete example at the end of this chapter implements it in full. The key point: nobody outside the table ever holds a raw address, so <strong>there is nothing to dangle</strong>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "detecting-dangling",
+      "title": "Finding Dangling Pointers — Warnings and Tools",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A dangling pointer often produces no visible symptom, so rely on tools that watch lifetimes for you. Each tool catches a different slice, so combine them."
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "Debug build commands",
+          "lines": [
+            "# 1. Compiler warnings (GCC 12+ adds -Wuse-after-free and -Wdangling-pointer to -Wall)",
+            "gcc -g -Wall -Wextra -O2 prog.c -o prog",
+            "",
+            "# 2. AddressSanitizer: heap-use-after-free, stack-use-after-scope, stack-use-after-return",
+            "gcc -g -fsanitize=address,undefined prog.c -o prog",
+            "./prog",
+            "# older toolchains: ASAN_OPTIONS=detect_stack_use_after_return=1 ./prog",
+            "",
+            "# 3. Valgrind (Linux): no special build needed",
+            "valgrind ./prog",
+            "",
+            "# 4. glibc: fill freed memory with a recognisable pattern so stale reads stand out",
+            "MALLOC_PERTURB_=165 ./prog"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Tool", "What It Reports", "Limits"],
+          "rows": [
+            ["gcc -Wreturn-local-addr (on by default)", "Returning the address of a local variable", "Direct cases only; misses addresses passed through other functions"],
+            ["gcc -Wuse-after-free, -Wdangling-pointer (GCC 12+)", "Simple uses after free, and stored addresses of locals that outlive them", "Static analysis: it cannot follow every path, so a clean build proves nothing"],
+            ["AddressSanitizer", "heap-use-after-free with the line of the use, the free and the original allocation; stack-use-after-scope for blocks", "Freed memory is held in a quarantine of limited size; a very old stale pointer can slip through. Roughly doubles run time"],
+            ["Valgrind", "'Invalid read of size 4' or 'Invalid write' with allocation and free stack traces", "Slower; Linux and some Unix systems; does not see stack-frame reuse well"],
+            ["MALLOC_PERTURB_ (glibc)", "Does not report, but turns 'it seems to work' into obviously wrong data", "A debugging aid, not a checker"]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Read the three stack traces", "text": " — a typical AddressSanitizer report prints where the bad access happened, where the block was freed and where it was allocated. Together they tell the whole story of the bug." },
+            { "strong": "Run the test suite under a sanitizer", "text": " — most use-after-free bugs hide in error paths and cleanup code that normal runs rarely reach." },
+            { "strong": "A clean run is not proof", "text": " — tools find bugs on the paths that actually ran. Prevention by design (ownership, handles) is stronger than detection." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How a Pointer Becomes Dangling — Lifecycle Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The life of a pointer has a quiet danger zone: the time between the moment its object dies and the moment the pointer is reset or discarded. This flow makes that zone visible."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Pointer Gets a Valid Address",    "sublabel": "&x, malloc(...), or a copy of another pointer",              "type": "start" },
+            { "id": "2", "label": "✅ Pointer Is Valid",                "sublabel": "The object is alive: safe to use",                           "type": "process" },
+            { "id": "3", "label": "💀 The Object's Lifetime Ends",      "sublabel": "free, block exit, function return or a moving realloc",      "type": "decision" },
+            { "id": "4", "label": "🪦 Pointer Dangles",                 "sublabel": "Same address, no object: any use is undefined behaviour",    "type": "process" },
+            { "id": "5", "label": "🧹 Reset Immediately",               "sublabel": "p = NULL; and every alias is reset or discarded",            "type": "process" },
+            { "id": "6", "label": "⚠️ Used Anyway",                     "sublabel": "Stale data, corruption or a crash, possibly much later",     "type": "process" },
+            { "id": "7", "label": "🏁 Pointer Is NULL or Out of Scope", "sublabel": "No stale address remains anywhere",                          "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "assigned" },
+            { "from": "2", "to": "3", "label": "later" },
+            { "from": "3", "to": "4", "label": "object dies, pointer unchanged" },
+            { "from": "4", "to": "5", "label": "disciplined code" },
+            { "from": "4", "to": "6", "label": "careless code" },
+            { "from": "5", "to": "7", "label": "done" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every habit in this chapter shrinks or removes the box labelled 'Pointer Dangles'. Resetting after <code>free</code> shortens it to zero lines for one pointer; ownership rules and handles remove it for all the aliases too."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices Against Dangling Pointers",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🧹", "title": "Release, Then Reset", "text": "Write p = NULL; on the line after free(p). A macro such as FREE_AND_NULL(p) makes the habit automatic and works for every pointer type." },
+            { "icon": "👑", "title": "Give Every Block One Owner", "text": "Decide which pointer is responsible for free. Everyone else borrows, and a borrower never outlives the owner. Transfer ownership explicitly, as take() does." },
+            { "icon": "📦", "title": "Never Return Addresses of Locals", "text": "Return the value, a static or literal, a caller-supplied buffer or heap memory. Treat -Wreturn-local-addr as an error." },
+            { "icon": "🔢", "title": "Keep Indexes Across realloc", "text": "Store an index or offset instead of an element pointer whenever the block can grow, and rebuild pointers from the new base afterwards." },
+            { "icon": "🔖", "title": "Prefer Handles for Long-Lived References", "text": "Hand out index-plus-generation handles from a table so stale references are rejected instead of dereferenced." },
+            { "icon": "🔔", "title": "Test with Sanitizers and Warnings", "text": "Build with -Wall -Wextra -O2, run tests with -fsanitize=address,undefined, and treat every use-after-free report as a release blocker." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Also keep <strong>lifetimes short and visible</strong>: allocate and free in the same function whenever you can, so the whole life of the pointer fits on one screen, and use the <code>goto cleanup</code> pattern for functions with several exits so that each block is freed exactly once."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "null-after-free-proscons",
+      "title": "Setting a Pointer to NULL After free — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "'Always reset after free' is the most repeated advice about dangling pointers. It is good advice, but it is only one layer of defence. Here is a balanced view."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Turns Silent Bugs into Loud Ones", "text": "A NULL dereference crashes at the same place every run, instead of reading stale data once in a while." },
+            { "title": "Makes Double Free Harmless", "text": "free(NULL) does nothing, so a second free of the same variable stops being a heap-corrupting bug." },
+            { "title": "Makes the State Testable", "text": "if (p == NULL) now truthfully means 'no object here', which makes optional-resource code simple." },
+            { "title": "Costs Almost Nothing", "text": "One assignment per free, and a macro can hide even that." }
+          ],
+          "cons": [
+            { "title": "Does Not Protect Aliases", "text": "Every other copy of the address still dangles. The reset fixes one variable, not the block's other users." },
+            { "title": "Can Hide a Real Logic Bug", "text": "A second free that silently does nothing may be masking a confused ownership design that you would rather discover in testing." },
+            { "title": "Does Not Cover Stack Objects", "text": "Pointers to expired locals and to blocks that were moved by realloc are not fixed by any assignment after free." },
+            { "title": "Easy to Forget Under Pressure", "text": "A habit that depends on remembering will fail on some code path. Tools and ownership design are more reliable than memory." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes That Create Dangling Pointers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in beginner code and in real bug reports. Learn to spot each one on sight."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Using a pointer after free", "text": " — free(p) does not change p. Reset it to NULL and never use the old value." },
+            { "strong": "Returning &local or a local array", "text": " — the stack frame is gone when the function returns. Return a value, static data, a caller buffer or heap memory." },
+            { "strong": "Storing the address of a loop or block variable", "text": " — int square = ...; best = &square; dangles at the end of the iteration. Point into an outer object or keep the value." },
+            { "strong": "Keeping element pointers across realloc", "text": " — a moving realloc invalidates all of them. Keep indexes and rebuild pointers." },
+            { "strong": "Freeing through one alias and using another", "text": " — resetting only the freed variable leaves every other copy dangling. Use clear ownership." },
+            { "strong": "Reading node->next after free(node)", "text": " — copy next to a local before the free." },
+            { "strong": "Freeing the same block twice", "text": " — a double free corrupts the allocator. Reset to NULL after the first free and keep one owner." },
+            { "strong": "Passing the address of a local to a delayed callback or thread", "text": " — the context must outlive the callback. Allocate it on the heap or wait for completion." },
+            { "strong": "Forgetting that the caller's pointer still holds the old address", "text": " — a function that frees its by-value parameter leaves the caller's variable dangling. Pass &p, or reset at the call site." },
+            { "strong": "Returning a pointer to a static buffer and keeping it", "text": " — the next call overwrites the same object, so the old result silently changes." },
+            { "strong": "Trusting a NULL check to protect you", "text": " — a dangling pointer is not NULL, so the check passes. Detection needs reset discipline, sanitizers or handles." },
+            { "strong": "Assuming 'it worked in my test' means it is fine", "text": " — stale memory often still holds the old data for a while. Run with AddressSanitizer to see the truth." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — A Handle-Based Pool",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program stores names in a small fixed table and hands out <strong>handles</strong> (slot index plus generation) instead of pointers. Removing a name frees the block, resets the slot pointer to NULL and increases the slot's generation. Any old handle, even one pointing at a slot that has since been reused for a different name, is detected and rejected. Guard clauses protect every public function. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "handle_pool.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "#define MAX 3",
+            "",
+            "typedef struct {",
+            "    unsigned index;",
+            "    unsigned gen;",
+            "} Handle;",
+            "",
+            "typedef struct {",
+            "    char *name;                         /* NULL when the slot is free */",
+            "    unsigned gen;                       /* bumped on every release */",
+            "} Slot;",
+            "",
+            "typedef struct {",
+            "    Slot slots[MAX];",
+            "} Pool;",
+            "",
+            "Handle pool_add(Pool *p, const char *name) {",
+            "    Handle bad = {MAX, 0};              /* index MAX is never a real slot */",
+            "",
+            "    if (p == NULL || name == NULL) {",
+            "        return bad;",
+            "    }",
+            "",
+            "    for (unsigned i = 0; i < MAX; i++) {",
+            "        if (p->slots[i].name == NULL) {",
+            "            size_t len = strlen(name) + 1;",
+            "            char *copy = malloc(len);",
+            "            if (copy == NULL) {",
+            "                return bad;",
+            "            }",
+            "            memcpy(copy, name, len);",
+            "            p->slots[i].name = copy;",
+            "",
+            "            Handle h = {i, p->slots[i].gen};",
+            "            return h;",
+            "        }",
+            "    }",
+            "    return bad;                         /* table full */",
+            "}",
+            "",
+            "const char *pool_get(const Pool *p, Handle h) {",
+            "    if (p == NULL || h.index >= MAX) {",
+            "        return NULL;",
+            "    }",
+            "",
+            "    const Slot *s = &p->slots[h.index];",
+            "    if (s->name == NULL || s->gen != h.gen) {",
+            "        return NULL;                    /* free slot or stale generation */",
+            "    }",
+            "    return s->name;",
+            "}",
+            "",
+            "void pool_remove(Pool *p, Handle h) {",
+            "    if (p == NULL || h.index >= MAX) {",
+            "        return;",
+            "    }",
+            "",
+            "    Slot *s = &p->slots[h.index];",
+            "    if (s->name == NULL || s->gen != h.gen) {",
+            "        return;                         /* stale handle: do nothing */",
+            "    }",
+            "",
+            "    free(s->name);",
+            "    s->name = NULL;                     /* release, then reset */",
+            "    s->gen++;                           /* every old handle is now stale */",
+            "}",
+            "",
+            "void show(const Pool *p, Handle h, const char *label) {",
+            "    const char *name = pool_get(p, h);",
+            "",
+            "    if (name == NULL) {",
+            "        printf(\"%s -> stale or invalid handle, rejected\\n\", label);",
+            "    } else {",
+            "        printf(\"%s -> %s\\n\", label, name);",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    Pool pool = {{{NULL, 0}}};          /* every slot starts empty */",
+            "",
+            "    Handle a = pool_add(&pool, \"Asha\");",
+            "    Handle b = pool_add(&pool, \"Ravi\");",
+            "    show(&pool, a, \"a\");",
+            "    show(&pool, b, \"b\");",
+            "",
+            "    pool_remove(&pool, a);",
+            "    show(&pool, a, \"a after remove\");",
+            "",
+            "    Handle c = pool_add(&pool, \"Meena\");   /* reuses slot 0 with a new generation */",
+            "    printf(\"c -> slot %u, gen %u\\n\", c.index, c.gen);",
+            "    show(&pool, c, \"c\");",
+            "    show(&pool, a, \"a after slot reuse\");   /* old handle, same slot: still rejected */",
+            "",
+            "    pool_remove(&pool, b);",
+            "    pool_remove(&pool, c);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "a -> Asha",
+            "b -> Ravi",
+            "a after remove -> stale or invalid handle, rejected",
+            "c -> slot 0, gen 1",
+            "c -> Meena",
+            "a after slot reuse -> stale or invalid handle, rejected"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last line is the whole point. A raw pointer to the first name would, after the slot was reused for <code>Meena</code>, quietly show the <em>wrong person's data</em>, which is the most dangerous kind of dangling pointer because nothing crashes. The handle's generation turns that silent error into an explicit rejection."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n#define MAX 3\n\ntypedef struct {\n    unsigned index;\n    unsigned gen;\n} Handle;\n\ntypedef struct {\n    char *name;\n    unsigned gen;\n} Slot;\n\ntypedef struct {\n    Slot slots[MAX];\n} Pool;\n\nHandle pool_add(Pool *p, const char *name) {\n    Handle bad = {MAX, 0};\n\n    if (p == NULL || name == NULL) {\n        return bad;\n    }\n\n    for (unsigned i = 0; i < MAX; i++) {\n        if (p->slots[i].name == NULL) {\n            size_t len = strlen(name) + 1;\n            char *copy = malloc(len);\n            if (copy == NULL) {\n                return bad;\n            }\n            memcpy(copy, name, len);\n            p->slots[i].name = copy;\n\n            Handle h = {i, p->slots[i].gen};\n            return h;\n        }\n    }\n    return bad;\n}\n\nconst char *pool_get(const Pool *p, Handle h) {\n    if (p == NULL || h.index >= MAX) {\n        return NULL;\n    }\n\n    const Slot *s = &p->slots[h.index];\n    if (s->name == NULL || s->gen != h.gen) {\n        return NULL;\n    }\n    return s->name;\n}\n\nvoid pool_remove(Pool *p, Handle h) {\n    if (p == NULL || h.index >= MAX) {\n        return;\n    }\n\n    Slot *s = &p->slots[h.index];\n    if (s->name == NULL || s->gen != h.gen) {\n        return;\n    }\n\n    free(s->name);\n    s->name = NULL;\n    s->gen++;\n}\n\nvoid show(const Pool *p, Handle h, const char *label) {\n    const char *name = pool_get(p, h);\n\n    if (name == NULL) {\n        printf(\"%s -> stale or invalid handle, rejected\\n\", label);\n    } else {\n        printf(\"%s -> %s\\n\", label, name);\n    }\n}\n\nint main(void) {\n    Pool pool = {{{NULL, 0}}};\n\n    Handle a = pool_add(&pool, \"Asha\");\n    Handle b = pool_add(&pool, \"Ravi\");\n    show(&pool, a, \"a\");\n    show(&pool, b, \"b\");\n\n    pool_remove(&pool, a);\n    show(&pool, a, \"a after remove\");\n\n    Handle c = pool_add(&pool, \"Meena\");\n    printf(\"c -> slot %u, gen %u\\n\", c.index, c.gen);\n    show(&pool, c, \"c\");\n    show(&pool, a, \"a after slot reuse\");\n\n    pool_remove(&pool, b);\n    pool_remove(&pool, c);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand the C Dangling Pointer?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I know what a dangling pointer is", "text": " — a pointer that still holds the address of an object whose lifetime has ended." },
+            { "strong": "☑️ I can tell dangling, wild and NULL apart", "text": " — dangling was valid once, wild never was, NULL points to nothing on purpose; only NULL is detectable by a comparison." },
+            { "strong": "☑️ I know which objects can dangle", "text": " — automatic objects die at block end, heap blocks at free or a moving realloc; static data and string literals never." },
+            { "strong": "☑️ I can name the eight common causes", "text": " — free, returned locals, block exit, realloc, aliases, node deletion, delayed callbacks and freed containers." },
+            { "strong": "☑️ I return data safely", "text": " — by value, static or literal data, a caller buffer or heap memory with a documented owner." },
+            { "strong": "☑️ I handle realloc and lists correctly", "text": " — I keep indexes across realloc, and save next before freeing a node." },
+            { "strong": "☑️ I understand what resetting to NULL cannot do", "text": " — it protects one variable, not aliases, expired locals or moved blocks." },
+            { "strong": "☑️ I can find the bugs I miss", "text": " — GCC warnings, AddressSanitizer, Valgrind, and handles or ownership rules by design." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Dangling Pointer — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Dangling pointers are tested in nearly every <strong>campus placement and lab viva</strong>, through questions on <code>free</code>, returning local addresses and the difference from wild and NULL pointers."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a dangling pointer in C?",
+              "a": "A dangling pointer is a pointer that holds the address of an object whose lifetime has ended, for example memory that was freed, a local variable whose block or function has finished, or a block that realloc moved elsewhere. The pointer itself is intact, but the object is gone, so dereferencing it is undefined behaviour: it may read stale data, corrupt other data or crash.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between a dangling pointer and a wild pointer?",
+              "a": "A wild pointer was never initialised, so it holds an arbitrary value from the beginning and was never valid. A dangling pointer was valid at some point and later became invalid because the object it pointed to was destroyed. Neither can be detected by comparing with NULL. Wild pointers are an initialisation problem; dangling pointers are a lifetime problem.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Does free(p) set p to NULL? Why does that matter?",
+              "a": "No. free releases the memory block but leaves the pointer variable unchanged, so p still holds the old address and becomes a dangling pointer (the C standard even makes its value indeterminate). That is why the convention is to write p = NULL immediately after free(p): later misuse then crashes predictably, and a second free(p) becomes a harmless free(NULL).",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Name four situations that create dangling pointers.",
+              "a": "Using memory after free; returning the address of a local variable or local array from a function; keeping a pointer to a variable declared in an inner block after that block ends; and keeping pointers into a block that realloc has moved. Others include freeing a block while another alias still points to it, reading node->next after freeing the node, and passing the address of a local to a callback or thread that runs after the function returns.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. Why is it wrong to return the address of a local variable? How can you fix it?",
+              "a": "A local (automatic) variable lives in the stack frame of its function, which is released when the function returns and reused by later calls. The returned address then refers to storage that no longer holds that variable. Fixes: return the value itself; return a pointer to a static object or a string literal; let the caller pass a buffer to fill; or allocate with malloc and document that the caller must free it.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Is it safe to return a pointer to a string literal or a static variable?",
+              "a": "Yes. String literals and static objects have static storage duration, so they live for the whole program and their addresses never dangle. The cautions are different: a string literal must not be modified, and a static buffer is shared between calls, so a later call overwrites an earlier result, and it is not thread-safe.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. How can realloc create a dangling pointer?",
+              "a": "realloc may grow a block in place or move it to a new location, copying the data and freeing the old block. If it moves the block, every pointer that referred into the old block, including pointers to individual elements and cached end pointers, becomes dangling. The pointer returned by realloc is the only valid one. Keep indexes or offsets instead of element pointers, and rebuild pointers from the new base after each realloc.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is wrong with: for (p = head; p != NULL; p = p->next) free(p);",
+              "a": "The update expression p = p->next runs after the body, so it reads the next field of a node that has just been freed: a use-after-free. Save the link first: while (head != NULL) { struct Node *next = head->next; free(head); head = next; }. The same applies when deleting from the middle of a list or tree.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. If I set p = NULL after free(p), can any dangling pointer remain?",
+              "a": "Yes. Resetting affects only the variable you assign to. If another pointer holds a copy of the same address, it still dangles. Pointers to expired local variables and pointers invalidated by realloc are also not fixed by a reset. Solving these needs design: a single clear owner per block, reference counting for shared data, or handles (index plus generation) that can be validated instead of raw addresses.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. How do you detect dangling pointers in practice?",
+              "a": "Compile with -Wall -Wextra -O2; GCC warns about returning local addresses by default and, from GCC 12, has -Wuse-after-free and -Wdangling-pointer. Run tests with AddressSanitizer (-fsanitize=address), which reports heap-use-after-free and stack-use-after-scope with allocation, free and access stack traces. Valgrind reports invalid reads and writes without special build flags. These tools only find bugs on paths that execute, so combine them with preventive habits.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of Dangling Pointers",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is wrong with: int *f(void) { int x = 10; return &x; }",
+              "a": "x is an automatic variable that ceases to exist when f returns, so the returned pointer dangles. Dereferencing it is undefined behaviour. Return the value (int f(void) { return 10; }), use a static int, or have the caller pass a destination pointer.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Does free(p) change the value stored in p?",
+              "a": "No. free releases the block but does not modify the pointer variable, so p still holds the old address and becomes a dangling pointer. Write p = NULL; right after the free.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed by: const char *f(void) { return \"hi\"; } ... printf(\"%s\", f());",
+              "a": "It prints hi. A string literal has static storage duration, so its address stays valid for the whole program and the returned pointer does not dangle (the literal just must not be modified).",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is printed by: int *get(void) { static int n = 5; return &n; } ... *get() += 1; printf(\"%d\", *get());",
+              "a": "It prints 6. n has static storage duration, so it lives for the whole program and its address is always valid. The first call increments the single shared n from 5 to 6, and the second call reads it.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. char *s = malloc(8); char *t = s; free(s); s = NULL; Which pointer is unsafe to use, and why?",
+              "a": "t. It is an alias that still holds the address of the block that was just freed, so it dangles. Setting s to NULL protects only s. Fix the design so that one pointer owns the block, and do not keep t, or reset t as well.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. int *p = malloc(2 * sizeof *p); int *q = &p[1]; int *tmp = realloc(p, 4096 * sizeof *p); if (tmp) p = tmp; What is risky about using *q afterwards?",
+              "a": "If realloc moved the block, the old block was freed and q points into it, so q dangles. Only the pointer returned by realloc is valid. Remember size_t i = 1 instead of q, and use p[i] after the realloc.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Why is for (struct Node *n = head; n; n = n->next) free(n); wrong, and what is the correct loop?",
+              "a": "The update n = n->next reads a field of a node that has already been freed, which is a use-after-free. Correct version: while (head != NULL) { struct Node *next = head->next; free(head); head = next; }, which copies the link before the node is released.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. After a slot in a table is freed and reused for a different object, why can a raw pointer to the old object cause worse bugs than a crash, and how does a handle with a generation counter help?",
+              "a": "The stale pointer now points at valid, live memory holding a different object, so there is no crash: the program silently reads or modifies the wrong data. A handle stores a slot index plus the generation number the slot had when the handle was issued. Releasing the slot increases its generation, so any old handle no longer matches and the lookup rejects it with a clear failure instead of returning the wrong object.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Never Let a Pointer Outlive Its Object",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A dangling pointer is dangerous precisely because it looks healthy: a real address, not NULL, often still pointing at the old data. The bug lives in <strong>time</strong>, not in the pointer's value, so no comparison can reveal it. The cure is to think about <strong>lifetimes</strong> whenever a pointer lives longer than a single statement: who owns the object, when does it die, and who else still holds its address?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how a dangling pointer differs from wild and NULL pointers; which objects can dangle and which cannot; the eight common causes, from use-after-free to realloc and delayed callbacks; four safe ways to return data from a function; how to rescue yourself with indexes, ownership transfer and reset-after-free; why resetting alone cannot protect aliases; how handles with a generation counter detect stale references; and how to hunt the remaining ones with GCC warnings, AddressSanitizer and Valgrind."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["What it is", "✅ A pointer to an object whose lifetime has ended; it was valid once"],
+            ["Dangling vs wild vs NULL", "✅ Initialisation bug versus lifetime bug versus deliberate 'nothing'; only NULL is detectable"],
+            ["After free", "✅ free does not change p: release, then p = NULL"],
+            ["Returning data", "✅ Never &local: return a value, static or literal, a caller buffer or owned heap memory"],
+            ["Block scope", "✅ Automatic objects die at the end of their block, not only the function"],
+            ["realloc", "✅ A moving realloc invalidates every old pointer: keep indexes"],
+            ["Aliases", "✅ One owner per block; reset cannot fix other copies of the address"],
+            ["Detection", "✅ -Wall -Wextra -O2, AddressSanitizer, Valgrind; and handles to design the problem away"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn the <strong>C Memory Leak</strong>, the opposite lifetime mistake: memory that is never released, so the program holds on to blocks long after it stopped needing them."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> a pointer is only as valid as the object behind it. Know who owns the memory, release then reset, keep indexes across realloc, and let the sanitizers double-check you. 🪦"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between a dangling pointer and a memory leak?",
+        "a": "They are opposite lifetime mistakes. A dangling pointer is a pointer that outlives its object: the memory has been released (or has expired) but a pointer still refers to it. A memory leak is an object that outlives every pointer to it: the memory is still allocated but nothing holds its address, so it can never be freed. A dangling pointer causes undefined behaviour when used; a leak wastes memory."
+      },
+      {
+        "q": "Is a dangling pointer the same as a NULL pointer or a wild pointer?",
+        "a": "No. A NULL pointer deliberately points to nothing and can be tested with p == NULL. A wild pointer was never initialised and holds garbage from the start. A dangling pointer was valid once and still holds the old address after its object is gone. Only NULL can be detected by a comparison, which is why wild and dangling pointers are harder to defend against."
+      },
+      {
+        "q": "Why does my program with a dangling pointer sometimes seem to work?",
+        "a": "After free or after a function returns, the old bytes often stay in memory until something overwrites them, so a read through the stale pointer can still return the expected value. A later allocation, a function call or a different compiler setting may reuse that memory and change the behaviour. Because the outcome is undefined, 'it worked in my test' proves nothing; run the code under AddressSanitizer or Valgrind to see the real result."
+      },
+      {
+        "q": "Does setting a pointer to NULL after free fix all dangling pointer problems?",
+        "a": "No. It fixes only the variable you assign to. Other pointers holding the same address (aliases) still dangle, pointers to expired local variables are unaffected, and pointers into a block moved by realloc are not covered. It is a valuable habit, but it should be combined with clear ownership rules, safe return patterns and tools such as AddressSanitizer."
+      },
+      {
+        "q": "Is it safe to return a pointer to a static local variable?",
+        "a": "Yes, as far as lifetime goes: static objects live for the entire program, so the address never dangles. But every call shares the same object, so a later call overwrites an earlier result, and the function is not thread-safe or re-entrant. Use a static for constant data (tables, names); for results that change per call, prefer a caller-supplied buffer or heap memory with a clear owner."
+      },
+      {
+        "q": "How can I avoid dangling pointers in large programs?",
+        "a": "Give every heap block exactly one owner and document who frees it; keep borrowers' lifetimes inside the owner's; reset pointers after free; never return addresses of locals; keep indexes rather than element pointers across realloc; and for long-lived references use handles with a generation counter or reference counting. Add -Wall -Wextra -O2 and AddressSanitizer to your build and test pipeline so that remaining bugs are found early."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Wild Pointer",             "path": "/c/c-wild-pointer/" },
+    "next": { "label": "Next: C Function Pointer →",        "path": "/c/c-function-pointer/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Meaning",              "dd": "A pointer to an object whose lifetime has ended" },
+      { "dt": "Classic causes",       "dd": "use after free, returned &local, block exit, moving realloc" },
+      { "dt": "Detectable by NULL check?", "dd": "No: the address is real, only the object is gone" },
+      { "dt": "Habit",                "dd": "free(p); p = NULL;  and keep one owner per block" },
+      { "dt": "Always safe to return", "dd": "String literals and static objects" },
+      { "dt": "Helpful flags",        "dd": "-Wall -Wextra -O2 -fsanitize=address,undefined" }
+    ],
+    "tags": ["C Dangling Pointer","Use After Free","Dangling vs Wild","Return Local Address","realloc Invalidation","Double Free","Pointer Lifetime","Ownership","Stale Handle","Linked List free","AddressSanitizer","Valgrind","Pointers in C","Memory Safety"]
+  }
+}

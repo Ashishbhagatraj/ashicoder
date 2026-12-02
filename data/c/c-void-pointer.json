@@ -1,0 +1,1470 @@
+{
+  "meta": {
+    "title": "C void Pointer | Generic Pointers, Casting, qsort, memcpy & Common Mistakes Explained | Ashi Coder",
+    "description": "Complete guide to the void pointer in C. Learn what void * is, why it cannot be dereferenced, implicit conversions, void pointer arithmetic, malloc without a cast, generic swap, qsort and bsearch comparators, memcpy and memset, const void *, the void ** trap, function pointers, callback context pointers, alignment and strict aliasing, a generic dynamic array, and interview questions with examples.",
+    "keywords": "void pointer in c, void * in c, generic pointer c, void pointer arithmetic, dereference void pointer c, void pointer example, qsort comparator c, bsearch c, generic swap function c, memcpy void pointer, const void pointer c, void ** c, malloc cast c, callback context pointer c, void pointer vs null pointer, pointers in c, c programming void pointer",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-void-pointer/",
+    "ogTitle": "C void Pointer | Generic Pointers, Casting, qsort, memcpy & Common Mistakes Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to the void pointer in C: how generic code works, what void * can and cannot do, and the mistakes that cause real bugs.",
+    "ogUrl": "https://ashicoder.com/c/c-void-pointer/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "27 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2024-07-22",
+    "schemaDateModified": "2026-12-01",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 7600
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C void Pointer" }
+  ],
+
+  "articleHeader": {
+    "badge": "🧩 C Pointers",
+    "title": "void Pointer in C — Complete Guide with Examples",
+    "subtitle": "Learn how a single pointer type can hold the address of any object: implicit conversions, why void * cannot be dereferenced, how qsort, memcpy and malloc use it, how to write your own generic functions, and the traps such as void ** and type confusion."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-01", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "27 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-void-pointer",
+      "title": "What Is a void Pointer in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "So far every pointer you have met had a definite type: <code>int *</code> points to an <code>int</code>, <code>char *</code> to a <code>char</code>. That type tells the compiler <strong>how many bytes to read</strong> and <strong>how to interpret them</strong> when you write <code>*p</code>. But some code must work with data of <em>any</em> type: copying a block of memory, sorting an array of anything, or storing a user's data inside a library. For this C provides the <strong>void pointer</strong>, written <code>void *</code>, also called the <strong>generic pointer</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>void *</code> can hold the address of an object of <strong>any type</strong>, but it remembers nothing about that type. It is just an address with the type information removed. The price of this flexibility is simple: because the compiler no longer knows the type, you <strong>cannot dereference a <code>void *</code> directly</strong>. You must first convert it back to a typed pointer, and it is your job to convert back to the <em>right</em> type."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You already use void pointers every day without noticing: <code>malloc</code> returns one, <code>memcpy</code> takes two, and <code>qsort</code> receives your array through one. This guide explains the rules first, then shows how to write generic code yourself, and finally the mistakes that make generic code crash."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-comparison",
+      "title": "void * vs NULL vs Typed Pointers — Clearing the Confusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Beginners often mix up a void pointer with a null pointer. They are unrelated ideas: one is a <strong>type</strong>, the other is a <strong>value</strong>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "void *", "NULL (null pointer)", "int * (typed pointer)"],
+          "rows": [
+            ["What it is", "A pointer type with no pointed-to type", "A value meaning 'points to no object'", "A pointer type that knows its target is an int"],
+            ["Can hold a valid address?", "Yes, of any object", "No, by definition", "Yes, of an int"],
+            ["Can it be NULL?", "Yes, like any pointer", "It is the NULL value itself", "Yes"],
+            ["Dereference *p", "Not allowed (compile error)", "Undefined behaviour", "Allowed if valid and not NULL"],
+            ["Arithmetic p + 1", "Not allowed in standard C", "Undefined behaviour", "Moves by sizeof(int)"],
+            ["Typical use", "Generic APIs: malloc, memcpy, qsort, callbacks", "'Nothing here': failure, end of list", "Normal typed access"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>void *</code> variable can itself be NULL, wild or dangling, exactly like any other pointer. Everything you learned in the NULL and wild pointer chapters still applies: initialise it, check it, and reset it after <code>free</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "void-syntax",
+      "title": "Declaring a void Pointer and the Conversion Rules",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "void *vp;                 /* declaration (a local one is wild until assigned) */",
+            "void *vq = NULL;          /* recommended: initialise at once */",
+            "",
+            "int  n = 5;",
+            "vq = &n;                  /* any object pointer converts to void * with no cast */",
+            "int *ip = vq;             /* void * converts back with no cast (in C, not in C++) */"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Any object pointer converts to void * implicitly", "text": " — int *, double *, struct Point *, char * and so on. No cast is needed." },
+            { "strong": "void * converts to any object pointer implicitly in C", "text": " — C++ requires an explicit cast here, which is why code meant for both languages often writes the cast." },
+            { "strong": "A round trip gives back the original pointer", "text": " — the standard guarantees that converting an object pointer to void * and back yields a pointer that compares equal to the original." },
+            { "strong": "void * has the same size and representation as char *", "text": " — the standard guarantees this. It does not guarantee that void * and int * have the same size, although they do on all mainstream platforms." },
+            { "strong": "void * is for object pointers", "text": " — the C standard does not guarantee that a function pointer fits in a void * (more on this later)." },
+            { "strong": "The type is lost, not stored", "text": " — nothing inside a void * records what it points to. You must know the real type from context, from a tag, or from documentation." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "first-void-program",
+      "title": "Your First void Pointer Program",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One <code>void *</code> variable is pointed at three completely different objects in turn. Each time, it is cast back to the correct type before being dereferenced."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "void_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int    n = 42;",
+            "    double d = 3.14;",
+            "    char   c = 'A';",
+            "",
+            "    void *vp = &n;                           /* points to an int */",
+            "    printf(\"int    : %d\\n\", *(int *)vp);",
+            "",
+            "    vp = &d;                                 /* same variable, now a double */",
+            "    printf(\"double : %.2f\\n\", *(double *)vp);",
+            "",
+            "    vp = &c;                                 /* and now a char */",
+            "    printf(\"char   : %c\\n\", *(char *)vp);",
+            "",
+            "    printf(\"same size as char *: %s\\n\", sizeof(void *) == sizeof(char *) ? \"yes\" : \"no\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "int    : 42",
+            "double : 3.14",
+            "char   : A",
+            "same size as char *: yes"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the expression <code>*(int *)vp</code> from the inside out: <code>vp</code> is the generic address, <code>(int *)</code> tells the compiler to treat it as an address of an <code>int</code>, and the outer <code>*</code> reads the integer. The cast does not change the address, it only <strong>tells the compiler how to interpret it</strong>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "no-dereference",
+      "title": "Why You Cannot Dereference a void Pointer",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To evaluate <code>*p</code>, the compiler must know the <strong>size</strong> of the object (how many bytes to load) and its <strong>type</strong> (how to interpret those bytes). <code>void</code> is an incomplete type with neither, so dereferencing a <code>void *</code> is a compile-time error."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "no_deref.c",
+          "lines": [
+            "int x = 5;",
+            "void *p = &x;",
+            "",
+            "printf(\"%d\", *p);            /* ERROR: dereferencing 'void *' pointer */",
+            "",
+            "printf(\"%d\", *(int *)p);    /* RIGHT: cast to int * first, then dereference */",
+            "",
+            "int *ip = p;                 /* ALSO RIGHT: convert to a typed pointer, then use it */",
+            "printf(\"%d\", *ip);"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When the same <code>void *</code> is used many times, it is clearer to convert it <strong>once</strong> into a named typed pointer (<code>int *ip = p;</code>) than to repeat the cast in every expression."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "void-arithmetic",
+      "title": "Pointer Arithmetic on void * — Standard C vs GNU Extension",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Pointer arithmetic needs the size of the pointed-to type: <code>p + 1</code> moves forward by <code>sizeof *p</code> bytes. Since <code>void</code> has no size, <strong>standard C does not allow arithmetic on <code>void *</code></strong>. GCC and Clang accept it anyway, as an extension that treats <code>sizeof(void)</code> as 1, so <code>p + 1</code> moves one byte. Other compilers, such as MSVC, reject it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The portable way to move a generic pointer by a number of bytes is to convert it to <code>unsigned char *</code> (or <code>char *</code>) first, because the size of a character type is exactly 1 by definition."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "void_arithmetic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int arr[3] = {10, 20, 30};",
+            "    void *base = arr;",
+            "",
+            "    /* void *bad = base + 1;     not portable: GNU extension, warns with -Wpointer-arith */",
+            "",
+            "    /* portable: step by bytes through an unsigned char * */",
+            "    int *second = (int *)((unsigned char *)base + sizeof(int));",
+            "    int *third  = (int *)((unsigned char *)base + 2 * sizeof(int));",
+            "",
+            "    printf(\"second = %d\\n\", *second);",
+            "    printf(\"third  = %d\\n\", *third);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "second = 20",
+            "third  = 30"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The offset is measured in <strong>bytes</strong>, so you multiply the element index by the element size yourself. This exact pattern, <code>(unsigned char *)base + i * size</code>, is the heart of every generic function in the C library and in the examples that follow."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conversion-table",
+      "title": "Which Conversions Are Allowed?",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Conversion", "Cast Needed?", "Comment"],
+          "rows": [
+            ["int * → void *", "No", "Always safe; the type is forgotten"],
+            ["void * → int *", "No in C (yes in C++)", "Safe only if the pointer really holds the address of a suitably aligned int"],
+            ["void * → double * when it holds an int", "No, but wrong", "Compiles fine, then reads the wrong type: undefined behaviour"],
+            ["const int * → void *", "Warning", "Discards const. Use const void * instead"],
+            ["int ** → void **", "Not compatible", "void ** is an ordinary pointer to a void *, not a generic pointer"],
+            ["void * ↔ function pointer", "Not guaranteed", "Not covered by ISO C; POSIX requires it, but portable code should avoid it"],
+            ["void * → integer (uintptr_t)", "Yes", "Allowed, but only for specific purposes such as printing or hashing an address"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "malloc-void",
+      "title": "malloc, calloc and realloc Return void *",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The memory allocators cannot know what you will store, so they return a generic <code>void *</code>. In C this converts to any object pointer automatically, so <strong>the cast is unnecessary</strong> and most C style guides recommend leaving it out."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "malloc_no_cast.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *a = malloc(5 * sizeof *a);        /* no cast; sizeof *a follows the pointer's type */",
+            "    if (a == NULL) {",
+            "        return 1;",
+            "    }",
+            "",
+            "    int sum = 0;",
+            "    for (int i = 0; i < 5; i++) {",
+            "        a[i] = (i + 1) * 10;",
+            "        sum += a[i];",
+            "    }",
+            "",
+            "    printf(\"sum = %d\\n\", sum);",
+            "",
+            "    free(a);",
+            "    a = NULL;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "sum = 150"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Why leave the cast out", "text": " — in old C89 code, a cast could hide a forgotten #include <stdlib.h>, because the compiler assumed malloc returned int. Modern compilers warn anyway, but the cast adds noise and repeats the type, which can drift out of sync." },
+            { "strong": "Why C++ is different", "text": " — C++ does not convert void * implicitly, so C++ code (or headers shared with C++) must cast. Write idiomatic code for the language you are actually using." },
+            { "strong": "Use sizeof *a, not sizeof(int)", "text": " — if the type of a changes later, the allocation size updates automatically." },
+            { "strong": "free takes a void * too", "text": " — free(void *ptr) accepts any object pointer, which is why one function can release memory of every type." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "library-void",
+      "title": "void * in the Standard Library — memcpy, memset, memcmp, qsort",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Many of the most important library functions are generic, and their prototypes show exactly how <code>void *</code> and <code>const void *</code> are used."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Prototype (simplified)", "Role of void *"],
+          "rows": [
+            ["memcpy", "void *memcpy(void *dest, const void *src, size_t n)", "Copies n raw bytes between non-overlapping blocks of any type"],
+            ["memmove", "void *memmove(void *dest, const void *src, size_t n)", "Same, but safe when the blocks overlap"],
+            ["memset", "void *memset(void *s, int c, size_t n)", "Fills n bytes with the byte value c"],
+            ["memcmp", "int memcmp(const void *a, const void *b, size_t n)", "Compares n bytes of two blocks"],
+            ["qsort", "void qsort(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *))", "Sorts an array of any element type, using your comparator"],
+            ["bsearch", "void *bsearch(const void *key, const void *base, size_t n, size_t size, int (*cmp)(const void *, const void *))", "Binary-searches a sorted array of any element type"],
+            ["malloc / free", "void *malloc(size_t n);  void free(void *p)", "Allocate and release memory without knowing its eventual type"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two patterns repeat in every prototype. First, <strong>a size travels with the pointer</strong>, because a <code>void *</code> alone says nothing about how much memory there is. Second, <strong>source parameters are <code>const void *</code></strong>, which promises the function will only read through them."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "mem_functions.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    int a[3] = {1, 2, 3};",
+            "    int b[3];",
+            "",
+            "    memcpy(b, a, sizeof a);                       /* copy 3 ints as raw bytes */",
+            "    printf(\"memcmp equal: %d\\n\", memcmp(a, b, sizeof a) == 0);",
+            "",
+            "    memset(b, 0, sizeof b);                       /* zero every byte */",
+            "    printf(\"after memset: %d %d %d\\n\", b[0], b[1], b[2]);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "memcmp equal: 1",
+            "after memset: 0 0 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A classic trap: <code>memset</code> works on <strong>bytes</strong>, not on array elements. <code>memset(b, 1, sizeof b)</code> does not set every <code>int</code> to 1; it sets every byte to 1, so on a platform with 4-byte ints each element becomes 0x01010101, which is 16843009. Use <code>memset</code> for 0 (and for character arrays), and a loop for any other value."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "my-memcpy",
+      "title": "Writing Your Own Generic Function — a Tiny memcpy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Inside a generic function the type is unknown, so the work is done <strong>one byte at a time</strong> through <code>unsigned char *</code>. This is exactly how a simple <code>memcpy</code> is written."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "my_memcpy.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "void *my_memcpy(void *dest, const void *src, size_t n) {",
+            "    unsigned char *d = dest;              /* generic -> byte pointer, no cast needed */",
+            "    const unsigned char *s = src;         /* keep const: we only read from src */",
+            "",
+            "    while (n--) {",
+            "        *d++ = *s++;",
+            "    }",
+            "    return dest;",
+            "}",
+            "",
+            "int main(void) {",
+            "    char text[] = \"hello\";",
+            "    char copy[6];",
+            "    my_memcpy(copy, text, sizeof text);   /* works for char arrays ... */",
+            "    printf(\"copied: %s\\n\", copy);",
+            "",
+            "    int a[3] = {1, 2, 3};",
+            "    int b[3];",
+            "    my_memcpy(b, a, sizeof a);            /* ... and for int arrays */",
+            "    printf(\"ints  : %d %d %d\\n\", b[0], b[1], b[2]);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "copied: hello",
+            "ints  : 1 2 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Why <code>unsigned char *</code>? The standard allows any object to be examined as a sequence of <code>unsigned char</code>, and the type has no trap values or alignment demands. If the two blocks overlap, this byte-by-byte forward copy can overwrite source bytes before reading them: use <code>memmove</code> in that situation."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "generic-swap",
+      "title": "A Generic swap Function",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Without <code>void *</code>, you would need one swap function per type. A generic swap takes the two addresses <strong>and the size of the objects</strong>, and exchanges them byte by byte."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "swap_any.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stddef.h>",
+            "",
+            "typedef struct {",
+            "    int x;",
+            "    int y;",
+            "} Point;",
+            "",
+            "void swap_any(void *a, void *b, size_t size) {",
+            "    unsigned char *pa = a;",
+            "    unsigned char *pb = b;",
+            "",
+            "    for (size_t i = 0; i < size; i++) {",
+            "        unsigned char tmp = pa[i];",
+            "        pa[i] = pb[i];",
+            "        pb[i] = tmp;",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    int x = 10, y = 20;",
+            "    swap_any(&x, &y, sizeof x);",
+            "    printf(\"x = %d, y = %d\\n\", x, y);",
+            "",
+            "    double p = 1.5, q = 2.5;",
+            "    swap_any(&p, &q, sizeof p);",
+            "    printf(\"p = %.1f, q = %.1f\\n\", p, q);",
+            "",
+            "    Point s = {1, 2}, t = {3, 4};",
+            "    swap_any(&s, &t, sizeof s);",
+            "    printf(\"s = (%d, %d), t = (%d, %d)\\n\", s.x, s.y, t.x, t.y);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "x = 20, y = 10",
+            "p = 2.5, q = 1.5",
+            "s = (3, 4), t = (1, 2)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One function swaps an <code>int</code>, a <code>double</code> and a struct. The catch is that <strong>nothing checks the size you pass</strong>. Calling <code>swap_any(&amp;i, &amp;d, sizeof i)</code> with an <code>int</code> and a <code>double</code> would swap only the first bytes of the double and corrupt it, with no compiler warning. Both arguments must point to objects of the same type, and <code>size</code> must be that type's size."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "type-tags",
+      "title": "Keeping Track of the Type — Tagged Generic Values",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>void *</code> cannot tell you what it points to, so generic code needs another source of that information. One common choice is an explicit <strong>type tag</strong> passed next to the pointer, as <code>printf</code>'s format string does."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "type_tag.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef enum { T_INT, T_DOUBLE, T_STRING } Type;",
+            "",
+            "void print_value(const void *p, Type t) {",
+            "    switch (t) {",
+            "        case T_INT:",
+            "            printf(\"int    : %d\\n\", *(const int *)p);",
+            "            break;",
+            "        case T_DOUBLE:",
+            "            printf(\"double : %.1f\\n\", *(const double *)p);",
+            "            break;",
+            "        case T_STRING:",
+            "            printf(\"string : %s\\n\", (const char *)p);",
+            "            break;",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    int n = 7;",
+            "    double d = 2.5;",
+            "    const char *s = \"hello\";",
+            "",
+            "    print_value(&n, T_INT);",
+            "    print_value(&d, T_DOUBLE);",
+            "    print_value(s, T_STRING);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "int    : 7",
+            "double : 2.5",
+            "string : hello"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The other common choice is <strong>agreement by design</strong>: <code>qsort</code> never needs a tag because the caller supplies a comparator that already knows the element type. Either way, the rule is the same: <strong>the code that converts <code>void *</code> back must know the real type, and nothing in the language checks it for you</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "type_confusion.c",
+          "lines": [
+            "double d = 1.5;",
+            "void *v = &d;",
+            "",
+            "int *ip = v;                  /* compiles without any warning */",
+            "printf(\"%d\\n\", *ip);         /* BUG: a double read as an int: undefined behaviour */"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "qsort-bsearch",
+      "title": "qsort and bsearch — Comparators Built on void *",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>qsort</code> sorts an array of any element type. It receives the array as <code>void *</code>, the element count and the element size, and calls your <strong>comparator</strong> with two <code>const void *</code> pointers to elements. Inside the comparator, you convert them to the real element type and return a negative number, zero, or a positive number."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "qsort_bsearch.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "int cmp_int(const void *a, const void *b) {",
+            "    int x = *(const int *)a;",
+            "    int y = *(const int *)b;",
+            "    return (x > y) - (x < y);            /* -1, 0 or 1: never overflows */",
+            "}",
+            "",
+            "int cmp_str(const void *a, const void *b) {",
+            "    /* each element is a const char *, so a and b point to const char * objects */",
+            "    const char *const *pa = a;",
+            "    const char *const *pb = b;",
+            "    return strcmp(*pa, *pb);",
+            "}",
+            "",
+            "int main(void) {",
+            "    int arr[] = {42, 7, 19, 3, 25};",
+            "    int n = sizeof arr / sizeof arr[0];",
+            "",
+            "    qsort(arr, n, sizeof arr[0], cmp_int);",
+            "",
+            "    printf(\"Sorted ints:\");",
+            "    for (int i = 0; i < n; i++) {",
+            "        printf(\" %d\", arr[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "",
+            "    const char *names[] = {\"pear\", \"apple\", \"fig\"};",
+            "    qsort(names, 3, sizeof names[0], cmp_str);",
+            "    printf(\"Sorted names: %s %s %s\\n\", names[0], names[1], names[2]);",
+            "",
+            "    int key = 19;",
+            "    int *found = bsearch(&key, arr, n, sizeof arr[0], cmp_int);",
+            "    if (found != NULL) {",
+            "        printf(\"%d found at index %d\\n\", key, (int)(found - arr));",
+            "    }",
+            "",
+            "    key = 8;",
+            "    if (bsearch(&key, arr, n, sizeof arr[0], cmp_int) == NULL) {",
+            "        printf(\"%d not found\\n\", key);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Sorted ints: 3 7 19 25 42",
+            "Sorted names: apple fig pear",
+            "19 found at index 2",
+            "8 not found"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Never write return x - y;", "text": " — subtraction can overflow. If x is INT_MAX and y is -1, the result does not fit in an int, which is undefined behaviour and gives a wrong ordering. The (x > y) - (x < y) form is always safe." },
+            { "strong": "For an array of strings the comparator receives pointers to pointers", "text": " — each element is a const char *, so the void * given to the comparator points at that element, and must be converted to const char *const *." },
+            { "strong": "bsearch needs a sorted array", "text": " — and the same comparator ordering that sorted it. On an unsorted array the result is meaningless." },
+            { "strong": "bsearch returns a void * to the matching element, or NULL", "text": " — assign it to a typed pointer and check for NULL before using it." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "const-void",
+      "title": "const void * — Promising Not to Modify",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A plain <code>void *</code> parameter says 'I may change what this points to'. A <code>const void *</code> parameter says 'I will only read it'. Use it for every input parameter of a generic function: it documents the contract and lets callers pass pointers to <code>const</code> data."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "const_void.c",
+          "lines": [
+            "const int k = 5;",
+            "",
+            "void *bad = &k;               /* warning: discards the const qualifier */",
+            "const void *ok = &k;          /* correct: const is kept */",
+            "",
+            "int copy = *(const int *)ok;  /* convert back WITH const, then read */",
+            "",
+            "/* The three places where the const goes: */",
+            "const void *p1;               /* pointer to const data; p1 itself can change */",
+            "void *const p2 = NULL;        /* constant pointer; the data it points to can change */",
+            "const void *const p3 = NULL;  /* neither can change */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When converting back, keep the qualifier: <code>(const int *)ok</code>, not <code>(int *)ok</code>. Casting <code>const</code> away and then writing through the pointer to an object that was defined <code>const</code> is undefined behaviour."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "void-double-pointer",
+      "title": "The void ** Trap — It Is Not a Generic Pointer-to-Pointer",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The rule 'any object pointer converts to <code>void *</code>' applies to <strong>one level</strong>. A <code>void **</code> is not 'a pointer to any pointer'. It is simply a pointer to a <code>void *</code> object, and <code>int **</code> does not convert to it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "void_double_pointer.c",
+          "lines": [
+            "int x = 5;",
+            "int *p = &x;",
+            "",
+            "void **vp = &p;               /* ERROR or warning: incompatible pointer types */",
+            "",
+            "/* A function like this cannot safely accept any T ** as a void ** */",
+            "void free_and_null(void **pp) {",
+            "    free(*pp);",
+            "    *pp = NULL;",
+            "}",
+            "free_and_null(&p);            /* WRONG: &p is an int **, not a void ** */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The reason is that <code>int *</code> and <code>void *</code> are different types that may even have different representations, so writing a <code>void *</code> through an <code>int **</code> alias is not guaranteed to work. Two safe alternatives exist: write a <strong>macro</strong> that works on the real type, or pass a <code>void *</code> that points to the pointer and treat it with care."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "free_and_null_macro.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "#define FREE_AND_NULL(p) do { free(p); (p) = NULL; } while (0)",
+            "",
+            "int main(void) {",
+            "    int *p = malloc(sizeof *p);",
+            "    if (p == NULL) {",
+            "        return 1;",
+            "    }",
+            "    *p = 9;",
+            "",
+            "    FREE_AND_NULL(p);                  /* works for ANY pointer type, no void ** needed */",
+            "",
+            "    printf(\"p is NULL: %s\\n\", p == NULL ? \"yes\" : \"no\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "p is NULL: yes"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "function-pointers",
+      "title": "void * and Function Pointers — Not the Same Thing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>void *</code> is the generic pointer for <strong>data objects</strong>. Functions are not objects in the C standard, and the standard does <strong>not</strong> guarantee that a function pointer can be stored in a <code>void *</code> and recovered. On some architectures (for example those that keep code and data in separate address spaces) the two kinds of pointer even have different sizes."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "POSIX does require it", "text": " — dlsym returns a function address as a void *, so on POSIX systems the conversion works in practice. It is a platform guarantee, not an ISO C one." },
+            { "strong": "The portable generic function pointer", "text": " — any function pointer can be converted to any other function pointer type and back. Use a neutral type such as typedef void (*GenericFn)(void) to store one, and convert back before calling." },
+            { "strong": "Calling through the wrong type is undefined", "text": " — converting back to the exact original function type is required before the call." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "generic_fn_pointer.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef void (*GenericFn)(void);          /* neutral storage type for any function */",
+            "",
+            "int add(int a, int b) {",
+            "    return a + b;",
+            "}",
+            "",
+            "int main(void) {",
+            "    GenericFn stored = (GenericFn)add;    /* function pointer -> function pointer: OK */",
+            "",
+            "    int (*back)(int, int) = (int (*)(int, int))stored;   /* restore the exact type */",
+            "    printf(\"add(2, 3) = %d\\n\", back(2, 3));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "add(2, 3) = 5"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "callback-context",
+      "title": "The Callback Context Pointer — void *userdata",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C has no closures, so a callback cannot capture local variables. The standard workaround is an extra <code>void *</code> parameter, usually called <code>ctx</code>, <code>user_data</code> or <code>arg</code>, that the library hands back to your callback unchanged. You pass the address of whatever state the callback needs. This pattern appears in <code>pthread_create</code>, GUI toolkits, <code>qsort_r</code> and almost every C library with callbacks."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "callback_ctx.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef void (*Visit)(int value, void *ctx);",
+            "",
+            "void for_each(const int *arr, int n, Visit fn, void *ctx) {",
+            "    for (int i = 0; i < n; i++) {",
+            "        fn(arr[i], ctx);                 /* ctx is passed through untouched */",
+            "    }",
+            "}",
+            "",
+            "typedef struct {",
+            "    int count;",
+            "    int total;",
+            "} Stats;",
+            "",
+            "void collect(int value, void *ctx) {",
+            "    Stats *s = ctx;                      /* convert back to the type we passed in */",
+            "    s->count++;",
+            "    s->total += value;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int data[] = {4, 8, 15, 16, 23, 42};",
+            "    Stats stats = {0, 0};",
+            "",
+            "    for_each(data, 6, collect, &stats);  /* pass the address of our state */",
+            "",
+            "    printf(\"count = %d, total = %d\\n\", stats.count, stats.total);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "count = 6, total = 108"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>for_each</code> knows nothing about <code>Stats</code>; it simply forwards the pointer. Only the code that <strong>creates</strong> the context and the callback that <strong>receives</strong> it share an understanding of its real type. Make sure the context object is still alive when the callback runs: passing the address of a local variable to a callback that fires later is a dangling-pointer bug."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "alignment-aliasing",
+      "title": "Alignment and Strict Aliasing — The Quiet Rules",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>void *</code> lets you convert freely, the compiler cannot stop you from converting to a type that is wrong in a more subtle way than a plain mismatch. Two rules matter."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Alignment", "text": " — many types must live at addresses that are multiples of their alignment (often 4 for int, 8 for double). Converting a byte pointer to an int * is undefined if the address is not suitably aligned, and on some processors it crashes at once. Memory from malloc is aligned for any type, but a pointer into the middle of a char buffer may not be." },
+            { "strong": "Strict aliasing", "text": " — an object may be accessed only through its own type, a compatible type, or a character type. Reading a float's bits through an int * is undefined and optimising compilers may produce surprising results." },
+            { "strong": "The safe way to reinterpret bytes", "text": " — copy them with memcpy into an object of the target type. Compilers turn this into a single instruction when the sizes are small, and it is always well defined." },
+            { "strong": "Character types are the exception", "text": " — you may always inspect any object through unsigned char *, which is why generic byte-wise code uses it." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "safe_reinterpret.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "#include <stdint.h>",
+            "",
+            "int main(void) {",
+            "    float f = 1.0f;",
+            "    uint32_t bits;",
+            "",
+            "    /* uint32_t *p = (uint32_t *)&f;  *p;    violates strict aliasing: do not do this */",
+            "",
+            "    memcpy(&bits, &f, sizeof bits);          /* well-defined way to reinterpret the bytes */",
+            "",
+            "    printf(\"bits of 1.0f = 0x%08X\\n\", (unsigned)bits);   /* IEEE 754 single precision */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "bits of 1.0f = 0x3F800000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The output assumes a platform where <code>float</code> is IEEE 754 single precision with the same byte order as the integer, which is true on all mainstream desktop and mobile processors. The point of the example is the technique: <strong>use <code>memcpy</code>, not a pointer cast, to reinterpret bytes</strong>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How a Generic Function Uses a void Pointer — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every generic routine in C follows the same life cycle: the caller forgets the type, the function works with bytes or with an agreed type, and the caller gets the type back. Seeing it as a flow shows where the responsibilities lie."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Caller Has a Typed Pointer",         "sublabel": "int *, double *, struct Point * ...",                          "type": "start" },
+            { "id": "2", "label": "➡️ Pass as void * Plus a Size",          "sublabel": "Implicit conversion; the type information is lost",             "type": "process" },
+            { "id": "3", "label": "❓ Does the Function Know the Type?",    "sublabel": "From a type tag, a comparator or documentation",                "type": "decision" },
+            { "id": "4", "label": "🎯 Convert to That Typed Pointer",       "sublabel": "int *ip = p;  then use ip normally",                            "type": "process" },
+            { "id": "5", "label": "🔢 Convert to unsigned char *",          "sublabel": "Work in bytes: base + i * size, memcpy, swap",                  "type": "process" },
+            { "id": "6", "label": "⚙️ Do the Work",                         "sublabel": "Read, write, copy, compare or call the callback",               "type": "process" },
+            { "id": "7", "label": "↩️ Return or Update",                    "sublabel": "May return a void * to an element, or NULL for none",           "type": "process" },
+            { "id": "8", "label": "🏁 Caller Converts Back to Its Type",    "sublabel": "The caller must use the same type it started with",             "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "call" },
+            { "from": "2", "to": "3", "label": "enter function" },
+            { "from": "3", "to": "4", "label": "yes" },
+            { "from": "3", "to": "5", "label": "no, only the size" },
+            { "from": "4", "to": "6", "label": "typed access" },
+            { "from": "5", "to": "6", "label": "byte access" },
+            { "from": "6", "to": "7", "label": "finished" },
+            { "from": "7", "to": "8", "label": "return" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The compiler checks nothing between step 2 and step 8. If the type used at step 4 or step 8 differs from the one at step 1, the program still compiles. That unchecked gap is the entire risk of <code>void *</code>, and the reason the rest of this chapter stresses discipline."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for void Pointers in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📏", "title": "Always Pass the Size", "text": "A void * carries no length or element size. Generic functions should take a size_t for the element size (and a count), exactly as qsort and memcpy do." },
+            { "icon": "🔒", "title": "Use const void * for Inputs", "text": "Mark every read-only generic parameter const void *. It documents the contract and accepts const data without warnings." },
+            { "icon": "🎯", "title": "Convert Once, Early", "text": "Assign the void * to a named typed pointer at the top of the function (const Point *p = elem;) instead of repeating casts in every expression." },
+            { "icon": "🔢", "title": "Use unsigned char * for Byte Math", "text": "For offsets, copying and swapping, step through (unsigned char *)p + i * size. Never rely on void * arithmetic, which is only a GNU extension." },
+            { "icon": "🏷️", "title": "Make the Type Recoverable", "text": "Pair the pointer with a type tag, a comparator or a documented contract, so the code that converts back always knows the real type." },
+            { "icon": "🔔", "title": "Build with Warnings and Sanitizers", "text": "Compile with -Wall -Wextra -Wpointer-arith -Wcast-qual -Wcast-align and test with -fsanitize=address,undefined to catch const violations, void arithmetic and misaligned access." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "void-proscons",
+      "title": "void * as a Design Tool — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>void *</code> is how C achieves generic programming. It is powerful, and it has a real cost, so use it where it pays off. Here is a balanced view."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "One Function for Many Types", "text": "A single qsort, memcpy or container works for every element type, so there is no duplicated code per type." },
+            { "title": "Needs No Casts When Receiving", "text": "In C, void * converts to any object pointer implicitly, so generic code and its callers stay short." },
+            { "title": "Enables Callbacks with State", "text": "The ctx pattern lets a callback receive arbitrary data without global variables." },
+            { "title": "Hides Implementation Details", "text": "Opaque handles (a void * given back to the caller) let a library keep its internal types private." }
+          ],
+          "cons": [
+            { "title": "No Type Safety", "text": "The compiler accepts any conversion. Passing a double * where an int * was expected compiles cleanly and fails at run time." },
+            { "title": "The Size Must Travel Separately", "text": "A wrong size or count silently corrupts memory, and nothing warns you." },
+            { "title": "Harder to Read and Debug", "text": "Debuggers show only an address, and the real type must be deduced from context." },
+            { "title": "Casts Can Hide Real Bugs", "text": "Habitual casts silence warnings that would have pointed at genuine mistakes. For small, fixed type sets, a macro, a union or separate typed functions may be safer." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with void Pointers in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in beginner code and in real bug reports. Learn to spot each one on sight."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Dereferencing a void * directly", "text": " — *p is a compile error. Convert to a typed pointer first: *(int *)p." },
+            { "strong": "Doing arithmetic on void *", "text": " — p + 1 is not standard C and works only as a GNU extension. Step through unsigned char * instead." },
+            { "strong": "Converting back to the wrong type", "text": " — a double stored in a void * and read as an int * compiles fine and is undefined behaviour." },
+            { "strong": "Passing the wrong size to a generic function", "text": " — a bad size in swap_any, memcpy or qsort corrupts memory without any diagnostic." },
+            { "strong": "Using void ** as a generic pointer-to-pointer", "text": " — int ** does not convert to void **. Use a macro or a different design." },
+            { "strong": "Casting away const", "text": " — converting const void * to void * and writing through it is undefined behaviour if the object was defined const." },
+            { "strong": "Writing return a - b; in a comparator", "text": " — subtraction can overflow. Use (a > b) - (a < b)." },
+            { "strong": "Using memset to set non-zero values in an int array", "text": " — it fills bytes, not elements. memset(a, 1, n * sizeof *a) does not set the ints to 1." },
+            { "strong": "Storing a function pointer in a void *", "text": " — ISO C does not guarantee it works. Use a neutral function pointer type." },
+            { "strong": "Casting the result of malloc in C", "text": " — it is unnecessary and clutters the code. Write int *p = malloc(n * sizeof *p);." },
+            { "strong": "Passing a local variable's address as callback context that outlives it", "text": " — the callback then receives a dangling pointer. Keep the context alive until the callback is finished." },
+            { "strong": "Assuming sizeof(void) is 1", "text": " — it is a GNU extension. In standard C, sizeof(void) is invalid; sizeof(void *) is the size of the pointer itself." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — A Generic Dynamic Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program builds a small <strong>generic vector</strong> that stores elements of any type in a growing block of raw memory. It records the <strong>element size</strong> (because <code>void *</code> alone cannot), uses <code>unsigned char *</code> for byte offsets, copies elements in with <code>memcpy</code>, grows with a safe <code>realloc</code> pattern, and uses a callback with a <code>void *ctx</code> to visit elements. The same code stores <code>int</code> values and <code>Point</code> structs. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "generic_vec.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "typedef struct {",
+            "    int x;",
+            "    int y;",
+            "} Point;",
+            "",
+            "typedef struct {",
+            "    void  *data;                 /* raw storage: the element type is unknown here */",
+            "    size_t elem_size;            /* so the size of one element must be stored */",
+            "    size_t len;",
+            "    size_t cap;",
+            "} Vec;",
+            "",
+            "int vec_init(Vec *v, size_t elem_size) {",
+            "    if (v == NULL || elem_size == 0) {",
+            "        return -1;               /* guard clause */",
+            "    }",
+            "    v->data = NULL;",
+            "    v->elem_size = elem_size;",
+            "    v->len = 0;",
+            "    v->cap = 0;",
+            "    return 0;",
+            "}",
+            "",
+            "int vec_push(Vec *v, const void *elem) {",
+            "    if (v == NULL || elem == NULL) {",
+            "        return -1;",
+            "    }",
+            "",
+            "    if (v->len == v->cap) {",
+            "        size_t new_cap = (v->cap == 0) ? 2 : v->cap * 2;",
+            "        void *tmp = realloc(v->data, new_cap * v->elem_size);",
+            "        if (tmp == NULL) {",
+            "            return -1;           /* the old block is still valid and still owned by v */",
+            "        }",
+            "        v->data = tmp;",
+            "        v->cap = new_cap;",
+            "    }",
+            "",
+            "    memcpy((unsigned char *)v->data + v->len * v->elem_size, elem, v->elem_size);",
+            "    v->len++;",
+            "    return 0;",
+            "}",
+            "",
+            "void *vec_at(const Vec *v, size_t i) {",
+            "    if (v == NULL || i >= v->len) {",
+            "        return NULL;             /* NULL means 'no such element' */",
+            "    }",
+            "    return (unsigned char *)v->data + i * v->elem_size;",
+            "}",
+            "",
+            "void vec_for_each(const Vec *v, void (*fn)(const void *elem, void *ctx), void *ctx) {",
+            "    if (v == NULL || fn == NULL) {",
+            "        return;",
+            "    }",
+            "    for (size_t i = 0; i < v->len; i++) {",
+            "        fn(vec_at(v, i), ctx);",
+            "    }",
+            "}",
+            "",
+            "void vec_free(Vec *v) {",
+            "    if (v == NULL) {",
+            "        return;",
+            "    }",
+            "    free(v->data);",
+            "    v->data = NULL;              /* reset after free */",
+            "    v->len = 0;",
+            "    v->cap = 0;",
+            "}",
+            "",
+            "void sum_int(const void *elem, void *ctx) {",
+            "    *(int *)ctx += *(const int *)elem;",
+            "}",
+            "",
+            "void print_point(const void *elem, void *ctx) {",
+            "    const Point *p = elem;",
+            "    int *count = ctx;",
+            "    *count += 1;",
+            "    printf(\"  point %d: (%d, %d)\\n\", *count, p->x, p->y);",
+            "}",
+            "",
+            "int main(void) {",
+            "    Vec nums;",
+            "    vec_init(&nums, sizeof(int));",
+            "",
+            "    for (int i = 1; i <= 5; i++) {",
+            "        int square = i * i;",
+            "        if (vec_push(&nums, &square) != 0) {",
+            "            vec_free(&nums);",
+            "            return 1;",
+            "        }",
+            "    }",
+            "",
+            "    int total = 0;",
+            "    vec_for_each(&nums, sum_int, &total);",
+            "    int *third = vec_at(&nums, 2);",
+            "",
+            "    printf(\"Stored ints    : %zu\\n\", nums.len);",
+            "    printf(\"Sum of squares : %d\\n\", total);",
+            "    printf(\"Third element  : %d\\n\", *third);",
+            "    printf(\"Index 9 is NULL: %s\\n\", vec_at(&nums, 9) == NULL ? \"yes\" : \"no\");",
+            "    vec_free(&nums);",
+            "",
+            "    Vec pts;",
+            "    vec_init(&pts, sizeof(Point));",
+            "",
+            "    Point a = {1, 2}, b = {3, 4};",
+            "    if (vec_push(&pts, &a) != 0 || vec_push(&pts, &b) != 0) {",
+            "        vec_free(&pts);",
+            "        return 1;",
+            "    }",
+            "",
+            "    int count = 0;",
+            "    printf(\"Points:\\n\");",
+            "    vec_for_each(&pts, print_point, &count);",
+            "    vec_free(&pts);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Stored ints    : 5",
+            "Sum of squares : 55",
+            "Third element  : 9",
+            "Index 9 is NULL: yes",
+            "Points:",
+            "  point 1: (1, 2)",
+            "  point 2: (3, 4)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that the vector never says <code>int</code> or <code>Point</code> in its own code. It works because <strong>the caller supplies the element size at creation</strong> and <strong>converts back to the right type when reading</strong>. Alignment is safe here because the block comes from <code>realloc</code> (aligned for any type) and every offset is a multiple of the element size."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\ntypedef struct {\n    int x;\n    int y;\n} Point;\n\ntypedef struct {\n    void  *data;\n    size_t elem_size;\n    size_t len;\n    size_t cap;\n} Vec;\n\nint vec_init(Vec *v, size_t elem_size) {\n    if (v == NULL || elem_size == 0) {\n        return -1;\n    }\n    v->data = NULL;\n    v->elem_size = elem_size;\n    v->len = 0;\n    v->cap = 0;\n    return 0;\n}\n\nint vec_push(Vec *v, const void *elem) {\n    if (v == NULL || elem == NULL) {\n        return -1;\n    }\n\n    if (v->len == v->cap) {\n        size_t new_cap = (v->cap == 0) ? 2 : v->cap * 2;\n        void *tmp = realloc(v->data, new_cap * v->elem_size);\n        if (tmp == NULL) {\n            return -1;\n        }\n        v->data = tmp;\n        v->cap = new_cap;\n    }\n\n    memcpy((unsigned char *)v->data + v->len * v->elem_size, elem, v->elem_size);\n    v->len++;\n    return 0;\n}\n\nvoid *vec_at(const Vec *v, size_t i) {\n    if (v == NULL || i >= v->len) {\n        return NULL;\n    }\n    return (unsigned char *)v->data + i * v->elem_size;\n}\n\nvoid vec_for_each(const Vec *v, void (*fn)(const void *elem, void *ctx), void *ctx) {\n    if (v == NULL || fn == NULL) {\n        return;\n    }\n    for (size_t i = 0; i < v->len; i++) {\n        fn(vec_at(v, i), ctx);\n    }\n}\n\nvoid vec_free(Vec *v) {\n    if (v == NULL) {\n        return;\n    }\n    free(v->data);\n    v->data = NULL;\n    v->len = 0;\n    v->cap = 0;\n}\n\nvoid sum_int(const void *elem, void *ctx) {\n    *(int *)ctx += *(const int *)elem;\n}\n\nvoid print_point(const void *elem, void *ctx) {\n    const Point *p = elem;\n    int *count = ctx;\n    *count += 1;\n    printf(\"  point %d: (%d, %d)\\n\", *count, p->x, p->y);\n}\n\nint main(void) {\n    Vec nums;\n    vec_init(&nums, sizeof(int));\n\n    for (int i = 1; i <= 5; i++) {\n        int square = i * i;\n        if (vec_push(&nums, &square) != 0) {\n            vec_free(&nums);\n            return 1;\n        }\n    }\n\n    int total = 0;\n    vec_for_each(&nums, sum_int, &total);\n    int *third = vec_at(&nums, 2);\n\n    printf(\"Stored ints    : %zu\\n\", nums.len);\n    printf(\"Sum of squares : %d\\n\", total);\n    printf(\"Third element  : %d\\n\", *third);\n    printf(\"Index 9 is NULL: %s\\n\", vec_at(&nums, 9) == NULL ? \"yes\" : \"no\");\n    vec_free(&nums);\n\n    Vec pts;\n    vec_init(&pts, sizeof(Point));\n\n    Point a = {1, 2}, b = {3, 4};\n    if (vec_push(&pts, &a) != 0 || vec_push(&pts, &b) != 0) {\n        vec_free(&pts);\n        return 1;\n    }\n\n    int count = 0;\n    printf(\"Points:\\n\");\n    vec_for_each(&pts, print_point, &count);\n    vec_free(&pts);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand the C void Pointer?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I know what void * is", "text": " — a generic object pointer that holds any address but remembers no type, and is different from NULL." },
+            { "strong": "☑️ I know the conversion rules", "text": " — object pointer to void * and back needs no cast in C, and a round trip gives back the original pointer." },
+            { "strong": "☑️ I can explain why it cannot be dereferenced", "text": " — void has no size and no type, so I convert to a typed pointer first." },
+            { "strong": "☑️ I handle arithmetic portably", "text": " — I step through unsigned char * with element size, and I know void * arithmetic is only a GNU extension." },
+            { "strong": "☑️ I can read the prototypes of memcpy, qsort and bsearch", "text": " — and I know why the size and const void * appear in them." },
+            { "strong": "☑️ I can write a correct comparator", "text": " — converting const void * to the element type, and returning (a > b) - (a < b) instead of a - b." },
+            { "strong": "☑️ I avoid the void ** trap", "text": " — int ** is not convertible to void **, and I use a macro or another design." },
+            { "strong": "☑️ I keep the type recoverable", "text": " — with a size, a tag or a comparator, and I never convert back to a different type." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C void Pointer — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The void pointer is tested in nearly every <strong>campus placement and lab viva</strong>, usually through questions on dereferencing, arithmetic, <code>malloc</code> casts and how generic functions such as <code>qsort</code> work."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a void pointer in C, and why is it called a generic pointer?",
+              "a": "A void pointer (void *) is a pointer with no associated type. It can hold the address of an object of any type, and any object pointer converts to it and back without loss. Because one pointer type works for all data types, it is called a generic pointer, and it is the basis of functions such as malloc, free, memcpy and qsort. It records only an address, not what the address contains or how big it is.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why can't a void pointer be dereferenced directly?",
+              "a": "Dereferencing needs to know how many bytes to access and how to interpret them. The type void is incomplete: it has no size and no representation, so *p on a void * is a compile-time error. You must first convert the pointer to a typed pointer, as in *(int *)p, and the conversion must match the real type of the object.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Is pointer arithmetic allowed on a void pointer?",
+              "a": "Not in standard C, because arithmetic scales by the size of the pointed-to type and void has none. GCC and Clang allow it as an extension that treats sizeof(void) as 1, and warn with -Wpointer-arith; MSVC rejects it. Portable code converts to unsigned char * (or char *) first and adds an offset in bytes, for example (unsigned char *)base + i * size.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is the difference between a void pointer and a NULL pointer?",
+              "a": "They are unrelated concepts. void * is a pointer type that can hold the address of any object. NULL is a value, a null pointer constant, meaning 'points to no object'. A void pointer can hold a valid address or NULL, and a pointer of any other type, such as int *, can also be NULL. Both are unsafe to dereference directly, but for different reasons: void has no type, NULL has no object.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. Should you cast the return value of malloc in C?",
+              "a": "No. malloc returns void *, and C converts it implicitly to any object pointer, so the cast is unnecessary. In old C89 code a cast could even hide a missing #include <stdlib.h>, because without the prototype the compiler assumed an int return. The cast is required in C++, which does not convert void * implicitly. The preferred C form is p = malloc(n * sizeof *p);.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. How does qsort sort an array of any type?",
+              "a": "qsort receives the array as void *, the number of elements, the size of one element and a comparator function pointer. It cannot know the type, so it moves elements as blocks of that many bytes and calls the comparator with two const void * pointers to elements. The comparator, written by the caller, converts them to the real type and returns negative, zero or positive. Because the type information lives in the comparator and the size argument, the same qsort works for ints, strings and structs.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What goes wrong with this comparator: int cmp(const void *a, const void *b) { return *(int *)a - *(int *)b; }",
+              "a": "The subtraction can overflow. For example, if the first value is INT_MAX and the second is -1, the true result does not fit in an int, which is undefined behaviour for signed integers and gives a wrong sign. It also casts away const unnecessarily. Write int x = *(const int *)a; int y = *(const int *)b; return (x > y) - (x < y); which always returns -1, 0 or 1.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. Can a function pointer be stored in a void pointer?",
+              "a": "ISO C does not guarantee it. void * is the generic pointer for objects, and functions are not objects. On some architectures function and data pointers have different sizes. POSIX requires the conversion to work (dlsym depends on it), so it works on POSIX systems, but portable code should use a neutral function pointer type, such as typedef void (*GenericFn)(void);, and convert back to the exact function type before calling.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. Why is void ** not a generic pointer to any pointer?",
+              "a": "The implicit conversion to void * applies to a pointer to an object, but void ** is a pointer to an object of type void *, an ordinary pointer type. int ** is a pointer to int *, a different type, and the two are incompatible, so the conversion produces a warning or error. Writing through it would also treat an int * object as a void * object, which is not guaranteed to be valid. Use a macro or a design that does not need a generic pointer-to-pointer.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q10. What is the difference between void * and char *, and why use unsigned char * for byte operations?",
+              "a": "Both have the same size and representation by the standard, but char * knows its target type is a one-byte character, so you can dereference it and do arithmetic. void * cannot. For raw memory operations, unsigned char * is preferred because the standard allows any object to be examined as an array of unsigned char, the type has no trap representations, and its values are not affected by whether plain char is signed. That is why memcpy-style code converts the void * parameters to unsigned char *.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of void Pointers",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Will this compile? int x = 5; void *p = &x; printf(\"%d\", *p);",
+              "a": "No. Dereferencing a void * is a compile-time error because void has no size or type. Convert first: printf(\"%d\", *(int *)p);, which prints 5.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed by: int x = 5; void *p = &x; int *q = p; printf(\"%d %d\", *q, q == &x);",
+              "a": "It prints 5 1. A void * converts back to int * implicitly in C, and the round trip yields a pointer equal to the original, so *q is 5 and the comparison is true.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Is void *p = malloc(10); p++; valid in standard C? What do GCC and Clang do?",
+              "a": "It is not valid in standard C, because arithmetic on void * needs sizeof(void), which does not exist (a constraint violation). GCC and Clang accept it as an extension, treating the size as 1 so p moves forward by one byte, and warn with -Wpointer-arith or -Wpedantic. Portable code uses ((unsigned char *)p) + 1.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is the output of: int arr[] = {10, 20, 30}; void *p = arr; printf(\"%d\", *(int *)((char *)p + sizeof(int)));",
+              "a": "It prints 20. The char * cast makes the arithmetic count in bytes, so adding sizeof(int) moves exactly one int forward, to arr[1]. Casting back to int * and dereferencing reads 20.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is wrong with: double d = 2.5; void *v = &d; int *ip = v; printf(\"%d\", *ip);",
+              "a": "It compiles without a warning, but the program reads a double object through an int pointer. That violates the strict aliasing rule and treats the bytes of a floating-point value as an integer, so the behaviour is undefined and the printed value is meaningless. A void * must be converted back to the type it originally pointed to, here double *.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A function swap_any(void *a, void *b, size_t size) is called as swap_any(&i, &d, sizeof i) with int i and double d. What happens?",
+              "a": "Only sizeof i bytes (typically 4) are exchanged between the int and the first bytes of the double, so the double's representation is corrupted and the int receives part of a floating-point value. Nothing in the language detects this, because both arguments convert to void * silently. Both pointers must refer to objects of the same type, and size must match that type.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Explain the error: int x = 1; int *p = &x; void **vp = &p;",
+              "a": "&p has type int **, while vp is a void **. They are incompatible pointer types: void ** is a pointer to a void * object, not a generic pointer to any pointer. The compiler warns or errors, and writing through vp would treat the int * object as a void *, which the standard does not guarantee to work. Use a macro such as #define FREE_AND_NULL(p) do { free(p); (p) = NULL; } while (0) instead of a void ** parameter.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Why can memset(arr, 1, sizeof arr) on an int array of 4-byte ints not produce an array of ones? What value does each element get?",
+              "a": "memset fills individual bytes with the given value, not whole elements. Every byte of every int becomes 0x01, so each 4-byte int becomes 0x01010101, which is 16843009 in decimal. Use memset only for the value 0 (or for byte-sized elements); for any other value, assign the elements in a loop.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Generic Power, Your Responsibility",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The void pointer is the tool that lets one C function serve every type: it copies bytes, sorts elements, hands state to callbacks and hides library internals. Its strength and its danger come from the same fact. <strong>The type is erased</strong>, so the compiler cannot help, and every conversion back is a promise you make that the type is right."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know what <code>void *</code> is and how it differs from NULL; which conversions are implicit; why it cannot be dereferenced and why arithmetic on it is non-standard; how <code>malloc</code>, <code>memcpy</code>, <code>qsort</code> and <code>bsearch</code> use it; how to write your own generic swap, copy and container with <code>unsigned char *</code> and an element size; how <code>const void *</code>, type tags and callback contexts keep generic code honest; and why <code>void **</code>, function pointers, alignment and strict aliasing need extra care."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["What it is", "✅ A generic object pointer: any address, no type, no size"],
+            ["Conversion", "✅ To and from any object pointer without a cast in C; a round trip returns the original pointer"],
+            ["Dereference", "✅ Not allowed directly: convert to the real typed pointer first"],
+            ["Arithmetic", "✅ Not standard C: use unsigned char * and multiply by the element size"],
+            ["Generic functions", "✅ Pass void *, a size and, if needed, a type tag or a comparator"],
+            ["const", "✅ Use const void * for inputs; keep const when converting back"],
+            ["Traps", "✅ void ** is not generic; function pointers are not guaranteed to fit; wrong types and sizes compile silently"],
+            ["Safe reinterpretation", "✅ Use memcpy into an object of the target type, not a pointer cast"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn the <strong>C Dangling Pointer</strong>: the pointer that was valid once but now refers to memory that has been freed or has gone out of scope, and a common hidden bug in the callback and generic-container code you have just written."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> a void pointer forgets the type, so you must remember it: pass the size, convert once to the right type, keep const, and let the compiler warnings and sanitizers double-check you. 🧩"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can I dereference a void pointer in C?",
+        "a": "Not directly. A void pointer has no type, so the compiler does not know how many bytes to read or how to interpret them, and *p is a compile-time error. Convert it to a typed pointer first, for example *(int *)p or int *ip = p; followed by *ip. The type you convert to must match the type of the object the pointer really refers to."
+      },
+      {
+        "q": "Is void pointer arithmetic allowed?",
+        "a": "In standard C it is not, because arithmetic scales by the size of the pointed-to type and void has none. GCC and Clang allow it as an extension in which p + 1 advances one byte, but it is not portable and MSVC rejects it. For portable byte offsets, convert to unsigned char * and add the offset, such as (unsigned char *)p + n."
+      },
+      {
+        "q": "Do I need to cast the result of malloc?",
+        "a": "Not in C. malloc returns void *, which converts implicitly to any object pointer type, so p = malloc(n * sizeof *p); is the preferred form. The cast is required in C++, which does not allow that implicit conversion. In C, an unnecessary cast only adds clutter and repeats the type, which can fall out of sync with the declaration."
+      },
+      {
+        "q": "What is the difference between void * and char * for raw memory?",
+        "a": "Both have the same size and representation. char * has a known element size of one byte, so you can dereference it and do arithmetic with it, while void * cannot be dereferenced and has no standard arithmetic. For byte-level work, convert the void * to unsigned char *, which the standard allows for inspecting any object and which avoids sign problems."
+      },
+      {
+        "q": "Can a void pointer hold a function pointer?",
+        "a": "ISO C does not guarantee it, because void * is defined for object pointers and functions are not objects. It works on POSIX systems, where dlsym depends on it, and on most common platforms, but it can fail on architectures with separate code and data address spaces. For portable code, store function addresses in a neutral function pointer type such as void (*)(void) and convert back to the exact type before calling."
+      },
+      {
+        "q": "How do I make my own functions generic in C?",
+        "a": "Take the data as void * (or const void * for input), also take the element size, and, if needed, a callback or a type tag that knows the real type. Inside, use unsigned char * for byte offsets and memcpy or memmove for copying. Return a void * to an element or NULL when appropriate. Document clearly which real type the caller must use, because the compiler cannot check it, and consider C11 _Generic or macros when the set of types is small and fixed."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Null Pointer",              "path": "/c/c-null-pointer/" },
+    "next": { "label": "Next: C Wild Pointer →",    "path": "/c/c-wild-pointer/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Meaning",              "dd": "Generic pointer: any object address, no type" },
+      { "dt": "Declare",              "dd": "void *p = NULL;" },
+      { "dt": "Convert",              "dd": "To and from any object pointer without a cast (in C)" },
+      { "dt": "Dereference",          "dd": "Not allowed: use *(int *)p first" },
+      { "dt": "Arithmetic",           "dd": "Not standard C: use (unsigned char *)p + n" },
+      { "dt": "Helpful flags",        "dd": "-Wall -Wextra -Wpointer-arith -Wcast-qual -fsanitize=address,undefined" }
+    ],
+    "tags": ["C void Pointer","void * in C","Generic Pointer","Dereference void Pointer","void Pointer Arithmetic","qsort Comparator","bsearch","memcpy memset memcmp","const void Pointer","void Double Pointer","Callback Context","Strict Aliasing","Generic Container","Pointers in C"]
+  }
+}

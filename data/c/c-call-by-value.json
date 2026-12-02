@@ -1,0 +1,1082 @@
+{
+  "meta": {
+    "title": "Call by Value in C | How Arguments Are Copied, Pointers, Structs, Arrays & Common Bugs Explained | Ashi Coder",
+    "description": "Understand call by value in C with output-verified examples: why a parameter has its own address, what exactly is copied for ints, pointers, arrays and structs, shallow copy bugs, return by value, why scanf needs & but printf does not, function vs macro evaluation, comparison with Java, Python and C++, compiler warnings and interview questions.",
+    "keywords": "call by value in c, pass by value c, call by reference in c, does c support call by reference, pass by value vs pass by reference, struct pass by value c, shallow copy struct c, array pass by value c, why scanf needs address, parameter set but not used, function vs macro c, java pass by value, call by value interview questions c, c function arguments copy, return struct by value c",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-call-by-value/",
+    "ogTitle": "Call by Value in C | How Arguments Are Copied, Pointers, Structs, Arrays & Common Bugs Explained | Ashi Coder",
+    "ogDescription": "What C really copies when you call a function, why pointers do not make it call by reference, and the struct, array and scanf surprises that follow from one simple rule.",
+    "ogUrl": "https://ashicoder.com/c/c-call-by-value/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "20 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-02",
+    "schemaDateModified": "2026-12-02",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 6400
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Call by Value" }
+  ],
+
+  "articleHeader": {
+    "badge": "📄 C Functions",
+    "title": "Call by Value in C — What Really Gets Copied",
+    "subtitle": "Learn the one rule behind every C function call: arguments are copied. See proof with addresses, what happens to ints, pointers, arrays and structs, why shallow copies cause crashes, and why scanf needs an & while printf does not."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-02", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "20 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "photocopy-rule",
+      "title": "The Photocopy Rule",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When you apply for a bank account, the clerk does not keep your original Aadhaar card. You hand over a <strong>photocopy</strong>, and the clerk may stamp it, underline it or scribble on it. Your original, in your wallet, stays exactly as it was. That is <strong>call by value</strong>: when you call a function, C makes a <em>copy</em> of every argument and gives the copy to the function."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Now suppose that instead of a photocopy you tell the clerk <strong>your home address</strong>. The clerk cannot change your wallet, but could walk to your house and rearrange the furniture. That is what passing a <strong>pointer</strong> does: the address itself is still copied (the clerk has his own slip of paper), yet it leads to your original data."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every surprise in this chapter is a consequence of those two pictures. C has <strong>exactly one</strong> parameter-passing mechanism, and it is by value. Terms like 'call by reference' describe something a programmer builds on top of it using pointers. In technical interviews and lab vivas, 'Does C support call by reference?' is one of the most common first questions, and the right answer is a confident <em>no, but pointers let me achieve the same effect</em>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "proof-with-addresses",
+      "title": "Proof: A Parameter Is a Different Variable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Rather than trusting the rule, test it. The function below receives the value of <code>x</code> and also, as a second argument, the address of the caller's <code>x</code>. It then compares that address with the address of its own parameter."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "parameter_identity.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void inspect(int n, const int *callers_x) {",
+            "    printf(\"inside:  n = %d\\n\", n);",
+            "    printf(\"inside:  is &n the same address as the caller's x? %s\\n\",",
+            "           (&n == callers_x) ? \"yes\" : \"no\");",
+            "",
+            "    n = 99;                          /* scribble on the copy */",
+            "    printf(\"inside:  n is now %d\\n\", n);",
+            "}",
+            "",
+            "int main(void) {",
+            "    int x = 25;",
+            "",
+            "    inspect(x, &x);",
+            "    printf(\"main:    x = %d\\n\", x);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "inside:  n = 25",
+            "inside:  is &n the same address as the caller's x? no",
+            "inside:  n is now 99",
+            "main:    x = 25"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function starts with the same <em>value</em> (25) but at a <strong>different address</strong>, so it is a different variable. Writing 99 into <code>n</code> changes only the copy. I compare addresses with <code>==</code> instead of printing them with <code>%p</code> because the actual numbers change from run to run (address layout randomisation), while the yes/no answer never does."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "what-gets-copied",
+      "title": "What Exactly Is Copied for Each Kind of Argument",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "'Everything is copied' is correct but incomplete, because <em>what</em> you hand over differs by type. The table is worth memorising, since almost every call-by-value bug comes from misjudging one row."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Argument", "What the Function Receives", "Can It Change the Caller's Original?", "Why"],
+          "rows": [
+            ["int, double, char, enum", "A copy of the value", "No", "The copy is a separate variable"],
+            ["Pointer (int *p)", "A copy of the address", "The pointed-to data: yes. The caller's pointer variable: no", "Two pointers now hold the same address"],
+            ["Array name (int a[])", "A copy of the address of element 0", "The array elements: yes. The array itself cannot be reassigned", "An array expression decays to a pointer, so no array is copied"],
+            ["Struct (Point p)", "A full member-by-member copy", "No, but memory reached through pointer members is shared", "The struct is copied; what its pointers point at is not"],
+            ["Struct containing an array", "A copy of the whole embedded array", "No", "The array lives inside the struct, so it travels with it"],
+            ["Function name", "A copy of a function pointer", "Not applicable: code is not data", "A function name decays to a pointer to the function"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "parameter-is-a-free-variable",
+      "title": "A Parameter Is a Free Local Variable: Use It",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the function owns its copy, you can modify the parameter without any worry for the caller. Many beginners write <code>int copy = n;</code> and work on <code>copy</code>, believing they must protect the argument. They do not. The parameter is already private."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "count_bits.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static unsigned count_set_bits(unsigned n) {",
+            "    unsigned count = 0;",
+            "    while (n != 0) {            /* consume the parameter itself as the loop variable */",
+            "        count += n & 1u;",
+            "        n >>= 1;",
+            "    }",
+            "    return count;",
+            "}",
+            "",
+            "int main(void) {",
+            "    unsigned year = 2024;",
+            "",
+            "    printf(\"%u has %u set bits\\n\", year, count_set_bits(year));",
+            "    printf(\"year is still %u\\n\", year);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "2024 has 7 set bits",
+            "year is still 2024"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "2024 in binary is 11111101000, which has seven 1 bits. The function shifted its copy down to zero, yet <code>year</code> is untouched. One caution: if you declare a parameter <code>const</code>, as in <code>const int n</code>, you forbid yourself from doing this. That is a style choice for the function's own body; it does not change what the caller sees."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-also-copied",
+      "title": "A Pointer Argument Is Copied Too",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passing a pointer does not switch C into some other mode. The address is copied exactly like an integer. What you can reach <em>through</em> the address belongs to the caller, but the pointer variable inside the function is the function's own. The next function does both things to show the difference."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "pointer_copy.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void bump(int *p) {",
+            "    *p += 10;          /* follows the address: changes the caller's element */",
+            "    p++;               /* moves only this function's own copy of the pointer */",
+            "}",
+            "",
+            "int main(void) {",
+            "    int a[3] = {1, 2, 3};",
+            "    int *cursor = a;",
+            "",
+            "    bump(cursor);",
+            "",
+            "    printf(\"a[0] = %d\\n\", a[0]);",
+            "    printf(\"cursor still at a[0]? %s\\n\", (cursor == a) ? \"yes\" : \"no\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "a[0] = 11",
+            "cursor still at a[0]? yes"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Write through the pointer and the caller sees it; move the pointer and the caller does not. If you want a function to move the caller's pointer, you need a pointer to the pointer, as shown in the Function Parameters chapter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "who-changes-what",
+      "title": "Who Changes What: A Decision Path",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When you read a function and wonder whether the caller's data can change, follow this path. It answers the question for every kind of write inside the function body."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "✍️ The Function Writes Something",      "sublabel": "An assignment, ++, or a call that modifies memory",           "type": "start" },
+            { "id": "2", "label": "❓ Is It the Parameter Variable Itself?", "sublabel": "x = 5, x++, p = &y, p++",                                     "type": "decision" },
+            { "id": "3", "label": "🧾 Only the Copy Changes",               "sublabel": "The caller's variable is untouched; the copy dies on return", "type": "process" },
+            { "id": "4", "label": "❓ Is It Memory Reached Through a Pointer?", "sublabel": "*p = 5, p->field = 5, a[i] = 5 where a is a pointer",    "type": "decision" },
+            { "id": "5", "label": "🏠 The Caller's Data Changes",           "sublabel": "The pointer value was copied; the target was never copied",   "type": "process" },
+            { "id": "6", "label": "📦 A Local Variable or Member of a Copied Struct", "sublabel": "Only this call's stack frame is affected",         "type": "process" },
+            { "id": "7", "label": "🏁 Decide Using the Table Above",        "sublabel": "Then check whether pointer members are shared",               "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "classify" },
+            { "from": "2", "to": "3", "label": "yes" },
+            { "from": "2", "to": "4", "label": "no" },
+            { "from": "4", "to": "5", "label": "yes" },
+            { "from": "4", "to": "6", "label": "no" },
+            { "from": "3", "to": "7", "label": "done" },
+            { "from": "5", "to": "7", "label": "done" },
+            { "from": "6", "to": "7", "label": "done" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "arrays-and-call-by-value",
+      "title": "Arrays: Not Passed by Reference, Still Modifiable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Students often say 'arrays are passed by reference in C'. That is wrong, and a quick experiment shows why. What the function receives is a <strong>pointer by value</strong>. Inside the function the parameter is an ordinary pointer variable, so you can increment it, whereas the array in the caller cannot be incremented because it is not a variable you can reassign."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "array_walk.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int sum_walking(int a[], int n) {",
+            "    int s = 0;",
+            "    while (n-- > 0) {",
+            "        s += *a++;              /* legal: a is a pointer variable, private to this call */",
+            "    }",
+            "    return s;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int data[] = {4, 9, 13, 6};",
+            "",
+            "    printf(\"sum = %d, data[0] = %d\\n\", sum_walking(data, 4), data[0]);",
+            "    /* data++;                   error: data is an array, not a pointer variable */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "sum = 32, data[0] = 4"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "If you remove the comment from data++",
+          "lines": [
+            "GCC:   error: lvalue required as increment operand",
+            "Clang: error: cannot increment value of type 'int[4]'"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function walked its pointer all the way to the end of the array, yet <code>data</code> in <code>main</code> still names the first element. The array was never copied (only its address was), which is why writes through <code>a[i]</code> reach the caller's elements, and also why <code>sizeof</code> inside the function gives the size of a pointer."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "struct-shallow-copy",
+      "title": "Structs: A Full Copy, But Only a Shallow One",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Pass a struct by value and every member is copied, including a whole embedded array. That sounds completely safe, and it is, <strong>until the struct contains a pointer</strong>. The pointer member is copied like any other value, so the copy and the original now point to the <em>same</em> memory. This is called a <strong>shallow copy</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "shallow_copy.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "typedef struct {",
+            "    char *name;         /* points to heap memory */",
+            "    int   id;",
+            "} Employee;",
+            "",
+            "static void touch(Employee e) {",
+            "    e.id = 0;           /* changes the copy only */",
+            "    e.name[0] = 'X';    /* writes through the copied pointer: the heap block is shared */",
+            "}",
+            "",
+            "int main(void) {",
+            "    Employee a;",
+            "    a.name = malloc(8);",
+            "    if (a.name == NULL) {",
+            "        return 1;",
+            "    }",
+            "    strcpy(a.name, \"Kavya\");",
+            "    a.id = 7;",
+            "",
+            "    touch(a);",
+            "    printf(\"name = %s, id = %d\\n\", a.name, a.id);",
+            "",
+            "    free(a.name);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "name = Xavya, id = 7"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>id</code> was protected by the copy, but the text was changed because both structs point at one block of heap memory. The danger gets bigger when the function <em>frees</em> that block, as the next section shows from a real project."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "ahmedabad-anecdote",
+      "title": "The Courier Log That Printed Garbage",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A few years ago I was helping a pharmacy-chain team in Ahmedabad with an order-dispatch tool. Every night it processed a batch of 3,874 orders, handed each to a courier-booking function, and wrote a line to an audit log. After a refactoring, the audit log began to show random symbols in the item field for some orders, and now and then the whole process aborted with <code>double free or corruption</code>. The booking code itself was correct. I rebuilt with <code>-fsanitize=address</code>, and AddressSanitizer reported <code>ERROR: AddressSanitizer: heap-use-after-free</code>, pointing straight at the logging line. The culprit was a helper that took the order <strong>by value</strong>:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "dispatch_bug.c",
+          "lines": [
+            "typedef struct {",
+            "    int   id;",
+            "    char *items;                /* heap-allocated text, owned by the order */",
+            "} Order;",
+            "",
+            "static void ship_and_release(Order o) {      /* o is a COPY of the caller's struct */",
+            "    book_courier(o.id, o.items);",
+            "    free(o.items);                           /* releases the block both structs point to ... */",
+            "}                                            /* ... but the caller's pointer still holds the old address */",
+            "",
+            "/* in the caller */",
+            "ship_and_release(order);",
+            "write_audit_line(order.id, order.items);     /* BUG: reads memory that has been freed */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before the refactoring, the logging call happened <em>before</em> the release, so the bug had never been visible. Freeing through a copy releases the shared block but cannot clear the caller's pointer, because the function holds only its own copy of it. The fix was to give the function the address of the order, so it can free the memory <strong>and</strong> null the real pointer:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "dispatch_fixed.c",
+          "lines": [
+            "static void ship_and_release(Order *o) {",
+            "    book_courier(o->id, o->items);",
+            "    free(o->items);",
+            "    o->items = NULL;             /* the caller's pointer is cleared too */",
+            "}",
+            "",
+            "/* in the caller */",
+            "write_audit_line(order.id, order.items);     /* log first while the data is alive */",
+            "ship_and_release(&order);"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My rule since then: <strong>a function that takes ownership of memory (or frees it) must receive a pointer to the owner, never a copy of the owner.</strong> A by-value struct with a pointer member is a read-only view at best. If I see a struct with pointer members passed by value in a code review, I stop and ask who owns what."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cost-of-copying",
+      "title": "The Cost of Copying",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Copying an <code>int</code> is free for practical purposes. Copying a big struct is not. The copy is made on <strong>every call</strong>, in stack memory, before the function body even starts."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "copy_cost.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    int pixels[1000];",
+            "    int id;",
+            "} Frame;",
+            "",
+            "static int id_by_value(Frame f)           { return f.id; }",
+            "static int id_by_pointer(const Frame *f)  { return f->id; }",
+            "",
+            "int main(void) {",
+            "    Frame cam = { .id = 17 };",
+            "",
+            "    printf(\"sizeof(Frame) = %zu bytes\\n\", sizeof(Frame));",
+            "    printf(\"by value copies %zu bytes, by pointer copies %zu bytes\\n\",",
+            "           sizeof(Frame), sizeof(const Frame *));",
+            "    printf(\"ids: %d %d\\n\", id_by_value(cam), id_by_pointer(&cam));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical 64-bit system)",
+          "lines": [
+            "sizeof(Frame) = 4004 bytes",
+            "by value copies 4004 bytes, by pointer copies 8 bytes",
+            "ids: 17 17"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Stack pressure", "text": " — a struct of 500,000 ints is 2,000,000 bytes. Passing it by value once typically needs more space than the 1 MB default stack of a Windows process, and a program that works on Linux (8 MB) can crash there." },
+            { "strong": "Small structs may be free", "text": " — on x86-64 Linux (the System V ABI), a struct of 16 bytes or less can travel in registers, while larger ones are copied through memory. An optimiser can also remove copies when a function is inlined. Neither is guaranteed by the language, so do not design around it." },
+            { "strong": "My default", "text": " — scalars and tiny value-like structs (a 2-D point, a date) by value; anything with several fields or an array inside by const pointer: const Frame *f." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "return-by-value",
+      "title": "Return by Value: The Safe Direction",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same copying rule applies to <strong>returned values</strong>, and here it works in your favour. A function may build a struct in a local variable and return it; a copy travels to the caller, and the local variable can die without harm. Compare this with returning a <em>pointer</em> to a local, which is the dangling-pointer bug from the Functions chapter."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "midpoint.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    int x;",
+            "    int y;",
+            "} Point;",
+            "",
+            "static Point midpoint(Point a, Point b) {",
+            "    Point m = { (a.x + b.x) / 2, (a.y + b.y) / 2 };",
+            "    return m;                   /* a copy travels back; the local m may safely vanish */",
+            "}",
+            "",
+            "int main(void) {",
+            "    Point p = {2, 8};",
+            "    Point q = {10, 4};",
+            "    Point m = midpoint(p, q);",
+            "",
+            "    printf(\"midpoint = (%d, %d)\\n\", m.x, m.y);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "midpoint = (6, 6)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Conceptually the struct is copied on the way in (twice, for <code>a</code> and <code>b</code>) and once on the way out. Compilers usually build the result directly in the caller's storage, so the cost is smaller than it sounds, but unlike C++17, <strong>C does not guarantee</strong> that. What matters for correctness is that returning by value is always safe, as long as the struct does not hide pointers to its own local data."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "printf-vs-scanf",
+      "title": "Why scanf Needs an & but printf Does Not",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is one of the most useful applications of this chapter. <code>printf</code> only needs to <em>look at</em> your values, so a copy is enough. <code>scanf</code> has to <em>store</em> values into your variables, and a copy would be useless: it could fill in its private copy and the caller would never see anything. So <code>scanf</code> must be told <strong>where</strong> your variables live, which is exactly what <code>&amp;</code> supplies."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "sscanf_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    const char *line = \"27 Meera\";",
+            "    int  age;",
+            "    char name[16];",
+            "",
+            "    /* &age: scanf must write into our variable, so it needs the address */",
+            "    /* name: an array already decays to the address of its first element, so no & */",
+            "    int fields = sscanf(line, \"%d %15s\", &age, name);",
+            "",
+            "    printf(\"fields read = %d\\n\", fields);",
+            "    printf(\"age = %d, name = %s\\n\", age, name);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "fields read = 2",
+            "age = 27, name = Meera"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "I used <code>sscanf</code>, which reads from a string, so the example runs without typing anything; it follows the same rule as <code>scanf</code>. Forget the <code>&amp;</code> on <code>age</code> and the compiler will usually tell you, because <code>scanf</code> is a function it understands specially:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "scanf(\"%d\", age) without the &",
+          "lines": [
+            "GCC and Clang (-Wall): warning: format '%d' expects argument of type 'int *', but argument 2 has type 'int' [-Wformat=]",
+            "Run time: the uninitialised value of age is treated as an address, so the program typically crashes with 'Segmentation fault (core dumped)' or silently corrupts memory"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Also note the checked return value: <code>sscanf</code> returns how many fields it converted. Real programs must test it, because on bad input the variables are left unchanged, and unchanged means uninitialised."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "function-vs-macro",
+      "title": "Call by Value vs a Macro: When the Argument Is Evaluated",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function call evaluates each argument <strong>exactly once</strong>, then copies the result. A macro is plain text substitution, so an argument that appears twice in the macro body is evaluated twice. This is the best practical argument for preferring functions."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "macro_vs_function.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define SQUARE_MACRO(x) ((x) * (x))",
+            "",
+            "static int calls = 0;",
+            "",
+            "static int next_value(void) {          /* pretend this reads a sensor or a counter */",
+            "    calls++;",
+            "    return 5;",
+            "}",
+            "",
+            "static int square_fn(int x) {",
+            "    return x * x;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int a = square_fn(next_value());",
+            "    printf(\"function: %d, next_value called %d time(s)\\n\", a, calls);",
+            "",
+            "    calls = 0;",
+            "    int b = SQUARE_MACRO(next_value());",
+            "    printf(\"macro:    %d, next_value called %d time(s)\\n\", b, calls);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "function: 25, next_value called 1 time(s)",
+            "macro:    25, next_value called 2 time(s)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The macro expands to <code>((next_value()) * (next_value()))</code>, calling the function twice. With a counter that is merely wasteful; if the argument had been <code>i++</code>, the macro would modify <code>i</code> twice in one expression, which is undefined behaviour. Macros also skip type checking and can mis-group operators when written without parentheses: <code>#define DOUBLE(x) x * 2</code> turns <code>DOUBLE(3 + 4)</code> into <code>3 + 4 * 2</code>, which is 11, whereas a function call <code>double_it(3 + 4)</code> receives 7 and returns 14."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "other-languages",
+      "title": "How Other Languages Compare",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Interviewers like to switch languages in the middle of this topic, especially Java. The honest summary is that <strong>C and Java both pass by value</strong>, while C++ and C# add real reference mechanisms."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Language", "Default Passing", "How to Modify the Caller's Variable", "Note"],
+          "rows": [
+            ["C", "By value, always", "Pass a pointer and dereference it", "No reference parameters exist"],
+            ["C++", "By value", "Use a reference parameter (T&) or a pointer", "A reference is an alias, not a copy: a true call by reference"],
+            ["Java", "By value, always", "Cannot reassign the caller's variable; can mutate an object it refers to", "For objects, the reference itself is copied by value"],
+            ["Python", "Object reference passed by value ('call by assignment')", "Mutate a mutable object; rebinding a parameter does not affect the caller's name", "Integers and strings are immutable, so they appear unchangeable"],
+            ["C#", "By value", "ref and out keywords", "Explicit reference passing for variables"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The Java confusion is the same as the C pointer confusion: passing an object's reference lets the method change the object's <em>contents</em>, yet assigning a new object to the parameter inside the method leaves the caller's variable alone. That is the same behaviour as <code>p = &amp;other</code> in C."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-diagnostics",
+      "title": "Compiler Warnings That Catch Call-by-Value Bugs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most common call-by-value mistake is a function that modifies its parameter and was clearly meant to modify the caller's variable. The compiler can often spot it, because the function writes to the parameter and then never reads it again."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "useless_reset.c",
+          "lines": [
+            "void reset(int n) {",
+            "    n = 0;               /* the programmer wanted the caller's variable to become 0 */",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages",
+          "label": "Compile with -Wall -Wextra",
+          "lines": [
+            "GCC:   warning: parameter 'n' set but not used [-Wunused-but-set-parameter]",
+            "Clang: warning: parameter 'n' set but not used [-Wunused-but-set-parameter]    (recent releases)"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "-Wextra is the flag that matters", "text": " — -Wall alone does not report this one. It also tells you nothing when the function reads the parameter after writing it, so the classic bad swap(int a, int b) compiles silently even with -Wall -Wextra. Reading the code is still your main tool." },
+            { "strong": "const on a by-value parameter is invisible to callers", "text": " — void f(const int x) and void f(int x) have compatible types, so a prototype without const may be paired with a definition that has it. The qualifier only restricts the function's own body." },
+            { "strong": "Passing a pointer type that does not match", "text": " — passing int * where double * is expected is a different-types error, and from GCC 14 an error by default. Passing the address of a variable where the function expects a plain value is just as wrong: GCC reports 'makes integer from pointer without a cast'." },
+            { "strong": "Sanitizers find the sharing bugs", "text": " — compile with -fsanitize=address while testing. A shallow-copy double free or a use-after-free through a by-value struct is reported at the exact line, as in the Ahmedabad story." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "How I Decide What to Pass",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔢", "title": "Pass Scalars by Value", "text": "Ints, doubles, chars and enums are cheap to copy and cannot be damaged. The caller's data is protected for free." },
+            { "icon": "🪪", "title": "Modify the Parameter Freely", "text": "The parameter is your private variable. Using it as a loop counter or accumulator is fine; no defensive copy is needed." },
+            { "icon": "🏠", "title": "Use a Pointer for Outputs", "text": "If a function must produce a value in the caller's variable, take its address. Keep the return value for the success or failure status." },
+            { "icon": "🔒", "title": "Use a const Pointer for Big Read-Only Data", "text": "const Record * copies 8 bytes and promises not to write. A by-value struct with many fields copies everything on every call." },
+            { "icon": "🧬", "title": "Treat Pointer Members as Shared", "text": "A struct copy duplicates pointers, not the data behind them. Never free or resize through a copy; pass a pointer to the owner instead." },
+            { "icon": "🔔", "title": "Compile with -Wall -Wextra", "text": "It reports 'parameter set but not used', which is often a function that was meant to change the caller's variable but can only change its copy." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Call-by-Value Mistakes",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Expecting an assignment to a parameter to reach the caller", "text": " — n = 0 changes only the copy. Pass &n and write *n = 0 instead." },
+            { "strong": "Swapping the pointers instead of the values", "text": " — in void swap(int *a, int *b) { int *t = a; a = b; b = t; } only the local pointer copies are exchanged. The values must be swapped through the pointers: int t = *a; *a = *b; *b = t;" },
+            { "strong": "Calling scanf without &", "text": " — the function receives the garbage value of the variable as an address. Arrays and strings (char name[16]) are the exception, since they decay to addresses already." },
+            { "strong": "Saying 'arrays are passed by reference'", "text": " — what is passed is a pointer, by value. The consequences (elements modifiable, sizeof wrong, parameter incrementable) all follow from that." },
+            { "strong": "Freeing or reallocating through a copy of a struct", "text": " — the copy's pointer is released but the caller's pointer is left dangling. Pass the address of the owner." },
+            { "strong": "Passing a large struct by value in a hot loop or deep recursion", "text": " — every call copies it. Use a const pointer." },
+            { "strong": "Using a macro where a function is meant", "text": " — an argument with a side effect is evaluated more than once, and unparenthesised arguments change meaning. Prefer a static inline function." },
+            { "strong": "Returning the address of a parameter", "text": " — a parameter is a local variable, so &n becomes invalid when the function returns, exactly like the address of any other local." },
+            { "strong": "Ignoring 'parameter set but not used'", "text": " — the warning is the compiler telling you that the function's work is thrown away." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "complete-example",
+      "title": "Putting It All Together — A Wallet with Receipts",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This small wallet program uses every idea in this chapter: a deliberately broken <code>bad_debit</code> that works on a copy, a <code>pay</code> function that updates the balance through a pointer and reports success in its return value, a receipt <strong>returned by value</strong>, and a receipt <strong>passed by value</strong> for printing. Predict the output first; one payment must be rejected."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "wallet.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    int id;",
+            "    int amount;",
+            "    int balance_after;",
+            "} Receipt;",
+            "",
+            "/* BUG on purpose: balance is a copy, so the caller never sees the change */",
+            "static void bad_debit(int balance, int amount) {",
+            "    balance -= amount;",
+            "}",
+            "",
+            "/* returns 0 on success, -1 if the payment is invalid or too large */",
+            "static int pay(int *balance, int amount) {",
+            "    if (amount <= 0 || amount > *balance) {",
+            "        return -1;",
+            "    }",
+            "    *balance -= amount;                 /* reaches the caller through the address */",
+            "    return 0;",
+            "}",
+            "",
+            "static Receipt make_receipt(int id, int amount, int balance_after) {",
+            "    Receipt r = { id, amount, balance_after };",
+            "    return r;                           /* returned by value: safe */",
+            "}",
+            "",
+            "static void print_receipt(Receipt r) {  /* small struct, read-only: by value is fine */",
+            "    printf(\"  receipt #%d: paid Rs %d, balance Rs %d\\n\", r.id, r.amount, r.balance_after);",
+            "}",
+            "",
+            "int main(void) {",
+            "    int balance = 2500;",
+            "    int payments[] = {900, 1800, 600};",
+            "    int next_id = 1001;",
+            "",
+            "    bad_debit(balance, 100);",
+            "    printf(\"after bad_debit: balance = %d\\n\", balance);",
+            "",
+            "    for (int i = 0; i < 3; i++) {",
+            "        printf(\"payment of %d:\\n\", payments[i]);",
+            "        if (pay(&balance, payments[i]) != 0) {",
+            "            printf(\"  rejected, balance stays %d\\n\", balance);",
+            "            continue;",
+            "        }",
+            "        print_receipt(make_receipt(next_id++, payments[i], balance));",
+            "    }",
+            "",
+            "    printf(\"final balance = %d\\n\", balance);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "after bad_debit: balance = 2500",
+            "payment of 900:",
+            "  receipt #1001: paid Rs 900, balance Rs 1600",
+            "payment of 1800:",
+            "  rejected, balance stays 1600",
+            "payment of 600:",
+            "  receipt #1002: paid Rs 600, balance Rs 1000",
+            "final balance = 1000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Check the arithmetic: 2500 - 900 = 1600; the 1800 payment is more than 1600, so it is rejected without touching the balance; 1600 - 600 = 1000. Notice that the receipt ids 1001 and 1002 are assigned only for successful payments, because <code>next_id++</code> sits inside the call that runs after the check. Compile it with <code>-Wall -Wextra</code> and look at the warning for <code>bad_debit</code>, then fix that function by giving it an <code>int *</code> parameter."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\ntypedef struct {\n    int id;\n    int amount;\n    int balance_after;\n} Receipt;\n\nstatic void bad_debit(int balance, int amount) {\n    balance -= amount;\n}\n\nstatic int pay(int *balance, int amount) {\n    if (amount <= 0 || amount > *balance) {\n        return -1;\n    }\n    *balance -= amount;\n    return 0;\n}\n\nstatic Receipt make_receipt(int id, int amount, int balance_after) {\n    Receipt r = { id, amount, balance_after };\n    return r;\n}\n\nstatic void print_receipt(Receipt r) {\n    printf(\"  receipt #%d: paid Rs %d, balance Rs %d\\n\", r.id, r.amount, r.balance_after);\n}\n\nint main(void) {\n    int balance = 2500;\n    int payments[] = {900, 1800, 600};\n    int next_id = 1001;\n\n    bad_debit(balance, 100);\n    printf(\"after bad_debit: balance = %d\\n\", balance);\n\n    for (int i = 0; i < 3; i++) {\n        printf(\"payment of %d:\\n\", payments[i]);\n        if (pay(&balance, payments[i]) != 0) {\n            printf(\"  rejected, balance stays %d\\n\", balance);\n            continue;\n        }\n        print_receipt(make_receipt(next_id++, payments[i], balance));\n    }\n\n    printf(\"final balance = %d\\n\", balance);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "Call by Value — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "'Call by value or call by reference?' is among the first technical questions at <strong>campus drives and lab vivas</strong>, and it usually comes with a swap function. Stronger candidates get follow-ups: <em>why does scanf need an address, is an array copied, what happens to a struct with a pointer inside</em>, and in Java rounds, <em>is Java really pass by reference?</em> Product and embedded companies hiring in Bengaluru, Pune and Hyderabad generally pay above the typical service-company fresher baseline, and clean answers to this fundamentals cluster help in their screening rounds."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. Does C support call by reference? How do you get the same effect?",
+              "a": "No. C passes every argument by value: the function receives a copy, and changing the copy never affects the caller's variable. The effect of call by reference is achieved by passing a pointer: the address is copied, but dereferencing the copy reaches the caller's original object. Strictly speaking this is still call by value, with the pointer as the value being passed.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why does scanf need &variable while printf takes the variable directly?",
+              "a": "printf only reads values, so a copy of each argument is sufficient. scanf has to store input into the caller's variables, and a copy would be lost when the function returns, so it needs their addresses. Arrays such as char name[20] need no & because the array name already decays to the address of its first element. Forgetting & is flagged by -Wformat in GCC and Clang, and at run time usually crashes or corrupts memory.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. Are arrays passed by value or by reference in C?",
+              "a": "Neither exactly. An array argument decays to a pointer to its first element, and that pointer is passed by value. The array itself is not copied, so modifications of its elements through the parameter are visible to the caller, and sizeof on the parameter gives the size of a pointer. Inside the function the parameter is a normal pointer variable, so it can even be incremented, which the array in the caller cannot.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. What is printed by: void f(int a, int *b) { a = 10; *b = 20; b = &a; *b = 30; } with int x = 1, y = 2; f(x, &y); printf(\"%d %d\", x, y);",
+              "a": "It prints 1 20. The parameter a is a copy of x, so x stays 1. Writing *b = 20 goes through the address of y and changes it to 20. The assignment b = &a retargets only the function's own copy of the pointer to its local parameter a, and the following *b = 30 changes that local a, so neither x nor y is affected by it.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q5. What happens when you pass a struct containing a pointer member by value?",
+              "a": "All members are copied, so the callee's struct has its own copy of the pointer, but both pointers hold the same address and point at the same memory (a shallow copy). Writing through the pointer in the callee changes the caller's data, and freeing it in the callee leaves the caller with a dangling pointer, which leads to use-after-free and double-free bugs. For ownership changes pass a pointer to the struct, or implement an explicit deep-copy function.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q6. Are void f(const int x) and void f(int x) different function types?",
+              "a": "No. In determining type compatibility, a top-level qualifier on a parameter is ignored, so a prototype void f(int) and a definition void f(const int x) are compatible. The const applies only to the parameter inside the function body, where it forbids assigning to x, and it gives callers no new guarantee because the argument was copied anyway. It matters only for pointer targets such as const int *p.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Is Java pass by reference, since a method can change an object I pass in?",
+              "a": "No. Java is strictly pass by value. For an object argument, what is passed is a copy of the reference. The method can use that copy to change the object's contents, which the caller sees, but assigning a new object to the parameter inside the method has no effect on the caller's variable. This is exactly the behaviour of a pointer parameter in C, where *p = ... changes the target and p = ... changes only the copy.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Who Sees the Change?",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed by: void f(int x) { x++; } ... int a = 4; f(a); printf(\"%d\", a);",
+              "a": "It prints 4. The parameter x is a copy of a, so incrementing it changes only the copy.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed by: int h(int x) { x = x * 2; return x; } ... int a = 5; int b = h(a); printf(\"%d %d\", a, b);",
+              "a": "It prints 5 10. The function doubles its copy and returns the copy's value, which is stored in b, while a is untouched.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. For int a[3] = {1, 2, 3}; and void k(int *p) { p++; *p = 9; }, what does printf(\"%d %d %d\", a[0], a[1], a[2]); show after k(a);",
+              "a": "It prints 1 9 3. The function advances its own copy of the pointer to a[1] and then writes 9 through it, so a[1] changes and the other elements stay as they were.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is printed by: struct S { int v[3]; }; void m(struct S s) { s.v[0] = 100; } ... struct S t = {{1, 2, 3}}; m(t); printf(\"%d\", t.v[0]);",
+              "a": "It prints 1. The array is a member of the struct, so the whole array is copied with it, and the function modifies only its own copy. The same function taking struct S *s would change t.v[0].",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is printed by: struct T { int *p; }; void n(struct T t) { *t.p = 50; } ... int x = 1; struct T t = { &x }; n(t); printf(\"%d\", x);",
+              "a": "It prints 50. The struct is copied, but its pointer member is copied as an address, so the copy points at x as well, and writing through it changes x. This is a shallow copy.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What is printed by: void swap_ptrs(int *a, int *b) { int *t = a; a = b; b = t; } ... int x = 1, y = 2; swap_ptrs(&x, &y); printf(\"%d %d\", x, y);",
+              "a": "It prints 1 2. The function exchanges only its own copies of the two pointers, which does not touch x or y. To swap the values it would have to exchange *a and *b: int t = *a; *a = *b; *b = t;",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. With #define DOUBLE(x) x * 2 and int double_it(int x) { return x * 2; }, what do printf(\"%d\", DOUBLE(3 + 4)); and printf(\"%d\", double_it(3 + 4)); print?",
+              "a": "The macro prints 11 and the function prints 14. The macro expands to 3 + 4 * 2, in which the multiplication binds first. The function receives the single evaluated value 7 and returns 14. Writing the macro as ((x) * 2) would fix it, but a function avoids both this and double evaluation.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "8. This function was meant to set the caller's variable to zero but does not: void reset(int n) { n = 0; }. Fix the function and show the call.",
+              "a": "Take the address: void reset(int *n) { *n = 0; } and call it as reset(&x);. Alternatively, return the new value: int reset(void) { return 0; } and write x = reset();. GCC with -Wextra reports the original as 'parameter n set but not used', which is a hint that the function's work was thrown away.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "9. What goes wrong with int age; scanf(\"%d\", age); and what does the compiler say?",
+              "a": "scanf receives the value of age (uninitialised) where it expects the address of an int, so it tries to write the number to a meaningless address. This typically ends in 'Segmentation fault (core dumped)' or silent memory corruption. GCC and Clang with -Wall warn: format '%d' expects argument of type 'int *', but argument 2 has type 'int'. The correct call is scanf(\"%d\", &age);",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "10. What is printed by: int g(int x, int *y) { x += *y; *y += x; return x; } ... int a = 2, b = 3; int r = g(a, &b); printf(\"%d %d %d\", a, b, r);",
+              "a": "It prints 2 8 5. Inside g, x is a copy of a that becomes 2 + 3 = 5. Then *y, which is b, becomes 3 + 5 = 8. The function returns the copy's value 5, which is stored in r. The caller's a stays 2.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — One Rule, Many Consequences",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Call by value is the single rule that explains why a function cannot change your variable, why <code>scanf</code> needs an address, why arrays seem to be 'passed by reference' and why a struct copy can still damage shared data. Once you see every argument as a photocopy, with pointers as copies of addresses, none of these behaviours is a surprise."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how to prove that a parameter is a separate variable; what is copied for each type; why you can freely modify a parameter; why a pointer argument is copied too; what the shallow copy of a struct does and how it caused a use-after-free in a real batch job; what copying costs; why returning by value is safe; how functions compare with macros; how Java, Python, C++ and C# differ; and which compiler warnings reveal a misunderstanding of the rule."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["The rule", "✅ Every argument is copied into the parameter; C has no other mechanism"],
+            ["Changing the caller's data", "✅ Pass its address and write through the pointer"],
+            ["Pointer arguments", "✅ The address is copied: the target is shared, the pointer variable is not"],
+            ["Arrays", "✅ A pointer to element 0 is passed by value; sizeof then measures a pointer"],
+            ["Structs", "✅ Copied member by member; pointer members still share their targets"],
+            ["scanf and printf", "✅ printf reads copies; scanf needs addresses to store results"],
+            ["Return by value", "✅ Always safe; never return the address of a local or a parameter"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C Call by Reference</strong> (passing pointers deliberately): how to design functions that modify the caller's data safely, with the null checks and <code>const</code> discipline that keep it predictable."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> the function gets a photocopy; if it needs the original, give it the address; and whoever owns heap memory must be reached through a pointer to the owner, never a copy. 📄"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is C pass by value or pass by reference?",
+        "a": "C is always pass by value. Even when you pass a pointer, the pointer variable's value (an address) is copied into the parameter. Because that address leads to the caller's data, the function can modify the original through it, which is why people describe this as 'simulating' call by reference. C++ is different: it has genuine reference parameters (T&), which are aliases and not copies."
+      },
+      {
+        "q": "If C is call by value, why do array changes inside a function persist?",
+        "a": "Because the array itself is not what is copied. The array name decays to a pointer to its first element, and that pointer is passed by value. The function then reads and writes the caller's elements through the copied address. The array is never duplicated, which is also why the function cannot tell how many elements there are unless you pass the length."
+      },
+      {
+        "q": "Can a function change an int in the caller without using pointers?",
+        "a": "Yes, through the return value: write x = double_it(x); and the function computes a new value from its copy and hands the result back. This is often the cleanest design when there is just one result, because the call site shows exactly which variable changes. Pointers become necessary when a function must produce several results or modify a large structure in place."
+      },
+      {
+        "q": "Is passing a struct by value ever the better choice?",
+        "a": "Yes, for small, self-contained value types such as a two-field point, a date or a pair of numbers. The callee cannot corrupt your data, there is no aliasing to reason about, and the compiler may pass small structs in registers. For large structs, or structs containing pointers that own memory, pass a const pointer to read, or a plain pointer to modify."
+      },
+      {
+        "q": "Does const on a by-value parameter make the function safer for the caller?",
+        "a": "No. The caller's variable is already safe because only a copy is passed. A const on a by-value parameter, such as const int n, only prevents the function body from assigning to its own copy, which helps readability at most. The qualifier is not part of the function's type for compatibility, so callers cannot see it. The place where const protects callers is a pointer target, as in const char *s."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Recursion",               "path": "/c/c-function-recursion/" },
+    "next": { "label": "Next: C Call by Reference →", "path": "/c/c-call-by-reference/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "The rule",          "dd": "Every argument is copied into the parameter" },
+      { "dt": "Parameter address", "dd": "Always different from the caller's variable" },
+      { "dt": "Pointer argument",  "dd": "The address is copied; the target is shared" },
+      { "dt": "Array argument",    "dd": "A pointer to element 0, passed by value" },
+      { "dt": "Struct argument",   "dd": "Full copy, but pointer members stay shared" },
+      { "dt": "GCC flag",          "dd": "-Wextra reports 'parameter set but not used'" }
+    ],
+    "tags": ["C Call by Value","Pass by Value","Call by Reference","Pointer Arguments","Array Decay","Struct Copy","Shallow Copy","Return by Value","scanf Address","Function vs Macro","Java Pass by Value","Parameter Passing","C Interview Questions"]
+  }
+}

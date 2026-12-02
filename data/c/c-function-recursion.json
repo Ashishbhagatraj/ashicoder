@@ -1,0 +1,1189 @@
+{
+  "meta": {
+    "title": "C Recursion | Base Case, Call Stack, Tail Recursion, Stack Overflow & Examples Explained | Ashi Coder",
+    "description": "Understand recursion in C with output-verified examples: base case and recursive case, call stack tracing, before-vs-after recursion, binary search, Tower of Hanoi, mutual recursion, tail calls and optimisation, memoization, stack overflow messages, MISRA rules and interview questions.",
+    "keywords": "recursion in c, recursive function in c, base case recursion, call stack c, tail recursion in c, stack overflow c recursion, infinite recursion c, tower of hanoi c, binary search recursive c, memoization fibonacci c, mutual recursion c, recursion vs iteration c, winfinite-recursion gcc, segmentation fault recursion, c recursion interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-function-recursion/",
+    "ogTitle": "C Recursion | Base Case, Call Stack, Tail Recursion, Stack Overflow & Examples Explained | Ashi Coder",
+    "ogDescription": "How recursion really works in C: the call stack, winding and unwinding, tail calls, why deep recursion crashes, and when a loop is the better tool.",
+    "ogUrl": "https://ashicoder.com/c/c-function-recursion/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "24 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-02",
+    "schemaDateModified": "2026-12-02",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 7400
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Recursion" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔁 C Functions",
+    "title": "Recursion in C — Complete Guide with Examples",
+    "subtitle": "Learn how a function that calls itself really works: the base case, the call stack, winding and unwinding, divide and conquer, tail calls, memoization, and why deep recursion crashes a program."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-02", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "24 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-recursion",
+      "title": "Recursion: Solving a Problem by Asking a Smaller One",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Picture a long queue at a railway reservation counter. You cannot see the front, but you want to know your position. So you ask the person ahead of you, 'What is your position?' They ask the person ahead of them, and so on, until the very first person answers 'I am number 1.' Each person then adds one to the answer they received and passes it back. Nobody had to see the whole queue; everybody only needed to <strong>ask a slightly smaller version of the same question</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "That is <strong>recursion</strong>: a function solves a problem by calling <em>itself</em> on a smaller piece of the problem, and combines the answer on the way back. It suits problems that are naturally self-similar: folders inside folders, a tree of product categories, splitting a sorted list in half again and again."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion has a bad reputation among beginners because it looks like magic and fails in dramatic ways (a crash with no useful message). Neither is necessary. This chapter shows exactly what happens in memory during a recursive call, so that the technique becomes a tool you can predict, trace and debug."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "two-parts",
+      "title": "The Two Parts Every Recursive Function Needs",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Shape of a recursive function",
+          "lines": [
+            "return_type solve(problem) {",
+            "    if (problem_is_simplest) {",
+            "        return known_answer;               /* BASE CASE: no further recursion */",
+            "    }",
+            "    return combine(solve(smaller_problem)); /* RECURSIVE CASE: shrink and trust */",
+            "}"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Base case", "text": " — an input so simple that the answer is known directly. It is the only thing that stops the chain of calls. Without it, recursion never ends." },
+            { "strong": "Recursive case", "text": " — the function calls itself with an input that is strictly closer to the base case, then uses the result." },
+            { "strong": "The leap of faith", "text": " — when writing the recursive case, assume the inner call already returns the correct answer for the smaller input. You only have to show how to build the full answer from it." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "digit_sum.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int digit_sum(unsigned int n) {",
+            "    if (n < 10) {",
+            "        return n;                          /* base case: one digit is its own sum */",
+            "    }",
+            "    return (n % 10) + digit_sum(n / 10);   /* last digit + sum of all the other digits */",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"digit_sum(90417) = %d\\n\", digit_sum(90417));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "digit_sum(90417) = 21"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each call removes one digit (<code>n / 10</code>), so the input shrinks toward a single digit, the base case. The answer is 9 + 0 + 4 + 1 + 7 = 21. Before you trust any recursive function, ask three questions: <strong>what is the base case, does every call get closer to it, and does the combining step give the right answer if the inner call is right?</strong>"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "call-stack-trace",
+      "title": "Watching the Call Stack Grow and Shrink",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every call gets its own <strong>stack frame</strong> holding that call's parameters, local variables and the address to return to. During recursion, frames <strong>pile up</strong> (winding) until the base case is reached, then they are <strong>removed one by one</strong> (unwinding) as each call returns its result to the one below. Printing a message on entry and exit, indented by depth, makes this visible."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "trace_sum.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int sum_to(int n, int depth) {",
+            "    printf(\"%*senter sum_to(%d)\\n\", depth * 2, \"\", n);",
+            "",
+            "    int result;",
+            "    if (n == 0) {",
+            "        result = 0;                                  /* base case */",
+            "    } else {",
+            "        result = n + sum_to(n - 1, depth + 1);       /* waits here for the inner call */",
+            "    }",
+            "",
+            "    printf(\"%*sleave sum_to(%d) = %d\\n\", depth * 2, \"\", n, result);",
+            "    return result;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"answer = %d\\n\", sum_to(3, 0));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "enter sum_to(3)",
+            "  enter sum_to(2)",
+            "    enter sum_to(1)",
+            "      enter sum_to(0)",
+            "      leave sum_to(0) = 0",
+            "    leave sum_to(1) = 1",
+            "  leave sum_to(2) = 3",
+            "leave sum_to(3) = 6",
+            "answer = 6"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the indentation as the depth of the stack. All four 'enter' lines happen before any 'leave' line: at the deepest moment, four frames exist at once, each holding its own <code>n</code>. The addition <code>n + ...</code> in the outer frames is <strong>pending</strong> and can only be completed after the inner call returns. That pending work is what keeps the frames alive, and it is the reason very deep recursion costs memory."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stack-flow",
+      "title": "The Winding and Unwinding Cycle",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The diagram shows the loop that every recursive call chain goes through: keep calling with a smaller input until the base case is reached, then unwind, combining the result with each waiting frame."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Call f(n)",                         "sublabel": "A new stack frame is pushed",                              "type": "start" },
+            { "id": "2", "label": "❓ Base Case Reached?",                "sublabel": "The simplest input, such as n == 0",                       "type": "decision" },
+            { "id": "3", "label": "🛑 Return the Known Answer",           "sublabel": "No further calls; this frame is popped",                   "type": "process" },
+            { "id": "4", "label": "📉 Call f with a Smaller Input",       "sublabel": "This frame waits with its locals intact",                  "type": "process" },
+            { "id": "5", "label": "🧮 Combine with This Frame's Values",  "sublabel": "For example n + inner_result; then pop this frame",        "type": "process" },
+            { "id": "6", "label": "❓ More Frames Waiting Below?",        "sublabel": "Each waiting frame still has pending work",                "type": "decision" },
+            { "id": "7", "label": "🏁 Original Caller Gets the Answer",   "sublabel": "The stack is back to its starting depth",                  "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "enter" },
+            { "from": "2", "to": "3", "label": "yes" },
+            { "from": "2", "to": "4", "label": "no" },
+            { "from": "4", "to": "2", "label": "new frame, smaller input" },
+            { "from": "3", "to": "5", "label": "unwind: resume caller" },
+            { "from": "5", "to": "6", "label": "returned" },
+            { "from": "6", "to": "5", "label": "yes: next frame" },
+            { "from": "6", "to": "7", "label": "no" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "before-after",
+      "title": "Before or After the Recursive Call? Order Changes the Output",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because unwinding happens in the reverse order of winding, <strong>where you put a statement relative to the recursive call decides the order of its effects</strong>. Code before the call runs on the way down; code after the call runs on the way back up. The same two functions below print the digits of a number in opposite orders."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "digit_order.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void digits_backwards(unsigned int n) {",
+            "    if (n == 0) {",
+            "        return;",
+            "    }",
+            "    printf(\"%u\", n % 10);        /* BEFORE the call: runs on the way down, last digit first */",
+            "    digits_backwards(n / 10);",
+            "}",
+            "",
+            "static void digits_forwards(unsigned int n) {",
+            "    if (n == 0) {",
+            "        return;",
+            "    }",
+            "    digits_forwards(n / 10);      /* recurse first ... */",
+            "    printf(\"%u\", n % 10);        /* ... AFTER the call: runs on the way back, first digit first */",
+            "}",
+            "",
+            "int main(void) {",
+            "    digits_backwards(2750);",
+            "    printf(\"\\n\");",
+            "    digits_forwards(2750);",
+            "    printf(\"\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "0572",
+            "2750"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second function is the standard trick for printing a number's digits (or its binary form) in natural order without an array: the deepest call holds the leading digit, and it prints first as the stack unwinds. One edge case to remember: both functions print <strong>nothing</strong> for an input of 0, because the base case fires immediately."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "divide-and-conquer",
+      "title": "Divide and Conquer: Recursive Binary Search",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A powerful use of recursion is to <strong>cut the problem in half</strong> on every call. Binary search on a sorted array compares the key with the middle element and then continues in only one half. It has <strong>two base cases</strong>: the range is empty (not found) or the middle element is the key (found)."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "binary_search_rec.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int bsearch_rec(const int *a, int lo, int hi, int key) {",
+            "    if (lo > hi) {",
+            "        return -1;                            /* base case 1: empty range */",
+            "    }",
+            "    int mid = lo + (hi - lo) / 2;             /* safer than (lo + hi) / 2, see below */",
+            "    printf(\"checking index %d (%d)\\n\", mid, a[mid]);",
+            "",
+            "    if (a[mid] == key) {",
+            "        return mid;                           /* base case 2: found */",
+            "    }",
+            "    if (a[mid] < key) {",
+            "        return bsearch_rec(a, mid + 1, hi, key);   /* search the right half */",
+            "    }",
+            "    return bsearch_rec(a, lo, mid - 1, key);       /* search the left half */",
+            "}",
+            "",
+            "int main(void) {",
+            "    int ids[] = {3, 8, 14, 21, 27, 35, 49, 56, 63, 71, 88};",
+            "    int keys[] = {56, 40};",
+            "",
+            "    for (int k = 0; k < 2; k++) {",
+            "        int pos = bsearch_rec(ids, 0, 10, keys[k]);",
+            "        if (pos >= 0) {",
+            "            printf(\"found at index %d\\n\", pos);",
+            "        } else {",
+            "            printf(\"not found\\n\");",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "checking index 5 (35)",
+            "checking index 8 (63)",
+            "checking index 6 (49)",
+            "checking index 7 (56)",
+            "found at index 7",
+            "checking index 5 (35)",
+            "checking index 8 (63)",
+            "checking index 6 (49)",
+            "not found"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Finding 56 took 4 comparisons; a linear scan would have needed 8. The saving grows quickly: a million sorted items need about 20 comparisons. Notice also the <strong>shallow stack</strong>: 20 frames for a million items. Recursion that halves the problem is almost never a stack risk."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "About <code>lo + (hi - lo) / 2</code>: the textbook form <code>(lo + hi) / 2</code> can overflow a signed <code>int</code> for arrays of more than about a billion elements. A famous 2006 write-up by Joshua Bloch showed this bug sitting unnoticed in widely used library code for years. It costs nothing to write the safe form from the start."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "tower-of-hanoi",
+      "title": "Tree-Shaped Problems: Tower of Hanoi",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Some problems break into <strong>two</strong> smaller subproblems at every step. In the Tower of Hanoi you must move <em>n</em> disks from one peg to another, one at a time, never placing a larger disk on a smaller one. The recursive idea: move the top <em>n-1</em> disks out of the way to the spare peg, move the biggest disk, then move the <em>n-1</em> disks on top of it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "hanoi.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static long moves = 0;",
+            "",
+            "static void hanoi(int n, char from, char to, char via) {",
+            "    if (n == 0) {",
+            "        return;                                     /* base case: nothing left to move */",
+            "    }",
+            "    hanoi(n - 1, from, via, to);                    /* park the smaller disks on the spare peg */",
+            "    printf(\"Move disk %d from %c to %c\\n\", n, from, to);",
+            "    moves++;",
+            "    hanoi(n - 1, via, to, from);                    /* bring them on top of disk n */",
+            "}",
+            "",
+            "int main(void) {",
+            "    hanoi(3, 'A', 'C', 'B');",
+            "    printf(\"%ld moves\\n\", moves);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Move disk 1 from A to C",
+            "Move disk 2 from A to B",
+            "Move disk 1 from C to B",
+            "Move disk 3 from A to C",
+            "Move disk 1 from B to A",
+            "Move disk 2 from B to C",
+            "Move disk 1 from A to C",
+            "7 moves"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The minimum number of moves is <strong>2<sup>n</sup> &minus; 1</strong>: 7 for three disks, 1,023 for ten, 1,048,575 for twenty, and 18,446,744,073,709,551,615 for the legendary 64-disk tower. At one move per second, that last one would take roughly 585 billion years. Here is the instructive part: although the <em>running time</em> explodes, the <em>stack depth</em> never exceeds <em>n</em> frames. Many calls does not mean many simultaneous frames; only the calls that are currently waiting occupy the stack."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "strings-and-mutual",
+      "title": "Recursion on Strings and Mutual Recursion",
+      "blocks": [
+        { "type": "subHeading", "text": "Peeling a String from Both Ends" },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "palindrome_rec.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "static int is_pal(const char *s, int lo, int hi) {",
+            "    if (lo >= hi) {",
+            "        return 1;                      /* zero or one character left: always a palindrome */",
+            "    }",
+            "    if (s[lo] != s[hi]) {",
+            "        return 0;                      /* mismatch: stop at once */",
+            "    }",
+            "    return is_pal(s, lo + 1, hi - 1);  /* compare the inner part */",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char *words[] = {\"malayalam\", \"namaste\"};",
+            "",
+            "    for (int i = 0; i < 2; i++) {",
+            "        int len = (int)strlen(words[i]);",
+            "        printf(\"\\\"%s\\\" is %sa palindrome\\n\", words[i], is_pal(words[i], 0, len - 1) ? \"\" : \"not \");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "\"malayalam\" is a palindrome",
+            "\"namaste\" is not a palindrome"
+          ]
+        },
+        { "type": "subHeading", "text": "Mutual (Indirect) Recursion" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion need not be direct. Function <code>A</code> can call <code>B</code>, which calls <code>A</code> again. The compiler reads the file top to bottom, so one of the two functions must be <strong>declared before the other is defined</strong>. This is a real use for the prototypes you learned earlier."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "even_odd_mutual.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int is_odd(unsigned int n);        /* forward declaration: is_even needs it */",
+            "",
+            "static int is_even(unsigned int n) {",
+            "    return n == 0 ? 1 : is_odd(n - 1);",
+            "}",
+            "",
+            "static int is_odd(unsigned int n) {",
+            "    return n == 0 ? 0 : is_even(n - 1);",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"is_even(10) = %d\\n\", is_even(10));",
+            "    printf(\"is_even(7)  = %d\\n\", is_even(7));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "is_even(10) = 1",
+            "is_even(7)  = 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "As a way to test parity this is absurd (use <code>n % 2</code>), but the <em>pattern</em> is how <strong>recursive-descent parsers</strong> work: <code>expression()</code> calls <code>term()</code>, which calls <code>factor()</code>, which calls <code>expression()</code> again for a parenthesised sub-expression."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "tail-recursion",
+      "title": "Tail Recursion and What the Compiler May Do with It",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A call is a <strong>tail call</strong> when it is the very last thing a function does: <code>return f(...);</code> with nothing left to compute afterwards. Compare <code>return n * fact(n - 1);</code>, where the multiplication still has to happen after the inner call, with Euclid's algorithm for the greatest common divisor:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "gcd_tail.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int gcd(int a, int b) {",
+            "    printf(\"gcd(%d, %d)\\n\", a, b);",
+            "    if (b == 0) {",
+            "        return a;                 /* base case */",
+            "    }",
+            "    return gcd(b, a % b);         /* tail call: nothing remains to do after it returns */",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"result = %d\\n\", gcd(1071, 462));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "gcd(1071, 462)",
+            "gcd(462, 147)",
+            "gcd(147, 21)",
+            "gcd(21, 0)",
+            "result = 21"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the frame of a tail-calling function has no pending work, a compiler is <em>allowed</em> to reuse it instead of pushing a new one, turning the recursion into a plain loop. This is <strong>tail-call optimisation</strong>. Any recursion can be rewritten into tail form with an <strong>accumulator</strong> parameter that carries the partial result:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "sum_acc.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static long long sum_acc(long long n, long long acc) {",
+            "    if (n == 0) {",
+            "        return acc;",
+            "    }",
+            "    return sum_acc(n - 1, acc + n);       /* a tail call: the running total travels in acc */",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"sum = %lld\\n\", sum_acc(1000000, 0));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Typical results on x86-64 Linux (default 8 MB stack)",
+          "lines": [
+            "gcc -O0 sum_acc.c  ->  Segmentation fault (core dumped)",
+            "gcc -O2 sum_acc.c  ->  sum = 500000500000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Same source, opposite outcomes. With optimisation off, a million frames do not fit in 8 MB. With <code>-O2</code>, GCC (and Clang) typically convert the tail call into a jump. <strong>The C standard does not guarantee this.</strong> Unlike Scheme, where tail-call elimination is required by the language, a C program that relies on it is correct only on compilers and flag settings that happen to do it. Clang 13 and later offer <code>__attribute__((musttail))</code> on a return statement, which makes the compiler <em>reject</em> the code if the call cannot be made a true tail call, but that is an extension, not standard C."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My practical rule: if a recursion is really a loop in disguise, as <code>sum_acc</code> is, <strong>write the loop</strong>. Keep recursion for problems where the recursive structure helps (trees, backtracking, divide and conquer) and where the depth is small and bounded."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "memoization",
+      "title": "Remembering Answers: Memoization",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the Functions chapter you saw naive recursive Fibonacci make 21,891 calls for <code>fib(20)</code>. The reason is repeated work: <code>fib(18)</code> is recomputed over and over inside the tree of calls. The cure is <strong>memoization</strong>: store each answer the first time it is computed and reuse it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fib_memo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static long long memo[91];          /* memo[n] == 0 means not computed yet (fib(n) > 0 for n >= 1) */",
+            "static int calls = 0;",
+            "",
+            "static long long fib(int n) {",
+            "    calls++;",
+            "    if (n < 2) {",
+            "        return n;                   /* base cases: fib(0) = 0, fib(1) = 1 */",
+            "    }",
+            "    if (memo[n] != 0) {",
+            "        return memo[n];             /* already known: no more recursion below this point */",
+            "    }",
+            "    memo[n] = fib(n - 1) + fib(n - 2);",
+            "    return memo[n];",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"fib(50) = %lld using %d calls\\n\", fib(50), calls);",
+            "",
+            "    calls = 0;",
+            "    printf(\"fib(90) = %lld using %d calls\\n\", fib(90), calls);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "fib(50) = 12586269025 using 99 calls",
+            "fib(90) = 2880067194370816120 using 81 calls"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Plain recursion would need 40,730,022,147 calls for <code>fib(50)</code>, which is hours of work; memoization needs 99. The second line used only 81 calls because the table was already filled up to index 50. The table has 91 entries because <code>fib(90)</code> is the largest Fibonacci number a signed 64-bit <code>long long</code> can hold with room to spare; <code>fib(93)</code> already overflows it. One more detail: the <code>== 0</code> trick for 'not yet computed' works here only because no Fibonacci number from index 1 upwards is zero."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stack-overflow",
+      "title": "When Recursion Goes Wrong: Stack Overflow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The call stack has a <strong>fixed size</strong>. Each recursive call uses some of it, and if the recursion never reaches the base case (or is simply too deep), the stack runs out. The program does not print an error about recursion; the operating system kills it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "no_base_case.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int count_down(int n) {",
+            "    printf(\"%d\\n\", n);",
+            "    return count_down(n - 1);      /* BUG: there is no base case, so it never stops */",
+            "}",
+            "",
+            "int main(void) {",
+            "    return count_down(5);",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "⚠️ Compiler Messages and Crash Reports",
+          "label": "What you will actually see",
+          "lines": [
+            "Compile time (-Wall):",
+            "GCC 12 and later: warning: infinite recursion detected [-Winfinite-recursion]",
+            "Clang:            warning: all paths through this function will call itself [-Winfinite-recursion]",
+            "",
+            "Run time:",
+            "Linux shell:      Segmentation fault (core dumped)",
+            "gdb:              Program received signal SIGSEGV, Segmentation fault.",
+            "valgrind:         Stack overflow in thread #1: can't grow stack to 0x...",
+            "AddressSanitizer: ERROR: AddressSanitizer: stack-overflow on address 0x...",
+            "Windows:          process exits with code 0xC00000FD (stack overflow)"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Platform", "Typical Default Stack", "Notes"],
+          "rows": [
+            ["Linux, main thread", "8 MB (ulimit -s shows 8192 KB)", "Can be raised with ulimit -s, but that only postpones the crash"],
+            ["Windows (MSVC default)", "1 MB", "Changed with the linker option /STACK; recursion that works on Linux can overflow here"],
+            ["macOS, main thread", "8 MB", "Secondary threads typically get far less (512 KB by default)"],
+            ["Embedded targets", "Often a few KB", "A handful of nested calls can be fatal, which is why safety standards avoid recursion"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "How deep is too deep? A tiny function (a few bytes of locals) often uses 32 to 48 bytes per frame, which means roughly 150,000 to 250,000 nested calls on an 8 MB stack. <strong>Local arrays change the arithmetic dramatically</strong>: a recursive function with a <code>char buf[4096]</code> local needs about 4 KB per call, so the same stack holds only about 2,000 calls. The language standard says nothing about a recursion limit, so the practical limit is entirely a property of the platform."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Safety standards often forbid recursion", "text": " — MISRA C:2012 Rule 17.2 (required) says functions shall not call themselves, directly or indirectly. NASA JPL's 'Power of Ten' rules for flight software also prohibit it, because the maximum stack depth must be provable in advance. If your future job is in automotive, aerospace or medical firmware, expect to write loops and explicit stacks instead." },
+            { "strong": "-Winfinite-recursion only catches the obvious case", "text": " — it warns when every path calls the function again. It cannot detect a recursion whose base case is merely unreachable for some inputs, so test with deep and degenerate data." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cyclic-category-anecdote",
+      "title": "The Catalogue Export That Died at 2:10 AM",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A few years ago I was called in to look at a nightly product-catalogue export for an e-commerce client in Bengaluru. The job walked a tree of 9,642 categories and wrote one row per category. It had run without problems for more than a year. Then one morning there was no output file, and the scheduler log showed only <code>Segmentation fault (core dumped)</code> at 02:10."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>gdb</code> printed <code>Program received signal SIGSEGV</code>, and a short backtrace (<code>bt 6</code>) showed the <strong>same three category ids repeating</strong>. The cause was data, not code: an administrator had edited a category and accidentally made its parent one of its own descendants. The tree had become a loop, and the recursive exporter followed it forever. The function trusted its data to be a tree:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "export_bug.c",
+          "lines": [
+            "static void export_node(int id, FILE *out) {",
+            "    write_row(out, id);",
+            "    for (int c = first_child(id); c != -1; c = next_sibling(c)) {",
+            "        export_node(c, out);          /* BUG: assumes the data can never contain a cycle */",
+            "    }",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "We fixed the bad record first, then fixed the function so that bad data could never kill the job again. Real category trees there were never deeper than 6 levels, so a depth limit of 12 was generous:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "export_fixed.c",
+          "lines": [
+            "#define MAX_CATEGORY_DEPTH 12          /* real data is never deeper than 6 */",
+            "",
+            "static int export_node(int id, int depth, FILE *out) {",
+            "    if (depth > MAX_CATEGORY_DEPTH) {",
+            "        fprintf(stderr, \"category tree too deep at id %d (cycle?)\\n\", id);",
+            "        return -1;                      /* fail cleanly instead of crashing */",
+            "    }",
+            "    write_row(out, id);",
+            "    for (int c = first_child(id); c != -1; c = next_sibling(c)) {",
+            "        if (export_node(c, depth + 1, out) != 0) {",
+            "            return -1;",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My lesson: <strong>recursion trusts its input to shrink. Data that comes from outside your program (a database, a file, a user) has not earned that trust.</strong> When the recursion follows links, add a depth guard or validate the structure first, and keep a unit test with a deliberately cyclic input. The complete example at the end of this chapter uses the second approach."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "recursion-vs-iteration",
+      "title": "Recursion or a Loop? A Practical Decision Table",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Anything recursive can be written with a loop (sometimes with an explicit stack you manage yourself), and vice versa. The question is which version is <em>clearer and safer</em> for the problem at hand."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Problem", "Shape", "My Pick", "Why"],
+          "rows": [
+            ["Sum or factorial of n", "Linear chain, one call per step", "Loop", "Recursion adds n stack frames and gains nothing"],
+            ["Naive Fibonacci", "Two overlapping calls per step", "Loop, or recursion with memoization", "Plain recursion repeats exponential work"],
+            ["GCD (Euclid)", "Linear tail call", "Loop", "Identical logic, no stack growth, no reliance on the optimiser"],
+            ["Binary search", "One half per step, depth about log n", "Either", "A loop is just as short; the recursive form teaches divide and conquer"],
+            ["Tree or hierarchy traversal", "Self-similar branching", "Recursion", "The code mirrors the data; the depth equals the tree height, which is small"],
+            ["Permutations, subsets, maze solving", "Backtracking (try, undo, try next)", "Recursion", "Each frame remembers where it is; a loop needs a hand-built stack"],
+            ["Tower of Hanoi", "Two subproblems of size n-1", "Recursion", "An iterative solution exists but hides the idea"],
+            ["Safety-critical firmware", "Any", "Loop with bounded memory", "Standards such as MISRA C Rule 17.2 forbid recursion"]
+          ]
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Matches Self-Similar Problems", "text": "Trees, nested structures and divide-and-conquer algorithms read almost like their definitions, which makes them quick to write and to verify." },
+            { "title": "Shorter Code for Branching Problems", "text": "Backtracking and tree walks need no manual stack: every call frame remembers its own position and local state." },
+            { "title": "Easy to Reason About", "text": "Correctness follows the same shape as a proof by induction: check the base case, then check that the step preserves correctness." },
+            { "title": "Safe Local State", "text": "Each call has its own parameters and locals, so there is no shared loop variable to corrupt." }
+          ],
+          "cons": [
+            { "title": "Stack Memory Is Limited", "text": "Every active call costs stack space, and the limit is small (8 MB on Linux, 1 MB on Windows). Deep or unbounded recursion ends in a crash." },
+            { "title": "Call Overhead", "text": "Each call pushes and pops a frame. A loop doing the same work usually runs faster, unless the optimiser removes the calls." },
+            { "title": "Hidden Repeated Work", "text": "Overlapping subproblems, as in naive Fibonacci, can cost exponential time without any visible sign in the code." },
+            { "title": "Harder to Debug and Monitor", "text": "A backtrace may contain thousands of identical frames, and a crash gives no hint that recursion was the cause." },
+            { "title": "Banned in Some Domains", "text": "Safety standards that need a provable stack bound, such as MISRA C and NASA's flight-software rules, do not allow it." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "How I Write Recursive Functions",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🛑", "title": "Write the Base Case First", "text": "Before any recursive logic, write the if that stops the recursion and returns. It prevents the most common failure, an unbounded chain of calls." },
+            { "icon": "📉", "title": "Make Every Call Strictly Smaller", "text": "Check that the argument moves toward the base case on every path, including odd inputs. f(n--) passes the old value and never shrinks; use f(n - 1)." },
+            { "icon": "🧱", "title": "Guard Input That You Did Not Create", "text": "Data from files, databases or users can contain cycles or absurd depth. Pass a depth parameter with a hard limit, or validate the structure before recursing." },
+            { "icon": "🔄", "title": "Prefer a Loop for Linear Recursion", "text": "If each call makes one more call and does trivial work, it is a loop in disguise. Write the loop and skip the stack growth." },
+            { "icon": "🧠", "title": "Memoise Overlapping Subproblems", "text": "If the same arguments appear again and again, store results in a table. It turns exponential time into linear for problems like Fibonacci." },
+            { "icon": "📦", "title": "Keep Frames Small", "text": "Never put big arrays in a recursive function's locals. A 4 KB buffer limits an 8 MB stack to roughly 2,000 nested calls. Pass a pointer to caller-owned storage instead." },
+            { "icon": "🔎", "title": "Trace with Indentation", "text": "When a recursive function misbehaves, print entry and exit lines indented by depth, as in the trace_sum example. It shows the winding and unwinding order in one glance." },
+            { "icon": "🔔", "title": "Compile with -Wall and Test Deep Inputs", "text": "GCC 12 and later report obvious infinite recursion with -Winfinite-recursion. Also run the largest input you expect, and one much larger, to see where the stack gives out." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Recursion Mistakes in C",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "No base case, or an unreachable one", "text": " — the calls never stop and the stack overflows. A base case written as n == 0 never fires if the input can be negative; prefer n <= 0 when negatives are possible." },
+            { "strong": "The argument does not get smaller", "text": " — f(n--) passes the old value, and f(n) instead of f(n - 1) is a typo that compiles perfectly and recurses forever." },
+            { "strong": "Forgetting to return the recursive result", "text": " — writing fact(n - 1) * n without return, or calling f(n - 1); and dropping the value. GCC -Wall warns 'control reaches end of non-void function' for the first, and 'statement with no effect' style warnings may catch the second." },
+            { "strong": "Using a global or static variable as the loop state", "text": " — shared state is modified by every call, so results depend on the call order and the function is no longer re-usable. Pass state as parameters." },
+            { "strong": "Huge local arrays in a recursive function", "text": " — every frame carries its own copy. A 4 KB buffer limits you to about 2,000 levels on an 8 MB stack." },
+            { "strong": "Recomputing the same subproblem", "text": " — naive Fibonacci needs 21,891 calls for fib(20) and over 331 million for fib(40). Use memoization or a loop." },
+            { "strong": "Trusting external data to be a tree", "text": " — a cycle in a database or file leads to endless recursion. Add a depth limit or validate first." },
+            { "strong": "Relying on tail-call optimisation", "text": " — C does not require it. A program that works at -O2 may crash at -O0 or in a debug build, as the sum_acc example showed." },
+            { "strong": "Overflowing the result type", "text": " — factorial overflows a 32-bit int at 13!, and Fibonacci overflows a signed 64-bit integer at fib(93). Recursion correctness does not protect you from arithmetic limits." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "complete-example",
+      "title": "Putting It All Together — Printing a Category Tree Safely",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program stores a category hierarchy as a parent array (parent of -1 means root) and uses <strong>three recursive functions</strong> that each walk the same tree: one prints it with indentation, one counts the nodes, and one finds the number of levels. Before any recursion starts, a small <strong>loop-based validator</strong> rejects cyclic data, applying the lesson of the Bengaluru story. Predict the output before running it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "category_tree.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define N 7",
+            "",
+            "static const char *name[N]   = {\"Electronics\", \"Mobiles\", \"Laptops\", \"Android\",",
+            "                                \"iPhone\", \"Gaming\", \"Accessories\"};",
+            "static const int   parent[N] = {-1, 0, 0, 1, 1, 2, 0};   /* parent index of each category */",
+            "",
+            "/* loop, not recursion: following parents upwards must reach the root within N steps */",
+            "static int has_cycle(void) {",
+            "    for (int i = 0; i < N; i++) {",
+            "        int steps = 0;",
+            "        for (int p = i; p != -1; p = parent[p]) {",
+            "            if (++steps > N) {",
+            "                return 1;",
+            "            }",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "static void print_tree(int node, int depth) {",
+            "    printf(\"%*s%s\\n\", depth * 2, \"\", name[node]);   /* indent by depth, then the name */",
+            "    for (int i = 0; i < N; i++) {",
+            "        if (parent[i] == node) {",
+            "            print_tree(i, depth + 1);                  /* each child is a smaller tree */",
+            "        }",
+            "    }",
+            "}",
+            "",
+            "static int count_subtree(int node) {",
+            "    int total = 1;                                     /* this node itself */",
+            "    for (int i = 0; i < N; i++) {",
+            "        if (parent[i] == node) {",
+            "            total += count_subtree(i);",
+            "        }",
+            "    }",
+            "    return total;",
+            "}",
+            "",
+            "static int levels(int node) {",
+            "    int deepest = 0;",
+            "    for (int i = 0; i < N; i++) {",
+            "        if (parent[i] == node) {",
+            "            int h = levels(i);",
+            "            if (h > deepest) {",
+            "                deepest = h;",
+            "            }",
+            "        }",
+            "    }",
+            "    return 1 + deepest;                                /* this level plus the deepest child */",
+            "}",
+            "",
+            "int main(void) {",
+            "    if (has_cycle()) {",
+            "        printf(\"Data error: category cycle detected\\n\");",
+            "        return 1;",
+            "    }",
+            "    printf(\"Data check: no cycles\\n\\n\");",
+            "",
+            "    print_tree(0, 0);",
+            "    printf(\"\\nCategories: %d\\n\", count_subtree(0));",
+            "    printf(\"Levels: %d\\n\", levels(0));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Data check: no cycles",
+            "",
+            "Electronics",
+            "  Mobiles",
+            "    Android",
+            "    iPhone",
+            "  Laptops",
+            "    Gaming",
+            "  Accessories",
+            "",
+            "Categories: 7",
+            "Levels: 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every recursive function has the same two-part shape: no explicit base case is needed because a node with no children simply never enters the loop body, so the chain stops by itself. That is common in tree code, but it only works because the validator proved the data is a real tree. Now change <code>parent[1]</code> from 0 to 3 (making Mobiles a child of its own child Android) and run again; the validator should report the cycle, while without it the program would crash. This version scans all N entries to find children, which is fine for 7 categories; a catalogue of 9,642 would use child lists instead."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\n#define N 7\n\nstatic const char *name[N]   = {\"Electronics\", \"Mobiles\", \"Laptops\", \"Android\",\n                                \"iPhone\", \"Gaming\", \"Accessories\"};\nstatic const int   parent[N] = {-1, 0, 0, 1, 1, 2, 0};\n\nstatic int has_cycle(void) {\n    for (int i = 0; i < N; i++) {\n        int steps = 0;\n        for (int p = i; p != -1; p = parent[p]) {\n            if (++steps > N) {\n                return 1;\n            }\n        }\n    }\n    return 0;\n}\n\nstatic void print_tree(int node, int depth) {\n    printf(\"%*s%s\\n\", depth * 2, \"\", name[node]);\n    for (int i = 0; i < N; i++) {\n        if (parent[i] == node) {\n            print_tree(i, depth + 1);\n        }\n    }\n}\n\nstatic int count_subtree(int node) {\n    int total = 1;\n    for (int i = 0; i < N; i++) {\n        if (parent[i] == node) {\n            total += count_subtree(i);\n        }\n    }\n    return total;\n}\n\nstatic int levels(int node) {\n    int deepest = 0;\n    for (int i = 0; i < N; i++) {\n        if (parent[i] == node) {\n            int h = levels(i);\n            if (h > deepest) {\n                deepest = h;\n            }\n        }\n    }\n    return 1 + deepest;\n}\n\nint main(void) {\n    if (has_cycle()) {\n        printf(\"Data error: category cycle detected\\n\");\n        return 1;\n    }\n    printf(\"Data check: no cycles\\n\\n\");\n\n    print_tree(0, 0);\n    printf(\"\\nCategories: %d\\n\", count_subtree(0));\n    printf(\"Levels: %d\\n\", levels(0));\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Recursion — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion is a fixture of <strong>campus placement tests and lab vivas</strong>, almost always as a 'trace this function and write the output' question, where the order of printing before or after the recursive call is the whole trick. Product-company rounds (Bengaluru, Hyderabad, Pune and the NCR) move on to tree traversal, backtracking and the follow-up 'what is the time and space complexity?'. Product roles generally pay noticeably more than the mass-recruiter fresher baseline, and fluency with recursion is one of the things their coding rounds screen for."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is recursion, and what are the two parts every recursive function needs?",
+              "a": "Recursion is a technique in which a function solves a problem by calling itself on a smaller instance of the same problem. Every correct recursive function needs a base case, an input simple enough to answer directly without further calls, and a recursive case that calls the function with an input strictly closer to the base case and combines the returned result.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What happens if a recursive function has no base case or never reaches it?",
+              "a": "Each call pushes a new stack frame, and nothing ever returns, so the stack eventually runs out of space. The program is terminated by the operating system: a segmentation fault ('Segmentation fault (core dumped)') on Linux, or a stack overflow (exit code 0xC00000FD) on Windows. GCC 12 and later warn about obvious cases with -Winfinite-recursion, which is part of -Wall.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the output of: void f(int n) { if (n == 0) return; printf(\"%d \", n); f(n - 1); printf(\"%d \", n); } called as f(3)?",
+              "a": "It prints 3 2 1 1 2 3. The first printf runs on the way down, giving 3 2 1 before the base case is reached. After the base case returns, each waiting frame resumes and runs its second printf in reverse order of the calls, giving 1 2 3. Code before the recursive call executes during winding, and code after it executes during unwinding.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. When would you choose recursion over iteration, and when the opposite?",
+              "a": "Choose recursion when the problem is naturally self-similar, such as tree traversal, backtracking, parsing and divide and conquer, where the recursive code mirrors the structure and the depth is small and bounded. Choose iteration when the recursion is linear, as with sums, factorials or GCD, because a loop avoids stack growth and call overhead, and when stack space is tight or the depth is unbounded. Every recursion can be converted to iteration, sometimes with an explicit stack.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is stored in a stack frame, and how deep can recursion go?",
+              "a": "A frame holds the call's parameters, its local variables, saved registers and the return address. The depth limit depends on the stack size and the frame size: typically 8 MB on Linux and 1 MB on Windows by default, so a small function can often recurse a couple of hundred thousand levels on Linux, while one with a 4 KB local array manages only about 2,000. The C standard defines no recursion limit; it is a platform property.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is tail recursion, and does C guarantee tail-call optimisation?",
+              "a": "A tail call is a call that is the last action of a function, as in return gcd(b, a % b), so no work remains after it returns. A compiler may reuse the current frame for a tail call, turning recursion into a loop; GCC and Clang usually do this at -O2 but not at -O0. The C standard does not guarantee it, so a program that depends on it may overflow the stack in a debug build. Clang 13 and later provide __attribute__((musttail)) as a non-standard way to require it.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Why is naive recursive Fibonacci slow, and how do you fix it?",
+              "a": "Each call spawns two more, and the same subproblems are recomputed many times, so the call count grows exponentially: 21,891 calls for fib(20) and 331,160,281 for fib(40). The fix is memoization (store each result in a table the first time it is computed), which needs only 2n - 1 calls, or an iterative loop with two variables that needs O(n) time and O(1) memory.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What is mutual (indirect) recursion, and what does it require in C?",
+              "a": "In mutual recursion function A calls function B, and B calls A, so the cycle goes through more than one function. Because the compiler reads the file top to bottom, one of the functions must be declared with a prototype before the other is defined, otherwise the first call is an implicit declaration, which is an error in modern GCC and Clang. Recursive-descent parsers, where expression, term and factor call each other, are a typical real use.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What is wrong with: int sum(int n) { if (n == 0) return 0; return n + sum(n--); }",
+              "a": "The post-decrement operator passes the original value of n to the recursive call and decrements afterwards, so the argument never shrinks and the recursion does not terminate. In addition, n is read and modified in the same expression without a sequence point, which is undefined behaviour. The correct call is sum(n - 1).",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q10. How many moves does the Tower of Hanoi need for n disks, and why?",
+              "a": "The minimum is 2^n - 1. Moving n disks takes M(n) = 2 * M(n - 1) + 1 moves: move the n-1 smaller disks away, move the largest disk once, then move the n-1 disks back on top. That recurrence solves to 2^n - 1, which is 7 for three disks, 1,023 for ten and over a million for twenty. The stack depth, however, is only n, even though the number of calls is exponential.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q11. Why do standards such as MISRA C and NASA's Power of Ten forbid recursion?",
+              "a": "In safety-critical systems the maximum stack usage must be provable before the software runs, and recursion makes it depend on input data. MISRA C:2012 Rule 17.2 (required) states that functions shall not call themselves, directly or indirectly, and NASA JPL's Power of Ten rules for flight software likewise restrict control flow to simple constructs without direct or indirect recursion. Code in such domains uses bounded loops and explicit data structures instead.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Trace and Fix",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does f(3) print: void f(int n) { if (n > 0) { f(n - 1); printf(\"%d \", n); } }",
+              "a": "It prints 1 2 3. The recursive call comes before the printf, so the deepest call (n = 1) prints first as the stack unwinds, followed by 2 and then 3.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What does g(3) print: void g(int n) { if (n > 0) { printf(\"%d \", n); g(n - 1); } }",
+              "a": "It prints 3 2 1. The printf runs before the recursive call, so the values appear in the order of the calls. Moving the printf after the call, as in question 1, reverses the order.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does p(2, 10) return, and how many calls are made: int p(int a, int b) { if (b == 0) return 1; return a * p(a, b - 1); }",
+              "a": "It returns 1024 and makes 11 calls: one each for b = 10 down to b = 1, plus the base case call with b = 0. The result is built on the way back: 1, then 2, 4, 8 and so on up to 1024.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What does h(12345) print: void h(int n) { if (n == 0) return; printf(\"%d\", n % 10); h(n / 10); }",
+              "a": "It prints 54321. Each call prints the last digit of its current n and recurses on the number with that digit removed, so the digits appear from right to left.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "5. Change h from question 4 so that it prints 12345 instead, without changing the digit arithmetic.",
+              "a": "Move the printf after the recursive call: void h(int n) { if (n == 0) return; h(n / 10); printf(\"%d\", n % 10); }. The deepest call, which holds the leading digit, now prints first as the stack unwinds.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What does k(5) return: int k(int n) { if (n <= 1) return 1; return k(n - 1) + k(n - 2); }",
+              "a": "It returns 8. Here k(0) = k(1) = 1, so k(2) = 2, k(3) = 3, k(4) = 5 and k(5) = 3 + 5 = 8. This is the Fibonacci sequence shifted by one position, and the naive recursion repeats a lot of work to compute it.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What happens when this runs: int count_down(int n) { printf(\"%d\\n\", n); return count_down(n - 1); } and what does GCC -Wall say?",
+              "a": "It prints a long run of decreasing numbers and then crashes with 'Segmentation fault (core dumped)' on Linux, because there is no base case and the stack overflows. GCC 12 and later report 'infinite recursion detected [-Winfinite-recursion]' at compile time. The fix is a base case such as if (n <= 0) return 0; before the recursive call.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "8. With the mutually recursive is_even and is_odd from this chapter, how many calls are made by is_even(4), and what is returned?",
+              "a": "Five calls are made, and the result is 1. The chain is is_even(4), is_odd(3), is_even(2), is_odd(1), is_even(0), and is_even(0) is the base case that returns 1, which every waiting frame passes straight back.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "9. Write power(b, e) with about log2(e) recursive calls instead of e calls, and say how many calls power(2, 10) makes.",
+              "a": "long long power(long long b, int e) {\n    if (e == 0) {\n        return 1;\n    }\n    long long half = power(b, e / 2);\n    if (e % 2 == 0) {\n        return half * half;\n    }\n    return half * half * b;\n}\nThe exponent is halved each call: 10, 5, 2, 1, 0, so power(2, 10) makes 5 calls and returns 1024, compared with 11 calls for the linear version. The recursive call is made once and its result stored in half; writing power(b, e / 2) * power(b, e / 2) would call it twice and lose the saving.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Trust the Smaller Problem, Verify the Data",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion is not magic: it is ordinary function calls, each with its own stack frame, arranged so that every call works on a smaller problem until a base case answers directly. Almost every recursion bug comes from one of three places: a missing or unreachable base case, an argument that does not shrink, or a stack that is simply too small for the depth."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how the call stack winds and unwinds; why code before and after the recursive call runs in opposite orders; how divide and conquer (binary search), tree-shaped problems (Hanoi), string recursion and mutual recursion work; what tail calls are and why C does not promise to optimise them; how memoization removes repeated work; what stack overflow looks like on different platforms; and when a plain loop is the wiser choice."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Base case", "✅ The simplest input, answered directly; it is the only thing that stops the recursion"],
+            ["Recursive case", "✅ Call with a strictly smaller input and combine the result"],
+            ["Call stack", "✅ One frame per active call; frames pile up while winding and are popped while unwinding"],
+            ["Order of statements", "✅ Code before the call runs going down; code after it runs coming back up"],
+            ["Tail recursion", "✅ May become a loop under -O2, but C never guarantees it"],
+            ["Memoization", "✅ Store results to turn exponential repetition into linear work"],
+            ["Stack overflow", "✅ 8 MB on Linux, 1 MB on Windows by default; big locals and cyclic data are the usual causes"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C Arrays</strong>: how to store many values of one type in a single block of memory, how indexing really works, and why arrays and pointers are so closely related."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> write the base case first, make every call smaller, guard data you do not control, and prefer a loop when the recursion is really just counting. 🔁"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is recursion slower than a loop in C?",
+        "a": "Usually a little, because every call pushes and pops a stack frame, while a loop just jumps. For problems such as tree traversal the difference rarely matters, since the recursive version is clearer and the work per node dominates. A compiler may remove the overhead for tail calls at -O2, but you should not rely on it. The bigger risk is not speed but repeated work, such as naive Fibonacci, which can be exponentially slower than a loop."
+      },
+      {
+        "q": "How deep can recursion go before the program crashes?",
+        "a": "There is no fixed number. It depends on the stack size (typically 8 MB on Linux and 1 MB on Windows) and on how much memory each frame uses. A small function can often reach a few hundred thousand levels on Linux, while a function with a large local array may manage only a couple of thousand. You can raise the Linux limit with ulimit -s, but a better answer is to bound the depth or use a loop."
+      },
+      {
+        "q": "Can main() call itself in C?",
+        "a": "Yes, in C it is legal for main to call itself, although it is rarely a good idea and is a classic trick question in vivas. C++ forbids it. A recursive main still needs a base case, and each call uses stack space like any other function."
+      },
+      {
+        "q": "How do I convert a recursive function into a loop?",
+        "a": "If the recursion is linear and tail-recursive, introduce a loop that updates the parameters, as the gcd and sum_acc examples show. For recursion that branches, such as a tree walk, keep your own explicit stack (an array of pending nodes) and loop while it is not empty. The explicit stack lives on the heap or in a static array, so you control how large it can grow instead of depending on the system stack."
+      },
+      {
+        "q": "Why does my recursive function work for small inputs but crash for large ones?",
+        "a": "The logic is probably correct, but the recursion depth exceeds the stack size for large inputs. Check how deep the recursion goes for your largest realistic input, how big each frame is (look for local arrays), and whether the recursion could be a loop. Compile with -fsanitize=address to get a clear 'stack-overflow' report instead of a bare segmentation fault."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Function Parameters",  "path": "/c/c-function-parameters/" },
+    "next": { "label": "Next: C Call by Value →",         "path": "/c/c-call-by-value/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Two parts",          "dd": "Base case plus a recursive case that shrinks the input" },
+      { "dt": "Memory",             "dd": "One stack frame per active call" },
+      { "dt": "Before vs after",    "dd": "Code before the call runs going down, after it runs coming back" },
+      { "dt": "Tail calls",         "dd": "May be optimised at -O2, never guaranteed by C" },
+      { "dt": "Default stack",      "dd": "About 8 MB on Linux, 1 MB on Windows" },
+      { "dt": "GCC warning",        "dd": "-Winfinite-recursion (GCC 12 and later, in -Wall)" }
+    ],
+    "tags": ["C Recursion","Base Case","Call Stack","Tail Recursion","Stack Overflow","Binary Search","Tower of Hanoi","Memoization","Mutual Recursion","Infinite Recursion","MISRA C","Recursion vs Iteration","C Interview Questions"]
+  }
+}
