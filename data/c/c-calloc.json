@@ -1,0 +1,1506 @@
+{
+  "meta": {
+    "title": "calloc in C | Syntax, calloc vs malloc, Zero Initialisation Explained | Ashi Coder",
+    "description": "Complete guide to calloc in C. Learn syntax, parameters, zero initialisation, NULL checks, overflow safety, dynamic and 2D arrays, calloc vs malloc, resizing with realloc, free, common mistakes and interview questions with examples.",
+    "keywords": "calloc in c, c calloc, calloc vs malloc, calloc syntax in c, dynamic memory allocation in c, calloc example, zero initialization c, calloc 2d array, calloc and free, calloc realloc, c programming calloc",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-calloc/",
+    "ogTitle": "calloc in C | Syntax, calloc vs malloc, Zero Initialisation Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to calloc in C: syntax, zero-filled arrays, overflow safety, calloc vs malloc and the mistakes to avoid.",
+    "ogUrl": "https://ashicoder.com/c/c-calloc/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "12 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-03",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 3621
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C calloc"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🧼 C Memory Management",
+    "title": "calloc in C — Complete Guide with Examples",
+    "subtitle": "Learn how to allocate zero-filled memory at run time: the two arguments of calloc, what zero initialisation guarantees, overflow safety, dynamic arrays and matrices, calloc versus malloc, and safe cleanup."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-03",
+      "value": "-----"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "12 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-calloc",
+      "title": "What Is calloc in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Many programs need a block of memory that <strong>starts out clean</strong>: a table of counters, a set of visited flags, a score board or a histogram. <code>calloc</code>, commonly read as <em>contiguous allocation</em>, is the standard library function made for this. It allocates room for an array of elements at run time and <strong>sets every byte of that block to zero</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You tell <code>calloc</code> two things: <strong>how many elements</strong> you want and <strong>how large each one is</strong>. On success it returns a pointer to the first byte; on failure it returns <code>NULL</code>. The block lives until you release it with <code>free</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Zeroed memory removes a whole class of uninitialised-value bugs, but it does not remove your other duties: you must still check the result, stay inside the bounds and free the block. This guide covers correct use first, then the finer points that interviews like to test."
+        }
+      ]
+    },
+    {
+      "sectionId": "allocation-functions-overview",
+      "title": "Allocation Functions at a Glance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>calloc</code> belongs to a small family of functions declared in <code>&lt;stdlib.h&gt;</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function",
+            "Purpose",
+            "Initial Contents",
+            "Example"
+          ],
+          "rows": [
+            [
+              "calloc",
+              "Allocate an array of n elements",
+              "All bytes zero",
+              "p = calloc(n, sizeof *p);"
+            ],
+            [
+              "malloc",
+              "Allocate a block of a given size",
+              "Indeterminate",
+              "p = malloc(n * sizeof *p);"
+            ],
+            [
+              "realloc",
+              "Resize an existing block",
+              "Old data kept; added part indeterminate",
+              "tmp = realloc(p, m * sizeof *p);"
+            ],
+            [
+              "free",
+              "Release an allocated block",
+              "Not applicable",
+              "free(p);"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "calloc-syntax",
+      "title": "calloc Syntax, Parameters and Return Value",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The prototype takes two arguments of type <code>size_t</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Prototype",
+          "lines": [
+            "#include <stdlib.h>",
+            "",
+            "void *calloc(size_t nmemb, size_t size);"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Part",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "nmemb",
+              "Number of elements in the array"
+            ],
+            [
+              "size",
+              "Size of one element in bytes"
+            ],
+            [
+              "Return type void *",
+              "Converts automatically to any object pointer type, so no cast is needed in C"
+            ],
+            [
+              "Return on success",
+              "Address of a zero-filled block, suitably aligned for any standard type"
+            ],
+            [
+              "Return on failure",
+              "NULL"
+            ],
+            [
+              "Header",
+              "<stdlib.h>"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "calloc_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *marks = calloc(5, sizeof *marks);    /* 5 ints, all zero */",
+            "",
+            "    if (marks == NULL) {",
+            "        fprintf(stderr, \"Memory allocation failed\\n\");",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    for (int i = 0; i < 5; i++) {",
+            "        printf(\"marks[%d] = %d\\n\", i, marks[i]);",
+            "    }",
+            "",
+            "    free(marks);",
+            "    marks = NULL;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "marks[0] = 0",
+            "marks[1] = 0",
+            "marks[2] = 0",
+            "marks[3] = 0",
+            "marks[4] = 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "No initialisation loop was needed before reading the array. The life cycle is the same as for any dynamic memory: <strong>allocate, check, use, free</strong>."
+        }
+      ]
+    },
+    {
+      "sectionId": "arguments",
+      "title": "Understanding the Two Arguments",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first argument is a <strong>count</strong> and the second is an <strong>element size</strong>. Swapping them still produces the same total, but it misleads readers and some compilers warn about it. Keep the conventional order."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Call",
+            "Verdict"
+          ],
+          "rows": [
+            [
+              "calloc(n, sizeof *p)",
+              "Recommended; the element size follows the pointer type"
+            ],
+            [
+              "calloc(n, sizeof(int))",
+              "Correct, but must be edited if the type changes"
+            ],
+            [
+              "calloc(sizeof *p, n)",
+              "Same total bytes, but the arguments are in the wrong order"
+            ],
+            [
+              "calloc(n, 4)",
+              "Not portable; assumes the element is 4 bytes"
+            ],
+            [
+              "calloc(n, sizeof p)",
+              "Wrong element size: this is the size of the pointer"
+            ],
+            [
+              "calloc(n * sizeof *p, 1)",
+              "Works, but throws away the overflow protection on the multiplication"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To allocate a single zeroed object, pass a count of 1: <code>calloc(1, sizeof *p)</code>."
+        }
+      ]
+    },
+    {
+      "sectionId": "zero-initialisation",
+      "title": "What Zero Initialisation Really Means",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>calloc</code> sets <strong>all bits to zero</strong>. For integer types and character types, that is exactly the value 0. For other types the C standard is more careful."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Element Type",
+            "All-Zero Bytes Give",
+            "Guaranteed by ISO C?"
+          ],
+          "rows": [
+            [
+              "char, int, long and other integers",
+              "The value 0",
+              "Yes"
+            ],
+            [
+              "bool",
+              "false",
+              "Yes in practice, as an integer type"
+            ],
+            [
+              "float, double",
+              "0.0 on IEEE 754 platforms",
+              "No"
+            ],
+            [
+              "Pointers",
+              "NULL on mainstream platforms",
+              "No"
+            ],
+            [
+              "struct",
+              "Each member as above; padding bytes also start as zero",
+              "Depends on the member types"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If your code must be strictly portable, assign pointers and floating-point members explicitly after allocation."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "calloc_struct.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "struct Account {",
+            "    int id;",
+            "    long balance;",
+            "    char owner[20];",
+            "};",
+            "",
+            "int main(void) {",
+            "    struct Account *a = calloc(1, sizeof *a);",
+            "",
+            "    if (a == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    printf(\"id = %d\\n\", a->id);",
+            "    printf(\"balance = %ld\\n\", a->balance);",
+            "    printf(\"owner is empty: %s\\n\", a->owner[0] == '\\0' ? \"yes\" : \"no\");",
+            "",
+            "    free(a);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "id = 0",
+            "balance = 0",
+            "owner is empty: yes"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "null-check",
+      "title": "Always Check for NULL",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A request can fail because it is too large or the system cannot satisfy it. Using the returned <code>NULL</code> pointer is <strong>undefined behaviour</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "check_pattern.c",
+          "lines": [
+            "double *samples = calloc(n, sizeof *samples);",
+            "if (samples == NULL) {",
+            "    perror(\"calloc\");",
+            "    return -1;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On systems with memory overcommit, such as many Linux configurations, a successful return does not promise that physical memory will be available when the pages are first written. The check remains essential all the same."
+        }
+      ]
+    },
+    {
+      "sectionId": "overflow-safety",
+      "title": "Overflow Safety of calloc",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>calloc</code> receives the count and size separately, the library can detect that their product does not fit in <code>size_t</code> and return <code>NULL</code>. Common modern libraries do this, and C23 states the requirement explicitly. With <code>malloc(n * size)</code>, the multiplication happens in your code and may wrap around silently."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "calloc_overflow.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdint.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    volatile size_t count = SIZE_MAX / 2 + 2;   /* count * 2 does not fit */",
+            "",
+            "    void *p = calloc(count, 2);",
+            "",
+            "    printf(\"calloc: %s\\n\", p == NULL ? \"request rejected\" : \"allocated\");",
+            "    printf(\"count * 2 wraps to %zu\\n\", (size_t)(count * 2));",
+            "",
+            "    free(p);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "calloc: request rejected",
+            "count * 2 wraps to 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second line shows the danger: a wrapped product asks for only 2 bytes. You should still validate counts that come from users or files, because a huge request that does not overflow can also be unreasonable."
+        }
+      ]
+    },
+    {
+      "sectionId": "dynamic-arrays",
+      "title": "Dynamic Arrays with calloc",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A block from <code>calloc</code> is indexed like any array. Zeroed contents make it ideal for <strong>counting problems</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "frequency_count.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int rolls[] = {3, 1, 6, 3, 3, 2, 6, 1};",
+            "    size_t n = sizeof rolls / sizeof rolls[0];",
+            "",
+            "    int *freq = calloc(7, sizeof *freq);      /* indexes 0 to 6 */",
+            "    if (freq == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        freq[rolls[i]]++;",
+            "    }",
+            "",
+            "    for (int face = 1; face <= 6; face++) {",
+            "        printf(\"Face %d: %d\\n\", face, freq[face]);",
+            "    }",
+            "",
+            "    free(freq);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Face 1: 2",
+            "Face 2: 1",
+            "Face 3: 3",
+            "Face 4: 0",
+            "Face 5: 0",
+            "Face 6: 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With <code>malloc</code>, the same program would need an extra step to set every counter to zero before counting."
+        },
+        {
+          "type": "subHeading",
+          "text": "Flags for Visited Items"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "sieve.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <stdbool.h>",
+            "",
+            "int main(void) {",
+            "    int limit = 50;",
+            "    bool *composite = calloc((size_t)limit + 1, sizeof *composite);",
+            "",
+            "    if (composite == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    for (int i = 2; i <= limit; i++) {",
+            "        if (!composite[i]) {",
+            "            printf(\"%d \", i);",
+            "            for (int j = i * i; j <= limit; j += i) {",
+            "                composite[j] = true;",
+            "            }",
+            "        }",
+            "    }",
+            "    printf(\"\\n\");",
+            "",
+            "    free(composite);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 "
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "strings",
+      "title": "Zero-Filled Character Buffers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A buffer from <code>calloc</code> already contains null characters. If you write fewer characters than its size minus one, the string stays properly terminated."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "calloc_string.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    const char *source = \"Programming\";",
+            "    size_t keep = 7;",
+            "",
+            "    char *prefix = calloc(keep + 1, sizeof *prefix);",
+            "    if (prefix == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    memcpy(prefix, source, keep);             /* terminator is already there */",
+            "    printf(\"%s (%zu characters)\\n\", prefix, strlen(prefix));",
+            "",
+            "    free(prefix);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Program (7 characters)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The extra byte is still your responsibility. Filling all <code>keep + 1</code> bytes with text would leave no terminator."
+        }
+      ]
+    },
+    {
+      "sectionId": "two-d-arrays",
+      "title": "2D Arrays with calloc",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A zeroed matrix can be created as one contiguous block, or as an array of row pointers. The contiguous form is simpler to allocate and free."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "identity_matrix.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    size_t n = 4;",
+            "    int *m = calloc(n * n, sizeof *m);",
+            "",
+            "    if (m == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        m[i * n + i] = 1;                     /* only the diagonal changes */",
+            "    }",
+            "",
+            "    for (size_t r = 0; r < n; r++) {",
+            "        for (size_t c = 0; c < n; c++) {",
+            "            printf(\"%d \", m[r * n + c]);",
+            "        }",
+            "        printf(\"\\n\");",
+            "    }",
+            "",
+            "    free(m);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1 0 0 0 ",
+            "0 1 0 0 ",
+            "0 0 1 0 ",
+            "0 0 0 1 "
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Row Pointers with Safe Cleanup"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>calloc</code> zeroes the pointer array, the unfilled entries are null on mainstream platforms, so one destroy function can clean up a partly built matrix. For strict portability, set each pointer to <code>NULL</code> in a loop."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "row_pointers.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "void destroy(int **m, size_t rows) {",
+            "    if (m == NULL) {",
+            "        return;",
+            "    }",
+            "    for (size_t r = 0; r < rows; r++) {",
+            "        free(m[r]);",
+            "    }",
+            "    free(m);",
+            "}",
+            "",
+            "int **create(size_t rows, size_t cols) {",
+            "    int **m = calloc(rows, sizeof *m);",
+            "    if (m == NULL) {",
+            "        return NULL;",
+            "    }",
+            "    for (size_t r = 0; r < rows; r++) {",
+            "        m[r] = NULL;                          /* portable starting state */",
+            "    }",
+            "    for (size_t r = 0; r < rows; r++) {",
+            "        m[r] = calloc(cols, sizeof *m[r]);",
+            "        if (m[r] == NULL) {",
+            "            destroy(m, rows);",
+            "            return NULL;",
+            "        }",
+            "    }",
+            "    return m;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int **m = create(2, 3);",
+            "",
+            "    if (m == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    m[1][2] = 9;",
+            "    printf(\"%d %d\\n\", m[0][0], m[1][2]);",
+            "",
+            "    destroy(m, 2);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "0 9"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "calloc-vs-malloc",
+      "title": "calloc vs malloc",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two functions return the same kind of memory. The difference lies in the interface and the starting contents."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "calloc",
+            "malloc"
+          ],
+          "rows": [
+            [
+              "Arguments",
+              "Element count and element size",
+              "Total number of bytes"
+            ],
+            [
+              "Initial contents",
+              "All bytes zero",
+              "Indeterminate"
+            ],
+            [
+              "Multiplication overflow",
+              "Detected by common modern libraries",
+              "Must be checked by the programmer"
+            ],
+            [
+              "Speed",
+              "May need to clear the block",
+              "No clearing step"
+            ],
+            [
+              "Typical use",
+              "Counters, flags, tables, structures",
+              "Buffers that are overwritten at once"
+            ],
+            [
+              "Released with",
+              "free",
+              "free"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>calloc(n, s)</code> resembles <code>malloc(n * s)</code> followed by <code>memset</code> with zero, but it is not always identical in cost or safety."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "equivalent.c",
+          "lines": [
+            "/* Option 1 */",
+            "int *a = calloc(n, sizeof *a);",
+            "",
+            "/* Option 2: check overflow and NULL yourself */",
+            "int *b = NULL;",
+            "if (n <= SIZE_MAX / sizeof *b) {",
+            "    b = malloc(n * sizeof *b);",
+            "    if (b != NULL) {",
+            "        memset(b, 0, n * sizeof *b);",
+            "    }",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "performance",
+      "title": "Is calloc Slower than malloc?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Not necessarily. When an allocator gets <strong>fresh pages</strong> from the operating system, those pages are typically already zero, so the library can skip clearing them. This is common for large blocks in glibc on Linux, where physical pages may not even be assigned until they are touched. When <code>calloc</code> reuses previously freed memory, it must clear it."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Choose by meaning first",
+              "text": " — use calloc when your logic depends on a zero starting value."
+            },
+            {
+              "strong": "Avoid double work",
+              "text": " — do not call memset with zero right after calloc."
+            },
+            {
+              "strong": "Measure before optimising",
+              "text": " — results depend on the library, the block size and the access pattern."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "realloc-with-calloc",
+      "title": "Resizing a calloc Block with realloc",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A block from <code>calloc</code> can be resized with <code>realloc</code>. There is one important catch: <strong>the newly added part is not zeroed</strong>. Clear it yourself with <code>memset</code>, and receive the result in a temporary pointer."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "grow_zeroed.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    size_t old_n = 3, new_n = 6;",
+            "    int *v = calloc(old_n, sizeof *v);",
+            "",
+            "    if (v == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    v[0] = 10;",
+            "    v[1] = 20;",
+            "    v[2] = 30;",
+            "",
+            "    int *tmp = realloc(v, new_n * sizeof *tmp);",
+            "    if (tmp == NULL) {",
+            "        free(v);",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    v = tmp;",
+            "    memset(v + old_n, 0, (new_n - old_n) * sizeof *v);   /* clear new part */",
+            "",
+            "    for (size_t i = 0; i < new_n; i++) {",
+            "        printf(\"%d \", v[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "",
+            "    free(v);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "10 20 30 0 0 0 "
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "free-memory",
+      "title": "Releasing calloc Memory",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There is no special release function. Every successful <code>calloc</code> needs exactly <strong>one matching <code>free</code></strong>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "free(NULL) is safe",
+              "text": " — it does nothing."
+            },
+            {
+              "strong": "Free the original pointer",
+              "text": " — passing a pointer that has been moved forward is undefined behaviour."
+            },
+            {
+              "strong": "Do not free twice",
+              "text": " — a double free can corrupt the allocator."
+            },
+            {
+              "strong": "Do not use after free",
+              "text": " — zero initialisation gives no protection once the block is released."
+            },
+            {
+              "strong": "Wipe secrets deliberately",
+              "text": " — free does not erase data, and a plain memset before free may be optimised away; use a facility your platform provides for secure erasing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "flowchart-heading",
+      "title": "The Life Cycle of a calloc Block — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The path from request to release is short, and each step matters."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            {
+              "id": "1",
+              "label": "▶️ Decide Count and Size",
+              "sublabel": "How many elements and how large",
+              "type": "start"
+            },
+            {
+              "id": "2",
+              "label": "📦 Call calloc",
+              "sublabel": "Allocate and zero the block",
+              "type": "process"
+            },
+            {
+              "id": "3",
+              "label": "❓ Pointer is NULL?",
+              "sublabel": "Check before any use",
+              "type": "decision"
+            },
+            {
+              "id": "4",
+              "label": "⚠️ Handle the Failure",
+              "sublabel": "Report it and return an error",
+              "type": "process"
+            },
+            {
+              "id": "5",
+              "label": "✍️ Use the Zeroed Data",
+              "sublabel": "Stay within the element count",
+              "type": "process"
+            },
+            {
+              "id": "6",
+              "label": "🧹 Call free",
+              "sublabel": "Exactly once",
+              "type": "process"
+            },
+            {
+              "id": "7",
+              "label": "🏁 Done",
+              "sublabel": "Memory released",
+              "type": "end"
+            }
+          ],
+          "edges": [
+            {
+              "from": "1",
+              "to": "2",
+              "label": "request"
+            },
+            {
+              "from": "2",
+              "to": "3",
+              "label": "returns"
+            },
+            {
+              "from": "3",
+              "to": "4",
+              "label": "true"
+            },
+            {
+              "from": "3",
+              "to": "5",
+              "label": "false"
+            },
+            {
+              "from": "5",
+              "to": "6",
+              "label": "finished"
+            },
+            {
+              "from": "6",
+              "to": "7",
+              "label": "released"
+            },
+            {
+              "from": "4",
+              "to": "7",
+              "label": "exit"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for calloc in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🔢",
+              "title": "Count First, Size Second",
+              "text": "Follow the prototype so the intent is clear to every reader."
+            },
+            {
+              "icon": "📐",
+              "title": "Use sizeof *p",
+              "text": "Let the element size follow the pointer type."
+            },
+            {
+              "icon": "🛡️",
+              "title": "Check for NULL",
+              "text": "Test every result before reading or writing the block."
+            },
+            {
+              "icon": "🧼",
+              "title": "Clear Grown Regions",
+              "text": "After realloc, zero the added elements if your logic expects zeros."
+            },
+            {
+              "icon": "👤",
+              "title": "Define Ownership",
+              "text": "Decide which function frees each block and document it."
+            },
+            {
+              "icon": "🔬",
+              "title": "Run Sanitizers",
+              "text": "Use AddressSanitizer or Valgrind to catch overflows and leaks."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "calloc-proscons",
+      "title": "Using calloc — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Zeroed memory is convenient, but it is worth knowing what you gain and what it costs."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            {
+              "title": "Predictable Starting State",
+              "text": "Counters and flags are ready to use immediately."
+            },
+            {
+              "title": "Safer Size Calculation",
+              "text": "The library handles the multiplication and can reject overflow."
+            },
+            {
+              "title": "Clear Intent",
+              "text": "The call states that an array of elements is being created."
+            }
+          ],
+          "cons": [
+            {
+              "title": "Possible Clearing Cost",
+              "text": "Reused memory must be zeroed even if you overwrite it at once."
+            },
+            {
+              "title": "Can Hide Logic Errors",
+              "text": "A forgotten assignment may go unnoticed because zero looks plausible."
+            },
+            {
+              "title": "Limited Portability of Zero",
+              "text": "All-zero bytes are not guaranteed to mean NULL or 0.0."
+            },
+            {
+              "title": "Not Preserved by realloc",
+              "text": "Added memory after resizing must be cleared by hand."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with calloc in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Watch for these errors in your own code and during reviews."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Passing only one argument",
+              "text": " — calloc requires both a count and an element size."
+            },
+            {
+              "strong": "Using the pointer size",
+              "text": " — calloc(n, sizeof p) allocates the wrong element size. Use sizeof *p."
+            },
+            {
+              "strong": "Skipping the NULL check",
+              "text": " — a failed request followed by an access is undefined behaviour."
+            },
+            {
+              "strong": "Forgetting the string terminator",
+              "text": " — allocate one byte more than the number of characters."
+            },
+            {
+              "strong": "Expecting realloc to zero new memory",
+              "text": " — clear the added part yourself."
+            },
+            {
+              "strong": "Calling memset right after calloc",
+              "text": " — the block is already zero."
+            },
+            {
+              "strong": "Using sizeof on the pointer to find the length",
+              "text": " — store the element count in a variable."
+            },
+            {
+              "strong": "Writing past the last element",
+              "text": " — valid indexes end at n - 1."
+            },
+            {
+              "strong": "Never freeing the block",
+              "text": " — this causes a memory leak."
+            },
+            {
+              "strong": "Freeing only the row pointer array",
+              "text": " — free every row first."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program counts how often each letter appears in a sentence and prints the letters that occur more than once. The 26 counters start at zero thanks to <code>calloc</code>. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "letter_frequency.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <ctype.h>",
+            "",
+            "int main(void) {",
+            "    const char *text = \"Calloc gives clean memory\";",
+            "",
+            "    int *count = calloc(26, sizeof *count);   /* one counter per letter */",
+            "    if (count == NULL) {",
+            "        fprintf(stderr, \"Allocation failed\\n\");",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    for (const char *p = text; *p != '\\0'; p++) {",
+            "        unsigned char ch = (unsigned char)*p;",
+            "        if (isalpha(ch)) {",
+            "            count[tolower(ch) - 'a']++;       /* assumes ASCII letters */",
+            "        }",
+            "    }",
+            "",
+            "    for (int i = 0; i < 26; i++) {",
+            "        if (count[i] > 1) {",
+            "            printf(\"%c: %d\\n\", 'a' + i, count[i]);",
+            "        }",
+            "    }",
+            "",
+            "    free(count);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "a: 2",
+            "c: 3",
+            "e: 3",
+            "l: 3",
+            "m: 2",
+            "o: 2"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <stdlib.h>\n#include <ctype.h>\n\nint main(void) {\n    const char *text = \"Calloc gives clean memory\";\n\n    int *count = calloc(26, sizeof *count);   /* one counter per letter */\n    if (count == NULL) {\n        fprintf(stderr, \"Allocation failed\\n\");\n        return EXIT_FAILURE;\n    }\n\n    for (const char *p = text; *p != '\\0'; p++) {\n        unsigned char ch = (unsigned char)*p;\n        if (isalpha(ch)) {\n            count[tolower(ch) - 'a']++;       /* assumes ASCII letters */\n        }\n    }\n\n    for (int i = 0; i < 26; i++) {\n        if (count[i] > 1) {\n            printf(\"%c: %d\\n\", 'a' + i, count[i]);\n        }\n    }\n\n    free(count);\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand calloc?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "☑️ I know the two arguments",
+              "text": " — element count, then element size."
+            },
+            {
+              "strong": "☑️ I know what is zeroed",
+              "text": " — all bytes of the allocated block."
+            },
+            {
+              "strong": "☑️ I understand the portability limit",
+              "text": " — zero bytes are not guaranteed to be NULL or 0.0."
+            },
+            {
+              "strong": "☑️ I check the result",
+              "text": " — NULL means the request failed."
+            },
+            {
+              "strong": "☑️ I can compare calloc with malloc",
+              "text": " — contents, arguments, overflow handling and cost."
+            },
+            {
+              "strong": "☑️ I can resize safely",
+              "text": " — temporary pointer, then clear the new part."
+            },
+            {
+              "strong": "☑️ I free every block",
+              "text": " — exactly once."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "C calloc — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Questions on <code>calloc</code> appear often in <strong>technical interviews and lab vivas</strong>, usually alongside <code>malloc</code>, <code>realloc</code> and <code>free</code>."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is calloc in C?",
+              "a": "calloc is a standard library function, declared in <stdlib.h>, that allocates memory for an array of elements and sets all bytes to zero. It returns a void pointer to the block, or NULL on failure.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What are the two differences between malloc and calloc?",
+              "a": "malloc takes the total number of bytes and leaves the contents indeterminate. calloc takes an element count and an element size and zero-fills the block.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Does calloc guarantee that pointers in the block are NULL?",
+              "a": "ISO C guarantees only that all bits are zero. Mainstream platforms represent a null pointer that way, but strictly portable code assigns NULL explicitly.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. Why can calloc be safer than malloc(n * size)?",
+              "a": "The library receives both values and, in common modern implementations and as stated in C23, returns NULL when the product would overflow size_t. A manual multiplication can wrap to a small value.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Is calloc always slower than malloc?",
+              "a": "No. Fresh memory from the operating system is often already zero, so the library may avoid clearing it. Reused memory has to be cleared. Actual cost depends on the implementation and workload.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. If you enlarge a calloc block with realloc, is the new part zero?",
+              "a": "No. realloc preserves the old contents, but the added bytes are indeterminate. Use memset to clear them.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What does calloc return when the count or size is zero?",
+              "a": "The result is implementation-defined: either NULL or a unique pointer that must not be used to access an object. It may be passed to free.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. How do you release memory allocated by calloc?",
+              "a": "Call free once with the pointer that calloc returned.",
+              "tag": "Must Know"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of calloc",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Write a statement that allocates 20 zeroed values of type long.",
+              "a": "long *v = calloc(20, sizeof *v); and then check that v is not NULL.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed by: int *p = calloc(4, sizeof *p); if (p) printf(\"%d\", p[0] + p[3]);",
+              "a": "It prints 0, because every byte of the block is zero. Release it afterwards with free(p).",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. On a system with 4-byte int, how many bytes does calloc(25, sizeof(int)) request?",
+              "a": "It requests 100 bytes. The allocator may use some extra space internally.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is printed by: char *s = calloc(10, 1); if (s) printf(\"[%s]\", s);",
+              "a": "It prints []. The first byte is the null character, so the string is empty.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is wrong with: int *a = calloc(n, sizeof a);",
+              "a": "sizeof a is the size of the pointer, not of an int. Write calloc(n, sizeof *a).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A calloc block of 5 ints is resized to 8 with realloc. Which elements have known values?",
+              "a": "The first 5 keep their previous values. The last 3 are indeterminate until written.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Why is calloc(rows * cols, sizeof *m) not fully protected against overflow?",
+              "a": "rows * cols is calculated in your code before calloc receives it, so it can wrap. Check that cols is not zero and rows <= SIZE_MAX / cols first.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Is it strictly portable to rely on calloc to initialise an array of double to 0.0?",
+              "a": "No. ISO C guarantees zero bits, not floating-point zero. It works on IEEE 754 platforms; a loop assigning 0.0 is strictly portable.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Start Clean, Finish Clean",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>calloc</code> gives you an array that begins in a known state, which makes counting, flagging and table building simpler and less error-prone."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know its syntax, what zero initialisation guarantees, how it handles overflow, how it compares with <code>malloc</code>, how to resize its blocks and how to release them."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Arguments",
+              "✅ Count first, element size second"
+            ],
+            [
+              "Contents",
+              "✅ All bytes zero"
+            ],
+            [
+              "Portability",
+              "✅ Zero bits are certain; NULL and 0.0 are not"
+            ],
+            [
+              "Failure",
+              "✅ Returns NULL; always test it"
+            ],
+            [
+              "Resizing",
+              "✅ realloc does not zero the new part"
+            ],
+            [
+              "Release",
+              "✅ One free for every calloc"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will study <strong>realloc in C</strong> and learn how to grow and shrink blocks without losing data."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> clean memory is a good start, but the checks and the cleanup are still yours. 🧹"
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What does calloc stand for?",
+        "a": "It is commonly explained as contiguous allocation or clear allocation. The C standard does not define the expansion of the name."
+      },
+      {
+        "q": "Which header is needed for calloc?",
+        "a": "Include <stdlib.h>."
+      },
+      {
+        "q": "Do I need to cast the return value of calloc?",
+        "a": "Not in C, because void * converts implicitly to object pointer types. C++ requires a cast."
+      },
+      {
+        "q": "Can I use calloc for a single structure?",
+        "a": "Yes. calloc(1, sizeof *p) allocates one zeroed structure."
+      },
+      {
+        "q": "Does free set the memory back to zero?",
+        "a": "No guarantee of that exists. After free the contents must not be accessed at all."
+      },
+      {
+        "q": "Should I always prefer calloc over malloc?",
+        "a": "Use calloc when you need a zeroed starting state or an array allocation with a checked multiplication. malloc is reasonable when you overwrite the whole block immediately."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← C malloc",
+      "path": "/c/c-malloc/"
+    },
+    "next": {
+      "label": "Next: C realloc →",
+      "path": "/c/c-realloc/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Header",
+        "dd": "<stdlib.h>"
+      },
+      {
+        "dt": "Syntax",
+        "dd": "void *calloc(size_t nmemb, size_t size);"
+      },
+      {
+        "dt": "Initial contents",
+        "dd": "All bytes zero"
+      },
+      {
+        "dt": "On failure",
+        "dd": "Returns NULL"
+      },
+      {
+        "dt": "Release with",
+        "dd": "free(p)"
+      },
+      {
+        "dt": "Helpful flags",
+        "dd": "-Wall -Wextra -fsanitize=address"
+      }
+    ],
+    "tags": [
+      "C calloc",
+      "Dynamic Memory Allocation",
+      "calloc vs malloc",
+      "Zero Initialisation",
+      "realloc",
+      "free",
+      "Heap Memory",
+      "Dynamic Array",
+      "2D Array",
+      "Integer Overflow",
+      "sizeof",
+      "Pointers",
+      "Memory Leak"
+    ]
+  }
+}

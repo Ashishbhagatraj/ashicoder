@@ -5,13 +5,22 @@ import c_c_boolean from '../data/c/c-boolean.json';
 import c_c_break_continue from '../data/c/c-break-continue.json';
 import c_c_call_by_reference from '../data/c/c-call-by-reference.json';
 import c_c_call_by_value from '../data/c/c-call-by-value.json';
+import c_c_calloc from '../data/c/c-calloc.json';
+import c_c_character_array from '../data/c/c-character-array.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
 import c_c_constants from '../data/c/c-constants.json';
 import c_c_dangling_pointer from '../data/c/c-dangling-pointer.json';
 import c_c_data_types from '../data/c/c-data-types.json';
 import c_c_do_while_loop from '../data/c/c-do-while-loop.json';
+import c_c_dynamic_memory_allocation from '../data/c/c-dynamic-memory-allocation.json';
+import c_c_enum from '../data/c/c-enum.json';
+import c_c_fclose from '../data/c/c-fclose.json';
+import c_c_file_handling from '../data/c/c-file-handling.json';
+import c_c_fopen from '../data/c/c-fopen.json';
 import c_c_for_loop from '../data/c/c-for-loop.json';
+import c_c_fprintf from '../data/c/c-fprintf.json';
+import c_c_free from '../data/c/c-free.json';
 import c_c_function_parameters from '../data/c/c-function-parameters.json';
 import c_c_function_pointer from '../data/c/c-function-pointer.json';
 import c_c_function_recursion from '../data/c/c-function-recursion.json';
@@ -23,15 +32,24 @@ import c_c_if_else from '../data/c/c-if-else.json';
 import c_c_installation from '../data/c/c-installation.json';
 import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
+import c_c_malloc from '../data/c/c-malloc.json';
+import c_c_multi_dimensional_array from '../data/c/c-multi-dimensional-array.json';
+import c_c_nested_structure from '../data/c/c-nested-structure.json';
 import c_c_null_pointer from '../data/c/c-null-pointer.json';
+import c_c_one_dimensional_array from '../data/c/c-one-dimensional-array.json';
 import c_c_operators from '../data/c/c-operators.json';
 import c_c_pointers from '../data/c/c-pointers.json';
+import c_c_realloc from '../data/c/c-realloc.json';
 import c_c_scope_rules from '../data/c/c-scope-rules.json';
 import c_c_storage_classes from '../data/c/c-storage-classes.json';
+import c_c_string_functions from '../data/c/c-string-functions.json';
 import c_c_strings from '../data/c/c-strings.json';
+import c_c_structure from '../data/c/c-structure.json';
 import c_c_switch from '../data/c/c-switch.json';
 import c_c_syntax from '../data/c/c-syntax.json';
 import c_c_type_casting from '../data/c/c-type-casting.json';
+import c_c_typedef from '../data/c/c-typedef.json';
+import c_c_union from '../data/c/c-union.json';
 import c_c_user_input from '../data/c/c-user-input.json';
 import c_c_variables from '../data/c/c-variables.json';
 import c_c_void_pointer from '../data/c/c-void-pointer.json';
@@ -188,13 +206,22 @@ export const allTopicData: Record<string, any> = {
   "c/c-break-continue": c_c_break_continue,
   "c/c-call-by-reference": c_c_call_by_reference,
   "c/c-call-by-value": c_c_call_by_value,
+  "c/c-calloc": c_c_calloc,
+  "c/c-character-array": c_c_character_array,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
   "c/c-constants": c_c_constants,
   "c/c-dangling-pointer": c_c_dangling_pointer,
   "c/c-data-types": c_c_data_types,
   "c/c-do-while-loop": c_c_do_while_loop,
+  "c/c-dynamic-memory-allocation": c_c_dynamic_memory_allocation,
+  "c/c-enum": c_c_enum,
+  "c/c-fclose": c_c_fclose,
+  "c/c-file-handling": c_c_file_handling,
+  "c/c-fopen": c_c_fopen,
   "c/c-for-loop": c_c_for_loop,
+  "c/c-fprintf": c_c_fprintf,
+  "c/c-free": c_c_free,
   "c/c-function-parameters": c_c_function_parameters,
   "c/c-function-pointer": c_c_function_pointer,
   "c/c-function-recursion": c_c_function_recursion,
@@ -206,15 +233,24 @@ export const allTopicData: Record<string, any> = {
   "c/c-installation": c_c_installation,
   "c/c-intro": c_c_intro,
   "c/c-keywords": c_c_keywords,
+  "c/c-malloc": c_c_malloc,
+  "c/c-multi-dimensional-array": c_c_multi_dimensional_array,
+  "c/c-nested-structure": c_c_nested_structure,
   "c/c-null-pointer": c_c_null_pointer,
+  "c/c-one-dimensional-array": c_c_one_dimensional_array,
   "c/c-operators": c_c_operators,
   "c/c-pointers": c_c_pointers,
+  "c/c-realloc": c_c_realloc,
   "c/c-scope-rules": c_c_scope_rules,
   "c/c-storage-classes": c_c_storage_classes,
+  "c/c-string-functions": c_c_string_functions,
   "c/c-strings": c_c_strings,
+  "c/c-structure": c_c_structure,
   "c/c-switch": c_c_switch,
   "c/c-syntax": c_c_syntax,
   "c/c-type-casting": c_c_type_casting,
+  "c/c-typedef": c_c_typedef,
+  "c/c-union": c_c_union,
   "c/c-user-input": c_c_user_input,
   "c/c-variables": c_c_variables,
   "c/c-void-pointer": c_c_void_pointer,

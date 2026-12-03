@@ -1,0 +1,1386 @@
+{
+  "meta": {
+    "title": "C fprintf() Function | Formatted File Output, Format Specifiers, Return Value & Common Mistakes Explained | Ashi Coder",
+    "description": "Complete guide to fprintf() in C. Learn the syntax and return value, format specifiers, width and precision, length modifiers (zu, lld, PRId64), type-mismatch bugs, the format string vulnerability, stdout vs stderr ordering, vfprintf logging wrappers, integer money handling, and interview questions with examples.",
+    "keywords": "fprintf in c, fprintf function in c, c fprintf example, fprintf return value, printf vs fprintf, format specifiers in c, fprintf width precision, format string vulnerability c, vfprintf, snprintf vs sprintf, fprintf stderr, %zu %lld c, write to file in c, formatted output c, c file io",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-fprintf/",
+    "ogTitle": "C fprintf() Function | Formatted File Output, Format Specifiers, Return Value & Common Mistakes Explained | Ashi Coder",
+    "ogDescription": "A practical, example-driven guide to fprintf() in C: every specifier you need, portable length modifiers, format-string security, buffering surprises and real code for logs, invoices and aligned reports.",
+    "ogUrl": "https://ashicoder.com/c/c-fprintf/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "23 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-03",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 6405
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C fprintf() Function"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🖨️ C File Handling",
+    "title": "fprintf() in C: Formatted Output to Files, Safely",
+    "subtitle": "Learn how a C program writes formatted text to files and streams: the specifiers that matter, width and precision, portable length modifiers, the format-string trap that crashes logging code, and patterns for logs, reports and invoices."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-03",
+      "value": "-----"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "23 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "fprintf-is-printf-with-a-destination",
+      "title": "fprintf() Is printf() With a Destination, and That Changes Everything",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You already know <code>printf()</code>: it formats values and sends the text to the screen. <code>fprintf()</code> does the same formatting but lets you choose <em>where</em> the text goes: a file you opened with <code>fopen()</code>, the error stream <code>stderr</code>, or even <code>stdout</code> itself. In fact <code>printf(...)</code> is defined as <code>fprintf(stdout, ...)</code>, so everything you learn here applies to both."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>fprintf()</code> is where text meets format strings, it is also where a surprising number of production bugs start. At an insurance client in Gurugram I once maintained a logging helper that was just <code>void log_line(const char *msg) { fprintf(logfp, msg); }</code>. For months it worked. Then a customer-care agent typed a remark containing <em>Rate 8.5%pa</em>, and the log showed a strange hexadecimal value where the text should have been. A few weeks later a remark with <em>%s</em> in it crashed the nightly job with a segmentation fault. The agents had done nothing wrong: the helper was handing user text to <code>fprintf()</code> as the <strong>format string</strong>, so every <code>%</code> in the text was treated as an instruction."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This guide covers the full signature and return value, every specifier you will actually use, width and precision, the length modifiers that keep 64-bit code correct, what goes wrong when types and specifiers disagree, the format-string vulnerability, why <code>stderr</code> lines appear out of order, an Indian-style digit grouping helper, a <code>vfprintf()</code> logging wrapper, and an integer-paise invoice writer."
+        }
+      ]
+    },
+    {
+      "sectionId": "syntax-and-family",
+      "title": "Syntax, Return Value and the printf Family",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int fprintf(FILE *stream, const char *format, ...);"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "stream",
+              "text": " — any open output stream: a FILE * from fopen(), or stdout or stderr."
+            },
+            {
+              "strong": "format",
+              "text": " — a string of ordinary characters and conversion specifications that start with %. It should almost always be a string literal."
+            },
+            {
+              "strong": "... (the arguments)",
+              "text": " — one value per conversion specification, in order. The count and the types must match the format exactly, or the behaviour is undefined."
+            },
+            {
+              "strong": "Return value",
+              "text": " — the number of characters transmitted (bytes, for a normal narrow stream), or a negative number if an output or encoding error occurred. fprintf(fp, \"Total: %d items\\n\", 12) returns 16."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function",
+            "Writes To",
+            "Bounds-Safe?",
+            "Notes"
+          ],
+          "rows": [
+            [
+              "fprintf(fp, fmt, ...)",
+              "Any FILE * stream",
+              "Not applicable (streams grow)",
+              "The general form; returns characters written or negative on error"
+            ],
+            [
+              "printf(fmt, ...)",
+              "stdout",
+              "Not applicable",
+              "Exactly fprintf(stdout, fmt, ...)"
+            ],
+            [
+              "sprintf(buf, fmt, ...)",
+              "A char array",
+              "No",
+              "Cannot know the array size; a long result overflows it. Avoid in new code"
+            ],
+            [
+              "snprintf(buf, n, fmt, ...)",
+              "A char array",
+              "Yes",
+              "Never writes more than n bytes; returns the length it WOULD have needed, so a result >= n means truncation"
+            ],
+            [
+              "dprintf(fd, fmt, ...)",
+              "A raw POSIX descriptor",
+              "Not applicable",
+              "POSIX 2008; no FILE buffering, so the formatted text goes out as one write() call"
+            ],
+            [
+              "vfprintf(fp, fmt, ap)",
+              "Any FILE * stream",
+              "Not applicable",
+              "Takes a va_list; the building block for your own printf-style functions"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "first-fprintf",
+      "title": "Your First fprintf(): A Receipt File",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "receipt.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"receipt.txt\", \"w\");",
+            "    if (fp == NULL) {",
+            "        perror(\"receipt.txt\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    fprintf(fp, \"Customer : %s\\n\", \"Ananya Sharma\");",
+            "    fprintf(fp, \"Items    : %d\\n\", 3);",
+            "    fprintf(fp, \"Amount   : Rs %.2f\\n\", 1909.00);",
+            "",
+            "    if (fclose(fp) != 0) {          /* the buffered text is flushed here */",
+            "        perror(\"receipt.txt\");",
+            "        return 1;",
+            "    }",
+            "    puts(\"receipt.txt written\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Console output",
+          "lines": [
+            "receipt.txt written"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Contents of receipt.txt",
+          "lines": [
+            "Customer : Ananya Sharma",
+            "Items    : 3",
+            "Amount   : Rs 1909.00"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each <code>fprintf()</code> appends to the stream's buffer. Nothing is guaranteed to be in the file until <code>fclose()</code> (or <code>fflush()</code>) runs, which is why the example checks <code>fclose()</code> as well. Note also that <code>fprintf()</code> never adds a newline for you; the <code>\\n</code> is part of your format string."
+        }
+      ]
+    },
+    {
+      "sectionId": "specifier-cheat-sheet",
+      "title": "The Conversion Specifiers You Will Use 95% of the Time",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Specifier",
+            "Argument Type",
+            "Meaning",
+            "Example Result"
+          ],
+          "rows": [
+            [
+              "%d or %i",
+              "int",
+              "Signed decimal integer",
+              "42"
+            ],
+            [
+              "%u",
+              "unsigned int",
+              "Unsigned decimal integer",
+              "3000000000"
+            ],
+            [
+              "%x / %X",
+              "unsigned int",
+              "Hexadecimal, lower or upper case",
+              "ff / FF"
+            ],
+            [
+              "%o",
+              "unsigned int",
+              "Octal",
+              "377"
+            ],
+            [
+              "%f",
+              "double",
+              "Fixed-point, 6 decimals by default",
+              "1250.500000"
+            ],
+            [
+              "%e",
+              "double",
+              "Scientific notation",
+              "1.250500e+03"
+            ],
+            [
+              "%g",
+              "double",
+              "Shorter of %f and %e, trailing zeros dropped",
+              "1250.5"
+            ],
+            [
+              "%c",
+              "int (a character)",
+              "Single character",
+              "R"
+            ],
+            [
+              "%s",
+              "char * (null-terminated)",
+              "String",
+              "Pune"
+            ],
+            [
+              "%p",
+              "void *",
+              "Pointer address, implementation-defined format",
+              "0x7ffd..."
+            ],
+            [
+              "%%",
+              "none",
+              "A literal percent sign",
+              "%"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "specifiers_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int n = 42;",
+            "    unsigned u = 255;",
+            "    double d = 1250.5;",
+            "    char c = 'R';",
+            "    const char *s = \"Pune\";",
+            "",
+            "    fprintf(stdout, \"%%d   : [%d]\\n\",    n);",
+            "    fprintf(stdout, \"%%5d  : [%5d]\\n\",   n);",
+            "    fprintf(stdout, \"%%-5d : [%-5d]\\n\",  n);",
+            "    fprintf(stdout, \"%%05d : [%05d]\\n\",  n);",
+            "    fprintf(stdout, \"%%+d  : [%+d]\\n\",   n);",
+            "    fprintf(stdout, \"%%x   : [%x]\\n\",    u);",
+            "    fprintf(stdout, \"%%#X  : [%#X]\\n\",   u);",
+            "    fprintf(stdout, \"%%o   : [%o]\\n\",    u);",
+            "    fprintf(stdout, \"%%f   : [%f]\\n\",    d);",
+            "    fprintf(stdout, \"%%.2f : [%.2f]\\n\",  d);",
+            "    fprintf(stdout, \"%%e   : [%e]\\n\",    d);",
+            "    fprintf(stdout, \"%%g   : [%g]\\n\",    d);",
+            "    fprintf(stdout, \"%%c   : [%c]\\n\",    c);",
+            "    fprintf(stdout, \"%%s   : [%s]\\n\",    s);",
+            "    fprintf(stdout, \"%%8.3s: [%8.3s]\\n\", s);",
+            "    fprintf(stdout, \"%%%%   : [%%]\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "%d   : [42]",
+            "%5d  : [   42]",
+            "%-5d : [42   ]",
+            "%05d : [00042]",
+            "%+d  : [+42]",
+            "%x   : [ff]",
+            "%#X  : [0XFF]",
+            "%o   : [377]",
+            "%f   : [1250.500000]",
+            "%.2f : [1250.50]",
+            "%e   : [1.250500e+03]",
+            "%g   : [1250.5]",
+            "%c   : [R]",
+            "%s   : [Pune]",
+            "%8.3s: [     Pun]",
+            "%%   : [%]"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two details save debugging time. First, a <code>float</code> argument is automatically promoted to <code>double</code> when passed through <code>...</code>, so <code>%f</code> is correct for both (and C99 allows <code>%lf</code> as a synonym). Second, <code>%p</code> expects a <code>void *</code>; pass other pointer types through an explicit <code>(void *)</code> cast."
+        }
+      ]
+    },
+    {
+      "sectionId": "width-precision-flags",
+      "title": "Width, Precision and Flags: Columns That Line Up",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Between the <code>%</code> and the letter you can place, in this order: <strong>flags</strong> (<code>-</code> left-justify, <code>+</code> always show the sign, <code>0</code> pad with zeros, a space, <code>#</code> alternate form), a <strong>minimum width</strong>, and a <strong>precision</strong> that starts with a dot. For integers the precision is a minimum digit count, for <code>%f</code> it is the number of decimals, and for <code>%s</code> it is the <em>maximum</em> number of characters printed, which makes <code>%.3s</code> a handy truncator."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "report_columns.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    const char *name[] = { \"Ananya\", \"Imran\", \"Vikram\" };",
+            "    const char *city[] = { \"Pune\", \"Hyderabad\", \"Lucknow\" };",
+            "    double marks[]     = { 91.5, 67.25, 74.0 };",
+            "",
+            "    fprintf(stdout, \"%-8s %-10s %7s\\n\", \"Name\", \"City\", \"Marks\");",
+            "    for (int i = 0; i < 3; i++) {",
+            "        fprintf(stdout, \"%-8s %-10s %7.2f\\n\", name[i], city[i], marks[i]);",
+            "    }",
+            "",
+            "    int w = 12;",
+            "    fprintf(stdout, \"[%*s]\\n\",  w, \"right\");        /* width taken from an argument */",
+            "    fprintf(stdout, \"[%-*s]\\n\", w, \"left\");",
+            "    fprintf(stdout, \"[%.*s]\\n\", 3, \"Hyderabad\");     /* precision from an argument truncates strings */",
+            "    fprintf(stdout, \"[%*d]\\n\", -6, 42);              /* negative width means left-justify */",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Name     City         Marks",
+            "Ananya   Pune         91.50",
+            "Imran    Hyderabad    67.25",
+            "Vikram   Lucknow      74.00",
+            "[       right]",
+            "[left        ]",
+            "[Hyd]",
+            "[42    ]"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Width does not truncate",
+              "text": " — if the value is longer than the width, the full value is printed and your columns shift. Use a precision such as %-10.10s when truncation is what you want."
+            },
+            {
+              "strong": "* takes the value from an argument",
+              "text": " — %*d reads the width from the argument list just before the value. A negative width means left-justify, as the last line shows."
+            },
+            {
+              "strong": "Argument order matters with *",
+              "text": " — fprintf(fp, \"%*d\", w, n) takes the width first, then the number. Swapping them is undefined behaviour."
+            },
+            {
+              "strong": "0 and - together",
+              "text": " — the 0 flag is ignored when - is present, so %-05d pads with spaces, not zeros."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "length-modifiers",
+      "title": "Length Modifiers: Writing Code That Works on 32-bit and 64-bit Systems",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The letter after the <code>%</code> says what <em>kind</em> of value, and the <strong>length modifier</strong> says how <em>wide</em> it is. Getting this wrong works on one platform and silently prints garbage on another, so it is worth learning once."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "C Type",
+            "Specifier",
+            "Portability Note"
+          ],
+          "rows": [
+            [
+              "int",
+              "%d",
+              "Always correct for int"
+            ],
+            [
+              "long",
+              "%ld",
+              "long is 64-bit on Linux and macOS but only 32-bit on 64-bit Windows"
+            ],
+            [
+              "long long",
+              "%lld",
+              "At least 64 bits everywhere (C99)"
+            ],
+            [
+              "size_t",
+              "%zu",
+              "The correct specifier for sizeof and strlen results. Not understood by Turbo C or Visual Studio before 2015"
+            ],
+            [
+              "ptrdiff_t",
+              "%td",
+              "Result of subtracting two pointers"
+            ],
+            [
+              "int64_t",
+              "\"%\" PRId64",
+              "Macro from <inttypes.h>; the only fully portable way to print a fixed-width integer"
+            ],
+            [
+              "unsigned char",
+              "%hhu",
+              "Prevents the value being treated as a wider type"
+            ],
+            [
+              "long double",
+              "%Lf",
+              "Capital L. Older MinGW (Dev-C++) runtimes print garbage unless built with __USE_MINGW_ANSI_STDIO=1"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "length_modifiers.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stddef.h>",
+            "#include <inttypes.h>",
+            "",
+            "int main(void) {",
+            "    long long big   = 3000000000LL;",
+            "    int64_t   wide  = INT64_C(9007199254740993);",
+            "    unsigned char b = 200;",
+            "    size_t    sz    = sizeof(long);",
+            "    ptrdiff_t gap   = (char *)&big - (char *)&big;",
+            "    long double ld  = 1.0L / 3.0L;",
+            "",
+            "    fprintf(stdout, \"long long : %lld\\n\", big);",
+            "    fprintf(stdout, \"int64_t   : %\" PRId64 \"\\n\", wide);",
+            "    fprintf(stdout, \"uchar     : %hhu\\n\", b);",
+            "    fprintf(stdout, \"size_t    : sizeof(long) = %zu\\n\", sz);",
+            "    fprintf(stdout, \"ptrdiff_t : %td\\n\", gap);",
+            "    fprintf(stdout, \"long dbl  : %.10Lf\\n\", ld);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (Linux x86-64; sizeof(long) is 4 on 64-bit Windows)",
+          "lines": [
+            "long long : 3000000000",
+            "int64_t   : 9007199254740993",
+            "uchar     : 200",
+            "size_t    : sizeof(long) = 8",
+            "ptrdiff_t : 0",
+            "long dbl  : 0.3333333333"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice how the <code>PRId64</code> macro is spliced between two string literals; the compiler joins them into one format string. The macro expands to <code>\"ld\"</code> on one platform and <code>\"lld\"</code> on another, which is exactly why you should not hard-code either."
+        }
+      ]
+    },
+    {
+      "sectionId": "return-value-and-errors",
+      "title": "Using the Return Value: Detecting a Failed fprintf()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On success <code>fprintf()</code> returns the number of characters written, which is useful for keeping track of file offsets or building aligned output. On failure it returns a negative value and sets <code>errno</code>. The easiest failure to reproduce is writing to a stream that was opened read-only."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fprintf_result.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <errno.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"notes.txt\", \"w\");",
+            "    if (fp == NULL) { perror(\"notes.txt\"); return 1; }",
+            "    int n = fprintf(fp, \"Total: %d items\\n\", 12);",
+            "    printf(\"written stream returned %d\\n\", n);",
+            "    fclose(fp);",
+            "",
+            "    fp = fopen(\"notes.txt\", \"r\");              /* read-only stream */",
+            "    if (fp == NULL) { perror(\"notes.txt\"); return 1; }",
+            "",
+            "    n = fprintf(fp, \"Total: %d items\\n\", 13);",
+            "    if (n < 0) {",
+            "        printf(\"read-only stream returned %d: %s\\n\", n, strerror(errno));",
+            "    }",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "written stream returned 16",
+            "read-only stream returned -1: Bad file descriptor"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A negative return is only one half of the story, because <code>fprintf()</code> mostly writes into a memory buffer. A full disk or a vanished network share usually produces no error at all at the <code>fprintf()</code> call; the failure appears when the buffer is flushed. Cover both ends: check for a negative return (or <code>ferror(fp)</code> after a block of writes), and check the result of <code>fclose()</code>. Checking every single <code>fprintf()</code> in a report with hundreds of lines is noise; testing <code>ferror()</code> once before closing, as the invoice example later does, is the practical middle path."
+        }
+      ]
+    },
+    {
+      "sectionId": "type-mismatch-ub",
+      "title": "When the Specifier and the Argument Disagree",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fprintf()</code> reads its extra arguments blindly, trusting the format string to describe them. If you say <code>%d</code> but pass a <code>long long</code>, the library reads only part of the value, and the C standard calls the result undefined behaviour. A concrete example on 64-bit Linux:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "mismatch.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    long long big = 3000000000LL;",
+            "    fprintf(stdout, \"wrong  (%%d)  : %d\\n\", big);     /* undefined behaviour */",
+            "    fprintf(stdout, \"correct (%%lld): %lld\\n\", big);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical x86-64 Linux; the first line is undefined behaviour)",
+          "lines": [
+            "wrong  (%d)  : -1294967296",
+            "correct (%lld): 3000000000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The wrong line shows the low 32 bits of 3,000,000,000 reinterpreted as a signed number. Other platforms may print something else entirely. GCC and Clang catch this at compile time: <em>warning: format '%d' expects argument of type 'int', but argument 3 has type 'long long int' [-Wformat=]</em>. That warning is free, so compile with <code>-Wall -Wextra</code> and treat every one of them as a bug. The same applies to passing too few arguments: <code>fprintf(fp, \"%s\")</code> reads whatever happens to be in the next register or stack slot, and may crash or print garbage."
+        }
+      ]
+    },
+    {
+      "sectionId": "format-string-vulnerability",
+      "title": "Never Pass User Text as the Format String",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the bug from the Gurugram story. If the first argument after the stream is data from a user, a file or the network, any <code>%</code> in it becomes an instruction. At best the output is silently altered; at worst an attacker can read stack memory with <code>%x</code> or write to it with <code>%n</code>, which is a classic security vulnerability (a <em>format string attack</em>)."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "format_string_bug.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void log_unsafe(FILE *fp, const char *msg) {",
+            "    fprintf(fp, msg);              /* msg is used AS the format string */",
+            "    fputc('\\n', fp);",
+            "}",
+            "",
+            "static void log_safe(FILE *fp, const char *msg) {",
+            "    fprintf(fp, \"%s\", msg);        /* msg is only data */",
+            "    fputc('\\n', fp);",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char *remark = \"Discount 20%%\";       /* text that was already formatted once elsewhere */",
+            "",
+            "    fputs(\"unsafe: \", stdout);",
+            "    log_unsafe(stdout, remark);",
+            "    fputs(\"safe  : \", stdout);",
+            "    log_safe(stdout, remark);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "unsafe: Discount 20%",
+            "safe  : Discount 20%%"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The unsafe version quietly changed the data: the <code>%%</code> collapsed into a single <code>%</code>. With a different remark it would have read arguments that were never passed. The fix costs six characters: <code>fprintf(fp, \"%s\", msg)</code>. GCC reports the dangerous form as <em>warning: format not a string literal and no format arguments [-Wformat-security]</em>, and it is enabled by default on Ubuntu. Add <code>-Wformat=2</code> to your own build flags to catch the cases where the format is a variable that is not a literal."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "The rule",
+              "text": " — the format argument should be a string literal. When it cannot be, the data goes in as a %s argument, never as the format."
+            },
+            {
+              "strong": "%n",
+              "text": " — writes the number of characters printed so far into an int pointer. It exists for historical reasons, is almost never needed, and glibc's fortified builds refuse it in writable format strings. The Microsoft runtime disables it by default."
+            },
+            {
+              "strong": "Same rule everywhere",
+              "text": " — the printf family includes printf, sprintf, snprintf, syslog and your own wrappers. They all need literal formats."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "stdout-stderr-ordering",
+      "title": "stdout vs stderr: Why Your Error Message Appears First",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fprintf(stderr, ...)</code> is the standard way to report errors. It is unbuffered, so the text appears immediately. <code>stdout</code> is line-buffered on a terminal but <strong>fully buffered</strong> when redirected to a file or a pipe, so its text waits in memory until the buffer fills or the program exits. Mix the two and the order on screen is not the order in the code."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "stream_order.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    fprintf(stdout, \"step 1: reading input\\n\");",
+            "    fprintf(stderr, \"step 2: FAILED to parse row 5\\n\");",
+            "    fprintf(stdout, \"step 3: cleaning up\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output when both streams are sent into the same pipe",
+          "lines": [
+            "$ ./stream_order 2>&1 | cat",
+            "step 2: FAILED to parse row 5",
+            "step 1: reading input",
+            "step 3: cleaning up"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On a plain terminal the three lines appear in code order, which hides the problem until the program runs under cron, a CI job or a scheduler that captures everything into one log. Then the failure message shows up <em>before</em> the step that caused it, and people chase the wrong line. Two fixes: call <code>fflush(stdout)</code> before writing to <code>stderr</code>, or switch <code>stdout</code> to line buffering once at the start with <code>setvbuf(stdout, NULL, _IOLBF, 0)</code>. When a production log looks time-travelled, buffering is the first suspect."
+        }
+      ]
+    },
+    {
+      "sectionId": "indian-digit-grouping",
+      "title": "Printing Indian-Style Numbers: 18,42,350 Instead of 1,842,350",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reports for Indian users usually group digits as lakhs and crores, not thousands and millions. The <code>'</code> flag of <code>printf</code> depends on the locale being installed and configured on the machine, which you cannot count on across a laptop, a college lab and a server. A small helper that builds the grouped string itself is more reliable, and it is a good exercise in combining <code>snprintf()</code> and <code>fprintf()</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "indian_grouping.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* Print a whole-rupee amount with Indian digit grouping: 18,42,350 (not 1,842,350). */",
+            "static int fprint_inr(FILE *fp, long long amount) {",
+            "    char digits[32], out[48];",
+            "    int o = 0;",
+            "    int neg = amount < 0;",
+            "    unsigned long long v = neg ? 0ULL - (unsigned long long)amount : (unsigned long long)amount;",
+            "",
+            "    int len = snprintf(digits, sizeof digits, \"%llu\", v);",
+            "    if (neg) out[o++] = '-';",
+            "",
+            "    for (int i = 0; i < len; i++) {",
+            "        out[o++] = digits[i];",
+            "        int left = len - i - 1;                    /* digits still to come after this one */",
+            "        if (left >= 3 && (left - 3) % 2 == 0) {    /* comma before the last 3, then before every 2 */",
+            "            out[o++] = ',';",
+            "        }",
+            "    }",
+            "    out[o] = '\\0';",
+            "    return fprintf(fp, \"%s\", out);",
+            "}",
+            "",
+            "int main(void) {",
+            "    long long tests[] = { 0, 999, 1000, 100000, 1842350, -726904, 123456789 };",
+            "    for (int i = 0; i < 7; i++) {",
+            "        fprintf(stdout, \"%11lld -> \", tests[i]);",
+            "        fprint_inr(stdout, tests[i]);",
+            "        fputc('\\n', stdout);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "          0 -> 0",
+            "        999 -> 999",
+            "       1000 -> 1,000",
+            "     100000 -> 1,00,000",
+            "    1842350 -> 18,42,350",
+            "    -726904 -> -7,26,904",
+            "  123456789 -> 12,34,56,789"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The rule is encoded in one condition: after each digit, count the digits that remain. A comma goes in when at least three remain and the number beyond those last three is even. Two things worth noticing: the helper writes to any <code>FILE *</code>, so it works for files as well as <code>stdout</code>, and <code>0ULL - (unsigned long long)amount</code> handles the most negative value safely, since negating <code>LLONG_MIN</code> as a signed number would overflow."
+        }
+      ]
+    },
+    {
+      "sectionId": "vfprintf-logger-wrapper",
+      "title": "Building Your Own printf-Style Function with vfprintf()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Sooner or later you want a <code>log_msg(level, \"format\", ...)</code> function. You cannot forward <code>...</code> straight into <code>fprintf()</code>, because a variadic function's arguments are not a value you can pass on. The solution is the <code>v</code> variants (<code>vfprintf</code>, <code>vsnprintf</code>), which take a <code>va_list</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "log_wrapper.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdarg.h>",
+            "",
+            "#if defined(__GNUC__)",
+            "__attribute__((format(printf, 3, 4)))      /* lets GCC/Clang check your callers like they check printf */",
+            "#endif",
+            "static void log_msg(FILE *fp, const char *level, const char *fmt, ...) {",
+            "    va_list ap;",
+            "    va_start(ap, fmt);",
+            "    fprintf(fp, \"[%-5s] \", level);",
+            "    vfprintf(fp, fmt, ap);                 /* the v-version takes the va_list instead of \"...\" */",
+            "    fputc('\\n', fp);",
+            "    va_end(ap);",
+            "}",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"app.log\", \"w\");",
+            "    if (fp == NULL) { perror(\"app.log\"); return 1; }",
+            "",
+            "    log_msg(fp, \"INFO\",  \"read %d rows from %s\", 1204, \"students.csv\");",
+            "    log_msg(fp, \"WARN\",  \"row %d has %d columns, expected %d\", 5, 2, 3);",
+            "    log_msg(fp, \"ERROR\", \"disk usage %.1f%%\", 97.3);",
+            "",
+            "    if (fclose(fp) != 0) { perror(\"app.log\"); return 1; }",
+            "",
+            "    fp = fopen(\"app.log\", \"r\");",
+            "    if (fp == NULL) { perror(\"app.log\"); return 1; }",
+            "    char line[128];",
+            "    while (fgets(line, sizeof line, fp) != NULL) {",
+            "        fputs(line, stdout);",
+            "    }",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "[INFO ] read 1204 rows from students.csv",
+            "[WARN ] row 5 has 2 columns, expected 3",
+            "[ERROR] disk usage 97.3%"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "The format attribute",
+              "text": " — __attribute__((format(printf, 3, 4))) tells GCC and Clang that argument 3 is a printf-style format and arguments from 4 onward are its values. Without it, a wrong call such as log_msg(fp, \"INFO\", \"%d\", \"text\") compiles silently; with it you get the same warnings as for printf."
+            },
+            {
+              "strong": "%% is required for a literal percent",
+              "text": " — the call that prints 97.3% passes \"%.1f%%\". A single % followed by a quote would be an invalid specifier."
+            },
+            {
+              "strong": "A va_list can be consumed only once",
+              "text": " — if you want to send the same message to two streams, call va_copy(ap2, ap) before the first vfprintf() and use ap2 for the second, then va_end both."
+            },
+            {
+              "strong": "One record, one call",
+              "text": " — prefix, message and newline go out as three calls here for clarity. In a log shared by several processes, build the whole line with vsnprintf() first and write it with a single fprintf() so lines cannot interleave."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code: Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <stdarg.h>\n\n#if defined(__GNUC__)\n__attribute__((format(printf, 3, 4)))      /* lets GCC/Clang check your callers like they check printf */\n#endif\nstatic void log_msg(FILE *fp, const char *level, const char *fmt, ...) {\n    va_list ap;\n    va_start(ap, fmt);\n    fprintf(fp, \"[%-5s] \", level);\n    vfprintf(fp, fmt, ap);                 /* the v-version takes the va_list instead of \"...\" */\n    fputc('\\n', fp);\n    va_end(ap);\n}\n\nint main(void) {\n    FILE *fp = fopen(\"app.log\", \"w\");\n    if (fp == NULL) { perror(\"app.log\"); return 1; }\n\n    log_msg(fp, \"INFO\",  \"read %d rows from %s\", 1204, \"students.csv\");\n    log_msg(fp, \"WARN\",  \"row %d has %d columns, expected %d\", 5, 2, 3);\n    log_msg(fp, \"ERROR\", \"disk usage %.1f%%\", 97.3);\n\n    if (fclose(fp) != 0) { perror(\"app.log\"); return 1; }\n\n    fp = fopen(\"app.log\", \"r\");\n    if (fp == NULL) { perror(\"app.log\"); return 1; }\n    char line[128];\n    while (fgets(line, sizeof line, fp) != NULL) {\n        fputs(line, stdout);\n    }\n    fclose(fp);\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "paise-invoice-project",
+      "title": "Mini-Project: A GST Invoice Written with Integer Paise",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is a stance I will defend: <strong>never store money in <code>float</code> or <code>double</code></strong>. Most decimal fractions such as 0.10 or 129.50 have no exact binary representation, so totals drift by a paisa and an auditor finds it. Keep amounts as whole paise in a <code>long long</code> and convert to rupees only when printing. The program below writes a small invoice with 18% GST using that approach, with aligned columns from the width specifiers you learned earlier."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "invoice_writer.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "struct Line { const char *item; int qty; long long rate_paise; };",
+            "",
+            "/* Money lives in integer paise. Doubles cannot represent most rupee-and-paise values exactly. */",
+            "static void money(char *buf, size_t n, long long paise) {",
+            "    snprintf(buf, n, \"%lld.%02lld\", paise / 100, paise % 100);",
+            "}",
+            "",
+            "int main(void) {",
+            "    struct Line lines[] = {",
+            "        { \"Pen drive 16GB\", 2, 44900 },",
+            "        { \"USB cable\",      3, 12950 },",
+            "        { \"Notebook A4\",   10,  6225 },",
+            "    };",
+            "    int count = (int)(sizeof lines / sizeof lines[0]);",
+            "",
+            "    FILE *fp = fopen(\"invoice_1042.txt\", \"w\");",
+            "    if (fp == NULL) { perror(\"invoice_1042.txt\"); return 1; }",
+            "",
+            "    char rate[24], amt[24];",
+            "    long long subtotal = 0;",
+            "",
+            "    fprintf(fp, \"INVOICE #%04d\\n\", 1042);",
+            "    fprintf(fp, \"%-16s %3s %10s %11s\\n\", \"Item\", \"Qty\", \"Rate\", \"Amount\");",
+            "    fprintf(fp, \"-------------------------------------------\\n\");",
+            "",
+            "    for (int i = 0; i < count; i++) {",
+            "        long long line_total = lines[i].qty * lines[i].rate_paise;",
+            "        subtotal += line_total;",
+            "        money(rate, sizeof rate, lines[i].rate_paise);",
+            "        money(amt,  sizeof amt,  line_total);",
+            "        fprintf(fp, \"%-16s %3d %10s %11s\\n\", lines[i].item, lines[i].qty, rate, amt);",
+            "    }",
+            "",
+            "    long long gst   = (subtotal * 18 + 50) / 100;     /* 18% GST, rounded to the nearest paisa */",
+            "    long long total = subtotal + gst;",
+            "",
+            "    fprintf(fp, \"-------------------------------------------\\n\");",
+            "    money(amt, sizeof amt, subtotal); fprintf(fp, \"%-31s %11s\\n\", \"Subtotal\", amt);",
+            "    money(amt, sizeof amt, gst);      fprintf(fp, \"%-31s %11s\\n\", \"GST @ 18%\", amt);",
+            "    money(amt, sizeof amt, total);    fprintf(fp, \"%-31s %11s\\n\", \"Total (Rs)\", amt);",
+            "",
+            "    if (ferror(fp) || fclose(fp) != 0) {              /* a sticky error flag or a failed flush */",
+            "        fprintf(stderr, \"could not write invoice_1042.txt\\n\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    fp = fopen(\"invoice_1042.txt\", \"r\");",
+            "    if (fp == NULL) { perror(\"invoice_1042.txt\"); return 1; }",
+            "    char buf[128];",
+            "    while (fgets(buf, sizeof buf, fp) != NULL) fputs(buf, stdout);",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (invoice_1042.txt)",
+          "lines": [
+            "INVOICE #1042",
+            "Item             Qty       Rate      Amount",
+            "-------------------------------------------",
+            "Pen drive 16GB     2     449.00      898.00",
+            "USB cable          3     129.50      388.50",
+            "Notebook A4       10      62.25      622.50",
+            "-------------------------------------------",
+            "Subtotal                            1909.00",
+            "GST @ 18%                            343.62",
+            "Total (Rs)                          2252.62"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "%lld.%02lld",
+              "text": " — splits paise into rupees and a two-digit paise part. The 02 pads 5 paise to \"05\" instead of printing 129.5."
+            },
+            {
+              "strong": "(subtotal * 18 + 50) / 100",
+              "text": " — integer arithmetic that rounds GST to the nearest paisa. Decide your rounding rule once, write it down, and match what your accountant expects."
+            },
+            {
+              "strong": "%-31s %11s",
+              "text": " — widths are chosen so the totals line up under the Amount column. Change one width and the whole table must change, which is why real invoice code keeps them in named constants."
+            },
+            {
+              "strong": "ferror(fp) || fclose(fp) != 0",
+              "text": " — one check at the end covers every fprintf() in the file and the final flush."
+            },
+            {
+              "strong": "GST @ 18%",
+              "text": " — this label is a string argument, not part of a format, so its % is printed literally. Putting it directly in a format string would need %%."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fprintf-mistakes",
+      "title": "Ten fprintf() Mistakes That Compile Cleanly",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Using text as the format",
+              "text": " — fprintf(fp, msg) turns every % in msg into an instruction. Use fprintf(fp, \"%s\", msg)."
+            },
+            {
+              "strong": "Wrong length modifier",
+              "text": " — %d for long long, %ld for size_t, or %f for an int. Use %lld, %zu and an explicit cast or the right specifier."
+            },
+            {
+              "strong": "Too few arguments",
+              "text": " — each specifier consumes one argument. A missing one reads stack garbage and can crash."
+            },
+            {
+              "strong": "Forgetting \\n",
+              "text": " — fprintf() does not add a newline, so the next record continues on the same line. Put it in the format."
+            },
+            {
+              "strong": "Printing a percent sign with a single %",
+              "text": " — write %% for a literal percent. A lone % followed by a quote or newline is invalid."
+            },
+            {
+              "strong": "Passing a NULL pointer to %s",
+              "text": " — glibc prints (null) as a courtesy, but the standard calls it undefined and other runtimes crash. Test for NULL first."
+            },
+            {
+              "strong": "Using a width and expecting truncation",
+              "text": " — %5s never shortens a long string. Use a precision, %.5s, to cut it."
+            },
+            {
+              "strong": "Writing binary data with fprintf()",
+              "text": " — fprintf formats text. A struct or image must go through fwrite() in a binary-mode stream."
+            },
+            {
+              "strong": "Mixing stdout and stderr and trusting the order",
+              "text": " — buffering reorders them once output is redirected. fflush(stdout) or setvbuf() fixes it."
+            },
+            {
+              "strong": "Building money with floating point",
+              "text": " — 0.1 + 0.2 style errors reach the invoice. Keep integer paise and format at the edge."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fprintf-habits",
+      "title": "Eight Habits for Safe, Readable Formatted Output",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🧾",
+              "title": "Know What the Return Value Means",
+              "text": "A non-negative result is the character count; negative means failure. For bulk output, test ferror() once and check fclose() instead of every line."
+            },
+            {
+              "icon": "🔒",
+              "title": "Literal Formats Only",
+              "text": "If the format is not a string literal in your source, ask why. User data belongs in arguments, never in the format position."
+            },
+            {
+              "icon": "🚦",
+              "title": "Compile with -Wall -Wextra -Wformat=2",
+              "text": "The compiler already knows every printf rule. These flags turn type mismatches, missing arguments and non-literal formats into build-time warnings."
+            },
+            {
+              "icon": "📏",
+              "title": "Match the Width of the Type",
+              "text": "Use %zu for size_t, %lld for long long and PRId64 for int64_t. Code that prints correctly only on your laptop is a portability bug."
+            },
+            {
+              "icon": "💰",
+              "title": "Money in Integers",
+              "text": "Store paise in a long long and print with %lld.%02lld. Reserve double for measurements where tiny error is acceptable."
+            },
+            {
+              "icon": "📣",
+              "title": "Diagnostics to stderr, Flushed Deliberately",
+              "text": "Send errors to stderr, and when mixing with stdout in a log, fflush(stdout) first so the order in the file matches the order in the code."
+            },
+            {
+              "icon": "✂️",
+              "title": "One Log Record, One Write",
+              "text": "For files shared by several processes, assemble the full line with snprintf() and emit it in a single fprintf() so records do not interleave."
+            },
+            {
+              "icon": "🧩",
+              "title": "Wrap with vfprintf() and the format Attribute",
+              "text": "Your own log function should accept a format plus arguments and carry the format attribute, so your callers get the same compile-time checking as printf."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fprintf-interview-questions",
+      "title": "fprintf() Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Printf-family questions are a staple of Indian placement tests because a three-line snippet can hide a trick about return values, argument evaluation order or buffering. Expect an output-prediction question in the written round and a follow-up on format-string security or <code>stdout</code> versus <code>stderr</code> in the technical interview."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does fprintf() return, and what is the output of printf(\"%d\", printf(\"Hi\"));?",
+              "a": "fprintf() returns the number of characters transmitted, or a negative value on an output or encoding error. The inner printf(\"Hi\") prints Hi and returns 2, which the outer printf then prints, so the output is Hi2.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between printf, fprintf, sprintf and snprintf?",
+              "a": "printf writes to stdout and is equivalent to fprintf(stdout, ...). fprintf writes to any FILE * stream. sprintf writes into a character array but cannot know its size, so a long result overflows it. snprintf also writes into an array but never writes more than the given size and returns the length it would have needed, so a return value greater than or equal to the size signals truncation. Prefer snprintf over sprintf.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is a format string vulnerability, and how do you prevent it?",
+              "a": "It occurs when untrusted text is used as the format argument, as in fprintf(fp, user_input). Conversion specifiers inside that text are executed: %x can read stack memory and %n can write to memory, which can lead to information disclosure or code execution. Prevent it by always using a string literal as the format and passing the data as an argument, fprintf(fp, \"%s\", user_input), and by compiling with -Wformat-security or -Wformat=2.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. What does printf(\"%d %d\", i++, i++); print, and why is it a bad question to rely on?",
+              "a": "The behaviour is not defined by the standard. The order in which function arguments are evaluated is unspecified, and modifying the same variable twice between sequence points is undefined behaviour, so different compilers (and the same compiler at different optimisation levels) can print different results. A correct answer names the problem instead of giving a number.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Which specifier prints a size_t, a long long and an int64_t portably?",
+              "a": "Use %zu for size_t, %lld for long long, and the PRId64 macro from <inttypes.h> for int64_t, written as \"%\" PRId64. Using %d or %ld for these types works only on platforms where the sizes happen to match. Visual Studio before 2015 and Turbo C do not understand %zu.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Why do error messages written to stderr appear before earlier stdout output when the output is piped?",
+              "a": "stderr is unbuffered, so its text is written immediately. stdout is fully buffered when it is redirected to a file or pipe, so its text stays in memory until the buffer fills or the program exits. The fix is fflush(stdout) before writing to stderr, or setvbuf(stdout, NULL, _IOLBF, 0) to make stdout line-buffered.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. How do you print a literal % character, and what does a width of * do?",
+              "a": "A literal percent sign is written with %%. A * in the width or precision means the value is taken from the next int argument, which appears before the value being printed, as in fprintf(fp, \"%*d\", 8, n). A negative width is treated as the - flag with a positive width.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Is %f used for float or double? What about %lf?",
+              "a": "Arguments passed through the ... of a variadic function undergo default promotions, so a float is converted to double before fprintf() sees it. Therefore %f is correct for both float and double. Since C99 the l in %lf has no effect for fprintf, so %lf is accepted as a synonym. A long double needs %Lf.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q9. Does fprintf() write to the disk immediately?",
+              "a": "No. It writes to the stream's buffer, which is flushed when it fills, when fflush() or fclose() is called, or when the program exits normally. If the process is killed before then, the buffered text is lost. Errors such as a full disk are commonly reported only at flush or close time, so check the result of fclose(). Even then the data may be in the operating system's cache, and fsync() is needed for durability.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. Why should you not use fprintf() to save a struct or an image?",
+              "a": "fprintf() converts values to human-readable text, so the file is larger, slower to write and loses information such as exact floating-point bits. Binary data should be written with fwrite() to a stream opened in binary mode (\"wb\"). Text mode on Windows also changes newline bytes, which would corrupt binary content.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fprintf-practice-questions",
+      "title": "Practice Questions: Predict the fprintf() Output",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed? int n = fprintf(stdout, \"Hello\\n\"); printf(\"%d\", n);",
+              "a": "It prints Hello on one line and 6 on the next. fprintf() returns the number of characters written, which is 5 letters plus the newline, so 6.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is the output of printf(\"%d\", printf(\"Hi\"));",
+              "a": "Hi2. The inner call prints Hi and returns 2, and the outer call prints that number.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does fprintf(stdout, \"%5.1f|%-6d|%06d\\n\", 3.14159, 42, 42); print?",
+              "a": "  3.1|42    |000042. The first field is 3.1 right-aligned in width 5, the second is 42 left-aligned in width 6, and the third is 42 padded with zeros to width 6.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. What is printed by fprintf(stdout, \"%.3s|%*d|\", \"India\", 5, 42);",
+              "a": "Ind|   42|. The precision .3 cuts the string to three characters, and * takes the width 5 from the argument list before the value 42, which is right-aligned in five columns.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A function calls fprintf(fp, \"%d\", n) where n is a size_t holding 5. What is wrong, and what is the portable fix?",
+              "a": "size_t is usually 64 bits on modern systems while %d reads an int, so the argument and specifier disagree, which is undefined behaviour. It may appear to work for small values on little-endian machines and fail elsewhere. Use fprintf(fp, \"%zu\", n), and compile with -Wall to be warned.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A log helper does fprintf(fp, msg) and msg is \"Discount 20%%\". What appears in the file, and why is that a bug?",
+              "a": "Discount 20% appears. The text was used as the format string, so %% was converted to a single %, and the data was silently altered. With a message containing other specifiers it could read missing arguments or crash. The fix is fprintf(fp, \"%s\", msg).",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fprintf-conclusion",
+      "title": "Wrapping Up: Treat the Format String as Code, Not as Data",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fprintf()</code> looks like the friendliest function in C, and it is, as long as you remember what it really is: a tiny interpreter that executes your format string against an argument list it cannot verify. Everything that goes wrong comes from that trust, whether it is a <code>%d</code> reading half of a 64-bit value, a missing argument, or user text promoted to the format position."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know the signature and return value, the specifiers and flags that matter, how width and precision shape a report, which length modifiers keep code portable, what a mismatch does, how format-string attacks work and how to prevent them, why <code>stderr</code> and <code>stdout</code> interleave oddly, how to group digits the Indian way, how to wrap <code>vfprintf()</code> in your own logger, and why money belongs in integers."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Return value",
+              "✅ Character count on success, negative on error; also check fclose()"
+            ],
+            [
+              "Format string",
+              "✅ A literal you wrote; user data is always an argument via %s"
+            ],
+            [
+              "Types",
+              "✅ %zu for size_t, %lld for long long, PRId64 for int64_t; compile with -Wall -Wformat=2"
+            ],
+            [
+              "Layout",
+              "✅ Width pads, precision truncates strings; * takes its value from an argument"
+            ],
+            [
+              "Ordering",
+              "✅ stderr is unbuffered, stdout is buffered when redirected; fflush(stdout) to align them"
+            ],
+            [
+              "Money",
+              "✅ Integer paise printed as %lld.%02lld, never float or double"
+            ],
+            [
+              "Wrappers",
+              "✅ Use vfprintf() with the format attribute so callers are checked like printf"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn the <strong>C fscanf() Function</strong>, the reading counterpart of <code>fprintf()</code>: how format-directed input works, why its return value is the most important thing to check, and the whitespace and buffer-overflow traps that make <code>scanf</code>-family functions riskier than they look."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> the compiler can check every <code>fprintf()</code> call you write, but only if you let it. Use literal formats, match your types, and turn the warnings on. 🖨️"
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between fprintf() and fputs()?",
+        "a": "fputs(s, fp) writes a string exactly as it is, with no formatting and no added newline, so it is simpler and a little faster. fprintf() interprets a format string and converts values. Use fputs() or fputc() when you already have the text, and fprintf() when you need to convert numbers or combine values. Never use fprintf(fp, text) for plain text, since a % in the text would be interpreted."
+      },
+      {
+        "q": "Can fprintf() write to the screen?",
+        "a": "Yes. Passing stdout as the stream sends text to the standard output, so fprintf(stdout, ...) is identical to printf(...). Passing stderr sends it to the standard error stream, which is the right place for error messages because it is not buffered and can be redirected separately."
+      },
+      {
+        "q": "Why does fprintf(\"%.2f\", 2.675) print 2.67 and not 2.68?",
+        "a": "The value 2.675 cannot be stored exactly in binary; the nearest double is slightly below 2.675, so rounding to two decimals correctly gives 2.67. The same applies to 1.005, which prints 1.00. For exactly representable ties such as 0.125, glibc rounds to even and prints 0.12. According to Microsoft's documentation, the Windows runtime before Windows 10 version 2004 rounded such ties upwards and printed 0.13, so the same program could differ between machines. For money, use integer paise."
+      },
+      {
+        "q": "Is there a limit to how long the output of one fprintf() call can be?",
+        "a": "The C standard guarantees that a single conversion can produce at least 4095 characters, and common libraries allow far more. In practice the limit is that the return value is an int; if the output exceeds INT_MAX characters, fprintf() fails with a negative return and errno set to EOVERFLOW. For ordinary programs the limit never matters."
+      },
+      {
+        "q": "How do I print Hindi or other Unicode text?",
+        "a": "On Linux and macOS, UTF-8 text is just bytes, so fprintf(fp, \"%s\", \"नमस्ते\") works when the source file and terminal use UTF-8. Width and precision count bytes, not characters, so columns with Devanagari text will not line up. On Windows, the console and the C runtime need UTF-8 enabled explicitly, or you must use wide-character functions such as fwprintf(). Do not mix narrow and wide output on the same stream."
+      },
+      {
+        "q": "Why does my output not appear until the program ends?",
+        "a": "When stdout is connected to a terminal it is line-buffered, so text appears at each newline. When it is redirected to a file or pipe it is fully buffered, and text appears only when the buffer fills or the program exits. A prompt written with no trailing newline can also stay invisible. Call fflush(stdout) after such output, or use setvbuf() to change the buffering mode."
+      },
+      {
+        "q": "What is the difference between %d and %i in fprintf()?",
+        "a": "For output there is no difference; both print a signed decimal int. The two differ only in scanf-family input, where %d reads a decimal number and %i also accepts octal and hexadecimal prefixes. Most programmers use %d for output to avoid any confusion."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← C fclose() Function",
+      "path": "/c/c-fclose/"
+    },
+    "next": {
+      "label": "Next: C fscanf() Function →",
+      "path": "/c/c-fscanf/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Header",
+        "dd": "<stdio.h>"
+      },
+      {
+        "dt": "Prototype",
+        "dd": "int fprintf(FILE *stream, const char *format, ...)"
+      },
+      {
+        "dt": "Returns",
+        "dd": "Characters written, or a negative value on error"
+      },
+      {
+        "dt": "Same as printf",
+        "dd": "printf(...) is fprintf(stdout, ...)"
+      },
+      {
+        "dt": "Safe usage",
+        "dd": "fprintf(fp, \"%s\", text), never fprintf(fp, text)"
+      },
+      {
+        "dt": "Portable sizes",
+        "dd": "%zu for size_t, %lld for long long, PRId64 for int64_t"
+      }
+    ],
+    "tags": [
+      "C fprintf",
+      "File Handling in C",
+      "Formatted Output",
+      "Format Specifiers",
+      "printf vs fprintf",
+      "snprintf",
+      "vfprintf",
+      "Format String Vulnerability",
+      "stdout vs stderr",
+      "Width and Precision",
+      "Length Modifiers",
+      "Indian Digit Grouping",
+      "Integer Money",
+      "C File I/O"
+    ]
+  }
+}

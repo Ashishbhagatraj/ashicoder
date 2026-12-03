@@ -1,0 +1,1133 @@
+{
+  "meta": {
+    "title": "C fclose() Function | Closing Files, Buffer Flushing, Return Value & Common Mistakes Explained | Ashi Coder",
+    "description": "Complete guide to fclose() in C. Learn what fclose does step by step, why it can fail after successful writes, the return value and errno, fclose vs fflush vs fsync, double close and use-after-close crashes, the single-cleanup-label pattern, closing fdopen, popen and tmpfile streams, and interview questions with examples.",
+    "keywords": "fclose in c, fclose function in c, fclose return value, fclose vs fflush, fclose vs close, fsync fclose, double fclose c, fclose null pointer, close file in c, c file handling, fclose error handling, pclose vs fclose, fdopen fclose, buffer flush c, c file io",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-fclose/",
+    "ogTitle": "C fclose() Function | Closing Files, Buffer Flushing, Return Value & Common Mistakes Explained | Ashi Coder",
+    "ogDescription": "A practical, example-driven guide to fclose() in C: buffer flushing, silent write failures, double-close crashes, cleanup patterns and the data you lose when a file is never closed properly.",
+    "ogUrl": "https://ashicoder.com/c/c-fclose/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "19 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-03",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 5458
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C fclose() Function"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔒 C File Handling",
+    "title": "fclose() in C: Flushing, Error Checking and Safe Cleanup",
+    "subtitle": "Learn what really happens when a C program closes a file: how the buffer is flushed, why fclose() can fail after every write succeeded, how it differs from fflush() and fsync(), and the double-close and cleanup patterns that separate fragile code from dependable code."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-03",
+      "value": "-----"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "19 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "fclose-is-where-data-lands",
+      "title": "fclose() Is Not Housekeeping: It Is Where Your Data Actually Gets Written",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most tutorials describe <code>fclose()</code> in one sentence: <em>it closes the file</em>. That undersells it badly. Every <code>fprintf()</code> or <code>fputs()</code> you call writes into a memory buffer first. The call that pushes the last of that buffer to the operating system, releases the file handle and frees the stream's memory is <code>fclose()</code>. Skip it, or call it and ignore the result, and you are trusting luck with your data."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "I learned this on an audit-log service at a banking client in Pune. The service wrote one line per transaction with <code>fprintf()</code> and relied on the program exiting cleanly. One night the scheduler's time window ended and it terminated the job with <code>kill -9</code>. The log ended in the middle of a line, and the missing tail was precisely the transaction the auditors were asking about. Nothing was corrupt on disk; the bytes had simply never left the process, because they were still sitting in a 4096-byte stdio buffer that no signal handler and no <code>fclose()</code> ever got to flush."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This chapter covers what <code>fclose()</code> really does, why it can fail even when every write succeeded, how it differs from <code>fflush()</code> and <code>fsync()</code>, the double-close and use-after-close crashes, a cleanup pattern for functions with several files, and how to match the right closing call to streams created by <code>fdopen()</code>, <code>popen()</code> and <code>tmpfile()</code>."
+        }
+      ]
+    },
+    {
+      "sectionId": "syntax-and-return",
+      "title": "Syntax, Return Value and the Pointer You Must Stop Using",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int fclose(FILE *stream);"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Returns 0",
+              "text": " — when the buffer was flushed and the file was closed without error."
+            },
+            {
+              "strong": "Returns EOF",
+              "text": " — (a negative value, usually -1) when flushing or closing failed. errno holds the reason, for example ENOSPC, EIO, EDQUOT or EBADF."
+            },
+            {
+              "strong": "The stream is gone either way",
+              "text": " — even when fclose() returns EOF, the FILE * is no longer valid. POSIX says the stream is disassociated whether or not the call succeeds, so retrying fclose() on the same pointer is undefined behaviour."
+            },
+            {
+              "strong": "fclose(NULL) is not safe",
+              "text": " — unlike free(NULL), passing a null pointer to fclose() is undefined. On glibc it typically crashes with a segmentation fault. This is another reason to check fopen() first."
+            },
+            {
+              "strong": "Setting the pointer to NULL afterwards",
+              "text": " — does not change the C rules, but it turns a later accidental use into an obvious crash at a known line instead of silent memory corruption."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "what-fclose-does",
+      "title": "What Happens Inside fclose(), Step by Step",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The order of operations explains every failure mode in the rest of this chapter. A typical C library does the following, in this sequence."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Step",
+            "What fclose() does",
+            "Can This Step Fail?"
+          ],
+          "rows": [
+            [
+              "1. Flush output",
+              "Writes any unwritten bytes from the stdio buffer to the OS with write()",
+              "Yes: ENOSPC (disk full), EIO, EDQUOT (quota), EFBIG"
+            ],
+            [
+              "2. Discard input",
+              "Throws away read-ahead data that was buffered but never consumed",
+              "No"
+            ],
+            [
+              "3. Close the descriptor",
+              "Calls close() so the OS releases the handle and file lock",
+              "Yes: EIO, and on network file systems pending write errors can surface here"
+            ],
+            [
+              "4. Free the memory",
+              "Releases the FILE object and, if the library allocated it, the buffer",
+              "No"
+            ],
+            [
+              "5. Invalidate the pointer",
+              "The FILE * must not be used again, whatever the result was",
+              "Not applicable"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Step 1 is why fclose() can fail after every fprintf() succeeded",
+              "text": " — fprintf() only copied bytes into memory. The first real write to the device happens at flush time."
+            },
+            {
+              "strong": "Your own buffer must outlive the stream",
+              "text": " — if you gave the stream a buffer with setvbuf(fp, buf, _IOFBF, sizeof buf), buf must stay valid until after fclose(). Making it a local array and returning from the function first is undefined behaviour."
+            },
+            {
+              "strong": "It does not call fsync()",
+              "text": " — fclose() pushes data to the operating system, not necessarily to the physical disk. The comparison table later in this chapter makes that distinction explicit."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "buffer-loss-demo",
+      "title": "Seeing the Buffer Disappear: A Write That Never Reached the File",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below behaves like a process killed by <code>kill -9</code> or a crash: it exits through <code>_exit()</code>, which skips the C library's cleanup. Nothing flushes the buffer, so the line never reaches the file."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "buffer_loss.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <unistd.h>   /* _exit(): POSIX call that ends the process without stdio cleanup */",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"audit.log\", \"w\");",
+            "    if (fp == NULL) { perror(\"audit.log\"); return 1; }",
+            "",
+            "    fputs(\"TXN 88231 DEBIT 4500.00 OK\\n\", fp);   /* sits in the stdio buffer, not in the file */",
+            "",
+            "    _exit(0);   /* no flush, no fclose: same effect on the data as SIGKILL or a crash */",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "$ ./buffer_loss; stat -c '%s bytes' audit.log",
+            "0 bytes"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Now replace <code>_exit(0);</code> with <code>if (fclose(fp) != 0) { perror(\"audit.log\"); return 1; }</code> and run it again. The same <code>stat</code> command reports <code>27 bytes</code>, the full line. Only the <code>fclose()</code> changed. A normal <code>return</code> from <code>main()</code> or a call to <code>exit()</code> also flushes and closes every open stream, which is why forgetting <code>fclose()</code> seems harmless in small programs that always end normally. It stops being harmless the moment the process is killed, crashes, calls <code>abort()</code> (glibc stopped flushing streams in <code>abort()</code> from version 2.27), or runs for days."
+        }
+      ]
+    },
+    {
+      "sectionId": "fclose-can-fail",
+      "title": "When fclose() Fails After Every Write Succeeded",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Linux provides <code>/dev/full</code>, a device where every write fails with <em>No space left on device</em>. It is a perfect way to watch the problem without filling a real disk. The key observation is that <code>fprintf()</code> reports success, because it only touched memory."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "close_check.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <errno.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"/dev/full\", \"w\");        /* Linux device: every real write fails with ENOSPC */",
+            "    if (fp == NULL) { perror(\"/dev/full\"); return 1; }",
+            "",
+            "    int n = fprintf(fp, \"settlement total: 18,42,350\\n\");",
+            "    printf(\"fprintf reported %d characters written\\n\", n);",
+            "",
+            "    if (fclose(fp) == EOF) {                   /* the buffer is flushed here, and the flush fails */",
+            "        printf(\"fclose failed: %s\\n\", strerror(errno));",
+            "        return 1;",
+            "    }",
+            "    puts(\"all data reached the file\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "fprintf reported 28 characters written",
+            "fclose failed: No space left on device"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A program that ignores the return value of <code>fclose()</code> would print its success message here and report a settlement total that was never saved. The same thing happens on real systems when a disk fills up, a user quota is exceeded, or an office network share (NAS or mapped drive) disconnects mid-job. In production the symptom is a downstream team asking why yesterday's report is empty while your job logged <em>success</em>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>My rule:</strong> for any stream you wrote to, <code>fclose()</code>'s return value is part of the result of your function. For a stream you only read from, ignoring it is acceptable, since there is nothing left to lose."
+        }
+      ]
+    },
+    {
+      "sectionId": "fclose-vs-fflush-vs-fsync",
+      "title": "fclose() vs fflush() vs fsync() vs exit(): Who Guarantees What?",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Event",
+            "Flushes the stdio buffer?",
+            "Closes the stream?",
+            "Data guaranteed on the physical disk?"
+          ],
+          "rows": [
+            [
+              "fflush(fp)",
+              "Yes",
+              "No, the stream stays open",
+              "No, it reaches the OS cache only"
+            ],
+            [
+              "fclose(fp)",
+              "Yes",
+              "Yes",
+              "No, the OS may still hold it in cache"
+            ],
+            [
+              "fsync(fileno(fp))",
+              "No, call fflush() first",
+              "No",
+              "Yes, as far as the storage device honours it"
+            ],
+            [
+              "exit() or return from main()",
+              "Yes, for every open stream",
+              "Yes",
+              "No"
+            ],
+            [
+              "abort()",
+              "No on glibc 2.27 and later; older versions did",
+              "The OS closes the handle",
+              "No"
+            ],
+            [
+              "_exit(), kill -9, crash, power cut",
+              "No, buffered data is lost",
+              "The OS closes the descriptor",
+              "No"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the last column carefully. <code>fclose()</code> alone never promises that bytes are on the platters or flash. For a log you can regenerate, that is fine. For a ledger, a payment record or a config that a service reads at boot, add <code>fflush()</code> and <code>fsync()</code> before the close, as the next example does."
+        }
+      ]
+    },
+    {
+      "sectionId": "durable-save",
+      "title": "A Save Function You Can Trust: flush, fsync, then fclose",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "durable_save.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <unistd.h>   /* fsync(); fileno() is POSIX, so compile with -std=gnu11 rather than strict -std=c11 */",
+            "",
+            "static int save_records(const char *path, const int *vals, int n) {",
+            "    FILE *fp = fopen(path, \"w\");",
+            "    if (fp == NULL) { perror(path); return -1; }",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        if (fprintf(fp, \"%d\\n\", vals[i]) < 0) {",
+            "            perror(\"fprintf\");",
+            "            fclose(fp);                              /* still release the stream on the error path */",
+            "            return -1;",
+            "        }",
+            "    }",
+            "",
+            "    if (fflush(fp) != 0)             { perror(\"fflush\"); fclose(fp); return -1; }  /* stdio buffer -> OS */",
+            "    if (fsync(fileno(fp)) != 0)      { perror(\"fsync\");  fclose(fp); return -1; }  /* OS cache -> device */",
+            "",
+            "    if (fclose(fp) != 0) {                           /* last chance to learn about a write error */",
+            "        perror(\"fclose\");",
+            "        return -1;                                   /* do NOT call fclose(fp) again, even though it failed */",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int amounts[] = { 1250, 480, 9075 };",
+            "    if (save_records(\"ledger.txt\", amounts, 3) == 0) {",
+            "        puts(\"saved 3 records durably\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "saved 3 records durably"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Is this overkill for a student exercise? Yes. Is it the right shape for anything that handles money or configuration? Also yes. Notice the discipline: every exit path closes the stream exactly once, and the one place where a failed <code>fclose()</code> happens does not retry it."
+        }
+      ]
+    },
+    {
+      "sectionId": "double-close-and-dangling",
+      "title": "Double Close and Use After Close",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After <code>fclose()</code> the <code>FILE</code> object has been freed. Closing it again is a double free in disguise. Here is what that looks like on a typical modern glibc system."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "double_close.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"t.txt\", \"w\");",
+            "    if (fp == NULL) { perror(\"t.txt\"); return 1; }",
+            "",
+            "    fclose(fp);",
+            "    fclose(fp);            /* undefined behaviour: the FILE object is already freed */",
+            "",
+            "    puts(\"survived?\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (glibc 2.3x; the wording changes between versions)",
+          "lines": [
+            "free(): double free detected in tcache 2",
+            "Aborted (core dumped)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On older glibc releases, or with a different allocator, the same code may print <em>survived?</em> and corrupt memory instead. Undefined behaviour means exactly that: you do not get to choose which failure you receive. The cheap insurance is a small helper that closes and clears the pointer in one step."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "close_and_null.c",
+          "lines": [
+            "/* Close a stream once, report any error, and make a second call harmless. */",
+            "static int close_and_null(FILE **pfp) {",
+            "    if (pfp == NULL || *pfp == NULL) {",
+            "        return 0;                  /* nothing to do: already closed or never opened */",
+            "    }",
+            "    int rc = fclose(*pfp);",
+            "    *pfp = NULL;                   /* the caller's pointer can no longer be misused */",
+            "    return rc;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Using the stream <em>after</em> closing it, for example calling <code>fgets()</code> on a closed pointer, is the same class of bug. It may read freed memory and appear to work for months before crashing."
+        }
+      ]
+    },
+    {
+      "sectionId": "single-cleanup-label",
+      "title": "Closing Two Files on Every Path: The Single Cleanup Label",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Functions that open more than one file are where leaks breed, because each early <code>return</code> has to remember what was already opened. The standard C answer is a single <code>cleanup</code> label at the bottom. Every failure jumps there, and every successful stream is closed in one place."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "cleanup_pattern.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* Copy src to dst with line numbers. Returns 0 on success, -1 on any failure. */",
+            "static int number_lines(const char *src, const char *dst) {",
+            "    int status = -1;",
+            "    FILE *in = NULL, *out = NULL;",
+            "    char line[256];",
+            "    int n = 0;",
+            "",
+            "    in = fopen(src, \"r\");",
+            "    if (in == NULL)  { perror(src); goto cleanup; }",
+            "",
+            "    out = fopen(dst, \"w\");",
+            "    if (out == NULL) { perror(dst); goto cleanup; }",
+            "",
+            "    while (fgets(line, sizeof line, in) != NULL) {",
+            "        if (fprintf(out, \"%3d | %s\", ++n, line) < 0) { perror(\"write\"); goto cleanup; }",
+            "    }",
+            "    if (ferror(in)) { perror(\"read\"); goto cleanup; }",
+            "",
+            "    status = 0;                       /* only reached when everything above worked */",
+            "",
+            "cleanup:",
+            "    if (in != NULL) {",
+            "        fclose(in);                   /* read-only: ignoring the result is acceptable */",
+            "    }",
+            "    if (out != NULL && fclose(out) != 0) {",
+            "        perror(dst);                  /* a flush failure turns success into failure */",
+            "        status = -1;",
+            "    }",
+            "    return status;",
+            "}",
+            "",
+            "int main(void) {",
+            "    FILE *seed = fopen(\"in.txt\", \"w\");",
+            "    if (seed == NULL) { perror(\"in.txt\"); return 1; }",
+            "    fputs(\"Ananya,Pune,91\\nImran,Hyderabad,67\\nVikram,Lucknow,74\\n\", seed);",
+            "    if (fclose(seed) != 0) { perror(\"in.txt\"); return 1; }",
+            "",
+            "    if (number_lines(\"in.txt\", \"out.txt\") != 0) return 1;",
+            "",
+            "    FILE *check = fopen(\"out.txt\", \"r\");",
+            "    if (check == NULL) { perror(\"out.txt\"); return 1; }",
+            "    char buf[256];",
+            "    while (fgets(buf, sizeof buf, check) != NULL) fputs(buf, stdout);",
+            "    fclose(check);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "  1 | Ananya,Pune,91",
+            "  2 | Imran,Hyderabad,67",
+            "  3 | Vikram,Lucknow,74"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both pointers start as <code>NULL</code>, so the cleanup block can safely test which streams were actually opened. Some style guides frown on <code>goto</code>, but this one-label-per-function use is common in the Linux kernel and in most serious C codebases, because the alternative (nested ifs or repeated closes) produces more bugs, not fewer."
+        }
+      ]
+    },
+    {
+      "sectionId": "closing-stdout",
+      "title": "A Systems Trick: Checking fclose(stdout) to Catch Lost Output",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When your program's output is redirected into a file, <code>printf()</code> is buffered just like <code>fprintf()</code>, so a full disk is not noticed until the buffer flushes at exit. Standard Unix utilities handle this by closing <code>stdout</code> explicitly and checking the result. You can do the same in any command-line tool that produces a report."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "close_stdout.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <errno.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    printf(\"monthly summary: 41 invoices, total 7,26,904\\n\");",
+            "",
+            "    /* When stdout is redirected it is fully buffered, so a write error appears only at this flush. */",
+            "    if (fclose(stdout) == EOF) {",
+            "        fprintf(stderr, \"write error: %s\\n\", strerror(errno));",
+            "        return 1;",
+            "    }",
+            "    return 0;      /* do not use printf() after this point: stdout is closed */",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "$ ./close_stdout > /dev/full",
+            "write error: No space left on device",
+            "$ echo $?",
+            "1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Without the check, the program would exit with status 0 and a cron job or Control-M style scheduler would record a successful run with no output. Closing the standard streams is legal, but only do it at the very end of <code>main()</code>, and never close <code>stdin</code> or <code>stderr</code> casually, because later code and libraries assume they exist."
+        }
+      ]
+    },
+    {
+      "sectionId": "match-the-closer",
+      "title": "Match the Closing Call to How the Stream Was Created",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Stream Created By",
+            "Close It With",
+            "Details That Bite"
+          ],
+          "rows": [
+            [
+              "fopen(), freopen()",
+              "fclose()",
+              "Standard case; check the result for written streams"
+            ],
+            [
+              "fdopen(fd, mode)",
+              "fclose() only",
+              "fclose() also closes the underlying descriptor. Calling close(fd) afterwards is a double close and returns EBADF; in multithreaded code that fd number may already belong to another file"
+            ],
+            [
+              "popen(cmd, mode)",
+              "pclose()",
+              "fclose() on a popen() stream is undefined and leaves a zombie child process. pclose() waits for the command and returns its exit status"
+            ],
+            [
+              "tmpfile()",
+              "fclose()",
+              "The temporary file is deleted when the stream is closed or the program ends, so there is nothing to remove() yourself"
+            ],
+            [
+              "open_memstream()",
+              "fclose()",
+              "The pointer and size you passed are final only after fclose() or fflush(). Call free() on the buffer after fclose(), never before"
+            ],
+            [
+              "stdin, stdout, stderr",
+              "Usually not at all",
+              "Closed automatically at exit. Only close stdout deliberately to check for write errors, as shown above"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>fdopen()</code> row is the one that causes real production bugs. A function receives a descriptor from <code>open()</code>, wraps it with <code>fdopen()</code> for convenient <code>fprintf()</code> output, and a tidy-minded colleague adds <code>close(fd)</code> at the end of the function for symmetry. The stream and the descriptor are one resource, and it can only be released once."
+        }
+      ]
+    },
+    {
+      "sectionId": "fclose-habits",
+      "title": "Seven Closing Habits Worth Building Early",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "✅",
+              "title": "Treat fclose() as Part of the Write",
+              "text": "For any stream you wrote to, a failed fclose() means the data may be lost. Return that failure from your function the same way you would a failed fprintf()."
+            },
+            {
+              "icon": "🧹",
+              "title": "Close and Clear the Pointer",
+              "text": "Use a small close_and_null() helper. It turns double closes into no-ops and makes use-after-close fail loudly at a known line."
+            },
+            {
+              "icon": "🏷️",
+              "title": "One Cleanup Label Per Function",
+              "text": "If a function opens more than one resource, initialise every pointer to NULL and close everything in a single block at the bottom. Early returns are where leaks start."
+            },
+            {
+              "icon": "📬",
+              "title": "Publish with rename(), After fclose()",
+              "text": "Write report.tmp, close it, check the result, then rename to the final name. Downstream jobs then never see half a file."
+            },
+            {
+              "icon": "⏱️",
+              "title": "Decide Your Loss Budget for Long-Running Programs",
+              "text": "A daemon that keeps a log open needs a deliberate fflush() policy. Pick how many records you can afford to lose on a kill and flush at that interval."
+            },
+            {
+              "icon": "🔗",
+              "title": "Pair Every Creator with Its Own Closer",
+              "text": "fopen and fdopen close with fclose, popen closes with pclose, and a raw open() descriptor closes with close(). Mixing them is a bug in every case."
+            },
+            {
+              "icon": "🔍",
+              "title": "Let valgrind Show the Leaks",
+              "text": "Run long jobs under valgrind --leak-check=full --track-fds=yes. A leaked stream typically shows up as two blocks, a FILE object of a few hundred bytes and a 4,096-byte buffer, plus an open descriptor pointing back to the fopen() call."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "open-write-close-logger",
+      "title": "Mini-Project: An Event Logger That Survives a Crash",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The simplest crash-safe logging strategy is to open the file in append mode, write one record, and close it again for every event. The record leaves the process the moment <code>fclose()</code> returns, so nothing is buffered when a later <code>kill -9</code> arrives."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "event_logger.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* One call = one complete, flushed record. Returns 0 on success, -1 on failure. */",
+            "static int log_event(const char *path, int id, const char *msg) {",
+            "    FILE *fp = fopen(path, \"a\");",
+            "    if (fp == NULL) { perror(path); return -1; }",
+            "",
+            "    int ok = (fprintf(fp, \"[%04d] %s\\n\", id, msg) >= 0);",
+            "    if (fclose(fp) != 0) ok = 0;          /* the flush happens here, so this result matters */",
+            "    return ok ? 0 : -1;",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char *path = \"events.log\";",
+            "    remove(path);                         /* start from an empty log for this demo */",
+            "",
+            "    log_event(path, 1, \"job started\");",
+            "    log_event(path, 2, \"1,204 rows read\");",
+            "    log_event(path, 3, \"3 rows rejected\");",
+            "    log_event(path, 4, \"job finished\");",
+            "",
+            "    FILE *fp = fopen(path, \"r\");",
+            "    if (fp == NULL) { perror(path); return 1; }",
+            "    char line[128];",
+            "    int count = 0;",
+            "    while (fgets(line, sizeof line, fp) != NULL) {",
+            "        fputs(line, stdout);",
+            "        count++;",
+            "    }",
+            "    fclose(fp);",
+            "    printf(\"%d events logged\\n\", count);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "[0001] job started",
+            "[0002] 1,204 rows read",
+            "[0003] 3 rows rejected",
+            "[0004] job finished",
+            "4 events logged"
+          ]
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            {
+              "title": "Nothing Left in a Buffer",
+              "text": "Every record is flushed and closed before the function returns, so a crash or SIGKILL between events loses nothing already logged."
+            },
+            {
+              "title": "Friendly to Log Rotation",
+              "text": "If logrotate renames the file between two events, the next call simply creates a fresh one. A long-lived open stream would keep writing into the renamed file."
+            },
+            {
+              "title": "No Handle Can Leak",
+              "text": "The stream's whole lifetime fits in one short function, so there is no path where a close is forgotten."
+            }
+          ],
+          "cons": [
+            {
+              "title": "Three System Calls per Event",
+              "text": "Each log line costs an open, a write and a close. That is fine for dozens of events per second and wasteful for tens of thousands."
+            },
+            {
+              "title": "Still Not Durable Against Power Loss",
+              "text": "The data reaches the OS cache, not necessarily the disk. Add fsync() on the descriptor if power-cut safety is a requirement."
+            },
+            {
+              "title": "Shared Logs Need Care",
+              "text": "With several processes appending to one file, keep each record to a single fprintf() so it is written as one chunk, and avoid splitting a record across calls."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For a high-volume service, the usual compromise is to keep one stream open and call <code>fflush()</code> after each record (or every few records), accepting that the unflushed tail is lost on a hard kill. The right choice depends on how much loss you can tolerate, and you should choose it on purpose rather than by accident."
+        }
+      ]
+    },
+    {
+      "sectionId": "fclose-mistakes",
+      "title": "Nine fclose() Mistakes and Their Symptoms",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Opening in a loop, closing after the loop",
+              "text": " — only the last stream is closed. With a few hundred files you hit 'Too many open files'. Put fclose() inside the loop body, at the same nesting level as the fopen()."
+            },
+            {
+              "strong": "Ignoring the return value on written files",
+              "text": " — a full disk or lost network share reports its error only here. The job logs success and the report is truncated."
+            },
+            {
+              "strong": "Calling fclose(NULL)",
+              "text": " — an fopen() that failed was not checked and the cleanup code closes it anyway. Test the pointer or use a helper like close_and_null()."
+            },
+            {
+              "strong": "Closing twice",
+              "text": " — glibc usually aborts with a double free message. Setting the pointer to NULL after the first close makes the second call a harmless no-op in your helper."
+            },
+            {
+              "strong": "Retrying after a failed fclose()",
+              "text": " — the stream is already gone. A retry is another undefined call, not a second chance to save the data. Write to a new stream if you need to try again."
+            },
+            {
+              "strong": "Mixing fdopen() with close(fd)",
+              "text": " — fclose() already closed the descriptor. The extra close() returns EBADF, or closes an unrelated file that reused the number."
+            },
+            {
+              "strong": "Using fclose() on a popen() stream",
+              "text": " — use pclose(). Otherwise the child process is never reaped and becomes a zombie."
+            },
+            {
+              "strong": "Treating fclose() as 'saved to disk'",
+              "text": " — it flushes to the OS only. Use fsync() when durability matters."
+            },
+            {
+              "strong": "Letting another program read a file before it is closed",
+              "text": " — a downstream job that picks up a report mid-write sees a partial or empty file. Write to report.tmp, check fclose(), then rename() to the final name so the file appears complete or not at all."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practise-ledger-size",
+      "title": "Try It Yourself: Watch ftell() Before and After Closing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This short program writes three lines, asks <code>ftell()</code> where the stream thinks it is, closes the file, and then measures the real size by reopening it in binary mode. Predict both numbers before you run it, then try deleting the <code>fclose()</code> check and compare."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "ledger_size.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"ledger.csv\", \"w\");",
+            "    if (fp == NULL) { perror(\"ledger.csv\"); return 1; }",
+            "",
+            "    fputs(\"id,amount\\n\", fp);",
+            "    fputs(\"1,250\\n\", fp);",
+            "    fputs(\"2,480\\n\", fp);",
+            "",
+            "    printf(\"ftell before fclose : %ld\\n\", ftell(fp));   /* logical position, buffered bytes included */",
+            "",
+            "    if (fclose(fp) != 0) { perror(\"fclose\"); return 1; }",
+            "",
+            "    fp = fopen(\"ledger.csv\", \"rb\");",
+            "    if (fp == NULL) { perror(\"ledger.csv\"); return 1; }",
+            "    fseek(fp, 0, SEEK_END);",
+            "    printf(\"size after fclose   : %ld bytes\\n\", ftell(fp));",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "ftell before fclose : 22",
+            "size after fclose   : 22 bytes"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code: Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\nint main(void) {\n    FILE *fp = fopen(\"ledger.csv\", \"w\");\n    if (fp == NULL) { perror(\"ledger.csv\"); return 1; }\n\n    fputs(\"id,amount\\n\", fp);\n    fputs(\"1,250\\n\", fp);\n    fputs(\"2,480\\n\", fp);\n\n    printf(\"ftell before fclose : %ld\\n\", ftell(fp));   /* logical position, buffered bytes included */\n\n    if (fclose(fp) != 0) { perror(\"fclose\"); return 1; }\n\n    fp = fopen(\"ledger.csv\", \"rb\");\n    if (fp == NULL) { perror(\"ledger.csv\"); return 1; }\n    fseek(fp, 0, SEEK_END);\n    printf(\"size after fclose   : %ld bytes\\n\", ftell(fp));\n    fclose(fp);\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "fclose-interview-questions",
+      "title": "fclose() Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In vivas and campus rounds the usual question is 'why do we close a file?', and the usual answer, 'to avoid a memory leak', is only a third of the truth. The better answer mentions flushing the buffer, releasing the descriptor and detecting write errors. Systems and embedded interviewers then push further into <code>fflush()</code> versus <code>fsync()</code> and what a crash does to unflushed data, so those are worth rehearsing."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does fclose() do, and what does it return?",
+              "a": "fclose() flushes any buffered output to the operating system, discards unread buffered input, closes the underlying file descriptor, and frees the FILE object. It returns 0 on success and EOF on failure, with errno describing the error. After the call the FILE pointer is invalid whether or not it succeeded.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. If a program exits normally, do I still need to call fclose()?",
+              "a": "A normal return from main() or a call to exit() flushes and closes all open streams, so a short program usually works without it. You still should call it. Long-running programs leak handles and memory, a crash, abort() or SIGKILL skips the cleanup and loses buffered data, and only an explicit fclose() lets you check for write errors and handle them.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. What is the difference between fclose() and fflush()?",
+              "a": "fflush() writes the stdio buffer to the operating system but leaves the stream open for further use. fclose() does the same flush and then closes the stream and releases its resources. Neither guarantees the data is on the physical disk; for that you need fsync() on the file descriptor, obtained with fileno(), after the flush.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. Can fclose() fail, and what should you do when it does?",
+              "a": "Yes. Because the final buffer flush happens inside fclose(), it can fail with errors such as ENOSPC (disk full), EDQUOT (quota exceeded) or EIO even though every earlier fprintf() succeeded. Report the error through perror() or strerror(errno) and treat the saved data as incomplete. Do not call fclose() again on the same pointer, because the stream has already been disassociated and a second call is undefined behaviour.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q5. What happens if you call fclose(NULL), or fclose() twice on the same pointer?",
+              "a": "Both are undefined behaviour. Unlike free(NULL), fclose(NULL) is not guaranteed to be a no-op and commonly crashes with a segmentation fault. A second fclose() on the same pointer is effectively a double free, and glibc typically aborts with a message such as 'free(): double free detected'. Protect against both by checking fopen() results and clearing the pointer after closing.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. A process is killed with kill -9 after several fprintf() calls and no fflush(). What is in the file?",
+              "a": "Only the data that had already been flushed, either because the 4096-byte buffer filled up and was written, or because fflush() was called. The remaining bytes were in the process's memory and are lost, since SIGKILL cannot be caught and no cleanup code runs. The file can end in the middle of a line. Flushing after each important record, or opening and closing per record, reduces the loss.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. How do you correctly close streams created with fdopen(), popen() and tmpfile()?",
+              "a": "A stream from fdopen() is closed with fclose(), which also closes the descriptor, so you must not call close() on that descriptor afterwards. A stream from popen() must be closed with pclose(), which also waits for the child process and returns its status. A stream from tmpfile() is closed with fclose(), and the temporary file is deleted automatically at that point.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. How can you guarantee another process never reads a half-written file?",
+              "a": "Write the data to a temporary file in the same directory, check every write, call fflush() and fsync() if durability matters, and check that fclose() returned 0. Only then rename() the temporary file to its final name. On POSIX file systems the rename is atomic within one file system, so readers see either no file or the complete file. Skipping the fclose() check is how a truncated 'complete' file gets published.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fclose-practice-questions",
+      "title": "Practice Questions: Can You Predict These fclose() Cases?",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does fclose() return when it succeeds, and what does it return on failure?",
+              "a": "It returns 0 on success and EOF (a negative value, typically -1) on failure, with errno set to describe the error.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. A program opens notes.txt with \"w\", calls fputs(\"hello\\n\", fp) and then calls _exit(0) without fclose(). What is the size of notes.txt afterwards?",
+              "a": "0 bytes. The text is still in the stdio buffer, _exit() skips the library cleanup, and the buffer is never written. Replacing _exit(0) with fclose(fp) would leave a 6-byte file.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is wrong with: fclose(fp); fclose(fp); and what usually happens on glibc?",
+              "a": "The second call operates on a FILE object that was already freed, which is undefined behaviour and effectively a double free. On a modern glibc it typically aborts with a message like 'free(): double free detected in tcache 2'. Set the pointer to NULL after the first close and test it before closing.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. On Linux, fprintf() to a stream opened on /dev/full returns the number of characters written, yet the data is lost. At which call is the error reported, and with what message?",
+              "a": "At fclose() (or fflush()), which returns EOF with errno set to ENOSPC and the message 'No space left on device'. fprintf() only copied the bytes into the stdio buffer, so it succeeded.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. fclose(fp) returned EOF because the disk was full. The code then calls fclose(fp) again to 'try once more'. Is that a valid retry?",
+              "a": "No. The stream is disassociated and freed even when fclose() fails, so the second call is undefined behaviour. To retry, free up space, open a new stream and write the data again from the beginning.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "6. int fd = open(\"a.dat\", O_WRONLY | O_CREAT, 0644); FILE *fp = fdopen(fd, \"w\"); ... fclose(fp); close(fd); What is the problem with the last line?",
+              "a": "fclose() on a stream created by fdopen() already closes the underlying descriptor. The extra close(fd) fails with EBADF, or in a multithreaded program closes an unrelated file if another thread was handed the same descriptor number in between. Only call fclose().",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fclose-conclusion",
+      "title": "Wrapping Up: Open Is a Request, Close Is the Receipt",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fopen()</code> asks the operating system for a file. <code>fclose()</code> is the moment you learn whether everything you wrote actually arrived. Treating it as an afterthought is how programs report success while delivering empty files, how services leak their way to <em>Too many open files</em>, and how a <code>kill -9</code> removes the one log line the auditors needed."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know the full sequence <code>fclose()</code> performs, why it can fail after perfectly successful writes, how it differs from <code>fflush()</code> and <code>fsync()</code>, what a double close does, how to structure cleanup with a single label, how to check <code>stdout</code> for lost output, and which closing call belongs to <code>fdopen()</code>, <code>popen()</code> and <code>tmpfile()</code> streams."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Return value",
+              "✅ 0 on success, EOF on failure; check it for every stream you wrote to"
+            ],
+            [
+              "After the call",
+              "✅ The pointer is invalid even if fclose() failed; never retry, never reuse"
+            ],
+            [
+              "Buffer",
+              "✅ fclose() flushes to the OS, not necessarily to disk; add fsync() when it matters"
+            ],
+            [
+              "Unsafe calls",
+              "✅ fclose(NULL) and a second fclose() are undefined behaviour"
+            ],
+            [
+              "Cleanup",
+              "✅ NULL-initialise pointers and close everything at one cleanup label"
+            ],
+            [
+              "Special streams",
+              "✅ pclose() for popen(); fclose() alone for fdopen(); never close(fd) afterwards"
+            ],
+            [
+              "Publishing files",
+              "✅ Write to a temporary name, fclose(), check, then rename()"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C fgetc() and fputc()</strong>: reading and writing a file one character at a time, how <code>EOF</code> really works, and why <code>while (!feof(fp))</code> is one of the most common loops in beginner C code and one of the most common bugs."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> every successful <code>fopen()</code> gets exactly one <code>fclose()</code>, and for files you wrote, its return value is part of your answer. 📂"
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Does exit() or returning from main() close my files automatically?",
+        "a": "Yes. The C standard requires exit(), and therefore a return from main(), to flush and close all open streams. That is why short programs seem to work without fclose(). It does not help if the process is killed, crashes, calls abort() or _exit(), and it does not let you check for write errors, so explicit closing is still the professional habit."
+      },
+      {
+        "q": "What is the difference between fclose() and close()?",
+        "a": "fclose() works on a FILE * from the C library: it flushes the stdio buffer, calls close() on the underlying descriptor and frees the stream. close() is the POSIX system call for a raw integer file descriptor and knows nothing about stdio buffers. Calling close() on a descriptor that belongs to a FILE * bypasses the flush and leaves the stream dangling."
+      },
+      {
+        "q": "Is there a way to close every open file at once?",
+        "a": "Some platforms provide one: glibc has fcloseall() as a GNU extension, and the Microsoft runtime has _fcloseall(), which closes all streams except stdin, stdout and stderr. They are not part of standard C, so portable code should keep track of its own streams and close each one, or rely on exit() at program end."
+      },
+      {
+        "q": "Should I close stdin, stdout or stderr?",
+        "a": "Normally not. They are closed automatically at exit. The one deliberate exception is calling fclose(stdout) at the very end of a command-line tool and checking the result, which catches write errors on redirected output that would otherwise go unnoticed. Never use printf() after closing stdout, and avoid closing stderr, since libraries rely on it for diagnostics."
+      },
+      {
+        "q": "Does fclose() make sure my data is physically saved to disk?",
+        "a": "No. It flushes the stdio buffer to the operating system, which may keep the data in its own cache for a short time. If a power failure must not lose the data, call fflush(fp) and then fsync(fileno(fp)) before fclose(), as in the durable save example, and check each return value."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← C fopen() Function",
+      "path": "/c/c-fopen/"
+    },
+    "next": {
+      "label": "Next: C fprintf() →",
+      "path": "/c/c-fprintf/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Header",
+        "dd": "<stdio.h>"
+      },
+      {
+        "dt": "Prototype",
+        "dd": "int fclose(FILE *stream)"
+      },
+      {
+        "dt": "Returns",
+        "dd": "0 on success, EOF on failure (errno set)"
+      },
+      {
+        "dt": "After the call",
+        "dd": "The pointer is invalid, even when fclose() fails"
+      },
+      {
+        "dt": "Not the same as",
+        "dd": "fsync(): fclose() reaches the OS, not necessarily the disk"
+      },
+      {
+        "dt": "For popen() streams",
+        "dd": "Use pclose(), never fclose()"
+      }
+    ],
+    "tags": [
+      "C fclose",
+      "File Handling in C",
+      "Closing Files",
+      "FILE Pointer",
+      "fflush vs fclose",
+      "fsync",
+      "Buffer Flushing",
+      "Double Close",
+      "Use After Close",
+      "errno ENOSPC",
+      "pclose",
+      "fdopen",
+      "Resource Cleanup",
+      "C File I/O"
+    ]
+  }
+}

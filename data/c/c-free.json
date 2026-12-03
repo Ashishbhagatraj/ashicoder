@@ -1,0 +1,1501 @@
+{
+  "meta": {
+    "title": "free() in C | Release Dynamic Memory, Dangling Pointers & Double Free Explained | Ashi Coder",
+    "description": "Complete guide to free() in C. Learn syntax, free(NULL), valid pointers, dangling pointers, double free, memory leaks, freeing structures, 2D arrays and linked lists, ownership rules, debugging tools and interview questions with examples.",
+    "keywords": "free in c, c free function, free memory in c, malloc and free in c, double free c, dangling pointer c, memory leak c, free null pointer, use after free, free 2d array c, free linked list c, c programming free",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-free/",
+    "ogTitle": "free() in C | Release Dynamic Memory, Dangling Pointers & Double Free Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to free() in C: safe release patterns, dangling pointers, double free, leaks and cleanup of complex data.",
+    "ogUrl": "https://ashicoder.com/c/c-free/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "11 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-03",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 3286
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C free()"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🧹 C Memory Management",
+    "title": "free() in C — Complete Guide with Examples",
+    "subtitle": "Learn how to release dynamic memory correctly: what free does, which pointers it accepts, dangling pointers, double free and leaks, and how to clean up structures, matrices and linked lists."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-03",
+      "value": "-----"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "11 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-free",
+      "title": "What Is free() in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Memory obtained with <code>malloc</code>, <code>calloc</code> or <code>realloc</code> does not disappear when a function returns. It stays reserved until your program releases it. The function that releases it is <code>free</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>free</code> takes a pointer to a dynamically allocated block and <strong>returns that block to the allocator</strong>, which can then reuse it. C has no automatic garbage collection, so deciding <em>when</em> and <em>where</em> to call <code>free</code> is the programmer's job."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The call is one short line, yet mistakes around it cause memory leaks, crashes and serious security flaws. This guide explains the rules, the safe patterns and the tools that catch errors."
+        }
+      ]
+    },
+    {
+      "sectionId": "allocation-functions-overview",
+      "title": "free in the Memory Management Family",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each allocation needs a matching release. All of these functions are declared in <code>&lt;stdlib.h&gt;</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function",
+            "Role",
+            "Released With",
+            "Example"
+          ],
+          "rows": [
+            [
+              "malloc",
+              "Allocate a block",
+              "free",
+              "p = malloc(sizeof *p);"
+            ],
+            [
+              "calloc",
+              "Allocate a zeroed array",
+              "free",
+              "p = calloc(n, sizeof *p);"
+            ],
+            [
+              "realloc",
+              "Resize a block",
+              "free (the latest pointer)",
+              "tmp = realloc(p, m * sizeof *p);"
+            ],
+            [
+              "aligned_alloc (C11)",
+              "Allocate with a given alignment",
+              "free",
+              "p = aligned_alloc(64, 128);"
+            ],
+            [
+              "free",
+              "Release a block",
+              "Not applicable",
+              "free(p);"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "free-syntax",
+      "title": "free Syntax and Parameter",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function accepts one pointer and returns nothing."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Prototype",
+          "lines": [
+            "#include <stdlib.h>",
+            "",
+            "void free(void *ptr);"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Part",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "ptr",
+              "NULL, or a pointer returned by an allocation function that has not been released"
+            ],
+            [
+              "Return type void",
+              "No value is returned, so there is no success or failure code"
+            ],
+            [
+              "Size argument",
+              "None; the allocator keeps track of the block"
+            ],
+            [
+              "Header",
+              "<stdlib.h>"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "free_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *p = malloc(sizeof *p);",
+            "    if (p == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    *p = 2026;",
+            "    printf(\"Value: %d\\n\", *p);",
+            "",
+            "    free(p);                    /* release the block */",
+            "    p = NULL;                   /* forget the old address */",
+            "",
+            "    printf(\"Pointer is %s\\n\", p == NULL ? \"NULL\" : \"not NULL\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Value: 2026",
+            "Pointer is NULL"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "what-free-does",
+      "title": "What free Does and Does Not Do",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Understanding the limits of <code>free</code> prevents many wrong assumptions."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Question",
+            "Answer"
+          ],
+          "rows": [
+            [
+              "Does it end the lifetime of the block?",
+              "Yes. The memory must not be accessed afterwards."
+            ],
+            [
+              "Does it set the pointer to NULL?",
+              "No. It receives a copy of the pointer and cannot change your variable."
+            ],
+            [
+              "Does it erase the contents?",
+              "No such guarantee exists."
+            ],
+            [
+              "Does it return memory to the operating system at once?",
+              "Not necessarily. The allocator often keeps it for reuse."
+            ],
+            [
+              "Does it free memory referenced by the block?",
+              "No. Inner allocations must be released separately."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the allocator may keep freed memory, the process size shown by a system monitor does not always drop after a call to <code>free</code>."
+        }
+      ]
+    },
+    {
+      "sectionId": "free-null",
+      "title": "Calling free on NULL",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>free(NULL)</code> is defined to do <strong>nothing</strong>. You do not need an <code>if</code> before it, and this makes cleanup code much simpler."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "free_null.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    char *name = NULL;",
+            "    int  *ids  = NULL;",
+            "",
+            "    free(name);                 /* no effect */",
+            "    free(ids);                  /* no effect */",
+            "",
+            "    printf(\"Both calls were safe\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Both calls were safe"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "valid-pointers",
+      "title": "Which Pointers Can Be Freed?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Pass only a null pointer or the <strong>exact address</strong> returned by an allocation function. Anything else is <strong>undefined behaviour</strong>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Pointer",
+            "Safe to Free?",
+            "Reason"
+          ],
+          "rows": [
+            [
+              "Result of malloc, calloc or realloc",
+              "Yes",
+              "Allocated and not yet released"
+            ],
+            [
+              "NULL",
+              "Yes",
+              "Defined to do nothing"
+            ],
+            [
+              "Address of a local variable",
+              "No",
+              "Automatic storage"
+            ],
+            [
+              "Address of a global or static variable",
+              "No",
+              "Static storage"
+            ],
+            [
+              "A string literal",
+              "No",
+              "Not obtained from the allocator"
+            ],
+            [
+              "p + 1, where p was allocated",
+              "No",
+              "Not the start of the block"
+            ],
+            [
+              "An already freed pointer",
+              "No",
+              "Double free"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "invalid_free.c",
+          "lines": [
+            "int x = 10;",
+            "free(&x);                      /* WRONG: x is a local variable */",
+            "",
+            "char *s = \"hello\";",
+            "free(s);                       /* WRONG: string literal */",
+            "",
+            "int *a = malloc(5 * sizeof *a);",
+            "a++;",
+            "free(a);                       /* WRONG: not the original address */"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Keep the Original Pointer"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To walk through a block, use a second pointer or an index, and keep the first one for <code>free</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "walk_block.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *start = malloc(4 * sizeof *start);",
+            "    if (start == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    for (int i = 0; i < 4; i++) {",
+            "        start[i] = i + 1;",
+            "    }",
+            "",
+            "    int sum = 0;",
+            "    for (const int *p = start; p < start + 4; p++) {",
+            "        sum += *p;              /* p moves, start does not */",
+            "    }",
+            "",
+            "    printf(\"sum = %d\\n\", sum);",
+            "    free(start);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "sum = 10"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "dangling-pointers",
+      "title": "Dangling Pointers and Use After Free",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After <code>free(p)</code>, the variable <code>p</code> no longer points to a usable object. Such a pointer is called <strong>dangling</strong>. Reading or writing through it is undefined behaviour, even if the old value still seems to be there."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "use_after_free.c",
+          "lines": [
+            "int *p = malloc(sizeof *p);",
+            "if (p != NULL) {",
+            "    *p = 5;",
+            "    free(p);",
+            "    printf(\"%d\", *p);          /* WRONG: use after free */",
+            "}"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Aliases Dangle Too"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Setting one variable to <code>NULL</code> does not change other copies of the address."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "alias.c",
+          "lines": [
+            "int *a = malloc(sizeof *a);",
+            "int *b = a;                    /* two names, one block */",
+            "",
+            "free(a);",
+            "a = NULL;                      /* a is safe now */",
+            "/* b still holds the old address and must not be used */"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "double-free",
+      "title": "The Double Free Error",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Releasing the same block twice can corrupt the allocator's internal data. The program may stop immediately, fail much later, or become exploitable."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "double_free.c",
+          "lines": [
+            "char *buf = malloc(64);",
+            "free(buf);",
+            "free(buf);                     /* WRONG: double free */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two habits prevent most cases: give every block <strong>one clear owner</strong>, and set that owner's pointer to <code>NULL</code> after releasing it."
+        },
+        {
+          "type": "subHeading",
+          "text": "A Safe Free Helper"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function that receives the <strong>address of the pointer</strong> can release the block and reset the caller's variable in one step."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "safe_free.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "void release_ints(int **pp) {",
+            "    if (pp != NULL) {",
+            "        free(*pp);",
+            "        *pp = NULL;             /* the caller's variable is reset */",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    int *data = malloc(10 * sizeof *data);",
+            "    if (data == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    release_ints(&data);",
+            "    release_ints(&data);        /* harmless: data is already NULL */",
+            "",
+            "    printf(\"data is %s\\n\", data == NULL ? \"NULL\" : \"not NULL\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "data is NULL"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "memory-leaks",
+      "title": "Memory Leaks: When free Is Missing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>memory leak</strong> occurs when allocated memory is never released although the program no longer needs it. In a short program the effect may go unnoticed; in a server or an embedded device it accumulates."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Leak Pattern",
+            "Example",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "Pointer overwritten",
+              "p = malloc(10); p = malloc(20);",
+              "Free before reassigning"
+            ],
+            [
+              "Early return",
+              "return -1; before free",
+              "Free on every exit path"
+            ],
+            [
+              "Loop allocation",
+              "malloc inside a loop, free outside it",
+              "Free in the same iteration"
+            ],
+            [
+              "Lost return value",
+              "Calling a function that allocates and ignoring the result",
+              "Store the pointer and free it"
+            ],
+            [
+              "Partial cleanup",
+              "Freeing a structure but not its members",
+              "Free inner blocks first"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "loop_free.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    for (int round = 1; round <= 3; round++) {",
+            "        int *work = malloc(100 * sizeof *work);",
+            "        if (work == NULL) {",
+            "            return EXIT_FAILURE;",
+            "        }",
+            "",
+            "        work[0] = round * 11;",
+            "        printf(\"round %d: %d\\n\", round, work[0]);",
+            "",
+            "        free(work);             /* one free for each malloc */",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "round 1: 11",
+            "round 2: 22",
+            "round 3: 33"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "nested-structures",
+      "title": "Freeing Structures with Dynamic Members",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a structure owns other blocks, release them <strong>from the inside out</strong>. Once the structure is freed, its member pointers can no longer be read."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "person.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "struct Person {",
+            "    char *name;",
+            "};",
+            "",
+            "void person_destroy(struct Person *p) {",
+            "    if (p == NULL) {",
+            "        return;",
+            "    }",
+            "    free(p->name);              /* inner block first */",
+            "    free(p);                    /* then the structure */",
+            "}",
+            "",
+            "struct Person *person_create(const char *name) {",
+            "    struct Person *p = malloc(sizeof *p);",
+            "    if (p == NULL) {",
+            "        return NULL;",
+            "    }",
+            "    p->name = malloc(strlen(name) + 1);",
+            "    if (p->name == NULL) {",
+            "        free(p);",
+            "        return NULL;",
+            "    }",
+            "    strcpy(p->name, name);",
+            "    return p;",
+            "}",
+            "",
+            "int main(void) {",
+            "    struct Person *p = person_create(\"Ashi\");",
+            "    if (p == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    printf(\"Created %s\\n\", p->name);",
+            "    person_destroy(p);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Created Ashi"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "two-d-arrays",
+      "title": "Freeing a Dynamic 2D Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For an array of row pointers, free <strong>each row</strong> and then the <strong>pointer array</strong>. A matrix stored as one contiguous block needs only one call."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "free_matrix.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    size_t rows = 3;",
+            "    int **m = calloc(rows, sizeof *m);",
+            "    if (m == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    for (size_t r = 0; r < rows; r++) {",
+            "        m[r] = malloc(4 * sizeof *m[r]);",
+            "        if (m[r] == NULL) {",
+            "            while (r > 0) {",
+            "                free(m[--r]);   /* undo the rows already made */",
+            "            }",
+            "            free(m);",
+            "            return EXIT_FAILURE;",
+            "        }",
+            "    }",
+            "",
+            "    for (size_t r = 0; r < rows; r++) {",
+            "        free(m[r]);",
+            "        printf(\"row %zu freed\\n\", r);",
+            "    }",
+            "    free(m);",
+            "    printf(\"pointer array freed\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "row 0 freed",
+            "row 1 freed",
+            "row 2 freed",
+            "pointer array freed"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "linked-list",
+      "title": "Freeing a Linked List",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each node of a linked list is a separate allocation. Save the address of the next node <strong>before</strong> freeing the current one."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "free_list.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "struct Node {",
+            "    int value;",
+            "    struct Node *next;",
+            "};",
+            "",
+            "void list_destroy(struct Node *head) {",
+            "    while (head != NULL) {",
+            "        struct Node *next = head->next;   /* read before freeing */",
+            "        printf(\"freeing %d\\n\", head->value);",
+            "        free(head);",
+            "        head = next;",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    struct Node *head = NULL;",
+            "",
+            "    for (int v = 1; v <= 3; v++) {",
+            "        struct Node *n = malloc(sizeof *n);",
+            "        if (n == NULL) {",
+            "            list_destroy(head);",
+            "            return EXIT_FAILURE;",
+            "        }",
+            "        n->value = v;",
+            "        n->next = head;",
+            "        head = n;",
+            "    }",
+            "",
+            "    list_destroy(head);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "freeing 3",
+            "freeing 2",
+            "freeing 1"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "ownership",
+      "title": "Ownership: Who Should Call free?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most memory bugs come from unclear responsibility. Decide it when you design a function, and write it in a comment."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Who Frees",
+            "Good Practice"
+          ],
+          "rows": [
+            [
+              "Function returns a new block",
+              "The caller",
+              "State this in the function comment"
+            ],
+            [
+              "Function only reads a passed pointer",
+              "The original owner",
+              "Declare the parameter const"
+            ],
+            [
+              "Create and destroy pair",
+              "The caller, through destroy",
+              "Name them consistently"
+            ],
+            [
+              "Block stored inside a container",
+              "Usually the container",
+              "Release it in the container's destroy function"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Free at Program Exit"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Mainstream operating systems reclaim a process's memory when it ends. Releasing blocks explicitly is still good practice: it keeps functions reusable, makes real leaks easier to spot in tool reports and matters on systems that do not reclaim memory for you."
+        }
+      ]
+    },
+    {
+      "sectionId": "secure-data",
+      "title": "free Does Not Erase Sensitive Data",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passwords or keys may remain in memory after <code>free</code>. A plain <code>memset</code> just before <code>free</code> can be <strong>removed by the optimiser</strong>, because the data is never read again. Use a secure erase facility that your platform provides, such as <code>explicit_bzero</code> on some Unix-like systems or <code>SecureZeroMemory</code> on Windows. C23 adds <code>memset_explicit</code>, subject to library support."
+        }
+      ]
+    },
+    {
+      "sectionId": "debugging-tools",
+      "title": "Finding free Related Bugs with Tools",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Tools can show exactly where a block was allocated, released and misused."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Tool",
+            "How to Run",
+            "What It Reports"
+          ],
+          "rows": [
+            [
+              "AddressSanitizer",
+              "gcc -g -fsanitize=address app.c",
+              "Use after free, double free, invalid free; leaks on supported platforms"
+            ],
+            [
+              "Valgrind Memcheck",
+              "valgrind --leak-check=full ./app",
+              "Leaks, invalid access and invalid free"
+            ],
+            [
+              "GCC static analyzer",
+              "gcc -fanalyzer app.c",
+              "Some double frees, leaks and use after free at compile time"
+            ],
+            [
+              "Compiler warnings",
+              "gcc -Wall -Wextra app.c",
+              "Some obvious invalid frees and other suspicious code"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A clean run covers only the code paths your tests executed, so test error paths as well."
+        }
+      ]
+    },
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How to Release a Block Safely — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A short set of questions keeps every release correct."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            {
+              "id": "1",
+              "label": "▶️ Finished With the Data",
+              "sublabel": "The block is no longer needed",
+              "type": "start"
+            },
+            {
+              "id": "2",
+              "label": "❓ Owns Inner Blocks?",
+              "sublabel": "Members, rows or nodes",
+              "type": "decision"
+            },
+            {
+              "id": "3",
+              "label": "🧩 Free Inner Blocks",
+              "sublabel": "Release them first",
+              "type": "process"
+            },
+            {
+              "id": "4",
+              "label": "🧹 Call free",
+              "sublabel": "Pass the original pointer once",
+              "type": "process"
+            },
+            {
+              "id": "5",
+              "label": "🚫 Reset the Pointer",
+              "sublabel": "Assign NULL if it stays in scope",
+              "type": "process"
+            },
+            {
+              "id": "6",
+              "label": "🏁 Done",
+              "sublabel": "No alias may use the old address",
+              "type": "end"
+            }
+          ],
+          "edges": [
+            {
+              "from": "1",
+              "to": "2",
+              "label": "check"
+            },
+            {
+              "from": "2",
+              "to": "3",
+              "label": "true"
+            },
+            {
+              "from": "2",
+              "to": "4",
+              "label": "false"
+            },
+            {
+              "from": "3",
+              "to": "4",
+              "label": "then"
+            },
+            {
+              "from": "4",
+              "to": "5",
+              "label": "released"
+            },
+            {
+              "from": "5",
+              "to": "6",
+              "label": "safe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for free in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "⚖️",
+              "title": "Match Every Allocation",
+              "text": "Plan the release at the moment you write the allocation."
+            },
+            {
+              "icon": "👤",
+              "title": "One Clear Owner",
+              "text": "Exactly one part of the program should be responsible for each block."
+            },
+            {
+              "icon": "🚫",
+              "title": "Reset After Free",
+              "text": "Assign NULL when the variable remains visible."
+            },
+            {
+              "icon": "🧩",
+              "title": "Free Inside Out",
+              "text": "Release members, rows and nodes before losing the way to them."
+            },
+            {
+              "icon": "🧹",
+              "title": "One Cleanup Path",
+              "text": "Use a single exit section or destroy functions for error handling."
+            },
+            {
+              "icon": "🔬",
+              "title": "Test with Sanitizers",
+              "text": "Treat every memory report as a defect to fix."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "null-proscons",
+      "title": "Setting Pointers to NULL — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Resetting a pointer after <code>free</code> is a common guideline. It helps, but it is not a complete solution."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            {
+              "title": "Repeated Free Becomes Harmless",
+              "text": "Freeing the same variable again does nothing."
+            },
+            {
+              "title": "Easier Diagnosis",
+              "text": "Accidental dereference of NULL usually fails quickly on desktop systems."
+            },
+            {
+              "title": "Clear State",
+              "text": "Code can test whether the variable still owns a block."
+            }
+          ],
+          "cons": [
+            {
+              "title": "Aliases Are Not Updated",
+              "text": "Other copies of the address remain dangling."
+            },
+            {
+              "title": "Can Hide Design Problems",
+              "text": "A second free that does nothing may mask confused ownership."
+            },
+            {
+              "title": "Little Value at Scope End",
+              "text": "If the variable disappears immediately, the assignment adds noise."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with free in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Check your code for these errors."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Freeing twice",
+              "text": " — this corrupts allocator data."
+            },
+            {
+              "strong": "Using memory after free",
+              "text": " — the behaviour is undefined."
+            },
+            {
+              "strong": "Freeing non-heap memory",
+              "text": " — locals, globals and string literals must not be freed."
+            },
+            {
+              "strong": "Freeing a moved pointer",
+              "text": " — pass the original address."
+            },
+            {
+              "strong": "Freeing the container first",
+              "text": " — inner blocks become unreachable."
+            },
+            {
+              "strong": "Reading a node after freeing it",
+              "text": " — save the next pointer first."
+            },
+            {
+              "strong": "Forgetting error paths",
+              "text": " — early returns often leak."
+            },
+            {
+              "strong": "Assuming free sets NULL",
+              "text": " — your variable is unchanged."
+            },
+            {
+              "strong": "Trusting aliases",
+              "text": " — every copy becomes invalid."
+            },
+            {
+              "strong": "Expecting data to be erased",
+              "text": " — free gives no such guarantee."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program creates a small shelf of books with dynamically allocated titles, prints them and releases everything in the correct order. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "bookshelf.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "struct Book {",
+            "    char *title;",
+            "};",
+            "",
+            "int main(void) {",
+            "    const char *titles[] = {\"C Basics\", \"Pointers\", \"Memory\"};",
+            "    size_t n = sizeof titles / sizeof titles[0];",
+            "",
+            "    struct Book *shelf = calloc(n, sizeof *shelf);",
+            "    if (shelf == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    size_t made = 0;",
+            "    for (; made < n; made++) {",
+            "        shelf[made].title = malloc(strlen(titles[made]) + 1);",
+            "        if (shelf[made].title == NULL) {",
+            "            break;",
+            "        }",
+            "        strcpy(shelf[made].title, titles[made]);",
+            "    }",
+            "",
+            "    for (size_t i = 0; i < made; i++) {",
+            "        printf(\"%zu. %s\\n\", i + 1, shelf[i].title);",
+            "    }",
+            "",
+            "    for (size_t i = 0; i < made; i++) {",
+            "        free(shelf[i].title);       /* inner blocks first */",
+            "    }",
+            "    free(shelf);                    /* then the array */",
+            "    shelf = NULL;",
+            "",
+            "    printf(\"All memory released\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1. C Basics",
+            "2. Pointers",
+            "3. Memory",
+            "All memory released"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct Book {\n    char *title;\n};\n\nint main(void) {\n    const char *titles[] = {\"C Basics\", \"Pointers\", \"Memory\"};\n    size_t n = sizeof titles / sizeof titles[0];\n\n    struct Book *shelf = calloc(n, sizeof *shelf);\n    if (shelf == NULL) {\n        return EXIT_FAILURE;\n    }\n\n    size_t made = 0;\n    for (; made < n; made++) {\n        shelf[made].title = malloc(strlen(titles[made]) + 1);\n        if (shelf[made].title == NULL) {\n            break;\n        }\n        strcpy(shelf[made].title, titles[made]);\n    }\n\n    for (size_t i = 0; i < made; i++) {\n        printf(\"%zu. %s\\n\", i + 1, shelf[i].title);\n    }\n\n    for (size_t i = 0; i < made; i++) {\n        free(shelf[i].title);       /* inner blocks first */\n    }\n    free(shelf);                    /* then the array */\n    shelf = NULL;\n\n    printf(\"All memory released\\n\");\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand free?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "☑️ I know what may be freed",
+              "text": " — NULL or an unreleased pointer from an allocation function."
+            },
+            {
+              "strong": "☑️ I know free does not change my variable",
+              "text": " — I reset it myself when useful."
+            },
+            {
+              "strong": "☑️ I can explain a dangling pointer",
+              "text": " — it refers to memory whose lifetime has ended."
+            },
+            {
+              "strong": "☑️ I avoid double free",
+              "text": " — each block has one owner."
+            },
+            {
+              "strong": "☑️ I free nested data correctly",
+              "text": " — inner blocks before the container."
+            },
+            {
+              "strong": "☑️ I can destroy a linked list",
+              "text": " — saving the next node first."
+            },
+            {
+              "strong": "☑️ I test for leaks",
+              "text": " — with AddressSanitizer or Valgrind."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "C free() — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Questions on <code>free</code> appear regularly in <strong>technical interviews and lab vivas</strong> because they reveal how well you understand object lifetime."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does free do in C?",
+              "a": "It releases a block previously obtained from an allocation function so that the allocator can reuse it. It is declared in <stdlib.h> and returns no value.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Is free(NULL) safe?",
+              "a": "Yes. The C standard specifies that no action occurs.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Does free set the pointer to NULL?",
+              "a": "No. The pointer is passed by value, so the caller's variable is not changed.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. How does free know the size of the block?",
+              "a": "The allocator keeps bookkeeping information about each block. The details depend on the implementation.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is a double free?",
+              "a": "It is releasing the same block twice without a new allocation that returned it. The behaviour is undefined and can lead to crashes or security flaws.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. What is the difference between a memory leak and a dangling pointer?",
+              "a": "A leak is memory that is never released and is no longer needed. A dangling pointer refers to memory that has already been released or whose lifetime has ended.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q7. Can you free part of a block?",
+              "a": "No. free releases the whole block and requires its starting address. To reduce a block, use realloc with a smaller non-zero size.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. How do you free a linked list?",
+              "a": "Traverse it, store the next pointer of the current node, free the current node and continue with the stored pointer.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of free",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What happens on: int *p = NULL; free(p);",
+              "a": "Nothing happens. Freeing a null pointer is defined to have no effect.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is wrong with: int n = 5; free(&n);",
+              "a": "n has automatic storage and was not obtained from an allocation function. The behaviour is undefined.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is wrong with: char *p = malloc(10); p = malloc(20); free(p);",
+              "a": "The first block of 10 bytes leaks, because its only pointer was overwritten. Free it before reassigning.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is the problem with: free(m); for (i = 0; i < rows; i++) free(m[i]);",
+              "a": "The pointer array is released first, so reading m[i] afterwards is a use after free. Free the rows first.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is wrong with: for (p = head; p != NULL; p = p->next) free(p);",
+              "a": "After free(p), the loop reads p->next from freed memory. Save the next pointer before freeing.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. After int *b = a; free(a); a = NULL; is it safe to use b?",
+              "a": "No. b still holds the old address of the released block.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Why does void destroy(int *p) { free(p); p = NULL; } not reset the caller's pointer?",
+              "a": "p is a local copy. Accept int **p, then call free(*p) and set *p = NULL.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Why may a memset before free fail to erase a password?",
+              "a": "The compiler may remove the write as it has no observable effect afterwards. Use a secure erase function provided by the platform or by C23 libraries that support it.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Release What You Own",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>free</code> completes the life cycle of dynamic memory. Release each block once, at the right time and with the right pointer."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know what <code>free</code> can and cannot do, how to avoid leaks, dangling pointers and double frees, and how to release structures, matrices and lists."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Valid argument",
+              "✅ NULL or an unreleased allocated pointer"
+            ],
+            [
+              "NULL",
+              "✅ free(NULL) does nothing"
+            ],
+            [
+              "After free",
+              "✅ Do not access the block"
+            ],
+            [
+              "Pointer variable",
+              "✅ Not changed by free"
+            ],
+            [
+              "Nested data",
+              "✅ Free inside out"
+            ],
+            [
+              "Lists",
+              "✅ Save next before freeing"
+            ],
+            [
+              "Verification",
+              "✅ AddressSanitizer or Valgrind"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will study <strong>memory leaks in C</strong> and learn how to detect and prevent them in larger programs."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> every block you request should have a planned way back. 🧹"
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Which header is required for free?",
+        "a": "Include <stdlib.h>."
+      },
+      {
+        "q": "Does free return a value?",
+        "a": "No. Its return type is void."
+      },
+      {
+        "q": "Do I have to check for NULL before calling free?",
+        "a": "No. free(NULL) has no effect."
+      },
+      {
+        "q": "Can I free memory in a different function from the one that allocated it?",
+        "a": "Yes. Any function with the valid pointer can free it, provided ownership is clear."
+      },
+      {
+        "q": "Why does memory usage not fall after free?",
+        "a": "The allocator may keep the released memory for later requests instead of returning it to the operating system."
+      },
+      {
+        "q": "Is free the same as delete in C++?",
+        "a": "No. free releases memory from the C allocation functions and runs no destructors. Do not mix it with new and delete."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← C realloc",
+      "path": "/c/c-realloc/"
+    },
+    "next": {
+      "label": "Next: C Structure →",
+      "path": "/c/c-structure/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Header",
+        "dd": "<stdlib.h>"
+      },
+      {
+        "dt": "Syntax",
+        "dd": "void free(void *ptr);"
+      },
+      {
+        "dt": "free(NULL)",
+        "dd": "Does nothing"
+      },
+      {
+        "dt": "After free",
+        "dd": "Do not access the block"
+      },
+      {
+        "dt": "Rule",
+        "dd": "One free per allocated block"
+      },
+      {
+        "dt": "Helpful flags",
+        "dd": "-Wall -Wextra -fsanitize=address"
+      }
+    ],
+    "tags": [
+      "C free",
+      "Dynamic Memory Allocation",
+      "malloc",
+      "calloc",
+      "realloc",
+      "Memory Leak",
+      "Dangling Pointer",
+      "Double Free",
+      "Use After Free",
+      "Linked List",
+      "Heap Memory",
+      "Valgrind",
+      "AddressSanitizer",
+      "Pointers"
+    ]
+  }
+}

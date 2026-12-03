@@ -1,0 +1,1396 @@
+{
+  "meta": {
+    "title": "C String Functions | strlen, strcpy, strcat, strcmp, strstr, strtok & Safe Alternatives Explained | Ashi Coder",
+    "description": "Complete guide to string functions in C. Learn strlen, strcpy, strncpy, strcat, strncat, strcmp, strncmp, strchr, strrchr, strstr, strspn, strcspn, strpbrk, strtok, memcpy, memmove, memset, memcmp, memchr, strtol vs atoi, strdup, snprintf, safe copying helpers, writing your own string functions, common mistakes, and interview questions with examples.",
+    "keywords": "string functions in c, string.h functions c, strlen in c, strcpy vs strncpy c, strcat strncat c, strcmp in c, strstr in c, strtok in c, strtol vs atoi c, memmove vs memcpy c, strdup c, snprintf c, strlcpy c, safe string functions c, c programming string functions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-string-functions/",
+    "ogTitle": "C String Functions | strlen, strcpy, strcat, strcmp, strstr, strtok & Safe Alternatives Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to the string.h functions in C: what each one does, which ones are dangerous, and the safe patterns that professionals use instead.",
+    "ogUrl": "https://ashicoder.com/c/c-string-functions/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "28 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-07-28",
+    "schemaDateModified": "2026-12-01",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 7600
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C String Functions" }
+  ],
+
+  "articleHeader": {
+    "badge": "🧵 C Strings",
+    "title": "String Functions in C — Complete Guide with Examples",
+    "subtitle": "Learn the standard library toolbox for text: measuring, copying, joining, comparing, searching, splitting and converting strings, which functions are safe, which are traps, and how to write the safe patterns yourself."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-01", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "28 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-are-string-functions",
+      "title": "What Are String Functions in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the previous chapter you learned that a C string is just a <strong>character array ending with <code>'\\0'</code></strong>. The language gives you no operators for strings: you cannot join them with <code>+</code>, compare them with <code>==</code> or copy them with <code>=</code>. All of that work is done by <strong>functions</strong>, most of them declared in the header <code>&lt;string.h&gt;</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "These functions share one simple contract: <strong>every string argument must be a valid, terminated array, and every destination must be large enough</strong>. The library trusts you completely. It never checks sizes, so one wrong assumption becomes a buffer overflow. That is why this chapter teaches each function together with its failure mode, and shows the bounded patterns that professionals reach for."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Along the way you will also meet the neighbouring headers that complete the toolbox: <code>&lt;stdlib.h&gt;</code> for <code>strtol</code> and <code>malloc</code>, <code>&lt;ctype.h&gt;</code> for character tests, and <code>&lt;stdio.h&gt;</code> for <code>snprintf</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "string-h-overview",
+      "title": "The string.h Toolbox at a Glance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Group the functions by the job they do and the library stops looking like a long list. Each group is covered in its own section below."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Job", "Functions", "Header", "Main Danger"],
+          "rows": [
+            ["Measure", "strlen", "<string.h>", "Returns size_t (unsigned); needs a terminated string"],
+            ["Copy", "strcpy, strncpy, memcpy", "<string.h>", "Overflow (strcpy); missing '\\0' (strncpy)"],
+            ["Join", "strcat, strncat", "<string.h>", "Overflow; strncat's count is not the buffer size"],
+            ["Compare", "strcmp, strncmp, memcmp", "<string.h>", "0 means equal, so if (strcmp(a, b)) is true when different"],
+            ["Search", "strchr, strrchr, strstr, strpbrk, strspn, strcspn, memchr", "<string.h>", "NULL results must be checked before use"],
+            ["Split", "strtok (strtok_r on POSIX)", "<string.h>", "Modifies the string; hidden global state"],
+            ["Raw memory", "memcpy, memmove, memset, memcmp", "<string.h>", "Byte counts, not element counts; overlap rules"],
+            ["Convert", "strtol, strtod, atoi, atof", "<stdlib.h>", "atoi cannot report errors"],
+            ["Duplicate", "strdup (C23, POSIX), malloc + memcpy", "<string.h>, <stdlib.h>", "The caller must free the copy"],
+            ["Format", "snprintf, sscanf", "<stdio.h>", "Check the return value for truncation"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "strlen-function",
+      "title": "strlen — Measuring a String",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "size_t strlen(const char *s);   /* characters before the first '\\0', not counting it */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>strlen</code> walks the array from the start until it finds <code>'\\0'</code>, so its cost grows with the length of the string. Two consequences follow. First, <strong>do not call it again and again inside a loop condition</strong>, because the whole string is rescanned on every pass. Second, it returns <code>size_t</code>, an <strong>unsigned</strong> type, which makes subtraction dangerous."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "strlen_usage.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char s[20] = \"Hello\";",
+            "    printf(\"strlen = %zu, sizeof = %zu\\n\", strlen(s), sizeof s);",
+            "",
+            "    /* compute the length ONCE instead of in every loop test */",
+            "    size_t n = strlen(s);",
+            "    int vowels = 0;",
+            "    for (size_t i = 0; i < n; i++) {",
+            "        if (strchr(\"aeiou\", s[i]) != NULL) {",
+            "            vowels++;",
+            "        }",
+            "    }",
+            "    printf(\"vowels = %d\\n\", vowels);",
+            "",
+            "    const char *a = \"hi\";",
+            "    const char *b = \"hello\";",
+            "    /* strlen(a) - strlen(b) would wrap around to a huge unsigned number, so compare instead */",
+            "    printf(\"a shorter than b: %d\\n\", strlen(a) < strlen(b));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "strlen = 5, sizeof = 20",
+            "vowels = 2",
+            "a shorter than b: 1"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Never pass NULL or an unterminated array", "text": " — strlen(NULL) and strlen on an array without '\\0' are undefined behaviour." },
+            { "strong": "strlen is not sizeof", "text": " — sizeof is the bytes of the array (compile time), strlen the characters before '\\0' (run time)." },
+            { "strong": "Beware of subtracting lengths", "text": " — strlen(a) - strlen(b) is unsigned, so a shorter a gives a huge positive value. Compare the two lengths directly." },
+            { "strong": "strnlen limits the scan", "text": " — POSIX offers strnlen(s, max), which never reads beyond max bytes. It is not part of ISO C, but is available on every mainstream platform." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "copy-functions",
+      "title": "Copying — strcpy, strncpy and a Safe Helper",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Copying is where most string bugs are born, because the classic functions do not know how big the destination is."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "What It Does", "Problem", "Verdict"],
+          "rows": [
+            ["strcpy(dst, src)", "Copies src including the '\\0'", "Overflows dst when src is too long", "Only when src is proven to fit"],
+            ["strncpy(dst, src, n)", "Copies at most n bytes; pads with zeros if src is shorter", "No '\\0' when src has n or more characters; wastes time padding", "Avoid for ordinary strings"],
+            ["strlcpy(dst, src, size)", "Copies at most size - 1 characters and always terminates", "Not in ISO C. Available on BSD, macOS, glibc 2.38+ and POSIX.1-2024", "Excellent where available"],
+            ["snprintf(dst, size, \"%s\", src)", "Bounded copy that always terminates", "Slightly heavier than a plain copy", "Portable and recommended"],
+            ["memcpy(dst, src, n)", "Copies exactly n bytes", "You must supply a correct n; blocks must not overlap", "Best when the length is already known"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When strlcpy is not available, a tiny helper gives you the same behaviour on any compiler. It copies what fits, always terminates, and returns the <strong>length of the source</strong>, so the caller can detect truncation by testing <code>result &gt;= size</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "str_copy.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "/* copies at most size - 1 characters, always terminates, returns strlen(src) */",
+            "size_t str_copy(char *dst, size_t size, const char *src) {",
+            "    size_t len = strlen(src);",
+            "",
+            "    if (size > 0) {",
+            "        size_t n = (len >= size) ? size - 1 : len;",
+            "        memcpy(dst, src, n);",
+            "        dst[n] = '\\0';",
+            "    }",
+            "    return len;",
+            "}",
+            "",
+            "int main(void) {",
+            "    char buf[8];",
+            "",
+            "    size_t r = str_copy(buf, sizeof buf, \"Hello\");",
+            "    printf(\"[%s] (source length %zu, truncated: %s)\\n\", buf, r, r >= sizeof buf ? \"yes\" : \"no\");",
+            "",
+            "    r = str_copy(buf, sizeof buf, \"Hello, World\");",
+            "    printf(\"[%s] (source length %zu, truncated: %s)\\n\", buf, r, r >= sizeof buf ? \"yes\" : \"no\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "[Hello] (source length 5, truncated: no)",
+            "[Hello, ] (source length 12, truncated: yes)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C11 also defines optional bounds-checking versions such as <code>strcpy_s</code> in Annex K, but almost no compiler outside Microsoft's implements them, so portable code does not depend on them. A helper like the one above, or <code>snprintf</code>, is the practical answer."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "concat-functions",
+      "title": "Joining — strcat and strncat",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>strcat(dst, src)</code> first finds the end of <code>dst</code>, then copies <code>src</code> there. Like <code>strcpy</code>, it never checks the room that is left. Its bounded cousin <code>strncat(dst, src, n)</code> appends <strong>at most <code>n</code> characters of <code>src</code></strong> and <strong>always adds the terminator</strong>, which makes it safer than <code>strncpy</code>. The catch is that <code>n</code> is <strong>not the size of the buffer</strong>, it is the room that is left for new characters."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "strncat_usage.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char path[16] = \"/home\";",
+            "",
+            "    /* room left = total size - current length - 1 for the terminator */",
+            "    strncat(path, \"/user\", sizeof path - strlen(path) - 1);",
+            "    printf(\"%s (%zu)\\n\", path, strlen(path));",
+            "",
+            "    strncat(path, \"/documents\", sizeof path - strlen(path) - 1);",
+            "    printf(\"%s (%zu)\\n\", path, strlen(path));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "/home/user (10)",
+            "/home/user/docu (15)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After the first call the string is 10 characters long, so only <code>16 - 10 - 1 = 5</code> more characters fit, and <code>/documents</code> is cut to <code>/docu</code>. The result is still a valid string of 15 characters plus its terminator."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Repeated strcat is slow", "text": " — every call rescans dst from the beginning. To build a long string from many pieces, keep track of the end yourself and use snprintf with an offset (shown later)." },
+            { "strong": "dst must already be a valid string", "text": " — appending to an uninitialised array starts at a random place. Initialise with = \"\" or = {0} first." },
+            { "strong": "The source and destination must not overlap", "text": " — overlapping strcat or strcpy is undefined behaviour." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compare-functions",
+      "title": "Comparing — strcmp, strncmp and Their Helpers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>strcmp(a, b)</code> compares two strings character by character, and returns <strong>0</strong> when they are equal, a <strong>negative</strong> number when <code>a</code> sorts before <code>b</code>, and a <strong>positive</strong> number when it sorts after. The comparison is by character code, so in ASCII every upper-case letter sorts before every lower-case one. <code>strncmp(a, b, n)</code> looks at no more than the first <code>n</code> characters, which is the tool for prefix tests."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "compare_helpers.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "#include <ctype.h>",
+            "",
+            "int starts_with(const char *s, const char *prefix) {",
+            "    return strncmp(s, prefix, strlen(prefix)) == 0;",
+            "}",
+            "",
+            "int ends_with(const char *s, const char *suffix) {",
+            "    size_t ls = strlen(s);",
+            "    size_t lx = strlen(suffix);",
+            "    return lx <= ls && strcmp(s + ls - lx, suffix) == 0;",
+            "}",
+            "",
+            "int equals_nocase(const char *a, const char *b) {",
+            "    while (*a != '\\0' && *b != '\\0') {",
+            "        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {",
+            "            return 0;",
+            "        }",
+            "        a++;",
+            "        b++;",
+            "    }",
+            "    return *a == *b;",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"equal                : %d\\n\", strcmp(\"apple\", \"apple\") == 0);",
+            "    printf(\"apple before banana  : %d\\n\", strcmp(\"apple\", \"banana\") < 0);",
+            "    printf(\"Zebra before apple    : %d\\n\", strcmp(\"Zebra\", \"apple\") < 0);",
+            "    printf(\"first 7 chars match   : %d\\n\", strncmp(\"prefix_one\", \"prefix_two\", 7) == 0);",
+            "    printf(\"starts with report    : %d\\n\", starts_with(\"report.pdf\", \"report\"));",
+            "    printf(\"ends with .pdf        : %d\\n\", ends_with(\"report.pdf\", \".pdf\"));",
+            "    printf(\"a.c ends with .pdf    : %d\\n\", ends_with(\"a.c\", \".pdf\"));",
+            "    printf(\"Hello vs hELLO nocase : %d\\n\", equals_nocase(\"Hello\", \"hELLO\"));",
+            "    printf(\"abc vs abcd nocase    : %d\\n\", equals_nocase(\"abc\", \"abcd\"));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "equal                : 1",
+            "apple before banana  : 1",
+            "Zebra before apple    : 1",
+            "first 7 chars match   : 1",
+            "starts with report    : 1",
+            "ends with .pdf        : 1",
+            "a.c ends with .pdf    : 0",
+            "Hello vs hELLO nocase : 1",
+            "abc vs abcd nocase    : 0"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Compare the result only with 0 or with its sign", "text": " — the standard promises 'negative', 'zero' or 'positive', not -1, 0 and 1." },
+            { "strong": "if (strcmp(a, b)) means 'different'", "text": " — zero is false, so the shorthand reads backwards. Write == 0 or != 0." },
+            { "strong": "Case-insensitive comparison is not in ISO C", "text": " — POSIX has strcasecmp in <strings.h>, Windows has _stricmp. A small helper like equals_nocase is portable." },
+            { "strong": "strcmp is not locale aware", "text": " — use strcoll when text must sort according to a language's rules." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "search-functions",
+      "title": "Searching — strchr, strrchr, strstr, strpbrk, strspn and strcspn",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Search functions return either a <strong>pointer into the original string</strong> or a <strong>count</strong>. A pointer result is <code>NULL</code> when nothing was found, so the result must be tested before it is used. Subtracting the start of the string from the returned pointer gives the position, as an index."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Finds", "Returns"],
+          "rows": [
+            ["strchr(s, c)", "First occurrence of character c (c = '\\0' finds the terminator)", "Pointer or NULL"],
+            ["strrchr(s, c)", "Last occurrence of character c", "Pointer or NULL"],
+            ["strstr(s, sub)", "First occurrence of the substring sub", "Pointer or NULL"],
+            ["strpbrk(s, set)", "First character of s that is any character in set", "Pointer or NULL"],
+            ["strspn(s, set)", "Length of the leading part made only of characters in set", "size_t count"],
+            ["strcspn(s, set)", "Length of the leading part containing none of the characters in set", "size_t count"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "search_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    const char *name = \"report.final.pdf\";",
+            "",
+            "    const char *first = strchr(name, '.');",
+            "    const char *last  = strrchr(name, '.');",
+            "    const char *word  = strstr(name, \"final\");",
+            "",
+            "    printf(\"extension      : %s\\n\", last != NULL ? last : \"(none)\");",
+            "    printf(\"first dot at   : %d\\n\", first != NULL ? (int)(first - name) : -1);",
+            "    printf(\"last dot at    : %d\\n\", last != NULL ? (int)(last - name) : -1);",
+            "    printf(\"\\\"final\\\" at     : %d\\n\", word != NULL ? (int)(word - name) : -1);",
+            "    printf(\"\\\"zip\\\" found    : %s\\n\", strstr(name, \"zip\") != NULL ? \"yes\" : \"no\");",
+            "",
+            "    printf(\"digits prefix  : %zu\\n\", strspn(\"12345abc\", \"0123456789\"));",
+            "    printf(\"up to space    : %zu\\n\", strcspn(\"hello world\", \" \"));",
+            "",
+            "    const char *sep = strpbrk(\"key: value; other\", \":;\");",
+            "    if (sep != NULL) {",
+            "        printf(\"first separator: %c\\n\", *sep);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "extension      : .pdf",
+            "first dot at   : 6",
+            "last dot at    : 12",
+            "\"final\" at     : 7",
+            "\"zip\" found    : no",
+            "digits prefix  : 5",
+            "up to space    : 5",
+            "first separator: :"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The string <code>report.final.pdf</code> has its first dot at index 6 and its last at index 12, so <code>strrchr</code> is the right tool for a file extension. Note that these functions return a pointer into the <strong>same</strong> text, not a copy: if you change the text, the pointer sees the change, and if the text is freed or goes out of scope, the pointer dangles."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "tokenizing",
+      "title": "Splitting — strtok and a Safe Alternative",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>strtok(s, delims)</code> cuts a string into tokens. The first call receives the string, and later calls receive <code>NULL</code> to continue where the previous call stopped. It has three properties that surprise beginners: it <strong>modifies the string</strong> (it overwrites each delimiter with <code>'\\0'</code>), it <strong>keeps hidden internal state</strong> (so it is not re-entrant, not thread-safe, and two splits cannot be nested), and it <strong>skips empty fields</strong> (two delimiters in a row count as one)."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "strtok_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    char line[] = \"red,green,,blue\";       /* must be a writable array, never a literal */",
+            "    int count = 0;",
+            "",
+            "    for (char *tok = strtok(line, \",\"); tok != NULL; tok = strtok(NULL, \",\")) {",
+            "        count++;",
+            "        printf(\"token %d: %s\\n\", count, tok);",
+            "    }",
+            "",
+            "    printf(\"tokens = %d\\n\", count);",
+            "    printf(\"line after strtok: %s\\n\", line);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "token 1: red",
+            "token 2: green",
+            "token 3: blue",
+            "tokens = 3",
+            "line after strtok: red"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The empty field between the two commas vanished, and the original string was destroyed: its first comma became <code>'\\0'</code>, so printing <code>line</code> shows only <code>red</code>. When you need to <strong>keep empty fields</strong> or <strong>leave the input untouched</strong>, walk the string with <code>strcspn</code> instead."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "split_strcspn.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    const char *p = \"red,green,,blue\";      /* a literal is fine: nothing is modified */",
+            "",
+            "    while (1) {",
+            "        size_t len = strcspn(p, \",\");        /* length of the field */",
+            "        printf(\"[%.*s]\\n\", (int)len, p);     /* print exactly len characters */",
+            "",
+            "        if (p[len] == '\\0') {",
+            "            break;                           /* that was the last field */",
+            "        }",
+            "        p += len + 1;                        /* skip the field and its comma */",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "[red]",
+            "[green]",
+            "[]",
+            "[blue]"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here the empty field appears as <code>[]</code>, and the source text is unchanged. The format <code>%.*s</code> prints at most the number of characters given by the preceding <code>int</code> argument, so no terminator is needed in the middle of the source. POSIX also provides <code>strtok_r</code>, which keeps its state in a variable you pass in and is safe in threaded code."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "memory-functions",
+      "title": "The mem Functions — Working with Raw Bytes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>mem</code> functions take an explicit <strong>byte count</strong> and ignore <code>'\\0'</code>. They are the right tool for anything that is not a terminated string (binary data, structs, arrays of numbers), and for strings whose length you already know."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Purpose", "Overlap Allowed?", "Note"],
+          "rows": [
+            ["memcpy(dst, src, n)", "Copy n bytes", "No: undefined behaviour", "Fastest copy; most common"],
+            ["memmove(dst, src, n)", "Copy n bytes", "Yes", "Behaves as if it used a temporary buffer"],
+            ["memset(p, value, n)", "Set n bytes to one byte value", "Not applicable", "Safe for 0; for other values it fills bytes, not array elements"],
+            ["memcmp(a, b, n)", "Compare n bytes", "Not applicable", "Do not use on structs: padding bytes are unspecified"],
+            ["memchr(p, c, n)", "Find a byte in the first n bytes", "Not applicable", "Returns a pointer or NULL; works on data containing '\\0'"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "mem_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    /* overlapping copy: memmove is required */",
+            "    char s[] = \"abcdef\";",
+            "    memmove(s + 2, s, 4);                  /* shift the first 4 characters right by 2 */",
+            "    printf(\"after memmove : %s\\n\", s);",
+            "",
+            "    char stars[6];",
+            "    memset(stars, '*', 5);",
+            "    stars[5] = '\\0';                       /* memset does not add a terminator */",
+            "    printf(\"after memset  : %s\\n\", stars);",
+            "",
+            "    const char *hay = \"hello world\";",
+            "    const char *sp = memchr(hay, ' ', strlen(hay));",
+            "    printf(\"space at index: %d\\n\", sp != NULL ? (int)(sp - hay) : -1);",
+            "",
+            "    unsigned char a1[] = {1, 2, 3};",
+            "    unsigned char a2[] = {1, 2, 4};",
+            "    printf(\"a1 < a2       : %d\\n\", memcmp(a1, a2, sizeof a1) < 0);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "after memmove : ababcd",
+            "after memset  : *****",
+            "space at index: 5",
+            "a1 < a2       : 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>memmove</code> call copied <code>abcd</code> onto positions 2 to 5, turning <code>abcdef</code> into <code>ababcd</code>. With <code>memcpy</code> the result would be undefined, because source and destination overlap. If you are unsure whether two blocks can overlap, choose <code>memmove</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conversion-functions",
+      "title": "Converting Strings to Numbers — strtol vs atoi",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>atoi(\"abc\")</code> returns 0, and so does <code>atoi(\"0\")</code>: the function <strong>cannot tell an error from a real zero</strong>, and an overflow is undefined behaviour. The <code>strto*</code> family (<code>strtol</code>, <code>strtoul</code>, <code>strtod</code>) fixes both problems by reporting <strong>where parsing stopped</strong> through an <code>end</code> pointer and by setting <code>errno</code> to <code>ERANGE</code> on overflow."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "parse_int.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <errno.h>",
+            "#include <limits.h>",
+            "",
+            "/* 0 = ok, -1 = no digits, -2 = extra text after the number, -3 = out of range, -4 = bad arguments */",
+            "int parse_int(const char *s, int *out) {",
+            "    if (s == NULL || out == NULL) {",
+            "        return -4;",
+            "    }",
+            "",
+            "    char *end;",
+            "    errno = 0;",
+            "    long v = strtol(s, &end, 10);",
+            "",
+            "    if (end == s) {",
+            "        return -1;                         /* nothing was converted */",
+            "    }",
+            "    if (*end != '\\0') {",
+            "        return -2;                         /* e.g. \"42x\" */",
+            "    }",
+            "    if (errno == ERANGE || v < INT_MIN || v > INT_MAX) {",
+            "        return -3;",
+            "    }",
+            "",
+            "    *out = (int)v;",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char *tests[] = {\"42\", \"-17\", \"42x\", \"\", \"99999999999999999999\"};",
+            "    int n = sizeof tests / sizeof tests[0];",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        int value = 0;",
+            "        int status = parse_int(tests[i], &value);",
+            "",
+            "        printf(\"\\\"%s\\\" -> status %d\", tests[i], status);",
+            "        if (status == 0) {",
+            "            printf(\", value %d\", value);",
+            "        }",
+            "        printf(\"\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "\"42\" -> status 0, value 42",
+            "\"-17\" -> status 0, value -17",
+            "\"42x\" -> status -2",
+            "\"\" -> status -1",
+            "\"99999999999999999999\" -> status -3"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Set errno to 0 before the call", "text": " — strto* only sets it on failure, so an old error value would otherwise look like a new one." },
+            { "strong": "Check end == s, then *end", "text": " — the first means 'no digits at all', the second means 'something follows the number'. A line from fgets ends with '\\n', so trim it or accept whitespace there." },
+            { "strong": "The base argument matters", "text": " — base 10 reads decimal only, base 16 accepts an optional 0x, and base 0 chooses from the prefix (0x for hex, 0 for octal, otherwise decimal)." },
+            { "strong": "Use strtod for floating-point", "text": " — atof has the same defect as atoi." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "duplicating-strings",
+      "title": "Duplicating a String — strdup and Its Portable Equivalent",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To keep a string beyond the life of its source, you need a <strong>heap copy</strong>: allocate <code>strlen + 1</code> bytes, then copy. The function <code>strdup</code> does exactly this. It was a POSIX function for decades, and the ISO C23 standard finally added <code>strdup</code> and <code>strndup</code>. Older compilers in strict ISO mode may hide it, so many projects keep a small helper."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "str_dup.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "char *str_dup(const char *s) {",
+            "    if (s == NULL) {",
+            "        return NULL;",
+            "    }",
+            "",
+            "    size_t n = strlen(s) + 1;              /* +1 for the terminator */",
+            "    char *p = malloc(n);",
+            "    if (p == NULL) {",
+            "        return NULL;",
+            "    }",
+            "",
+            "    memcpy(p, s, n);",
+            "    return p;",
+            "}",
+            "",
+            "int main(void) {",
+            "    char original[] = \"hello\";",
+            "    char *copy = str_dup(original);",
+            "    if (copy == NULL) {",
+            "        return 1;",
+            "    }",
+            "",
+            "    original[0] = 'J';                     /* changes only the original */",
+            "    printf(\"original: %s\\n\", original);",
+            "    printf(\"copy    : %s\\n\", copy);",
+            "",
+            "    free(copy);                            /* the caller owns the copy */",
+            "    copy = NULL;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "original: Jello",
+            "copy    : hello"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two reminders from the dangling-pointer chapter apply directly: the function that returns a heap copy <strong>transfers ownership</strong> to the caller, who must call <code>free</code> exactly once, and the pointer should be reset to <code>NULL</code> afterwards."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "building-strings",
+      "title": "Building Strings — snprintf with a Running Offset",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Chaining many <code>strcat</code> calls is slow and risky. A better pattern is to keep a running <strong>offset</strong> and let <code>snprintf</code> write at <code>out + used</code> with the room that is left. Its return value is the number of characters it <em>wanted</em> to write, so a value greater than or equal to the remaining room means the output was cut."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "join_items.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "/* returns 0 on success, 1 if the text was truncated */",
+            "int join(char *out, size_t size, const char *items[], int n) {",
+            "    size_t used = 0;",
+            "    out[0] = '\\0';",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        int w = snprintf(out + used, size - used, \"%s%s\", i > 0 ? \", \" : \"\", items[i]);",
+            "",
+            "        if (w < 0 || (size_t)w >= size - used) {",
+            "            return 1;                      /* no room for the whole item */",
+            "        }",
+            "        used += (size_t)w;",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char *items[] = {\"tea\", \"coffee\", \"samosa\"};",
+            "    char big[40];",
+            "    char small[12];",
+            "",
+            "    int r1 = join(big, sizeof big, items, 3);",
+            "    printf(\"[%s] %s\\n\", big, r1 ? \"truncated\" : \"complete\");",
+            "",
+            "    int r2 = join(small, sizeof small, items, 3);",
+            "    printf(\"[%s] %s\\n\", small, r2 ? \"truncated\" : \"complete\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "[tea, coffee, samosa] complete",
+            "[tea, coffee] truncated"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the 12-byte buffer, <code>tea, coffee</code> (11 characters) fits, but adding <code>, samosa</code> would need 8 more, so <code>join</code> stops and reports truncation. Because <code>snprintf</code> always terminates what it writes, the buffer still holds a valid string at every step."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "own-functions",
+      "title": "Writing Your Own — How strlen, strcmp and strcpy Work Inside",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Writing the basic functions yourself shows that there is no magic: they are short loops that run until they meet <code>'\\0'</code>. Real library versions are heavily optimised, but they behave the same way. Notice the <code>unsigned char</code> conversion in the comparison, which is what the standard requires."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "my_string_functions.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "size_t my_strlen(const char *s) {",
+            "    const char *p = s;",
+            "    while (*p != '\\0') {",
+            "        p++;",
+            "    }",
+            "    return (size_t)(p - s);                /* distance between start and terminator */",
+            "}",
+            "",
+            "int my_strcmp(const char *a, const char *b) {",
+            "    while (*a != '\\0' && *a == *b) {",
+            "        a++;",
+            "        b++;",
+            "    }",
+            "    return (unsigned char)*a - (unsigned char)*b;",
+            "}",
+            "",
+            "char *my_strcpy(char *dst, const char *src) {",
+            "    char *start = dst;",
+            "    while ((*dst++ = *src++) != '\\0') {",
+            "        /* the copy and the test happen in the condition */",
+            "    }",
+            "    return start;",
+            "}",
+            "",
+            "int main(void) {",
+            "    char buf[16];",
+            "",
+            "    my_strcpy(buf, \"Hello\");",
+            "    printf(\"%s has length %zu\\n\", buf, my_strlen(buf));",
+            "    printf(\"cmp: %d %d %d\\n\",",
+            "           my_strcmp(\"abc\", \"abc\") == 0,",
+            "           my_strcmp(\"abc\", \"abd\") < 0,",
+            "           my_strcmp(\"b\", \"a\") > 0);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Hello has length 5",
+            "cmp: 1 1 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This also makes the danger of <code>strcpy</code> obvious: the loop stops only when the <strong>source</strong> ends. Nothing in it knows how large <code>dst</code> is."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "decision-guide",
+      "title": "Quick Decision Guide — Which Function for Which Task?",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Task", "Use", "Avoid", "Why"],
+          "rows": [
+            ["Copy text into a buffer", "snprintf(dst, sizeof dst, \"%s\", src) or a str_copy helper", "strcpy, strncpy", "Bounded and always terminated"],
+            ["Append text", "snprintf with an offset, or strncat with the remaining room", "strcat", "No overflow, no repeated rescans"],
+            ["Test equality", "strcmp(a, b) == 0", "a == b", "== compares addresses"],
+            ["Test a prefix or suffix", "strncmp, or the starts_with and ends_with helpers", "Manual loops", "Short and reusable"],
+            ["Find a character or word", "strchr, strrchr, strstr (check NULL)", "Using the result unchecked", "NULL means not found"],
+            ["Split fields and keep empty ones", "strcspn loop", "strtok", "strtok skips empties and destroys the input"],
+            ["Split a writable line into words", "strtok (or strtok_r on POSIX)", "strtok on a literal or in threads", "Needs a writable array and hidden state"],
+            ["Move overlapping bytes", "memmove", "memcpy", "memcpy cannot handle overlap"],
+            ["Parse a number", "strtol or strtod with end and errno", "atoi, atof", "They cannot report errors"],
+            ["Keep a copy beyond its source", "strdup or malloc + memcpy, then free", "Returning a local array", "Heap lives until you free it"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "Choosing the Right String Function — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most decisions about string functions come down to three questions: does the result go into a fixed buffer, am I searching or comparing, or am I turning text into a number?"
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ A String Task Appears",           "sublabel": "Copy, join, compare, search, split or convert",              "type": "start" },
+            { "id": "2", "label": "❓ Is Text Written into a Buffer?",   "sublabel": "Copying, joining or formatting",                             "type": "decision" },
+            { "id": "3", "label": "🛡️ Use a Bounded Writer",             "sublabel": "snprintf or a length-checked memcpy; pass the size; read the return value", "type": "process" },
+            { "id": "4", "label": "❓ Searching, Comparing or Converting?", "sublabel": "No buffer is being written",                              "type": "decision" },
+            { "id": "5", "label": "🔎 Use strcmp, strchr, strstr...",    "sublabel": "Compare results with 0; check pointers for NULL before use",  "type": "process" },
+            { "id": "6", "label": "🔢 Use strtol or strtod",             "sublabel": "Set errno to 0, check end == s, *end and ERANGE",            "type": "process" },
+            { "id": "7", "label": "🏁 Safe, Terminated, In-Bounds Result", "sublabel": "No overflow, no unchecked NULL, no hidden zero",           "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "classify" },
+            { "from": "2", "to": "3", "label": "yes" },
+            { "from": "2", "to": "4", "label": "no" },
+            { "from": "3", "to": "7", "label": "done" },
+            { "from": "4", "to": "5", "label": "compare or search" },
+            { "from": "4", "to": "6", "label": "convert to number" },
+            { "from": "5", "to": "7", "label": "done" },
+            { "from": "6", "to": "7", "label": "done" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that every path ends with a check: the size for a writer, <code>NULL</code> for a search, and <code>end</code> and <code>errno</code> for a conversion. A string function call without its matching check is where nearly every real bug in this chapter lives."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for String Functions in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📏", "title": "Always Know the Destination Size", "text": "Before any copy or append, state how many bytes the destination holds and use a function that respects it: snprintf, a helper like str_copy, or strncat with the room left." },
+            { "icon": "🔍", "title": "Check Every Returned Pointer", "text": "strchr, strstr, strrchr, strpbrk, memchr and malloc all return NULL on failure. Test before you dereference or subtract." },
+            { "icon": "⚖️", "title": "Compare Results with 0", "text": "Write strcmp(a, b) == 0 for equality and compare against 0 for ordering. Never depend on the value being exactly 1 or -1." },
+            { "icon": "🔢", "title": "Parse Numbers with strtol", "text": "Use strtol and strtod with an end pointer and errno. Treat atoi and atof as unsuitable for any input you do not control." },
+            { "icon": "🔒", "title": "Take const char * for Read-Only Text", "text": "Mark every input parameter const. It documents the contract, accepts literals and lets the compiler catch accidental writes." },
+            { "icon": "🔔", "title": "Build with Warnings and Sanitizers", "text": "Compile with -Wall -Wextra and test with -fsanitize=address,undefined. Overflows, unterminated reads and misused results then appear with an exact line number." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stringh-proscons",
+      "title": "The string.h Design — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The C string library is small, fast and everywhere, but its design dates from an era that trusted the programmer. Here is a balanced view."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Available Everywhere", "text": "Every C implementation provides string.h, so code that uses it compiles on every platform and in every environment, including embedded targets." },
+            { "title": "Fast and Allocation-Free", "text": "The functions work on your own arrays, need no allocation, and are heavily optimised by compilers and libraries." },
+            { "title": "Small and Learnable", "text": "A dozen functions cover most needs, and each can be written in a few lines, which makes their behaviour easy to reason about." },
+            { "title": "Composable", "text": "Functions such as strcspn, strchr and memcpy combine into parsers, tokenisers and builders without extra libraries." }
+          ],
+          "cons": [
+            { "title": "No Bounds Checking", "text": "The classic functions never know the size of the destination, so a single wrong length becomes a buffer overflow." },
+            { "title": "Inconsistent Safe Variants", "text": "strncpy does not terminate, strncat counts the wrong thing, strlcpy is not ISO C and Annex K is barely implemented. Safe use needs knowledge or helpers." },
+            { "title": "Hidden State and Mutation", "text": "strtok modifies its input and keeps global state, which breaks nested and threaded use." },
+            { "title": "Length Is Recomputed", "text": "Strings do not store their length, so strlen and every append rescan the text. For heavy text processing, a struct with an explicit length is faster and safer." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with String Functions in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in beginner code and in real bug reports. Learn to spot each one on sight."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Using strcpy or strcat on a buffer that is too small", "text": " — the extra bytes overwrite neighbouring memory. Use snprintf, a bounded helper, or check lengths first." },
+            { "strong": "Trusting strncpy to terminate", "text": " — if the source is as long as the limit, no '\\0' is written. Terminate by hand or use snprintf." },
+            { "strong": "Passing the buffer size to strncat", "text": " — its count is the room left for new characters, so use sizeof buf - strlen(buf) - 1." },
+            { "strong": "Comparing strings with ==", "text": " — it compares addresses. Use strcmp(a, b) == 0." },
+            { "strong": "Writing if (strcmp(a, b)) to test equality", "text": " — it is true when the strings differ. Write == 0 explicitly." },
+            { "strong": "Using the result of strchr or strstr without a NULL check", "text": " — a failed search returns NULL, and using it crashes. Test first." },
+            { "strong": "Calling strlen in every loop test", "text": " — the string is rescanned each pass. Compute the length once before the loop." },
+            { "strong": "Subtracting unsigned lengths", "text": " — strlen(a) - strlen(b) wraps to a huge number when a is shorter. Compare the lengths instead." },
+            { "strong": "Using strtok on a string literal", "text": " — it writes '\\0' into the text, which is undefined behaviour for a literal. Copy into a char array first." },
+            { "strong": "Using memcpy on overlapping memory", "text": " — undefined behaviour. Use memmove." },
+            { "strong": "Parsing with atoi", "text": " — it returns 0 for both errors and a real zero, and overflows silently. Use strtol with end and errno." },
+            { "strong": "Forgetting to free a strdup result", "text": " — the copy lives on the heap until you release it, so it leaks. Free it once and reset the pointer." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — A key=value Config Parser",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program parses configuration lines of the form <code>key = value</code>. It copies each line into a bounded local buffer with <code>snprintf</code>, splits it at the <code>'='</code> with <code>strchr</code>, trims the whitespace around key and value, copies the results into caller-supplied buffers, and then uses <code>strcmp</code> and <code>strtol</code> to interpret two known keys. Guard clauses protect the function, and every bad line gets its own status code. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "config_parser.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <string.h>",
+            "#include <ctype.h>",
+            "#include <stdlib.h>",
+            "",
+            "/* removes leading and trailing whitespace in place; returns the new start */",
+            "static char *trim(char *s) {",
+            "    while (isspace((unsigned char)*s)) {",
+            "        s++;",
+            "    }",
+            "    if (*s == '\\0') {",
+            "        return s;",
+            "    }",
+            "",
+            "    char *end = s + strlen(s) - 1;",
+            "    while (end > s && isspace((unsigned char)*end)) {",
+            "        end--;",
+            "    }",
+            "    end[1] = '\\0';",
+            "    return s;",
+            "}",
+            "",
+            "/* 0 = ok, -1 = no '=', -2 = empty key, -3 = bad arguments */",
+            "int parse_line(const char *line, char *key, size_t ksize, char *val, size_t vsize) {",
+            "    if (line == NULL || key == NULL || val == NULL || ksize == 0 || vsize == 0) {",
+            "        return -3;",
+            "    }",
+            "",
+            "    char tmp[128];",
+            "    snprintf(tmp, sizeof tmp, \"%s\", line);       /* bounded private copy */",
+            "",
+            "    char *eq = strchr(tmp, '=');",
+            "    if (eq == NULL) {",
+            "        return -1;",
+            "    }",
+            "    *eq = '\\0';                                   /* split into key part and value part */",
+            "",
+            "    char *k = trim(tmp);",
+            "    char *v = trim(eq + 1);",
+            "    if (*k == '\\0') {",
+            "        return -2;",
+            "    }",
+            "",
+            "    snprintf(key, ksize, \"%s\", k);",
+            "    snprintf(val, vsize, \"%s\", v);",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    const char *lines[] = {",
+            "        \"name = Ashi Coder\",",
+            "        \"  port=8080  \",",
+            "        \"debug = true\",",
+            "        \"no equals here\",",
+            "        \" = orphan\"",
+            "    };",
+            "    int n = sizeof lines / sizeof lines[0];",
+            "",
+            "    for (int i = 0; i < n; i++) {",
+            "        char key[32];",
+            "        char val[64];",
+            "        int st = parse_line(lines[i], key, sizeof key, val, sizeof val);",
+            "",
+            "        if (st == -1) {",
+            "            printf(\"line %d: no '=' found\\n\", i + 1);",
+            "            continue;",
+            "        }",
+            "        if (st == -2) {",
+            "            printf(\"line %d: empty key\\n\", i + 1);",
+            "            continue;",
+            "        }",
+            "        if (st != 0) {",
+            "            printf(\"line %d: bad arguments\\n\", i + 1);",
+            "            continue;",
+            "        }",
+            "",
+            "        printf(\"line %d: [%s] = [%s]\\n\", i + 1, key, val);",
+            "",
+            "        if (strcmp(key, \"port\") == 0) {",
+            "            char *end;",
+            "            long p = strtol(val, &end, 10);",
+            "            if (end != val && *end == '\\0') {",
+            "                printf(\"         port + 1 = %ld\\n\", p + 1);",
+            "            }",
+            "        } else if (strcmp(key, \"debug\") == 0) {",
+            "            printf(\"         debug mode %s\\n\", strcmp(val, \"true\") == 0 ? \"ON\" : \"OFF\");",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "line 1: [name] = [Ashi Coder]",
+            "line 2: [port] = [8080]",
+            "         port + 1 = 8081",
+            "line 3: [debug] = [true]",
+            "         debug mode ON",
+            "line 4: no '=' found",
+            "line 5: empty key"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice how little of the code is the 'clever' part. Almost every line is either a bound (<code>sizeof</code>, <code>snprintf</code>), a check (<code>NULL</code>, <code>*k == '\\0'</code>, <code>end != val</code>) or a status code. That is what professional string handling in C looks like."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <string.h>\n#include <ctype.h>\n#include <stdlib.h>\n\nstatic char *trim(char *s) {\n    while (isspace((unsigned char)*s)) {\n        s++;\n    }\n    if (*s == '\\0') {\n        return s;\n    }\n\n    char *end = s + strlen(s) - 1;\n    while (end > s && isspace((unsigned char)*end)) {\n        end--;\n    }\n    end[1] = '\\0';\n    return s;\n}\n\nint parse_line(const char *line, char *key, size_t ksize, char *val, size_t vsize) {\n    if (line == NULL || key == NULL || val == NULL || ksize == 0 || vsize == 0) {\n        return -3;\n    }\n\n    char tmp[128];\n    snprintf(tmp, sizeof tmp, \"%s\", line);\n\n    char *eq = strchr(tmp, '=');\n    if (eq == NULL) {\n        return -1;\n    }\n    *eq = '\\0';\n\n    char *k = trim(tmp);\n    char *v = trim(eq + 1);\n    if (*k == '\\0') {\n        return -2;\n    }\n\n    snprintf(key, ksize, \"%s\", k);\n    snprintf(val, vsize, \"%s\", v);\n    return 0;\n}\n\nint main(void) {\n    const char *lines[] = {\n        \"name = Ashi Coder\",\n        \"  port=8080  \",\n        \"debug = true\",\n        \"no equals here\",\n        \" = orphan\"\n    };\n    int n = sizeof lines / sizeof lines[0];\n\n    for (int i = 0; i < n; i++) {\n        char key[32];\n        char val[64];\n        int st = parse_line(lines[i], key, sizeof key, val, sizeof val);\n\n        if (st == -1) {\n            printf(\"line %d: no '=' found\\n\", i + 1);\n            continue;\n        }\n        if (st == -2) {\n            printf(\"line %d: empty key\\n\", i + 1);\n            continue;\n        }\n        if (st != 0) {\n            printf(\"line %d: bad arguments\\n\", i + 1);\n            continue;\n        }\n\n        printf(\"line %d: [%s] = [%s]\\n\", i + 1, key, val);\n\n        if (strcmp(key, \"port\") == 0) {\n            char *end;\n            long p = strtol(val, &end, 10);\n            if (end != val && *end == '\\0') {\n                printf(\"         port + 1 = %ld\\n\", p + 1);\n            }\n        } else if (strcmp(key, \"debug\") == 0) {\n            printf(\"         debug mode %s\\n\", strcmp(val, \"true\") == 0 ? \"ON\" : \"OFF\");\n        }\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C String Functions?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I know the contract of every string function", "text": " — valid terminated arguments, and a destination that is large enough." },
+            { "strong": "☑️ I can measure strings correctly", "text": " — strlen counts characters before '\\0', returns an unsigned size_t, and should not run in a loop condition." },
+            { "strong": "☑️ I can copy and join safely", "text": " — snprintf or a helper for copies, strncat with the remaining room, and I know why strncpy is a trap." },
+            { "strong": "☑️ I can compare correctly", "text": " — strcmp(a, b) == 0, results compared with 0, and starts_with and ends_with built on strncmp and strcmp." },
+            { "strong": "☑️ I can search and check results", "text": " — strchr, strrchr, strstr, strspn and strcspn, with a NULL check before every use." },
+            { "strong": "☑️ I understand strtok", "text": " — it modifies the string, keeps hidden state and skips empty fields, and I can split with strcspn instead." },
+            { "strong": "☑️ I can choose between memcpy and memmove", "text": " — memmove whenever the blocks may overlap." },
+            { "strong": "☑️ I parse numbers with strtol", "text": " — with errno, end == s and *end checks, never with atoi on untrusted input." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C String Functions — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "String functions are a favourite in <strong>campus placement tests and lab viva exams</strong>, through questions on <code>strcpy</code> versus <code>strncpy</code>, <code>strcmp</code> return values, <code>strtok</code> and writing <code>strlen</code> from scratch."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. Which header declares the string functions, and what are the most important ones?",
+              "a": "They are declared in <string.h>. The most important are strlen (length), strcpy and strncpy (copy), strcat and strncat (append), strcmp and strncmp (compare), strchr, strrchr and strstr (search), strtok (split), and the memory functions memcpy, memmove, memset and memcmp. Number conversion (strtol, atoi) lives in <stdlib.h>, and snprintf lives in <stdio.h>.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does strlen return, and what is its time complexity?",
+              "a": "strlen returns the number of characters before the first '\\0', not counting it, as a value of the unsigned type size_t. Because strings do not store their length, it must scan the array, so it takes time proportional to the length. Calling it in a loop condition rescans the string each pass, and subtracting two lengths can wrap around, because the result is unsigned.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between strcpy, strncpy and snprintf for copying?",
+              "a": "strcpy copies until the source's '\\0' and never checks the destination size, so it can overflow. strncpy copies at most n bytes, but when the source has n or more characters it does not write a terminator, and when the source is shorter it pads the rest with zeros. snprintf(dst, size, \"%s\", src) writes at most size - 1 characters, always terminates and returns the length it wanted to write, so truncation can be detected. snprintf, or a strlcpy-style helper, is the safest choice.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What does strcmp return, and why is if (strcmp(a, b)) a common mistake?",
+              "a": "strcmp returns zero when the strings are equal, a negative value when the first string sorts before the second, and a positive value when it sorts after; the exact magnitude is unspecified. Since zero means false in a condition, if (strcmp(a, b)) is true when the strings are different, the opposite of what many readers expect. Write strcmp(a, b) == 0 for equality, and compare ordering results against 0.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. How does strtok work, and what are its drawbacks?",
+              "a": "The first call strtok(s, delims) returns the first token and overwrites the delimiter after it with '\\0'; later calls strtok(NULL, delims) continue from where the previous call stopped, using hidden static state. Drawbacks: it modifies the input string (so it cannot be used on a string literal), it is not re-entrant or thread-safe and cannot be nested, and consecutive delimiters are treated as one, so empty fields are skipped. strtok_r (POSIX) keeps its state in a caller variable, and a strcspn loop splits without modifying the input.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is the difference between memcpy, memmove and strcpy?",
+              "a": "strcpy copies a null-terminated string and stops at '\\0', so it cannot copy binary data containing zero bytes. memcpy copies exactly n bytes regardless of content, but the source and destination blocks must not overlap. memmove also copies n bytes, but it is defined for overlapping blocks, as if it used a temporary buffer. Use memmove whenever overlap is possible, for example when shifting part of an array within itself.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why is strtol preferred over atoi?",
+              "a": "atoi returns 0 for invalid input just as it does for the text \"0\", so errors cannot be detected, and its behaviour on overflow is undefined. strtol stores a pointer to the first unconverted character in its second argument, so you can tell whether any digits were read (end != s) and whether the whole text was consumed (*end == '\\0'), it sets errno to ERANGE on overflow, and it accepts a base. That makes it suitable for validating user input.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What do strchr and strstr return, and what must you check?",
+              "a": "strchr(s, c) returns a pointer to the first occurrence of the character c in s, and strstr(s, sub) returns a pointer to the first occurrence of the substring; both return NULL when nothing is found. The pointer points into the original string, so subtracting the start gives the index. Always check for NULL before dereferencing or subtracting, because a failed search is a normal result, not an error state.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. How would you implement strlen and strcpy yourself?",
+              "a": "strlen: walk a pointer p from the start until *p is '\\0' and return p minus the start, as in size_t my_strlen(const char *s) { const char *p = s; while (*p) p++; return p - s; }. strcpy: copy characters including the terminator in a loop, as in char *my_strcpy(char *d, const char *s) { char *r = d; while ((*d++ = *s++)) ; return r; }. The copy loop shows why strcpy is unsafe: it stops only at the source's terminator and never looks at the destination size.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. Is strdup a standard C function? What must the caller do with its result?",
+              "a": "strdup was long a POSIX function and was added to ISO C in C23, together with strndup; older compilers in strict ISO modes may not declare it, so many projects write a helper with malloc(strlen(s) + 1) and memcpy. It allocates a new heap copy of the string, so the caller owns it and must call free exactly once, and should then reset the pointer to NULL to avoid a dangling pointer.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of String Functions",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does strlen(\"Hello\\0World\") return?",
+              "a": "It returns 5. strlen stops at the first '\\0', which comes right after Hello, so World is never counted even though it is stored in the same literal.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed by: char s[10] = \"hi\"; strcat(s, \"there\"); printf(\"%s %zu\", s, strlen(s));",
+              "a": "It prints hithere 7. strcat appends there after the existing terminator position, giving hithere (7 characters), and the 10-byte array has room for those plus the terminator.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed by: if (strcmp(\"abc\", \"abc\")) puts(\"different\"); else puts(\"same\");",
+              "a": "It prints same. strcmp returns 0 for equal strings, and 0 is false, so the else branch runs. The test reads backwards because the function returns zero for equality.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. For char s[] = \"hello\"; what are strchr(s, 'l') - s and strrchr(s, 'l') - s?",
+              "a": "They are 2 and 3. The first l is at index 2 and the last l is at index 3. Subtracting the start of the string from the returned pointer converts it to an index.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is wrong with: char d[4]; strncpy(d, \"abcdef\", sizeof d); puts(d);",
+              "a": "strncpy copies exactly 4 characters (abcd) and, because the source is longer than the limit, writes no terminating '\\0'. puts then reads past the end of d, which is undefined behaviour. Copy sizeof d - 1 characters and set d[sizeof d - 1] = '\\0', or use snprintf(d, sizeof d, \"%s\", \"abcdef\").",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. How many tokens does this loop produce, and what is wrong with the setup? char *s = \"a b  c\"; for (char *t = strtok(s, \" \"); t; t = strtok(NULL, \" \")) puts(t);",
+              "a": "The text would produce three tokens (a, b, c), because strtok treats the two consecutive spaces as one delimiter. But s points to a string literal, and strtok writes '\\0' into the text it splits, so the program has undefined behaviour and usually crashes. Use a writable array: char s[] = \"a b  c\";.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What does this print, and why is memmove needed? char s[] = \"abcdef\"; memmove(s + 2, s, 4); puts(s);",
+              "a": "It prints ababcd. The block abcd is copied over positions 2 to 5, and memmove produces the correct result even though the source (indexes 0 to 3) and destination (indexes 2 to 5) overlap. memcpy would be undefined behaviour here.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. What do strtol(\"0x1A\", NULL, 0), strtol(\"012\", NULL, 0) and atoi(\"12abc\") return?",
+              "a": "They return 26, 10 and 12. With base 0, strtol reads the prefix: 0x means hexadecimal (0x1A is 26) and a leading 0 means octal (012 is 10). atoi stops at the first non-digit and returns 12 for 12abc, with no way to report that extra text was ignored.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Know Your Bounds, Check Your Results",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The C string functions are small, fast and unforgiving. They assume that every argument is a valid terminated string and every destination is big enough, and they report almost nothing when you are wrong. Professional use is therefore a matter of <strong>supplying the bounds yourself and checking every result the function gives you</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how to measure strings with <code>strlen</code>; copy and join them safely with <code>snprintf</code>, a bounded helper and <code>strncat</code>; compare them with <code>strcmp</code>, <code>strncmp</code> and prefix helpers; search with <code>strchr</code>, <code>strstr</code>, <code>strspn</code> and <code>strcspn</code>; split with <code>strtok</code> and a non-destructive alternative; move raw bytes with <code>memcpy</code> and <code>memmove</code>; parse numbers with <code>strtol</code>; duplicate and build strings; and how the basic functions work inside."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Contract", "✅ Valid terminated strings in, large enough destination out; the library never checks"],
+            ["Copy and join", "✅ snprintf or a bounded helper; strncpy may not terminate; strncat's count is the room left"],
+            ["Compare", "✅ strcmp(a, b) == 0 for equality; compare results with 0, never with 1 or -1"],
+            ["Search", "✅ Pointer results are NULL when nothing is found: check before use"],
+            ["Split", "✅ strtok modifies the input and skips empties; a strcspn loop keeps both"],
+            ["Raw bytes", "✅ memmove whenever blocks may overlap; memcpy otherwise"],
+            ["Numbers", "✅ strtol with errno, end == s and *end; avoid atoi on untrusted text"],
+            ["Ownership", "✅ strdup and malloc copies must be freed once by the caller"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C Structures</strong>, which let you group related data, such as the key and value you handled separately in the config parser, into one named type."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> know the size of every destination, check every returned pointer and number, prefer bounded functions, and let <code>-Wall -Wextra</code> and the sanitizers be your second reviewer. 🧵"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is strcpy always unsafe in C?",
+        "a": "strcpy is not unsafe by itself: it is correct whenever the destination is certain to be large enough, for example copying a short string literal into a much bigger array. The problem is that it has no way of checking, so any text that comes from outside the program, or any size that may change later, can overflow the destination. For that reason, most coding standards recommend snprintf, a bounded helper, or a length check followed by memcpy."
+      },
+      {
+        "q": "Is strlcpy part of standard C?",
+        "a": "No. strlcpy and strlcat are not in ISO C, not even in C23. They originate from OpenBSD, are available on BSD systems and macOS, were added to glibc in version 2.38 and are included in POSIX.1-2024. On other platforms you can use snprintf or write a small helper, such as the str_copy function in this chapter, which copies what fits, always terminates and returns the source length."
+      },
+      {
+        "q": "What is the difference between strncpy and strncat?",
+        "a": "strncpy(dst, src, n) copies at most n characters into the start of dst, pads with zeros if src is shorter, and does not add a terminator if src has n or more characters. strncat(dst, src, n) appends at most n characters of src to the end of the existing string and always adds a terminator. The count in strncat is the number of characters to append, not the size of the buffer, so use sizeof dst - strlen(dst) - 1."
+      },
+      {
+        "q": "Why does strtok skip empty fields, and how can I keep them?",
+        "a": "strtok treats any run of delimiter characters as a single separator, so consecutive delimiters produce no empty token. It also modifies the string and uses hidden state. To keep empty fields, walk the string with strcspn: take the length of the field up to the next delimiter, process exactly that many characters, then advance past the delimiter. POSIX systems can also use strsep, which returns empty tokens."
+      },
+      {
+        "q": "Why should I use strtol instead of atoi?",
+        "a": "atoi cannot report failure: it returns 0 for both invalid text and the real value zero, and its behaviour on overflow is undefined. strtol returns a pointer to the first unconverted character, so you can detect missing digits and trailing garbage, sets errno to ERANGE on overflow and supports bases 2 to 36 (and base 0 for prefix detection). Set errno to 0 first, then check end == s, *end and ERANGE."
+      },
+      {
+        "q": "Is there a case-insensitive strcmp in standard C?",
+        "a": "No. ISO C has no case-insensitive comparison. POSIX provides strcasecmp and strncasecmp in <strings.h>, and Microsoft's compilers provide _stricmp and _strnicmp. For portable code, write a small helper that compares tolower((unsigned char)c) for each pair of characters, as equals_nocase does in this chapter. For text in languages with complex case rules, use a Unicode-aware library."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Character Array",     "path": "/c/c-character-array/" },
+    "next": { "label": "Next: C Dynamic Memory Allocation →",    "path": "/c/c-dynamic-memory-allocation/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header",              "dd": "<string.h> (plus <stdlib.h> for strtol, <stdio.h> for snprintf)" },
+      { "dt": "Length",              "dd": "strlen(s): characters before '\\0', unsigned size_t" },
+      { "dt": "Safe copy",           "dd": "snprintf(dst, sizeof dst, \"%s\", src)" },
+      { "dt": "Equality",            "dd": "strcmp(a, b) == 0" },
+      { "dt": "Parse a number",      "dd": "strtol with errno and an end pointer" },
+      { "dt": "Overlapping bytes",   "dd": "memmove, not memcpy" },
+      { "dt": "Helpful flags",       "dd": "-Wall -Wextra -fsanitize=address,undefined" }
+    ],
+    "tags": ["C String Functions","string.h","strlen","strcpy vs strncpy","strcat strncat","strcmp","strstr strchr","strtok","memcpy memmove","strtol vs atoi","strdup","snprintf","Safe String Handling","Strings in C"]
+  }
+}

@@ -1,0 +1,1605 @@
+{
+  "meta": {
+    "title": "C Multi Dimensional Array | 2D & 3D Arrays, Row-Major Memory, Matrices & Dynamic Allocation | Ashi Coder",
+    "description": "Complete guide to multi-dimensional arrays in C. Learn how to declare and initialize 2D and 3D arrays, traversal order, row-major memory layout, matrix sum, transpose and multiplication, searching a sorted matrix, passing 2D arrays to functions, pointer types, dynamic allocation of matrices, jagged arrays, common mistakes, and interview questions with examples.",
+    "keywords": "c multi dimensional array, 2d array in c, two dimensional array c, 3d array in c, matrix in c, row major order c, matrix multiplication c, transpose matrix c, pass 2d array to function c, dynamic 2d array c, malloc 2d array c, jagged array c, array of pointers c, int ** vs 2d array, c programming arrays",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-multi-dimensional-array/",
+    "ogTitle": "C Multi Dimensional Array | 2D & 3D Arrays, Row-Major Memory, Matrices & Dynamic Allocation | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to multi-dimensional arrays in C: 2D and 3D declaration, row-major layout, matrix algorithms, passing to functions, pointer types, dynamic allocation, and the bugs to avoid.",
+    "ogUrl": "https://ashicoder.com/c/c-multi-dimensional-array/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "32 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2024-10-18",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 9600
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Multi Dimensional Array" }
+  ],
+
+  "articleHeader": {
+    "badge": "🧮 C Arrays",
+    "title": "Multi Dimensional Array in C — Complete Guide with Examples",
+    "subtitle": "Go beyond a single row: learn 2D and 3D arrays, how C lays them out in memory, how to traverse and process matrices, pass them to functions, allocate them dynamically, and avoid the index and pointer-type mistakes that trip up even experienced programmers."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-03", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "32 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-multidimensional-array",
+      "title": "What Is a Multi Dimensional Array?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>multi-dimensional array</strong> is an array that has more than one index. Where a one-dimensional array is a single row of values, a <strong>two-dimensional (2D) array</strong> is a table with rows and columns, and a <strong>three-dimensional (3D) array</strong> is a stack of such tables. You reach one element by giving one index per dimension: <code>m[row][col]</code> for 2D, <code>c[layer][row][col]</code> for 3D."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The key idea in C is that a multi-dimensional array is really an <strong>array of arrays</strong>. A declaration such as <code>int m[3][4]</code> describes an array of 3 elements, each of which is itself an array of 4 <code>int</code>s. Nothing more exotic than that. This explains almost every rule in this chapter: why the inner sizes must be known, how the elements are laid out in memory, and what happens when you pass the array to a function."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Multi-dimensional arrays are the natural tool for anything shaped like a grid: matrices in mathematics and graphics, game boards, spreadsheets, image pixels, seating charts and tables of marks. They also bring two new hazards beyond the 1D case: <strong>mixing up row and column indexes</strong>, and <strong>confusing a true 2D array with an array of pointers</strong>. This guide works through both, with every example compiled and checked."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "dimensions-overview",
+      "title": "Dimensions at a Glance",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Kind", "Declaration", "Indexes", "Picture", "Typical Uses"],
+          "rows": [
+            ["1D array", "int a[5]", "a[i]", "A single row", "Lists, buffers, counters"],
+            ["2D array", "int m[3][4]", "m[row][col]", "A table of 3 rows and 4 columns", "Matrices, game boards, grids, tables of marks, image pixels"],
+            ["3D array", "int c[2][3][4]", "c[layer][row][col]", "2 tables stacked, each 3 by 4", "Volumes, colour images (height x width x channels), time series of grids"],
+            ["4D and above", "int t[2][2][3][4]", "t[a][b][c][d]", "Hard to picture", "Rare: scientific data and tensors, usually handled with a library or a flat array"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In practice, 2D arrays cover the vast majority of needs, and 3D arrays appear occasionally. Beyond three dimensions, the code becomes hard to read, and most programmers switch to a struct or to one flat array with a helper function that converts the indexes. (The C standard guarantees at least 12 array, pointer and function declarators on a type, so the language itself is not the limit.)"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declaring-2d-arrays",
+      "title": "Declaring a Two Dimensional Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A 2D array is declared with <strong>two sizes in two pairs of brackets</strong>: the number of <strong>rows</strong> first, then the number of <strong>columns</strong>. The compiler reserves <code>rows * columns * sizeof(type)</code> bytes in one contiguous block."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "type name[rows][cols];",
+            "",
+            "int    grid[3][4];       /* 12 ints:    48 bytes (4-byte int) */",
+            "double matrix[10][10];   /* 100 doubles: 800 bytes            */",
+            "char   board[3][3];      /* 9 chars:      9 bytes             */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Which sizes may be left out, and which must be given, is one of the most tested rules about multi-dimensional arrays."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "Valid?", "Why"],
+          "rows": [
+            ["int m[3][4];", "Yes", "Both sizes are constants"],
+            ["#define R 3  /  #define C 4  then  int m[R][C];", "Yes", "Macros expand to constants: the recommended style"],
+            ["int m[][4] = {{1,2,3,4},{5,6,7,8}};", "Yes", "Only the FIRST size may be omitted, and only when an initialiser supplies the rows"],
+            ["int m[3][] = {{1,2},{3,4},{5,6}};", "No", "error: array type has incomplete element type 'int[]'. The column count is part of the row type and must be known"],
+            ["int m[][];", "No", "Neither size is known, so the compiler cannot compute any address"],
+            ["int m[r][c];  with run-time r and c", "Only as a VLA", "A variable-length array (C99; optional since C11). It cannot have an initialiser list in C99 to C17"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The reason is mechanical. To find <code>m[i][j]</code>, the compiler must compute <code>i * (columns) + j</code>, so it must know the <strong>column count</strong>. The number of rows is never needed for address calculation, which is why that one size can be omitted (or, for a function parameter, ignored)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "initialising-2d-arrays",
+      "title": "Initialising a Two Dimensional Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "As with one-dimensional arrays, a local 2D array without an initialiser holds <strong>garbage</strong>, while global and <code>static</code> arrays start at zero. You can supply values with nested braces, one pair per row, or with a single flat list. Missing values become zero."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "init_2d.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static void print2d(const char *name, int rows, int cols, int m[rows][cols]) {",
+            "    printf(\"%s:\\n\", name);",
+            "    for (int i = 0; i < rows; i++) {",
+            "        for (int j = 0; j < cols; j++) printf(\"%3d\", m[i][j]);",
+            "        printf(\"\\n\");",
+            "    }",
+            "}",
+            "",
+            "int main(void) {",
+            "    int a[2][3] = {{1, 2, 3}, {4, 5, 6}};          /* nested braces: one pair per row */",
+            "    int b[2][3] = {1, 2, 3, 4, 5, 6};              /* flat list fills row by row      */",
+            "    int c[][3]  = {{1}, {4, 5}, {7, 8, 9}};        /* rows inferred; short rows padded */",
+            "    int d[2][3] = {0};                             /* every element zero              */",
+            "    int e[2][3] = {[0][1] = 5, [1][2] = 9};        /* designated initialisers (C99)   */",
+            "",
+            "    print2d(\"a\", 2, 3, a);",
+            "    print2d(\"b\", 2, 3, b);",
+            "    print2d(\"c\", 3, 3, c);",
+            "    print2d(\"d\", 2, 3, d);",
+            "    print2d(\"e\", 2, 3, e);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "a:",
+            "  1  2  3",
+            "  4  5  6",
+            "b:",
+            "  1  2  3",
+            "  4  5  6",
+            "c:",
+            "  1  0  0",
+            "  4  5  0",
+            "  7  8  9",
+            "d:",
+            "  0  0  0",
+            "  0  0  0",
+            "e:",
+            "  0  5  0",
+            "  0  0  9"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Prefer nested braces", "text": " — the flat form b[2][3] = {1,2,3,4,5,6} is legal, but compilers warn about it with -Wmissing-braces, and it hides the row structure from the reader." },
+            { "strong": "Braces control padding row by row", "text": " — in c, the row {1} becomes 1 0 0 because each inner pair of braces initialises one row and pads the rest of it with zeros. Without inner braces the values would flow into the next row instead." },
+            { "strong": "The row count can be inferred", "text": " — c[][3] has three rows because three brace groups were given. The compiler counts them for you." },
+            { "strong": "= {0} zeroes everything", "text": " — the standard idiom for a clean matrix. Note that = {1} sets only the first element to 1; it does not fill the matrix with ones." },
+            { "strong": "The helper above uses a VLA parameter", "text": " — int m[rows][cols] with rows and cols declared first is C99 syntax that lets one function handle matrices of any width. It is explained fully in the section on passing arrays to functions." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "accessing-and-traversal",
+      "title": "Accessing Elements and Traversing a 2D Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An element is reached with <code>m[i][j]</code>, where <code>i</code> is the <strong>row</strong> (0 to rows - 1) and <code>j</code> the <strong>column</strong> (0 to cols - 1). To visit every element, use <strong>nested loops</strong>: the outer loop selects a row, and the inner loop walks along that row. Swapping which loop is outer changes the visiting order."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "traverse_2d.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define ROWS 3",
+            "#define COLS 4",
+            "",
+            "int main(void) {",
+            "    int m[ROWS][COLS] = {",
+            "        { 1,  2,  3,  4},",
+            "        { 5,  6,  7,  8},",
+            "        { 9, 10, 11, 12}",
+            "    };",
+            "",
+            "    printf(\"Row-wise:\\n\");",
+            "    for (int i = 0; i < ROWS; i++) {          /* outer: rows */",
+            "        for (int j = 0; j < COLS; j++) {      /* inner: columns */",
+            "            printf(\"%3d\", m[i][j]);",
+            "        }",
+            "        printf(\"\\n\");",
+            "    }",
+            "",
+            "    printf(\"Column-wise:\\n\");",
+            "    for (int j = 0; j < COLS; j++) {          /* outer: columns */",
+            "        printf(\"col %d:\", j);",
+            "        for (int i = 0; i < ROWS; i++) {      /* inner: rows */",
+            "            printf(\" %d\", m[i][j]);",
+            "        }",
+            "        printf(\"\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Row-wise:",
+            "  1  2  3  4",
+            "  5  6  7  8",
+            "  9 10 11 12",
+            "Column-wise:",
+            "col 0: 1 5 9",
+            "col 1: 2 6 10",
+            "col 2: 3 7 11",
+            "col 3: 4 8 12"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Rows first, columns second", "text": " — m[i][j] is always row, then column. Writing m[j][i] by mistake compiles silently and reads the wrong element, or runs off the array when the matrix is not square." },
+            { "strong": "Bound each loop by its own dimension", "text": " — the row loop runs to ROWS and the column loop to COLS. Using the wrong constant is the commonest cause of out-of-bounds bugs in matrix code." },
+            { "strong": "Name the dimensions", "text": " — define ROWS and COLS once and use them everywhere, so the loops, declaration and function parameters can never disagree." },
+            { "strong": "Use meaningful index names", "text": " — for non-trivial code, names such as row and col (or r and c) are easier to check than i and j, especially with three dimensions." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "row-major-memory",
+      "title": "Row-Major Order — How a 2D Array Sits in Memory",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Although we draw a 2D array as a grid, memory is a single long line of bytes. C stores the elements in <strong>row-major order</strong>: all of row 0 first, then all of row 1, and so on, with no gaps. The element <code>m[i][j]</code> of an array with <code>cols</code> columns therefore lives at position <code>i * cols + j</code> in this line, counted in elements."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "row_major.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};",
+            "    int rows = sizeof m / sizeof m[0];",
+            "    int cols = sizeof m[0] / sizeof m[0][0];",
+            "",
+            "    printf(\"rows = %d, cols = %d\\n\", rows, cols);",
+            "    printf(\"sizeof m = %zu, sizeof m[0] = %zu, sizeof m[0][0] = %zu\\n\",",
+            "           sizeof m, sizeof m[0], sizeof m[0][0]);",
+            "",
+            "    for (int i = 0; i < rows; i++) {",
+            "        for (int j = 0; j < cols; j++) {",
+            "            size_t offset = (size_t)((char *) &m[i][j] - (char *) &m[0][0]);",
+            "            printf(\"m[%d][%d] = %d  offset %2zu bytes  (flat index %d)\\n\",",
+            "                   i, j, m[i][j], offset, i * cols + j);",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical system with 4-byte int)",
+          "lines": [
+            "rows = 2, cols = 3",
+            "sizeof m = 24, sizeof m[0] = 12, sizeof m[0][0] = 4",
+            "m[0][0] = 1  offset  0 bytes  (flat index 0)",
+            "m[0][1] = 2  offset  4 bytes  (flat index 1)",
+            "m[0][2] = 3  offset  8 bytes  (flat index 2)",
+            "m[1][0] = 4  offset 12 bytes  (flat index 3)",
+            "m[1][1] = 5  offset 16 bytes  (flat index 4)",
+            "m[1][2] = 6  offset 20 bytes  (flat index 5)"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Memory position (elements)", "0", "1", "2", "3", "4", "5"],
+          "rows": [
+            ["Element", "m[0][0]", "m[0][1]", "m[0][2]", "m[1][0]", "m[1][1]", "m[1][2]"],
+            ["Value", "1", "2", "3", "4", "5", "6"],
+            ["Row", "row 0", "row 0", "row 0", "row 1", "row 1", "row 1"]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Counting dimensions with sizeof", "text": " — sizeof m is the whole array (24), sizeof m[0] is one row (12), and sizeof m[0][0] is one element (4). So rows = sizeof m / sizeof m[0], and cols = sizeof m[0] / sizeof m[0][0]. This works only where the real array is visible, not inside a function that received it." },
+            { "strong": "One contiguous block", "text": " — the whole 2D array is a single unbroken chunk, so you can treat it as a flat array of rows * cols elements by starting from &m[0][0]." },
+            { "strong": "Other languages differ", "text": " — C is row-major, while Fortran and MATLAB are column-major. This matters when C code exchanges matrices with numerical libraries (such as BLAS or LAPACK), which often expect column-major data." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traversal-performance",
+      "title": "Why Traversal Order Matters for Speed",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because rows are stored one after another, walking along a row touches <strong>neighbouring memory</strong>, while walking down a column jumps by an entire row length each step. Modern processors load memory in chunks called cache lines, so sequential access is dramatically faster than strided access on large arrays."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Traversal", "Loop Order", "Memory Pattern", "Cache Behaviour"],
+          "rows": [
+            ["Row by row", "for i (rows) { for j (columns) { m[i][j] } }", "Consecutive addresses", "Excellent: each cache line is fully used"],
+            ["Column by column", "for j (columns) { for i (rows) { m[i][j] } }", "Jumps by one row each step", "Poor on large matrices: each access may load a fresh cache line"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For small arrays the difference is invisible, but for matrices with thousands of rows and columns, the column-order loop can be several times slower than the row-order one, even though both do exactly the same arithmetic. The rule of thumb: <strong>make the last index the one that changes fastest</strong>, which means putting it in the innermost loop. When an algorithm seems to demand column order (such as the inner loop of matrix multiplication), compilers and libraries use techniques like loop interchange and blocking to restore sequential access."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "input-output",
+      "title": "Reading and Printing a Matrix",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A typical program reads the matrix dimensions, validates them against the array's capacity, then fills the array with nested loops. As always, <strong>validate before you loop</strong>: an unchecked size larger than the array writes outside it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "matrix_io.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define MAXR 10",
+            "#define MAXC 10",
+            "",
+            "int main(void) {",
+            "    int m[MAXR][MAXC];",
+            "    int rows, cols;",
+            "",
+            "    printf(\"Enter rows and columns (max %d x %d): \", MAXR, MAXC);",
+            "    if (scanf(\"%d %d\", &rows, &cols) != 2 ||",
+            "        rows < 1 || rows > MAXR || cols < 1 || cols > MAXC) {",
+            "        printf(\"Invalid size\\n\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    printf(\"Enter %d values: \", rows * cols);",
+            "    int total = 0;",
+            "    for (int i = 0; i < rows; i++) {",
+            "        for (int j = 0; j < cols; j++) {",
+            "            if (scanf(\"%d\", &m[i][j]) != 1) {",
+            "                printf(\"Invalid value\\n\");",
+            "                return 1;",
+            "            }",
+            "            total += m[i][j];",
+            "        }",
+            "    }",
+            "",
+            "    printf(\"Matrix:\\n\");",
+            "    for (int i = 0; i < rows; i++) {",
+            "        for (int j = 0; j < cols; j++) printf(\"%4d\", m[i][j]);",
+            "        printf(\"\\n\");",
+            "    }",
+            "    printf(\"Total = %d\\n\", total);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample run (input: 2 3, then 1 2 3 4 5 6)",
+          "lines": [
+            "Enter rows and columns (max 10 x 10): 2 3",
+            "Enter 6 values: 1 2 3 4 5 6",
+            "Matrix:",
+            "   1   2   3",
+            "   4   5   6",
+            "Total = 21"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Allocate the maximum, use the actual size", "text": " — the array has a fixed capacity (10 x 10), but the loops run only to the rows and cols the user supplied. Always keep these two values in variables." },
+            { "strong": "&m[i][j] with scanf", "text": " — each element is an ordinary int and needs its address passed. Forgetting the & is a classic crash." },
+            { "strong": "Check scanf every time", "text": " — a result other than 1 means the input was not a number, and the element would keep a garbage value." },
+            { "strong": "Use width specifiers for neat output", "text": " — %4d right-aligns each value in a field of width 4, so columns line up even with numbers of different lengths." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "matrix-operations",
+      "title": "Common Matrix Operations — Sums, Diagonals, Transpose and Addition",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most 2D array exercises are built from a few patterns. The first computes several results in a <strong>single pass</strong> over a square matrix: the total, each row sum, each column sum and both diagonals."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "matrix_sums.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define N 3",
+            "",
+            "int main(void) {",
+            "    int m[N][N] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};",
+            "    int total = 0, diag = 0, anti = 0;",
+            "    int rowSum[N] = {0}, colSum[N] = {0};",
+            "",
+            "    for (int i = 0; i < N; i++) {",
+            "        for (int j = 0; j < N; j++) {",
+            "            total += m[i][j];",
+            "            rowSum[i] += m[i][j];",
+            "            colSum[j] += m[i][j];",
+            "        }",
+            "        diag += m[i][i];                 /* main diagonal: row == column      */",
+            "        anti += m[i][N - 1 - i];         /* anti-diagonal: row + column == N-1 */",
+            "    }",
+            "",
+            "    printf(\"Total = %d\\n\", total);",
+            "    printf(\"Row sums    : %d %d %d\\n\", rowSum[0], rowSum[1], rowSum[2]);",
+            "    printf(\"Column sums : %d %d %d\\n\", colSum[0], colSum[1], colSum[2]);",
+            "    printf(\"Main diagonal = %d, anti-diagonal = %d\\n\", diag, anti);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Total = 45",
+            "Row sums    : 6 15 24",
+            "Column sums : 12 15 18",
+            "Main diagonal = 15, anti-diagonal = 15"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Region of an N x N Matrix", "Condition on (i, j)", "Element Example (N = 3)"],
+          "rows": [
+            ["Main diagonal", "i == j", "m[0][0], m[1][1], m[2][2]"],
+            ["Anti-diagonal", "i + j == N - 1", "m[0][2], m[1][1], m[2][0]"],
+            ["Upper triangle (above the main diagonal)", "j > i", "m[0][1], m[0][2], m[1][2]"],
+            ["Lower triangle (below the main diagonal)", "j < i", "m[1][0], m[2][0], m[2][1]"],
+            ["Border", "i == 0 or i == N - 1 or j == 0 or j == N - 1", "Everything except m[1][1]"]
+          ]
+        },
+        { "type": "subHeading", "text": "Transpose and Matrix Addition" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <strong>transpose</strong> of a matrix swaps its rows and columns: element <code>[i][j]</code> becomes <code>[j][i]</code>. A 2 by 3 matrix therefore becomes 3 by 2, so the result needs a differently shaped array. <strong>Addition</strong> works element by element and needs both matrices to have the same dimensions."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "transpose_add.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int a[2][3] = {{1, 2, 3}, {4, 5, 6}};",
+            "    int t[3][2];",
+            "",
+            "    for (int i = 0; i < 2; i++)",
+            "        for (int j = 0; j < 3; j++)",
+            "            t[j][i] = a[i][j];                 /* rows and columns swap places */",
+            "",
+            "    printf(\"Transpose:\\n\");",
+            "    for (int i = 0; i < 3; i++) {",
+            "        for (int j = 0; j < 2; j++) printf(\"%3d\", t[i][j]);",
+            "        printf(\"\\n\");",
+            "    }",
+            "",
+            "    int x[2][2] = {{1, 2}, {3, 4}};",
+            "    int y[2][2] = {{10, 20}, {30, 40}};",
+            "    int s[2][2];",
+            "",
+            "    for (int i = 0; i < 2; i++)",
+            "        for (int j = 0; j < 2; j++)",
+            "            s[i][j] = x[i][j] + y[i][j];",
+            "",
+            "    printf(\"Sum:\\n\");",
+            "    for (int i = 0; i < 2; i++) {",
+            "        for (int j = 0; j < 2; j++) printf(\"%4d\", s[i][j]);",
+            "        printf(\"\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Transpose:",
+            "  1  4",
+            "  2  5",
+            "  3  6",
+            "Sum:",
+            "  11  22",
+            "  33  44"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To transpose a <strong>square</strong> matrix in place, with no second array, swap each element above the main diagonal with its mirror below it: loop with <code>j &gt; i</code> (or <code>j</code> starting at <code>i + 1</code>) and swap <code>m[i][j]</code> with <code>m[j][i]</code>. Looping over the whole matrix instead would swap every pair twice and restore the original."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "matrix-multiplication",
+      "title": "Matrix Multiplication",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Multiplying an <code>R1 x C1</code> matrix <strong>A</strong> by a <code>C1 x C2</code> matrix <strong>B</strong> gives an <code>R1 x C2</code> matrix <strong>C</strong>. The number of columns of A <strong>must equal</strong> the number of rows of B. Each result element is the <em>dot product</em> of a row of A with a column of B, which needs three nested loops."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "matrix_multiply.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define R1 2",
+            "#define C1 3",
+            "#define C2 2",
+            "",
+            "int main(void) {",
+            "    int a[R1][C1] = {{1, 2, 3}, {4, 5, 6}};",
+            "    int b[C1][C2] = {{7, 8}, {9, 10}, {11, 12}};",
+            "    int c[R1][C2] = {0};                    /* the accumulators MUST start at zero */",
+            "",
+            "    for (int i = 0; i < R1; i++) {          /* each row of A       */",
+            "        for (int j = 0; j < C2; j++) {      /* each column of B    */",
+            "            for (int k = 0; k < C1; k++) {  /* dot product length  */",
+            "                c[i][j] += a[i][k] * b[k][j];",
+            "            }",
+            "        }",
+            "    }",
+            "",
+            "    printf(\"A x B =\\n\");",
+            "    for (int i = 0; i < R1; i++) {",
+            "        for (int j = 0; j < C2; j++) printf(\"%5d\", c[i][j]);",
+            "        printf(\"\\n\");",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "A x B =",
+            "   58   64",
+            "  139  154"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Verify one element by hand: <code>c[0][0]</code> is the first row of A times the first column of B, 1 x 7 + 2 x 9 + 3 x 11 = 7 + 18 + 33 = 58. The cost is <strong>R1 x C2 x C1 multiplications</strong>, which is O(n cubed) for square matrices, so doubling the size makes the work eight times larger."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Check the dimensions first", "text": " — if A has C1 columns, B must have exactly C1 rows. Otherwise the product is undefined, and a program should report an error rather than compute nonsense." },
+            { "strong": "Initialise the result to zero", "text": " — the += accumulates, so a result array that starts with garbage gives garbage. The = {0} in the declaration does that." },
+            { "strong": "Result shape comes from the outer dimensions", "text": " — rows of A by columns of B. The shared inner dimension disappears." },
+            { "strong": "Order of multiplication matters", "text": " — A times B is generally not equal to B times A, and may not even be defined when the shapes differ." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "searching-2d",
+      "title": "Searching in a 2D Array — The Staircase Search",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To search an <strong>unsorted</strong> matrix you must examine every element with nested loops, which costs O(rows x cols). But when every row is sorted left to right <em>and</em> every column is sorted top to bottom, a much faster method exists. Start at the <strong>top-right corner</strong>: if the value is too large, nothing below it in that column can match, so move left; if it is too small, nothing to its left in that row can match, so move down. Each step discards a whole row or column."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "staircase_search.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define N 4",
+            "",
+            "static int staircase(int m[N][N], int key) {",
+            "    int row = 0, col = N - 1, steps = 0;",
+            "",
+            "    while (row < N && col >= 0) {",
+            "        steps++;",
+            "        int v = m[row][col];",
+            "",
+            "        if (v == key) {",
+            "            printf(\"found at (%d, %d) after %d comparison(s)\\n\", row, col, steps);",
+            "            return 1;",
+            "        }",
+            "        if (v > key) col--;       /* too big: the whole column below is bigger too */",
+            "        else         row++;       /* too small: the rest of this row is smaller too */",
+            "    }",
+            "",
+            "    printf(\"not found after %d comparison(s)\\n\", steps);",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int m[N][N] = {",
+            "        { 1,  4,  7, 11},",
+            "        { 2,  5,  8, 12},",
+            "        { 3,  6,  9, 16},",
+            "        {10, 13, 14, 17}",
+            "    };",
+            "",
+            "    staircase(m, 9);",
+            "    staircase(m, 15);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "found at (2, 2) after 4 comparison(s)",
+            "not found after 5 comparison(s)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The path never moves up or right, so it makes at most <code>rows + cols - 1</code> comparisons: <strong>O(rows + cols)</strong> instead of O(rows x cols). For a 1000 by 1000 matrix, that is about 2000 steps rather than a million. The technique depends entirely on the sorted structure of the matrix; on unsorted data it gives wrong answers."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "three-dimensional-arrays",
+      "title": "Three Dimensional Arrays",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A 3D array adds a third index. Think of it as an array of 2D tables. The declaration <code>int sales[2][3][2]</code> is 2 'layers', each with 3 rows and 2 columns, such as <em>2 stores x 3 products x 2 quarters</em>. The <strong>last index changes fastest in memory</strong>, exactly as in the 2D case, and the position of <code>a[i][j][k]</code> in elements is <code>(i * rows + j) * cols + k</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "array_3d.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    /* sales[store][product][quarter] */",
+            "    int sales[2][3][2] = {",
+            "        { {10, 20}, {30, 40}, {50, 60} },     /* store 0 */",
+            "        { {15, 25}, {35, 45}, {55, 65} }      /* store 1 */",
+            "    };",
+            "",
+            "    printf(\"sales[1][2][0] = %d\\n\", sales[1][2][0]);",
+            "    printf(\"elements = %zu, bytes = %zu\\n\",",
+            "           sizeof sales / sizeof sales[0][0][0], sizeof sales);",
+            "",
+            "    for (int s = 0; s < 2; s++) {",
+            "        int total = 0;",
+            "        for (int p = 0; p < 3; p++)",
+            "            for (int q = 0; q < 2; q++)",
+            "                total += sales[s][p][q];",
+            "        printf(\"store %d total = %d\\n\", s, total);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical system with 4-byte int)",
+          "lines": [
+            "sales[1][2][0] = 55",
+            "elements = 12, bytes = 48",
+            "store 0 total = 210",
+            "store 1 total = 240"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Expression", "Type", "Meaning"],
+          "rows": [
+            ["sales", "int [2][3][2]", "The whole array (48 bytes)"],
+            ["sales[1]", "int [3][2]", "Store 1: a 2D table of 3 rows and 2 columns (24 bytes)"],
+            ["sales[1][2]", "int [2]", "Store 1, product 2: a row of 2 quarters (8 bytes)"],
+            ["sales[1][2][0]", "int", "One element: store 1, product 2, quarter 0 (value 55)"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each extra index peels one level off the type, which is a handy way to understand the whole system: indexing a 3D array once gives a 2D array, indexing again gives a 1D array, and a third index gives an element. The same rules for initialisers, omitted first dimension and parameter passing carry over, with <strong>all dimensions except the first</strong> required."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "passing-to-functions",
+      "title": "Passing Multi-Dimensional Arrays to Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "As with 1D arrays, a multi-dimensional array is not copied when passed to a function: the array <strong>decays to a pointer to its first element</strong>. For a 2D array, the first element is a <em>row</em>, so the parameter type is a <strong>pointer to a row</strong>, <code>int (*)[COLS]</code>. That is why the column count must appear in the parameter, and why the row count has to be passed separately."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "pass_2d.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define COLS 3",
+            "",
+            "/* Style 1: fixed column count; int m[][COLS] means int (*m)[COLS] */",
+            "static void print_fixed(int m[][COLS], int rows) {",
+            "    printf(\"sizeof m inside = %zu, sizeof m[0] = %zu\\n\", sizeof m, sizeof m[0]);",
+            "    for (int i = 0; i < rows; i++) {",
+            "        for (int j = 0; j < COLS; j++) printf(\"%d \", m[i][j]);",
+            "        printf(\"\\n\");",
+            "    }",
+            "}",
+            "",
+            "/* Style 2 (C99): sizes passed first, so any width works */",
+            "static int sum_vla(int rows, int cols, int m[rows][cols]) {",
+            "    int s = 0;",
+            "    for (int i = 0; i < rows; i++)",
+            "        for (int j = 0; j < cols; j++) s += m[i][j];",
+            "    return s;",
+            "}",
+            "",
+            "/* Style 3: treat the block as one flat array */",
+            "static int sum_flat(const int *p, size_t n) {",
+            "    int s = 0;",
+            "    for (size_t i = 0; i < n; i++) s += p[i];",
+            "    return s;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int m[2][COLS] = {{1, 2, 3}, {4, 5, 6}};",
+            "",
+            "    printf(\"sizeof m in main = %zu\\n\", sizeof m);",
+            "    print_fixed(m, 2);",
+            "    printf(\"sum_vla  = %d\\n\", sum_vla(2, COLS, m));",
+            "    printf(\"sum_flat = %d\\n\", sum_flat(&m[0][0], 2 * COLS));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical 64-bit system)",
+          "lines": [
+            "sizeof m in main = 24",
+            "sizeof m inside = 8, sizeof m[0] = 12",
+            "1 2 3 ",
+            "4 5 6 ",
+            "sum_vla  = 21",
+            "sum_flat = 21"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Style", "Parameter", "Pros", "Cons"],
+          "rows": [
+            ["Fixed columns", "int m[][COLS], int rows", "Works in every C standard; natural m[i][j] syntax", "The function works only for matrices of exactly COLS columns"],
+            ["VLA parameter (C99)", "int rows, int cols, int m[rows][cols]", "One function for any size; natural m[i][j] syntax", "Needs C99 support; the sizes must be declared before the array parameter"],
+            ["Flat pointer", "const int *p, size_t n", "Works for any shape; simple; good for whole-matrix operations like a sum", "Loses the 2D structure: you must index manually with i * cols + j"]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "sizeof inside the function is a pointer's size", "text": " — print_fixed shows 8, not 24. The compiler even warns with -Wsizeof-array-argument. Pass the dimensions explicitly." },
+            { "strong": "The column size is not optional", "text": " — void f(int m[][]) fails with 'array type has incomplete element type', because without the column count the compiler cannot compute where row i begins." },
+            { "strong": "Use const for read-only matrices", "text": " — for fixed columns, write const int m[][COLS]. (Older C versions warn when a non-const 2D array is passed to a const-qualified one, so check your compiler's diagnostics.)" },
+            { "strong": "Passing &m[0][0] is the flat view", "text": " — it yields an int * to the first element, which is valid for the whole contiguous block, and is how sum_flat above reads all six values." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointers-and-2d-arrays",
+      "title": "2D Arrays and Pointers — int[3][4] vs int *[3] vs int **",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most common conceptual error with multi-dimensional arrays is thinking that a 2D array and a <code>pointer to pointer</code> are the same. They are <strong>different types with different memory layouts</strong>, and the compiler will not let you swap one for the other."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "What It Is", "Memory Layout", "Can Receive int m[3][4]?"],
+          "rows": [
+            ["int m[3][4]", "A true 2D array: 3 arrays of 4 ints", "One contiguous block of 12 ints", "That is the array itself"],
+            ["int (*p)[4]", "Pointer to an array of 4 ints (pointer to a row)", "A single pointer; the rows live elsewhere", "Yes: p = m; (this is what the array decays to)"],
+            ["int *a[3]", "Array of 3 pointers to int", "3 pointers, each pointing to a separately stored row", "No: it holds addresses, not the rows themselves"],
+            ["int **pp", "Pointer to a pointer to int", "One pointer to a table of row pointers", "No: incompatible pointer type"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passing <code>m</code> to a function declared with <code>int **</code> compiles with a warning (<em>passing argument 1 from incompatible pointer type</em>, which is an error in GCC 14 and later) and crashes at run time: the function would interpret the first few integers of the matrix as <em>addresses</em>. A 2D array contains no pointers at all, only numbers."
+        },
+        { "type": "subHeading", "text": "What the Expressions Mean" },
+        {
+          "type": "comparisonTable",
+          "headers": ["Expression (int m[3][4])", "Type", "Meaning"],
+          "rows": [
+            ["m", "int (*)[4] (decayed)", "Pointer to the first row"],
+            ["m + 1", "int (*)[4]", "Pointer to the second row (16 bytes after m, with 4-byte ints)"],
+            ["*m  or  m[0]", "int [4], decaying to int *", "The first row, as an array of 4 ints"],
+            ["**m  or  m[0][0]", "int", "The first element"],
+            ["*(m + 1)  or  m[1]", "int [4]", "The second row"],
+            ["*(*(m + 1) + 2)  or  m[1][2]", "int", "Element in row 1, column 2"],
+            ["&m", "int (*)[3][4]", "Pointer to the entire array"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Pointer arithmetic on a 2D array steps by <strong>whole rows</strong>, because the pointed-to type is a row. That is why <code>m + 1</code> moves 16 bytes (one row of four ints), not 4. Remember that <code>m[i][j]</code> is just shorthand for <code>*(*(m + i) + j)</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "dynamic-allocation",
+      "title": "Dynamic 2D Arrays — Three Ways to Allocate a Matrix",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A fixed-size array must have its dimensions decided at compile time, and a large local one can overflow the stack. When the size is known only at run time, or the matrix is big, allocate it on the <strong>heap</strong>. C offers three standard approaches, each with a different trade-off."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "dynamic_matrix.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int rows = 2, cols = 3;",
+            "",
+            "    /* 1. One contiguous block, with real m[i][j] syntax (pointer to a row) */",
+            "    int (*a)[cols] = malloc(rows * sizeof *a);",
+            "    if (a == NULL) return 1;",
+            "    for (int i = 0; i < rows; i++)",
+            "        for (int j = 0; j < cols; j++) a[i][j] = i * cols + j;",
+            "    int sa = 0;",
+            "    for (int i = 0; i < rows; i++)",
+            "        for (int j = 0; j < cols; j++) sa += a[i][j];",
+            "    printf(\"single block  : sum = %d\\n\", sa);",
+            "    free(a);                                   /* one free */",
+            "",
+            "    /* 2. An array of row pointers: each row allocated separately */",
+            "    int **b = malloc(rows * sizeof *b);",
+            "    if (b == NULL) return 1;",
+            "    for (int i = 0; i < rows; i++) {",
+            "        b[i] = malloc(cols * sizeof **b);",
+            "        if (b[i] == NULL) {                    /* undo what was allocated so far */",
+            "            while (i--) free(b[i]);",
+            "            free(b);",
+            "            return 1;",
+            "        }",
+            "    }",
+            "    for (int i = 0; i < rows; i++)",
+            "        for (int j = 0; j < cols; j++) b[i][j] = i * cols + j;",
+            "    int sb = 0;",
+            "    for (int i = 0; i < rows; i++)",
+            "        for (int j = 0; j < cols; j++) sb += b[i][j];",
+            "    printf(\"array of ptrs : sum = %d\\n\", sb);",
+            "    for (int i = 0; i < rows; i++) free(b[i]); /* free every row, then the table */",
+            "    free(b);",
+            "",
+            "    /* 3. A flat 1D block, indexed by hand */",
+            "    int *c = malloc((size_t) rows * cols * sizeof *c);",
+            "    if (c == NULL) return 1;",
+            "    for (int i = 0; i < rows; i++)",
+            "        for (int j = 0; j < cols; j++) c[i * cols + j] = i * cols + j;",
+            "    int sc = 0;",
+            "    for (int i = 0; i < rows * cols; i++) sc += c[i];",
+            "    printf(\"flat index    : sum = %d\\n\", sc);",
+            "    free(c);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "single block  : sum = 15",
+            "array of ptrs : sum = 15",
+            "flat index    : sum = 15"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "1. Pointer to Row (single block)", "2. Array of Row Pointers", "3. Flat 1D Block"],
+          "rows": [
+            ["Memory layout", "One contiguous block", "One block for the pointer table, plus one block per row", "One contiguous block"],
+            ["Element syntax", "a[i][j]", "b[i][j]", "c[i * cols + j] (manual arithmetic)"],
+            ["malloc / free calls", "1 / 1", "rows + 1 / rows + 1", "1 / 1"],
+            ["Cache behaviour", "Excellent", "Good within a row; rows may be scattered", "Excellent"],
+            ["Rows of different lengths (jagged)?", "No", "Yes", "No"],
+            ["Passes to a function expecting a true 2D array?", "Yes (int rows, int cols, int a[rows][cols])", "No: it is an int **", "As a flat pointer, or with a cast"],
+            ["Requirements", "Compiler support for variably modified types (C99)", "Any C compiler", "Any C compiler"]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Prefer the single block when you can", "text": " — it is one allocation, one free, cache-friendly, and gives natural a[i][j] syntax. Use the flat version when you need maximum portability or want to write your own index helper." },
+            { "strong": "Use the row-pointer table for jagged data", "text": " — when rows have different lengths (a triangle, a list of words), separate row allocations are the natural fit." },
+            { "strong": "Check every allocation", "text": " — and free exactly what you allocated, in a sensible order. In the pointer-table version, every row must be freed before the table itself, otherwise the row pointers are lost and the memory leaks." },
+            { "strong": "Use sizeof *ptr", "text": " — malloc(rows * sizeof *b) stays correct if the element type changes, unlike a hard-coded sizeof(int *)." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practical-examples",
+      "title": "Practical Examples — Pascal's Triangle, Jagged Rows and a Game Board",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three small programs show multi-dimensional arrays solving recognisable problems. The first builds <strong>Pascal's triangle</strong>, where each entry is the sum of the two above it, and also shows a <strong>jagged</strong> structure with rows of different lengths."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "pascal_jagged.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define N 5",
+            "",
+            "int main(void) {",
+            "    int tri[N][N] = {0};",
+            "",
+            "    for (int i = 0; i < N; i++) {",
+            "        tri[i][0] = 1;",
+            "        for (int j = 1; j <= i; j++) {",
+            "            tri[i][j] = tri[i - 1][j - 1] + tri[i - 1][j];",
+            "        }",
+            "    }",
+            "",
+            "    for (int i = 0; i < N; i++) {",
+            "        for (int j = 0; j <= i; j++) printf(\"%d \", tri[i][j]);",
+            "        printf(\"\\n\");",
+            "    }",
+            "",
+            "    /* jagged: an array of pointers to rows of different lengths */",
+            "    int r0[] = {1}, r1[] = {2, 3}, r2[] = {4, 5, 6};",
+            "    int *jag[] = {r0, r1, r2};",
+            "    size_t len[] = {1, 2, 3};",
+            "",
+            "    int total = 0;",
+            "    for (size_t i = 0; i < 3; i++)",
+            "        for (size_t j = 0; j < len[i]; j++) total += jag[i][j];",
+            "    printf(\"jagged total = %d\\n\", total);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1 ",
+            "1 1 ",
+            "1 2 1 ",
+            "1 3 3 1 ",
+            "1 4 6 4 1 ",
+            "jagged total = 21"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The triangle uses a square array but only the lower-left half. Because the array starts zeroed with <code>= {0}</code>, the entries above and to the right are already 0, so the update <code>tri[i - 1][j - 1] + tri[i - 1][j]</code> is safe even when <code>j</code> reaches the end of the previous row. The jagged structure needs a separate array of lengths, since nothing in the type records how long each row is."
+        },
+        { "type": "subHeading", "text": "A Tic-Tac-Toe Board" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A 3 by 3 <code>char</code> array is the natural model for a board. Checking for a winner means testing three rows, three columns and two diagonals, each by comparing elements."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "tictactoe_winner.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static char winner(char b[3][3], const char **how) {",
+            "    for (int i = 0; i < 3; i++) {",
+            "        if (b[i][0] != ' ' && b[i][0] == b[i][1] && b[i][1] == b[i][2]) { *how = \"a row\";    return b[i][0]; }",
+            "        if (b[0][i] != ' ' && b[0][i] == b[1][i] && b[1][i] == b[2][i]) { *how = \"a column\"; return b[0][i]; }",
+            "    }",
+            "    if (b[1][1] != ' ' && b[0][0] == b[1][1] && b[1][1] == b[2][2]) { *how = \"the main diagonal\"; return b[1][1]; }",
+            "    if (b[1][1] != ' ' && b[0][2] == b[1][1] && b[1][1] == b[2][0]) { *how = \"the anti-diagonal\"; return b[1][1]; }",
+            "    *how = \"\";",
+            "    return ' ';",
+            "}",
+            "",
+            "int main(void) {",
+            "    char board[3][3] = {",
+            "        {'X', 'O', 'X'},",
+            "        {'O', 'X', 'O'},",
+            "        {'O', 'X', 'X'}",
+            "    };",
+            "",
+            "    for (int i = 0; i < 3; i++) {",
+            "        printf(\" %c | %c | %c\\n\", board[i][0], board[i][1], board[i][2]);",
+            "        if (i < 2) printf(\"---+---+---\\n\");",
+            "    }",
+            "",
+            "    const char *how;",
+            "    char w = winner(board, &how);",
+            "    if (w != ' ') printf(\"Winner: %c (%s)\\n\", w, how);",
+            "    else          printf(\"No winner yet\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            " X | O | X",
+            "---+---+---",
+            " O | X | O",
+            "---+---+---",
+            " O | X | X",
+            "Winner: X (the main diagonal)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that the <code>winner</code> function takes <code>char b[3][3]</code>: the column count (3) is spelled out, as required, and the function reports <em>how</em> the win happened through a second, output parameter. The empty-cell test (<code>!= ' '</code>) prevents three blank cells in a row from counting as a win."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "arrays-of-strings",
+      "title": "2D Character Arrays — Arrays of Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A 2D array of <code>char</code> is also the standard way to store a <strong>list of fixed-capacity strings</strong>: each row holds one null-terminated string. It sits beside a second option, an array of pointers, and the two differ in important ways."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "char names[3][10]", "const char *names[3]"],
+          "rows": [
+            ["Storage", "One contiguous 30-byte block", "3 pointers (24 bytes) plus the string data elsewhere"],
+            ["Maximum string length", "9 characters plus the terminator", "Unlimited (each pointer can target any string)"],
+            ["Strings editable?", "Yes: the characters live in the array", "Not when pointing at string literals"],
+            ["Wasted space", "Short strings waste the unused part of each row", "None for the text itself"],
+            ["Initialisation", "char names[3][10] = {\"Ana\", \"Ben\", \"Chandra\"};", "const char *names[3] = {\"Ana\", \"Ben\", \"Chandra\"};"],
+            ["Best for", "Editable text of bounded length, fixed-width records", "Read-only tables such as menu labels and error messages"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When you read user input into <code>names[i]</code>, pass the row's capacity to the input function (<code>fgets(names[i], sizeof names[i], stdin)</code>), since <code>sizeof names[i]</code> is the size of one row (10), not of the whole table. The Strings chapter covers the string functions in detail."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How Nested Loops Visit Every Element — Step-by-Step Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every 2D traversal, whether it sums, prints or searches, has the same control structure: an <strong>outer loop over rows</strong> that contains an <strong>inner loop over columns</strong>. Seeing the flow makes the loop bounds and the visiting order easy to reason about."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Start: i = 0",              "sublabel": "Begin at the first row",                              "type": "start" },
+            { "id": "2", "label": "❓ i < rows?",                 "sublabel": "Is there another row to process?",                    "type": "decision" },
+            { "id": "3", "label": "↩️ Set j = 0",                 "sublabel": "Start at the first column of this row",               "type": "process" },
+            { "id": "4", "label": "❓ j < cols?",                 "sublabel": "Is there another element in this row?",               "type": "decision" },
+            { "id": "5", "label": "🎯 Visit m[i][j]",             "sublabel": "Read, print, add up or compare the element",          "type": "process" },
+            { "id": "6", "label": "➡️ j++",                       "sublabel": "Move to the next column",                             "type": "process" },
+            { "id": "7", "label": "⬇️ i++",                       "sublabel": "The row is finished: move to the next row",           "type": "process" },
+            { "id": "8", "label": "🏁 Every Element Visited",     "sublabel": "rows * cols visits in total",                         "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "enter the outer loop" },
+            { "from": "2", "to": "3", "label": "yes" },
+            { "from": "2", "to": "8", "label": "no" },
+            { "from": "3", "to": "4", "label": "enter the inner loop" },
+            { "from": "4", "to": "5", "label": "yes" },
+            { "from": "4", "to": "7", "label": "no: row finished" },
+            { "from": "5", "to": "6", "label": "element handled" },
+            { "from": "6", "to": "4", "label": "repeat the inner loop" },
+            { "from": "7", "to": "2", "label": "repeat the outer loop" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The body at step 5 runs exactly <code>rows * cols</code> times, which is why a full traversal of an n by n matrix is O(n squared), and why a third nested loop (as in matrix multiplication) raises the cost to O(n cubed). In a 3D traversal, a third loop level simply nests inside the column loop."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for Multi Dimensional Arrays",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🏷️", "title": "Name Every Dimension", "text": "Define ROWS and COLS (or equivalent) once with #define or an enum, and use them in the declaration, every loop bound and every function signature." },
+            { "icon": "🧭", "title": "Row, Then Column, Always", "text": "Keep the convention m[row][col] everywhere, name your indexes row and col in complex code, and keep the column loop innermost for cache-friendly row-major access." },
+            { "icon": "📨", "title": "Pass Dimensions Explicitly", "text": "A 2D array parameter loses its row count. Pass rows (and cols, using the C99 VLA form) so one function can serve many shapes, and use const for read-only matrices." },
+            { "icon": "🧪", "title": "Test with Sanitizers", "text": "Build tests with -fsanitize=address,undefined and -Wall -Wextra. They catch inner-index overruns that are not caught by the language." },
+            { "icon": "🎯", "title": "Initialise the Whole Matrix", "text": "Use = {0} for local matrices and for accumulators such as the result of a multiplication. Garbage in a result array silently corrupts every later calculation." },
+            { "icon": "📦", "title": "Move Large Matrices Off the Stack", "text": "A large local 2D array can overflow the stack. Make it static or global, or allocate it with malloc as a single contiguous block, and free it exactly once." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "contiguous-vs-pointer-table-proscons",
+      "title": "True 2D Array vs Array of Row Pointers — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The design choice that most affects a matrix program is how to represent it. A <strong>true 2D array</strong> (or one contiguous heap block) differs from an <strong>array of row pointers</strong>. Here is a balanced comparison."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Contiguous Memory", "text": "All elements sit in one block, so sequential traversal is fast and cache-friendly, and a single memcpy, memset or fwrite can handle the whole matrix." },
+            { "title": "Simple Lifetime", "text": "A fixed array needs no allocation at all, and a heap block needs exactly one malloc and one free, with no per-row bookkeeping or partial-failure cleanup." },
+            { "title": "No Pointer Chasing", "text": "Finding m[i][j] is arithmetic on a base address. With a pointer table, each access first loads a row pointer from memory, adding an extra indirection." },
+            { "title": "Strong Typing", "text": "The compiler knows the row width, so m[i][j] and pointer-to-row arithmetic are checked, and passing the wrong shape is a diagnosable error." }
+          ],
+          "cons": [
+            { "title": "Rows Must Have the Same Length", "text": "A rectangular block cannot represent jagged data such as a triangle or a list of words of different lengths without wasting space." },
+            { "title": "Column Count Must Be Known", "text": "Fixed arrays need constants; variable widths need C99 variably modified types, which some compilers and coding standards avoid." },
+            { "title": "Large Local Arrays Overflow the Stack", "text": "A big automatic 2D array can exhaust the stack. It must be made static or heap-allocated, which adds a design decision." },
+            { "title": "Awkward in Older C", "text": "Passing a dynamically sized matrix to a function with natural a[i][j] syntax needs C99 VLA parameters; otherwise you fall back on a flat pointer and manual index arithmetic." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with Multi Dimensional Arrays",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These errors turn up constantly in student code and real bug reports. Learn to recognise each one on sight."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Swapping row and column indexes", "text": " — m[j][i] instead of m[i][j] compiles and silently reads the wrong element, or overruns a non-square matrix. Name your indexes row and col." },
+            { "strong": "Omitting the column size", "text": " — void f(int m[][]) and int m[3][] = {...} fail with 'array type has incomplete element type'. Only the first dimension may be left out." },
+            { "strong": "Passing a 2D array to an int ** parameter", "text": " — the types are incompatible (a warning in GCC 13, an error in GCC 14), and the program would treat matrix values as addresses. Use int (*)[COLS], a VLA parameter, or a flat pointer." },
+            { "strong": "Writing m[i, j]", "text": " — in C the comma is an operator, so m[1, 2] means m[2], which is a whole row (a pointer), not an element. Always write m[i][j]." },
+            { "strong": "Indexing out of the inner bounds", "text": " — for int a[3][4], a[0][5] lies inside the 12-element block but is still undefined behaviour, because the column index exceeds 3. Do not rely on row-major layout to 'wrap' an index." },
+            { "strong": "Using the wrong bound in a loop", "text": " — running the column loop to ROWS (or vice versa) works for square matrices and fails the moment the shape changes." },
+            { "strong": "Not initialising accumulators", "text": " — a result matrix for multiplication or a sum array must start at zero. Declare it with = {0}." },
+            { "strong": "Using sizeof on a function parameter", "text": " — inside a function, sizeof m is the size of a pointer to a row. Pass rows and cols as arguments." },
+            { "strong": "Leaking or double-freeing a pointer table", "text": " — when each row was malloc'd separately, free every row and then the table, exactly once, and set the pointers to NULL afterwards." },
+            { "strong": "Forgetting the & in scanf", "text": " — scanf(\"%d\", m[i][j]) passes a value, not an address, and crashes. Write &m[i][j]." },
+            { "strong": "Mismatched dimensions in multiplication", "text": " — the columns of A must equal the rows of B. Check this explicitly, and take the result shape from the outer dimensions." },
+            { "strong": "Declaring a huge local matrix", "text": " — double m[1000][1000]; as a local variable needs 8 MB and can overflow the stack. Use static storage or malloc." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program stores the marks of four students in three subjects in a 2D array. With one pair of nested loops it computes each student's total, the total of each subject and the topper, then prints a formatted report. It combines named dimensions, row and column traversal, per-row and per-column accumulators, and aligned output. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "marks_report.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define STUDENTS 4",
+            "#define SUBJECTS 3",
+            "",
+            "int main(void) {",
+            "    int marks[STUDENTS][SUBJECTS] = {",
+            "        {78, 85, 91},",
+            "        {66, 72, 58},",
+            "        {90, 88, 95},",
+            "        {55, 60, 70}",
+            "    };",
+            "    int total[STUDENTS] = {0};            /* one total per student (row)   */",
+            "    int subjectSum[SUBJECTS] = {0};       /* one total per subject (column) */",
+            "    int topper = 0;",
+            "",
+            "    for (int i = 0; i < STUDENTS; i++) {",
+            "        for (int j = 0; j < SUBJECTS; j++) {",
+            "            total[i] += marks[i][j];",
+            "            subjectSum[j] += marks[i][j];",
+            "        }",
+            "        if (total[i] > total[topper]) topper = i;",
+            "    }",
+            "",
+            "    printf(\"%-8s%6s%6s%6s%7s%9s\\n\", \"Student\", \"Sub1\", \"Sub2\", \"Sub3\", \"Total\", \"Average\");",
+            "    for (int i = 0; i < STUDENTS; i++) {",
+            "        printf(\"%-8d\", i + 1);",
+            "        for (int j = 0; j < SUBJECTS; j++) printf(\"%6d\", marks[i][j]);",
+            "        printf(\"%7d%9.2f\\n\", total[i], (double) total[i] / SUBJECTS);",
+            "    }",
+            "",
+            "    printf(\"Subject averages:\");",
+            "    for (int j = 0; j < SUBJECTS; j++) printf(\" %.2f\", (double) subjectSum[j] / STUDENTS);",
+            "    printf(\"\\n\");",
+            "    printf(\"Topper: student %d with %d\\n\", topper + 1, total[topper]);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Student   Sub1  Sub2  Sub3  Total  Average",
+            "1           78    85    91    254    84.67",
+            "2           66    72    58    196    65.33",
+            "3           90    88    95    273    91.00",
+            "4           55    60    70    185    61.67",
+            "Subject averages: 72.25 76.25 78.50",
+            "Topper: student 3 with 273"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Check a few values by hand. Student 1: 78 + 85 + 91 = 254, and 254 / 3 = 84.67. Subject 1 across all students: 78 + 66 + 90 + 55 = 289, and 289 / 4 = 72.25. The inner statement does two jobs at once: <code>total[i]</code> collects across a <em>row</em>, while <code>subjectSum[j]</code> collects down a <em>column</em>, so a single pass produces both."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\n#define STUDENTS 4\n#define SUBJECTS 3\n\nint main(void) {\n    int marks[STUDENTS][SUBJECTS] = {\n        {78, 85, 91},\n        {66, 72, 58},\n        {90, 88, 95},\n        {55, 60, 70}\n    };\n    int total[STUDENTS] = {0};\n    int subjectSum[SUBJECTS] = {0};\n    int topper = 0;\n\n    for (int i = 0; i < STUDENTS; i++) {\n        for (int j = 0; j < SUBJECTS; j++) {\n            total[i] += marks[i][j];\n            subjectSum[j] += marks[i][j];\n        }\n        if (total[i] > total[topper]) topper = i;\n    }\n\n    printf(\"%-8s%6s%6s%6s%7s%9s\\n\", \"Student\", \"Sub1\", \"Sub2\", \"Sub3\", \"Total\", \"Average\");\n    for (int i = 0; i < STUDENTS; i++) {\n        printf(\"%-8d\", i + 1);\n        for (int j = 0; j < SUBJECTS; j++) printf(\"%6d\", marks[i][j]);\n        printf(\"%7d%9.2f\\n\", total[i], (double) total[i] / SUBJECTS);\n    }\n\n    printf(\"Subject averages:\");\n    for (int j = 0; j < SUBJECTS; j++) printf(\" %.2f\", (double) subjectSum[j] / STUDENTS);\n    printf(\"\\n\");\n    printf(\"Topper: student %d with %d\\n\", topper + 1, total[topper]);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand Multi Dimensional Arrays?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I can declare and initialise 2D and 3D arrays", "text": " — with nested braces, flat lists, = {0}, designated initialisers, and an inferred first dimension." },
+            { "strong": "☑️ I know which sizes can be omitted", "text": " — only the first dimension, because the compiler needs the column count to compute addresses." },
+            { "strong": "☑️ I understand row-major layout", "text": " — m[i][j] sits at position i * cols + j, and the last index changes fastest in memory." },
+            { "strong": "☑️ I can traverse in the right order", "text": " — rows in the outer loop and columns in the inner loop, each bounded by its own dimension." },
+            { "strong": "☑️ I can write the standard matrix algorithms", "text": " — sums, diagonals, transpose, addition and multiplication, with the dimension rules checked." },
+            { "strong": "☑️ I can pass a matrix to a function", "text": " — with a fixed column count, a C99 VLA parameter, or a flat pointer, and I know sizeof does not work on the parameter." },
+            { "strong": "☑️ I can tell int[3][4], int *[3] and int ** apart", "text": " — different types and layouts that are not interchangeable." },
+            { "strong": "☑️ I can allocate a matrix dynamically", "text": " — as a single block, an array of row pointers, or a flat array, and free it correctly." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Multi Dimensional Array — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Multi-dimensional arrays are a favourite of <strong>campus placements and technical interviews</strong>, because they bring together memory layout, pointer types and loop reasoning in a single topic."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a two-dimensional array in C, and how is it stored in memory?",
+              "a": "A 2D array is an array of arrays: int m[3][4] is an array of 3 elements, each an array of 4 ints. It is stored in one contiguous block in row-major order: all of row 0, then all of row 1, and so on. The element m[i][j] is therefore at position i * cols + j counted in elements, which is why the compiler needs the column count to locate any element.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why can only the first dimension be omitted in a declaration or parameter?",
+              "a": "To compute the address of m[i][j] the compiler uses i * (number of columns) + j, so it must know the size of each row, which is every dimension except the first. The number of rows is never needed for address calculation. That is why int m[][4] is valid, but int m[3][] and int m[][] are not: they produce 'array type has incomplete element type'.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between int a[3][4], int *a[3] and int **a?",
+              "a": "int a[3][4] is a true 2D array: 12 ints in one contiguous block. int *a[3] is an array of three pointers, each of which may point to a separately allocated row, so rows can have different lengths. int **a is a single pointer to a pointer, typically pointing at a table of row pointers. They have different types and layouts, so a 2D array cannot be passed to an int ** parameter: the function would misinterpret the matrix values as addresses. A 2D array decays to int (*)[4], a pointer to a row.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. How do you pass a 2D array to a function?",
+              "a": "The array decays to a pointer to its first row, so the parameter must carry the column count: void f(int m[][COLS], int rows), which is equivalent to int (*m)[COLS]. In C99 and later you can use a variable-length array parameter, void f(int rows, int cols, int m[rows][cols]), declaring the sizes first. Another option is to pass &m[0][0] and the total element count as a flat pointer. In every case the row count must be passed separately, and sizeof inside the function gives only the pointer size.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. For int m[3][4], what do sizeof m, sizeof m[0] and sizeof m[0][0] give, and how do you find the rows and columns?",
+              "a": "With 4-byte ints, sizeof m is 48 (the whole array), sizeof m[0] is 16 (one row) and sizeof m[0][0] is 4 (one element). The number of rows is sizeof m / sizeof m[0], which is 3, and the number of columns is sizeof m[0] / sizeof m[0][0], which is 4. This works only where the actual array is in scope, not inside a function that received it as a parameter.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Why is traversing a 2D array row by row faster than column by column?",
+              "a": "C stores rows contiguously, so walking along a row accesses consecutive memory addresses, which fully uses each cache line the processor loads. Walking down a column jumps by a whole row length at every step, so each access may touch a different cache line, which is much slower for large arrays. The rule is to make the last index the one that varies fastest, by placing the column loop innermost.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What do a, *a, **a, a + 1 and *(a + 1) mean for int a[3][4]?",
+              "a": "The name a decays to a pointer to the first row, type int (*)[4]. *a is the first row itself, an int[4] that decays to int *. **a is the first element, a[0][0]. a + 1 is a pointer to the second row, 16 bytes beyond a with 4-byte ints, because pointer arithmetic moves by whole rows. *(a + 1) is the second row, a[1], and *(*(a + 1) + 2) is the element a[1][2]. In general, a[i][j] is shorthand for *(*(a + i) + j).",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q8. How do you dynamically allocate a 2D array, and how do you free it?",
+              "a": "There are three standard ways. One contiguous block with real array syntax: int (*m)[cols] = malloc(rows * sizeof *m); freed with a single free(m). An array of row pointers: int **m = malloc(rows * sizeof *m), then m[i] = malloc(cols * sizeof **m) for each row; free each m[i] and then m itself. Or a flat block, int *m = malloc(rows * cols * sizeof *m), indexed manually as m[i * cols + j] and freed once. Always check each allocation for NULL, and clean up partial allocations on failure.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. How do you multiply two matrices in C, and what is the time complexity?",
+              "a": "For an R1 x C1 matrix A and a C1 x C2 matrix B (the columns of A must equal the rows of B), the result C is R1 x C2. Use three nested loops, for i over R1, j over C2 and k over C1, accumulating c[i][j] += a[i][k] * b[k][j], with the result initialised to zero. The cost is R1 x C2 x C1 multiplications, which is O(n cubed) for square matrices.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q10. What happens when a 2D array is partially initialised, and what is the effect of omitting the row count?",
+              "a": "Elements without an initialiser are set to zero, row by row when inner braces are used: in int m[][3] = {{1}, {4, 5}, {7, 8, 9}} the rows become 1 0 0, 4 5 0 and 7 8 9. With the first dimension omitted, the compiler counts the brace groups, so this array has 3 rows. Without inner braces, values fill the array in row-major order, which compilers warn about with -Wmissing-braces. A local 2D array with no initialiser at all holds indeterminate values.",
+              "tag": "Current Affairs"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of Multi Dimensional Arrays",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is the output? int m[2][3] = {{1, 2, 3}, {4, 5, 6}}; printf(\"%d\", m[1][2]);",
+              "a": "It prints 6. The first index selects row 1 ({4, 5, 6}) and the second selects column 2 of that row, which is the third element, 6.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. For int m[2][3] with 4-byte ints, what are sizeof m, sizeof m[0] and the total element count?",
+              "a": "sizeof m is 24, sizeof m[0] is 12 and the element count is 6. The whole array has 2 x 3 = 6 ints of 4 bytes, and one row has 3 ints of 4 bytes. The count can be computed as sizeof m / sizeof m[0][0].",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. How many rows does int m[][2] = {1, 2, 3, 4, 5}; have, and what are its contents?",
+              "a": "It has 3 rows. The values fill the array in row-major order, two per row: {1, 2}, {3, 4} and {5, 0}. The compiler rounds up to whole rows and pads the missing element with zero. It also warns about missing braces with -Wmissing-braces.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Is a[0][5] legal for int a[3][4], given that the whole block has 12 elements?",
+              "a": "No. It is undefined behaviour, even though its flat position (0 * 4 + 5 = 5) lies inside the 12-element block. The column index 5 exceeds the valid range 0 to 3 for the inner array, and the C standard does not allow subscripts to cross from one row into the next. It may appear to work (reading a[1][1]), but sanitizers and optimisers are entitled to treat it as an error.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "5. What is wrong with void f(int m[][]) and how do you fix it?",
+              "a": "The column size is missing. The compiler needs it to compute the address of each row, and reports 'array type has incomplete element type'. Fix it by specifying the column count, void f(int m[][3], int rows), or in C99 pass the sizes first with a VLA parameter: void f(int rows, int cols, int m[rows][cols]).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What is the shape of the product of a 2 x 3 matrix and a 3 x 4 matrix, and how many multiplications are performed?",
+              "a": "The product is 2 x 4, because the result takes the rows of the first matrix and the columns of the second; the shared dimension 3 matches and disappears. Each of the 2 x 4 = 8 result elements needs 3 multiplications, so 24 multiplications in total (R1 x C2 x C1).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Write the transpose of {{1, 2, 3}, {4, 5, 6}}, and state the loop assignment that produces it.",
+              "a": "The transpose is {{1, 4}, {2, 5}, {3, 6}}, a 3 x 2 matrix. It is produced by t[j][i] = a[i][j] inside the nested loops over i (rows of a) and j (columns of a). The result array must be declared with swapped dimensions, int t[3][2].",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "8. For int m[3][4] with 4-byte ints, how far from m[0][0] (in bytes) is m[2][1], and what is its flat index?",
+              "a": "The flat index is 2 * 4 + 1 = 9, so m[2][1] is 9 elements, or 36 bytes, after m[0][0]. The general formula for the byte offset is (i * cols + j) * sizeof(element).",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Arrays of Arrays, Laid Out in a Line",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A multi-dimensional array is simply an array whose elements are arrays, stored in one contiguous line with the last index changing fastest. Hold that picture in your head, and the rules fall out of it: the inner sizes must be known to compute addresses, a function parameter is a pointer to a row, pointer arithmetic steps by whole rows, and a table of pointers is a different structure altogether."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how to declare and initialise 2D and 3D arrays, why only the first dimension can be omitted, how row-major layout works and why traversal order affects speed, how to read and print matrices safely, how to implement sums, diagonals, transpose, addition, multiplication and a staircase search, how to pass matrices to functions in three styles, how <code>int[3][4]</code>, <code>int *[3]</code> and <code>int **</code> differ, and how to allocate a matrix dynamically as a single block, a pointer table or a flat array."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Declaration", "✅ type name[rows][cols]; only the first size may be omitted, and only with an initialiser"],
+            ["Memory layout", "✅ Row-major: m[i][j] is at i * cols + j; the whole array is one contiguous block"],
+            ["Traversal", "✅ Outer loop over rows, inner loop over columns, each bounded by its own dimension"],
+            ["Functions", "✅ A 2D array decays to a pointer to a row: pass the column count (or C99 VLA sizes) and the row count"],
+            ["Pointer types", "✅ int[3][4], int *[3] and int ** are different types; never pass a 2D array as int **"],
+            ["Dynamic allocation", "✅ Single block (pointer to row), row-pointer table (jagged), or flat array with manual indexing"],
+            ["Bounds", "✅ C checks nothing: stay inside every inner dimension, and test with AddressSanitizer"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With arrays of every dimension mastered, you are ready to work with text in the <strong>C Strings</strong> chapter, where character arrays, the null terminator and the string library functions build directly on everything you have just learned."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> rows first, columns second; last index innermost; always know your column count; and never confuse a table of numbers with a table of pointers. 🧮"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "How do I find the number of rows and columns of a 2D array?",
+        "a": "Where the real array is in scope, use sizeof: rows = sizeof m / sizeof m[0] and columns = sizeof m[0] / sizeof m[0][0]. These do not work inside a function that received the array as a parameter, because the parameter is only a pointer to a row. In that case pass the row count (and, with the C99 VLA form, the column count) as arguments."
+      },
+      {
+        "q": "Why must I give the column size when I pass a 2D array to a function?",
+        "a": "Because the array decays to a pointer to a row, and the compiler needs to know how big a row is to find the start of row i, which it does by computing i times the number of columns. Without the column count, m[i][j] has no meaning. Write int m[][COLS], or use the C99 form int rows, int cols, int m[rows][cols] to support any width."
+      },
+      {
+        "q": "Why can't I pass my 2D array to a function that takes int **?",
+        "a": "A true 2D array contains only numbers, laid out in one block, while an int ** expects the address of a table of pointers. The two types are incompatible: the compiler warns (an error in GCC 14 and later), and at run time the function would read the first matrix values as if they were addresses and crash. Use a pointer to a row, a VLA parameter, or a flat int * with explicit indexing, or build a real array of row pointers."
+      },
+      {
+        "q": "How do I allocate a 2D array on the heap?",
+        "a": "The simplest way with natural syntax is one block: int (*m)[cols] = malloc(rows * sizeof *m); and free(m); once. For jagged rows, allocate an int ** table and one block per row, freeing the rows before the table. For maximum portability, allocate a flat int * of rows * cols elements and index it as m[i * cols + j]. Check every malloc for NULL."
+      },
+      {
+        "q": "Why does m[1, 2] not work like m[1][2]?",
+        "a": "In C, the comma inside the brackets is the comma operator, which evaluates 1, discards it, and yields 2. So m[1, 2] means m[2], an entire row (which decays to a pointer), not the element in row 1, column 2. Compilers warn that the left-hand operand of the comma has no effect. Always write each index in its own pair of brackets: m[1][2]."
+      },
+      {
+        "q": "How many dimensions can a C array have, and when should I use more than two?",
+        "a": "The standard requires compilers to support at least 12 declarators on a type, so the practical limit is far beyond what you will use. In practice, 2D arrays cover most needs, and 3D arrays suit volumes and colour images. Beyond three dimensions, code becomes hard to read, so many programmers store the data in a flat array with a small function that converts the indexes, or use a struct or a library."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C One Dimensional Array", "path": "/c/c-one-dimensional-array/" },
+    "next": { "label": "Next: C Strings →",         "path": "/c/c-character-array/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Declaration",        "dd": "type name[rows][cols]; only the first size may be omitted" },
+      { "dt": "Memory layout",      "dd": "Row-major: m[i][j] at position i * cols + j" },
+      { "dt": "Rows and columns",   "dd": "sizeof m / sizeof m[0]; sizeof m[0] / sizeof m[0][0]" },
+      { "dt": "Passing to a function", "dd": "int m[][COLS], rows  or  int rows, int cols, int m[rows][cols]" },
+      { "dt": "Not the same as",    "dd": "int *a[3] and int **a (different types and layouts)" },
+      { "dt": "Fast traversal",     "dd": "Column index in the innermost loop" }
+    ],
+    "tags": ["C Multi Dimensional Array","2D Array","3D Array","Matrix","Row-Major Order","Matrix Multiplication","Transpose","Staircase Search","Pass 2D Array to Function","int ** vs 2D Array","Dynamic 2D Array","Jagged Array","Pascal's Triangle","Array of Strings"]
+  }
+}

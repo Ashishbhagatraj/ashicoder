@@ -1,0 +1,1491 @@
+{
+  "meta": {
+    "title": "realloc in C | Resize Dynamic Memory, Safe Pattern & Examples Explained | Ashi Coder",
+    "description": "Complete guide to realloc in C. Learn syntax, the safe temporary pointer pattern, data preservation, NULL and zero size cases, growable arrays and strings, capacity doubling, pointer invalidation, common mistakes and interview questions with examples.",
+    "keywords": "realloc in c, c realloc, realloc syntax in c, resize dynamic array c, malloc calloc realloc free, dynamic memory allocation in c, realloc example, realloc memory leak, realloc null pointer, dynamic string in c, c programming realloc",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-realloc/",
+    "ogTitle": "realloc in C | Resize Dynamic Memory, Safe Pattern & Examples Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to realloc in C: safe resizing, growable arrays, pointer invalidation and the mistakes that cause leaks.",
+    "ogUrl": "https://ashicoder.com/c/c-realloc/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "12 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-03",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 3531
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C realloc"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔄 C Memory Management",
+    "title": "realloc in C — Complete Guide with Examples",
+    "subtitle": "Learn how to grow and shrink dynamic memory: the safe temporary pointer pattern, what realloc preserves, growable arrays and strings, capacity strategies, pointer invalidation and common traps."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-03",
+      "value": "-----"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "12 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-realloc",
+      "title": "What Is realloc in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A block from <code>malloc</code> or <code>calloc</code> has a fixed size. Real data rarely does: a user keeps entering numbers, a line of text turns out longer than expected, or half of a list is deleted. <code>realloc</code>, short for <em>reallocation</em>, <strong>changes the size of an existing dynamic memory block</strong> while preserving its contents."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The library may resize the block where it is, or it may <strong>allocate a new block, copy the data and release the old one</strong>. Either way, you must continue with the pointer that <code>realloc</code> returns. If the request fails, it returns <code>NULL</code> and your original block remains valid."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "These few rules are easy to state and easy to get wrong. This guide shows the safe pattern first, then growth strategies, pointer invalidation and the traps that cause real leaks and crashes."
+        }
+      ]
+    },
+    {
+      "sectionId": "allocation-functions-overview",
+      "title": "Where realloc Fits",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>realloc</code> works together with the other dynamic memory functions in <code>&lt;stdlib.h&gt;</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function",
+            "Role",
+            "Typical Moment",
+            "Example"
+          ],
+          "rows": [
+            [
+              "malloc",
+              "Create a block",
+              "First allocation",
+              "p = malloc(n * sizeof *p);"
+            ],
+            [
+              "calloc",
+              "Create a zeroed array",
+              "First allocation with zeros",
+              "p = calloc(n, sizeof *p);"
+            ],
+            [
+              "realloc",
+              "Resize a block",
+              "Data grows or shrinks",
+              "tmp = realloc(p, m * sizeof *p);"
+            ],
+            [
+              "free",
+              "Release a block",
+              "Data is no longer needed",
+              "free(p);"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "realloc-syntax",
+      "title": "realloc Syntax, Parameters and Return Value",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function takes the existing pointer and the <strong>new total size</strong> in bytes, not the number of bytes to add."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Prototype",
+          "lines": [
+            "#include <stdlib.h>",
+            "",
+            "void *realloc(void *ptr, size_t size);"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Part",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "ptr",
+              "NULL, or a pointer previously returned by an allocation function and not yet freed"
+            ],
+            [
+              "size",
+              "New total size of the block in bytes"
+            ],
+            [
+              "Return on success",
+              "Pointer to the resized block, which may differ from ptr"
+            ],
+            [
+              "Return on failure",
+              "NULL, and the old block is left unchanged"
+            ],
+            [
+              "Header",
+              "<stdlib.h>"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "realloc_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *a = malloc(3 * sizeof *a);",
+            "    if (a == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    a[0] = 1;",
+            "    a[1] = 2;",
+            "    a[2] = 3;",
+            "",
+            "    int *tmp = realloc(a, 5 * sizeof *tmp);   /* new TOTAL size: 5 ints */",
+            "    if (tmp == NULL) {",
+            "        free(a);",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    a = tmp;",
+            "    a[3] = 4;",
+            "    a[4] = 5;",
+            "",
+            "    for (int i = 0; i < 5; i++) {",
+            "        printf(\"%d \", a[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "",
+            "    free(a);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1 2 3 4 5 "
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "safe-pattern",
+      "title": "The Safe realloc Pattern",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Assigning the result straight back to the same pointer looks natural, but it is a bug. When <code>realloc</code> fails, <code>NULL</code> overwrites the only address of a block that still exists."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "wrong_vs_right.c",
+          "lines": [
+            "/* WRONG: leaks the old block on failure */",
+            "data = realloc(data, new_n * sizeof *data);",
+            "",
+            "/* RIGHT: confirm success first */",
+            "int *tmp = realloc(data, new_n * sizeof *data);",
+            "if (tmp != NULL) {",
+            "    data = tmp;",
+            "} else {",
+            "    /* data is still valid and still owned by us */",
+            "}"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "A Reusable Resize Helper"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Wrapping the pattern in a function keeps the checks in one place. Passing the <strong>address of the pointer</strong> lets the function update the caller's variable, and the overflow test protects the multiplication."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "resize_helper.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdint.h>",
+            "#include <stdbool.h>",
+            "#include <stdlib.h>",
+            "",
+            "bool resize_ints(int **arr, size_t new_n) {",
+            "    if (new_n == 0 || new_n > SIZE_MAX / sizeof **arr) {",
+            "        return false;",
+            "    }",
+            "    int *tmp = realloc(*arr, new_n * sizeof *tmp);",
+            "    if (tmp == NULL) {",
+            "        return false;                         /* *arr is unchanged */",
+            "    }",
+            "    *arr = tmp;",
+            "    return true;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int *v = NULL;",
+            "",
+            "    printf(\"resize to 4 : %s\\n\", resize_ints(&v, 4) ? \"ok\" : \"failed\");",
+            "    printf(\"resize to 0 : %s\\n\", resize_ints(&v, 0) ? \"ok\" : \"failed\");",
+            "",
+            "    free(v);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "resize to 4 : ok",
+            "resize to 0 : failed"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "what-happens",
+      "title": "What Happens Inside a realloc Call",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard guarantees the result, not the method. In practice, one of the following happens."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Likely Action",
+            "Returned Pointer",
+            "Old Pointer"
+          ],
+          "rows": [
+            [
+              "Enough free space follows the block",
+              "Extend in place",
+              "May equal the old address",
+              "Replace it with the result"
+            ],
+            [
+              "Not enough room",
+              "Allocate elsewhere, copy, free the old block",
+              "Different address",
+              "Invalid"
+            ],
+            [
+              "Smaller size requested",
+              "Trim in place or move",
+              "May be the same or different",
+              "Replace it with the result"
+            ],
+            [
+              "Request cannot be satisfied",
+              "Nothing changes",
+              "NULL",
+              "Still valid"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After a successful call, treat the old pointer as <strong>invalid even if the address happens to be the same</strong>. Write code that works whether or not the block moves."
+        }
+      ]
+    },
+    {
+      "sectionId": "data-preservation",
+      "title": "Which Data Is Preserved?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The contents are kept up to the <strong>smaller of the old and new sizes</strong>. When a block grows, the added bytes are indeterminate. When it shrinks, the data beyond the new end is gone."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "grow_init.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    size_t old_n = 3, new_n = 6;",
+            "    int *a = malloc(old_n * sizeof *a);",
+            "    if (a == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    for (size_t i = 0; i < old_n; i++) {",
+            "        a[i] = 7;",
+            "    }",
+            "",
+            "    int *tmp = realloc(a, new_n * sizeof *tmp);",
+            "    if (tmp == NULL) {",
+            "        free(a);",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    a = tmp;",
+            "",
+            "    for (size_t i = old_n; i < new_n; i++) {",
+            "        a[i] = -1;                            /* initialise only the new part */",
+            "    }",
+            "",
+            "    for (size_t i = 0; i < new_n; i++) {",
+            "        printf(\"%d \", a[i]);",
+            "    }",
+            "    printf(\"\\n\");",
+            "",
+            "    free(a);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "7 7 7 -1 -1 -1 "
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is true even for a block that came from <code>calloc</code>: <code>realloc</code> does not zero the new region."
+        }
+      ]
+    },
+    {
+      "sectionId": "special-cases",
+      "title": "Special Cases: NULL Pointer and Zero Size",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two argument values behave differently from an ordinary resize."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Call",
+            "Behaviour",
+            "Advice"
+          ],
+          "rows": [
+            [
+              "realloc(NULL, n)",
+              "Same as malloc(n)",
+              "Useful for growing a list that starts empty"
+            ],
+            [
+              "realloc(p, 0) before C23",
+              "Varied between libraries: could free p and return NULL, or return a small block",
+              "Do not rely on it"
+            ],
+            [
+              "realloc(p, 0) in C23",
+              "Undefined behaviour",
+              "Never write it"
+            ],
+            [
+              "Releasing a block",
+              "Use free",
+              "free(p); p = NULL;"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "zero_size_guard.c",
+          "lines": [
+            "if (new_n == 0) {",
+            "    free(p);          /* say clearly what you mean */",
+            "    p = NULL;",
+            "} else {",
+            "    /* ordinary resize through a temporary pointer */",
+            "}"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "dynamic-arrays",
+      "title": "Building a Growable Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The classic use of <code>realloc</code> is a list with no fixed upper limit. Keep two numbers: the <strong>size</strong>, how many elements are in use, and the <strong>capacity</strong>, how many fit in the current block."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "vector.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "struct IntList {",
+            "    int *items;",
+            "    size_t size;",
+            "    size_t capacity;",
+            "};",
+            "",
+            "int push(struct IntList *list, int value) {",
+            "    if (list->size == list->capacity) {",
+            "        size_t cap = list->capacity ? list->capacity * 2 : 4;",
+            "        int *tmp = realloc(list->items, cap * sizeof *tmp);",
+            "        if (tmp == NULL) {",
+            "            return -1;",
+            "        }",
+            "        list->items = tmp;",
+            "        list->capacity = cap;",
+            "    }",
+            "    list->items[list->size++] = value;",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    struct IntList list = {NULL, 0, 0};",
+            "",
+            "    for (int i = 1; i <= 9; i++) {",
+            "        if (push(&list, i * 10) != 0) {",
+            "            free(list.items);",
+            "            return EXIT_FAILURE;",
+            "        }",
+            "    }",
+            "",
+            "    printf(\"size = %zu, capacity = %zu\\n\", list.size, list.capacity);",
+            "    printf(\"first = %d, last = %d\\n\", list.items[0], list.items[list.size - 1]);",
+            "",
+            "    free(list.items);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "size = 9, capacity = 16",
+            "first = 10, last = 90"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The example is kept small for clarity. Code that accepts very large inputs should also check that doubling the capacity and multiplying by the element size cannot overflow."
+        }
+      ]
+    },
+    {
+      "sectionId": "growth-strategy",
+      "title": "Choosing a Growth Strategy",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each reallocation may copy the whole block. How you grow therefore matters a great deal."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Strategy",
+            "Reallocations for 1,000,000 Appends (start capacity 1)",
+            "Trade-off"
+          ],
+          "rows": [
+            [
+              "Add 1 each time",
+              "Up to 1,000,000",
+              "No spare space, but very many calls"
+            ],
+            [
+              "Add 1,000 each time",
+              "About 1,000",
+              "Fine for modest sizes; copying still grows quadratically in the worst case"
+            ],
+            [
+              "Double the capacity",
+              "20",
+              "Amortised constant cost per append; may leave up to about half unused"
+            ],
+            [
+              "Grow by 1.5 times",
+              "About 35",
+              "Less unused space, somewhat more calls"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "count_growth.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    size_t capacity = 1;",
+            "    int doublings = 0;",
+            "",
+            "    while (capacity < 1000000) {",
+            "        capacity *= 2;",
+            "        doublings++;",
+            "    }",
+            "",
+            "    printf(\"reallocations: %d\\n\", doublings);",
+            "    printf(\"final capacity: %zu\\n\", capacity);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "reallocations: 20",
+            "final capacity: 1048576"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "shrinking",
+      "title": "Shrinking a Block",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a list will not grow any more, you can return the spare capacity. A shrinking request can also fail in principle, so use the same temporary pointer pattern. Failure is harmless here, since the larger block still holds your data."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "shrink_to_fit.c",
+          "lines": [
+            "if (list.size > 0) {",
+            "    int *tmp = realloc(list.items, list.size * sizeof *tmp);",
+            "    if (tmp != NULL) {",
+            "        list.items = tmp;",
+            "        list.capacity = list.size;",
+            "    }",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Avoid shrinking after every removal. A program that alternates between adding and removing would then reallocate constantly."
+        }
+      ]
+    },
+    {
+      "sectionId": "strings",
+      "title": "Growing Strings with realloc",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To append text, calculate the new length, add one byte for the terminator, resize and then copy."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "append_string.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "int append(char **text, const char *extra) {",
+            "    size_t old_len = (*text != NULL) ? strlen(*text) : 0;",
+            "    size_t add_len = strlen(extra);",
+            "",
+            "    char *tmp = realloc(*text, old_len + add_len + 1);",
+            "    if (tmp == NULL) {",
+            "        return -1;",
+            "    }",
+            "    memcpy(tmp + old_len, extra, add_len + 1);   /* copies the '\\0' too */",
+            "    *text = tmp;",
+            "    return 0;",
+            "}",
+            "",
+            "int main(void) {",
+            "    char *msg = NULL;",
+            "",
+            "    if (append(&msg, \"Learn \") != 0 ||",
+            "        append(&msg, \"C with \") != 0 ||",
+            "        append(&msg, \"Ashi Coder\") != 0) {",
+            "        free(msg);",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "",
+            "    printf(\"%s\\n\", msg);",
+            "    printf(\"length = %zu\\n\", strlen(msg));",
+            "    free(msg);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Learn C with Ashi Coder",
+            "length = 23"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "pointer-invalidation",
+      "title": "Pointer Invalidation After realloc",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Any pointer into the old block, such as a pointer to one element, becomes unusable after a successful <code>realloc</code>. This is one of the hardest bugs to find, because it appears only when the block moves."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "stale_pointer.c",
+          "lines": [
+            "int *first = &data[0];",
+            "int *tmp = realloc(data, bigger * sizeof *tmp);",
+            "if (tmp != NULL) {",
+            "    data = tmp;",
+            "    *first = 10;          /* WRONG: first refers to the old block */",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Store an <strong>index</strong> instead of a pointer, and compute the address again after resizing."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "use_index.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int *data = malloc(2 * sizeof *data);",
+            "    if (data == NULL) {",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    data[0] = 5;",
+            "    data[1] = 8;",
+            "",
+            "    size_t chosen = 1;                        /* remember the position */",
+            "",
+            "    int *tmp = realloc(data, 1000 * sizeof *tmp);",
+            "    if (tmp == NULL) {",
+            "        free(data);",
+            "        return EXIT_FAILURE;",
+            "    }",
+            "    data = tmp;",
+            "",
+            "    printf(\"chosen element = %d\\n\", data[chosen]);",
+            "    free(data);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "chosen element = 8"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "structs",
+      "title": "Resizing an Array of Structures",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same technique works for any element type. Using <code>sizeof *tmp</code> keeps the size correct even if the structure gains new members."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "students.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "struct Student {",
+            "    int roll;",
+            "    float marks;",
+            "};",
+            "",
+            "int main(void) {",
+            "    struct Student *list = NULL;",
+            "    size_t count = 0;",
+            "",
+            "    for (int i = 0; i < 3; i++) {",
+            "        struct Student *tmp = realloc(list, (count + 1) * sizeof *tmp);",
+            "        if (tmp == NULL) {",
+            "            free(list);",
+            "            return EXIT_FAILURE;",
+            "        }",
+            "        list = tmp;",
+            "        list[count].roll = 101 + i;",
+            "        list[count].marks = 70.0f + 5.0f * i;",
+            "        count++;",
+            "    }",
+            "",
+            "    for (size_t i = 0; i < count; i++) {",
+            "        printf(\"%d : %.1f\\n\", list[i].roll, list[i].marks);",
+            "    }",
+            "",
+            "    free(list);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "101 : 70.0",
+            "102 : 75.0",
+            "103 : 80.0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Growing by one element is acceptable for three records. For large lists, switch to capacity doubling."
+        }
+      ]
+    },
+    {
+      "sectionId": "realloc-comparison",
+      "title": "realloc vs Manual Resizing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You could resize a block yourself with <code>malloc</code>, <code>memcpy</code> and <code>free</code>. <code>realloc</code> is shorter and can avoid the copy altogether."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "realloc",
+            "malloc + memcpy + free"
+          ],
+          "rows": [
+            [
+              "Code length",
+              "One call plus a check",
+              "Several steps"
+            ],
+            [
+              "Resize in place",
+              "Possible",
+              "No"
+            ],
+            [
+              "Copying",
+              "Handled by the library",
+              "Written by you"
+            ],
+            [
+              "Old block on failure",
+              "Unchanged",
+              "Unchanged if you check before freeing"
+            ],
+            [
+              "Custom alignment from aligned_alloc",
+              "Not guaranteed to be kept",
+              "You can allocate with the required alignment"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Some systems also provide <code>reallocarray</code>, which takes a count and an element size and checks the multiplication. It is not part of ISO C, so confirm that your platform supports it."
+        }
+      ]
+    },
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How to Resize Safely — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Follow this path every time you call <code>realloc</code>."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            {
+              "id": "1",
+              "label": "▶️ Need a New Size",
+              "sublabel": "Compute and validate the new byte count",
+              "type": "start"
+            },
+            {
+              "id": "2",
+              "label": "📦 Call realloc",
+              "sublabel": "Store the result in a temporary pointer",
+              "type": "process"
+            },
+            {
+              "id": "3",
+              "label": "❓ Temporary is NULL?",
+              "sublabel": "Did the request fail?",
+              "type": "decision"
+            },
+            {
+              "id": "4",
+              "label": "⚠️ Keep the Old Block",
+              "sublabel": "Handle the error; free it when finished",
+              "type": "process"
+            },
+            {
+              "id": "5",
+              "label": "🔄 Update the Pointer",
+              "sublabel": "Assign the temporary to the original variable",
+              "type": "process"
+            },
+            {
+              "id": "6",
+              "label": "✍️ Initialise New Space",
+              "sublabel": "Added bytes are indeterminate",
+              "type": "process"
+            },
+            {
+              "id": "7",
+              "label": "🏁 Continue",
+              "sublabel": "Free the block exactly once later",
+              "type": "end"
+            }
+          ],
+          "edges": [
+            {
+              "from": "1",
+              "to": "2",
+              "label": "request"
+            },
+            {
+              "from": "2",
+              "to": "3",
+              "label": "returns"
+            },
+            {
+              "from": "3",
+              "to": "4",
+              "label": "true"
+            },
+            {
+              "from": "3",
+              "to": "5",
+              "label": "false"
+            },
+            {
+              "from": "5",
+              "to": "6",
+              "label": "if grown"
+            },
+            {
+              "from": "6",
+              "to": "7",
+              "label": "ready"
+            },
+            {
+              "from": "4",
+              "to": "7",
+              "label": "recover"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for realloc in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🛟",
+              "title": "Always Use a Temporary",
+              "text": "Replace the original pointer only after a successful result."
+            },
+            {
+              "icon": "📐",
+              "title": "Pass the Total Size",
+              "text": "Give the new full size, calculated as count multiplied by sizeof *p."
+            },
+            {
+              "icon": "📈",
+              "title": "Grow Geometrically",
+              "text": "Multiply the capacity instead of adding one element at a time."
+            },
+            {
+              "icon": "🔗",
+              "title": "Refresh Other Pointers",
+              "text": "Recalculate any address inside the block after resizing."
+            },
+            {
+              "icon": "🚫",
+              "title": "Avoid Size Zero",
+              "text": "Call free when you want to release memory."
+            },
+            {
+              "icon": "🔬",
+              "title": "Test with Sanitizers",
+              "text": "AddressSanitizer reports stale pointer use on the paths you run."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "realloc-proscons",
+      "title": "Using realloc — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>realloc</code> makes flexible containers easy, but resizing is not free of cost or risk."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            {
+              "title": "Preserves Data",
+              "text": "Existing contents are carried over automatically."
+            },
+            {
+              "title": "May Avoid Copying",
+              "text": "The allocator can extend a block in place when space allows."
+            },
+            {
+              "title": "Compact Code",
+              "text": "One call replaces a manual allocate, copy and release sequence."
+            }
+          ],
+          "cons": [
+            {
+              "title": "Pointers Become Invalid",
+              "text": "Every saved address into the block must be refreshed."
+            },
+            {
+              "title": "Unpredictable Timing",
+              "text": "A call that moves a large block takes noticeably longer."
+            },
+            {
+              "title": "Easy to Leak",
+              "text": "Assigning the result directly to the original pointer loses data on failure."
+            },
+            {
+              "title": "New Space Is Not Initialised",
+              "text": "You must fill the added region before reading it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with realloc in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These are the errors to look for whenever code resizes memory."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Assigning directly to the original pointer",
+              "text": " — failure causes a leak."
+            },
+            {
+              "strong": "Passing the extra size only",
+              "text": " — the second argument is the new total."
+            },
+            {
+              "strong": "Forgetting sizeof",
+              "text": " — realloc counts bytes, not elements."
+            },
+            {
+              "strong": "Ignoring the returned pointer",
+              "text": " — the block may have moved."
+            },
+            {
+              "strong": "Using old element pointers",
+              "text": " — they are invalid after a successful resize."
+            },
+            {
+              "strong": "Reading the new region",
+              "text": " — its contents are indeterminate."
+            },
+            {
+              "strong": "Resizing a local array",
+              "text": " — only memory from allocation functions may be passed."
+            },
+            {
+              "strong": "Passing a pointer into the middle of a block",
+              "text": " — use the address originally returned."
+            },
+            {
+              "strong": "Calling realloc on freed memory",
+              "text": " — this is undefined behaviour."
+            },
+            {
+              "strong": "Using size zero to free",
+              "text": " — call free instead."
+            },
+            {
+              "strong": "Changing a pointer parameter only locally",
+              "text": " — return the new pointer or pass a pointer to a pointer."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program reads values until a marker is found, grows the array by doubling, then reports the count, capacity and sum. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "collector.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "",
+            "int main(void) {",
+            "    int input[] = {42, 17, 8, 93, 25, 61, -1};   /* -1 marks the end */",
+            "    int *values = NULL;",
+            "    size_t size = 0, capacity = 0;",
+            "",
+            "    for (size_t i = 0; input[i] != -1; i++) {",
+            "        if (size == capacity) {",
+            "            size_t new_cap = capacity ? capacity * 2 : 2;",
+            "            int *tmp = realloc(values, new_cap * sizeof *tmp);",
+            "            if (tmp == NULL) {",
+            "                free(values);",
+            "                return EXIT_FAILURE;",
+            "            }",
+            "            values = tmp;",
+            "            capacity = new_cap;",
+            "        }",
+            "        values[size++] = input[i];",
+            "    }",
+            "",
+            "    long sum = 0;",
+            "    for (size_t i = 0; i < size; i++) {",
+            "        sum += values[i];",
+            "    }",
+            "",
+            "    printf(\"count = %zu\\n\", size);",
+            "    printf(\"capacity = %zu\\n\", capacity);",
+            "    printf(\"sum = %ld\\n\", sum);",
+            "",
+            "    free(values);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "count = 6",
+            "capacity = 8",
+            "sum = 246"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    int input[] = {42, 17, 8, 93, 25, 61, -1};   /* -1 marks the end */\n    int *values = NULL;\n    size_t size = 0, capacity = 0;\n\n    for (size_t i = 0; input[i] != -1; i++) {\n        if (size == capacity) {\n            size_t new_cap = capacity ? capacity * 2 : 2;\n            int *tmp = realloc(values, new_cap * sizeof *tmp);\n            if (tmp == NULL) {\n                free(values);\n                return EXIT_FAILURE;\n            }\n            values = tmp;\n            capacity = new_cap;\n        }\n        values[size++] = input[i];\n    }\n\n    long sum = 0;\n    for (size_t i = 0; i < size; i++) {\n        sum += values[i];\n    }\n\n    printf(\"count = %zu\\n\", size);\n    printf(\"capacity = %zu\\n\", capacity);\n    printf(\"sum = %ld\\n\", sum);\n\n    free(values);\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand realloc?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "☑️ I know what the size argument means",
+              "text": " — the new total number of bytes."
+            },
+            {
+              "strong": "☑️ I use a temporary pointer",
+              "text": " — so a failure never loses my data."
+            },
+            {
+              "strong": "☑️ I know what is preserved",
+              "text": " — contents up to the smaller of the two sizes."
+            },
+            {
+              "strong": "☑️ I initialise added space",
+              "text": " — it is indeterminate."
+            },
+            {
+              "strong": "☑️ I understand invalidation",
+              "text": " — old pointers into the block must not be used."
+            },
+            {
+              "strong": "☑️ I can build a growable array",
+              "text": " — with size, capacity and doubling."
+            },
+            {
+              "strong": "☑️ I avoid size zero",
+              "text": " — and release memory with free."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "C realloc — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>realloc</code> is a favourite in <strong>technical interviews and lab vivas</strong> because one line of code can hide a leak, a stale pointer or both."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does realloc do?",
+              "a": "It changes the size of a previously allocated block and returns a pointer to the resized block. Contents are preserved up to the smaller of the old and new sizes. It is declared in <stdlib.h>.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What happens if realloc fails?",
+              "a": "It returns NULL. The original block is not freed or modified, so the old pointer remains valid.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why should the result not be assigned directly to the original pointer?",
+              "a": "On failure the NULL result overwrites the only reference to the old block, which leaks memory and loses access to the data.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. Can realloc move a block?",
+              "a": "Yes. It may allocate a new block, copy the data and free the old one. Pointers into the old block must not be used after a successful call.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What does realloc(NULL, 100) do?",
+              "a": "It behaves like malloc(100).",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What about realloc(p, 0)?",
+              "a": "Older implementations behaved differently from one another, and C23 makes the call undefined. Use free(p) to release memory.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. Why is doubling the capacity preferred?",
+              "a": "It keeps the number of reallocations logarithmic in the final size, giving amortised constant time per append.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Can realloc be used on a stack array?",
+              "a": "No. The pointer must be NULL or come from an allocation function. Passing the address of a local array is undefined behaviour.",
+              "tag": "Must Know"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of realloc",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Write the statements to resize int *p to hold 20 integers safely.",
+              "a": "int *tmp = realloc(p, 20 * sizeof *tmp); if (tmp != NULL) { p = tmp; } else { /* handle the error; p is still valid */ }",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. A block of 4 ints is resized to 10. How many elements keep known values?",
+              "a": "The first 4, provided they were initialised before. The remaining 6 are indeterminate.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. A block of 10 ints is successfully resized to 3. Which indexes are still valid?",
+              "a": "Only 0, 1 and 2. Accessing index 3 or higher is undefined behaviour.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is wrong with: realloc(p, 50 * sizeof *p); p[49] = 1;",
+              "a": "The returned pointer is ignored. The block may have moved, or the call may have failed. Store the result in a temporary pointer, check it and assign it to p.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A capacity starts at 4 and doubles when full. What is the capacity after 20 elements are appended?",
+              "a": "32. The capacity goes 4, 8, 16 and then 32.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What is wrong with: int arr[5]; int *q = realloc(arr, 10 * sizeof *q);",
+              "a": "arr was not obtained from an allocation function, so the behaviour is undefined. Allocate the first block with malloc and copy the data if needed.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Why does this fail to update the caller: void grow(int *p) { p = realloc(p, 100 * sizeof *p); }",
+              "a": "The pointer is passed by value. The caller keeps the old address, which may now be invalid. It also loses the old block's address locally if realloc fails. Accept int **p, use a temporary and report success or failure.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Two pointers p and q refer to the same block. After p is successfully reallocated, can q be used?",
+              "a": "No. q still holds the old pointer value. Assign q again from the new p.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Resize with Care",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>realloc</code> lets your data structures follow the size of your data. A temporary pointer, a correct total size and a sensible growth plan prevent most of its problems."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know its syntax and special cases, what it preserves, how to build growable arrays and strings, and why old pointers must be refreshed."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Size argument",
+              "✅ New total bytes, not the increase"
+            ],
+            [
+              "Failure",
+              "✅ NULL, and the old block survives"
+            ],
+            [
+              "Safe pattern",
+              "✅ Temporary pointer, check, then assign"
+            ],
+            [
+              "New space",
+              "✅ Indeterminate until written"
+            ],
+            [
+              "Old pointers",
+              "✅ Do not use them after success"
+            ],
+            [
+              "Growth",
+              "✅ Double the capacity for long lists"
+            ],
+            [
+              "Release",
+              "✅ Use free, not size zero"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will study <strong>free in C</strong> and learn how to release memory without leaks or double frees."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> never give up the old pointer until you hold a good new one. 🔄"
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Do I need to free the old pointer after a successful realloc?",
+        "a": "No. If the block moved, realloc has already released the old one. Freeing it again is an error."
+      },
+      {
+        "q": "Is the address always changed by realloc?",
+        "a": "No. It may stay the same or change. Your code must work in both cases."
+      },
+      {
+        "q": "Can realloc reduce the size of a block?",
+        "a": "Yes. Contents up to the new size are preserved."
+      },
+      {
+        "q": "Does realloc zero the new memory?",
+        "a": "No. The added bytes are indeterminate."
+      },
+      {
+        "q": "Can I use realloc on memory from calloc?",
+        "a": "Yes. It works on blocks from malloc, calloc and realloc."
+      },
+      {
+        "q": "How do I know the current size of a block?",
+        "a": "Standard C cannot tell you from the pointer. Keep the size and capacity in your own variables."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← C calloc",
+      "path": "/c/c-calloc/"
+    },
+    "next": {
+      "label": "Next: C free() Memory Function →",
+      "path": "/c/c-free/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Header",
+        "dd": "<stdlib.h>"
+      },
+      {
+        "dt": "Syntax",
+        "dd": "void *realloc(void *ptr, size_t size);"
+      },
+      {
+        "dt": "On failure",
+        "dd": "Returns NULL; old block kept"
+      },
+      {
+        "dt": "NULL pointer",
+        "dd": "Acts like malloc"
+      },
+      {
+        "dt": "Safe pattern",
+        "dd": "Assign to a temporary first"
+      },
+      {
+        "dt": "Release with",
+        "dd": "free(p)"
+      }
+    ],
+    "tags": [
+      "C realloc",
+      "Dynamic Memory Allocation",
+      "Resize Array",
+      "Dynamic Array",
+      "malloc",
+      "calloc",
+      "free",
+      "Memory Leak",
+      "Dangling Pointer",
+      "Capacity Doubling",
+      "Dynamic String",
+      "Heap Memory",
+      "Pointers"
+    ]
+  }
+}
