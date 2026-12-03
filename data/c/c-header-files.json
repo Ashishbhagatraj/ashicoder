@@ -1,0 +1,1547 @@
+{
+  "meta": {
+    "title": "C Header Files | #include, User-Defined Headers & Include Guards Explained | Ashi Coder",
+    "description": "Complete guide to header files in C. Learn #include, standard and user-defined headers, angle brackets vs quotes, declaration vs definition, include guards, extern, static inline, opaque types, circular dependencies, multi-file projects and interview questions.",
+    "keywords": "c header files, header file in c, #include in c, user defined header file in c, standard header files in c, include guards c, pragma once, extern variable c, declaration vs definition c, forward declaration c, circular dependency c, multi file program in c, static inline c, opaque pointer c",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-header-files/",
+    "ogTitle": "C Header Files | #include, User-Defined Headers & Include Guards Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to C header files: includes, custom headers, include guards, extern, forward declarations and clean multi-file project design.",
+    "ogUrl": "https://ashicoder.com/c/c-header-files/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "12 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-03",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 3485
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C Header Files"
+    }
+  ],
+  "articleHeader": {
+    "badge": "📚 C Modular Programming",
+    "title": "Header Files in C — Complete Guide with Examples",
+    "subtitle": "Learn how C programs are split into clean, reusable modules: #include, standard and user-defined headers, include guards, extern variables, forward declarations and professional project structure."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-03",
+      "value": "-----"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "12 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-header-file",
+      "title": "What Is a Header File in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every C program you have written begins with a line such as <code>#include &lt;stdio.h&gt;</code>. That <code>.h</code> file is a <strong>header file</strong>: a text file that holds <strong>declarations and definitions meant to be shared</strong> between several source files."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A header works like a public notice board. It tells other files <em>what exists</em>: function prototypes, type definitions, constants and macros. The code that does the actual work usually lives in a matching <code>.c</code> file. This separation of <strong>interface</strong> from <strong>implementation</strong> is the foundation of every large C project."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In this guide you will learn how <code>#include</code> works, what belongs in a header and what does not, how to write your own multi-file programs, how to prevent double inclusion and circular dependencies, and how professionals organise headers."
+        }
+      ]
+    },
+    {
+      "sectionId": "header-types",
+      "title": "Types of Header Files at a Glance",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Type",
+            "Supplied By",
+            "Include Form",
+            "Examples"
+          ],
+          "rows": [
+            [
+              "Standard library header",
+              "The C implementation",
+              "#include <name.h>",
+              "stdio.h, stdlib.h, string.h"
+            ],
+            [
+              "System or platform header",
+              "The operating system or toolchain",
+              "#include <name.h>",
+              "unistd.h (POSIX), windows.h"
+            ],
+            [
+              "Third-party library header",
+              "An installed library",
+              "#include <name.h>",
+              "curl/curl.h, sqlite3.h"
+            ],
+            [
+              "User-defined header",
+              "You or your team",
+              "#include \"name.h\"",
+              "calculator.h, student.h"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Only the first group is guaranteed by the C standard. Platform headers such as <code>unistd.h</code> may be unavailable on other systems, so code that depends on them is less portable."
+        }
+      ]
+    },
+    {
+      "sectionId": "include-directive",
+      "title": "How the #include Directive Works",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>#include</code> is a <strong>preprocessor directive</strong>. It is replaced by the entire contents of the named file, and any <code>#include</code> lines inside that file are processed in the same way. The compiler then sees one large <strong>translation unit</strong>."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            {
+              "id": "1",
+              "label": "📄 Read main.c",
+              "sublabel": "The preprocessor scans the source file",
+              "type": "start"
+            },
+            {
+              "id": "2",
+              "label": "❓ Found #include?",
+              "sublabel": "Checked for each directive line",
+              "type": "decision"
+            },
+            {
+              "id": "3",
+              "label": "🔎 Locate the Header",
+              "sublabel": "Search the configured include directories",
+              "type": "process"
+            },
+            {
+              "id": "4",
+              "label": "📋 Insert Its Contents",
+              "sublabel": "Nested includes are processed too",
+              "type": "process"
+            },
+            {
+              "id": "5",
+              "label": "🧠 Compile Translation Unit",
+              "sublabel": "Each .c file is compiled separately",
+              "type": "process"
+            },
+            {
+              "id": "6",
+              "label": "🔗 Link Object Files",
+              "sublabel": "Calls are connected to definitions",
+              "type": "end"
+            }
+          ],
+          "edges": [
+            {
+              "from": "1",
+              "to": "2",
+              "label": "scan"
+            },
+            {
+              "from": "2",
+              "to": "3",
+              "label": "yes"
+            },
+            {
+              "from": "3",
+              "to": "4",
+              "label": "found"
+            },
+            {
+              "from": "4",
+              "to": "2",
+              "label": "continue scanning"
+            },
+            {
+              "from": "2",
+              "to": "5",
+              "label": "no more"
+            },
+            {
+              "from": "5",
+              "to": "6",
+              "label": "object files"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A header is therefore <strong>not compiled on its own</strong> in a normal build. It becomes part of every <code>.c</code> file that includes it."
+        }
+      ]
+    },
+    {
+      "sectionId": "angle-vs-quotes",
+      "title": "Angle Brackets vs Double Quotes",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#include <stdio.h>        /* implementation and system headers */",
+            "#include \"calculator.h\"   /* your own project headers          */"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "#include <file.h>",
+            "#include \"file.h\""
+          ],
+          "rows": [
+            [
+              "Intended for",
+              "Standard and installed library headers",
+              "Headers belonging to your project"
+            ],
+            [
+              "Typical search order",
+              "Configured system include directories",
+              "The including file's directory first, then the same places as the angle form"
+            ],
+            [
+              "Affected by -I",
+              "Yes",
+              "Yes"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The exact search locations are <strong>implementation-defined</strong>; the table describes the behaviour of common compilers such as GCC and Clang. If headers live in a separate folder, tell the compiler with the <code>-I</code> option."
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "Adding an include directory",
+          "lines": [
+            "gcc -Iinclude src/main.c src/calculator.c -o app",
+            "gcc -H main.c -c        # print every header that gets included"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "standard-headers",
+      "title": "Important Standard Header Files",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Header",
+            "Purpose",
+            "Commonly Used Names"
+          ],
+          "rows": [
+            [
+              "stdio.h",
+              "Input and output",
+              "printf, scanf, fopen, fgets"
+            ],
+            [
+              "stdlib.h",
+              "General utilities and memory",
+              "malloc, free, exit, strtol"
+            ],
+            [
+              "string.h",
+              "Strings and memory blocks",
+              "strlen, strcmp, memcpy"
+            ],
+            [
+              "math.h",
+              "Mathematical functions",
+              "sqrt, pow, fabs"
+            ],
+            [
+              "ctype.h",
+              "Character classification",
+              "isdigit, isalpha, toupper"
+            ],
+            [
+              "stdbool.h",
+              "Boolean convenience names (before C23)",
+              "bool, true, false"
+            ],
+            [
+              "stdint.h",
+              "Fixed-width integer types",
+              "int32_t, uint8_t, SIZE_MAX"
+            ],
+            [
+              "stddef.h",
+              "Core definitions",
+              "size_t, NULL, offsetof"
+            ],
+            [
+              "limits.h",
+              "Integer type limits",
+              "INT_MAX, CHAR_BIT"
+            ],
+            [
+              "float.h",
+              "Floating-point limits",
+              "DBL_MAX, FLT_EPSILON"
+            ],
+            [
+              "time.h",
+              "Date and time",
+              "time, clock, strftime"
+            ],
+            [
+              "assert.h",
+              "Debugging checks",
+              "assert"
+            ],
+            [
+              "errno.h",
+              "Error reporting",
+              "errno, ERANGE"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "standard_headers.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <limits.h>",
+            "#include <stdint.h>",
+            "#include <string.h>",
+            "#include <ctype.h>",
+            "#include <math.h>",
+            "",
+            "int main(void) {",
+            "    char word[] = \"header\";",
+            "    int32_t id = 1001;",
+            "",
+            "    printf(\"CHAR_BIT   = %d\\n\", CHAR_BIT);",
+            "    printf(\"int32_t    = %zu bytes\\n\", sizeof id);",
+            "    printf(\"strlen     = %zu\\n\", strlen(word));",
+            "    printf(\"toupper    = %c\\n\", toupper((unsigned char)word[0]));",
+            "    printf(\"fabs(-2.5) = %.1f\\n\", fabs(-2.5));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "CHAR_BIT   = 8",
+            "int32_t    = 4 bytes",
+            "strlen     = 6",
+            "toupper    = H",
+            "fabs(-2.5) = 2.5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On many Unix-like systems, programs that use functions from <code>math.h</code> must also link the maths library by adding <code>-lm</code> at the end of the command. Including the header supplies the declarations; <strong>linking supplies the code</strong>."
+        }
+      ]
+    },
+    {
+      "sectionId": "declaration-vs-definition",
+      "title": "Declaration vs Definition",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To use headers correctly, you must separate two ideas. A <strong>declaration</strong> introduces a name and its type. A <strong>definition</strong> also creates the thing: it provides a function body or reserves storage."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Item",
+            "Declaration (suits a header)",
+            "Definition (suits a .c file)"
+          ],
+          "rows": [
+            [
+              "Function",
+              "int add(int a, int b);",
+              "int add(int a, int b) { return a + b; }"
+            ],
+            [
+              "Global variable",
+              "extern int counter;",
+              "int counter = 0;"
+            ],
+            [
+              "Structure",
+              "struct Node;",
+              "struct Node { int data; };"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A program may repeat a compatible declaration many times, but a function or global variable with external linkage must have <strong>only one definition</strong> across all files. A complete structure type is the usual exception in practice: its definition goes in a header when other files need to see the members."
+        }
+      ]
+    },
+    {
+      "sectionId": "what-goes-in-header",
+      "title": "What Belongs in a Header File",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Put in the Header",
+            "Keep in the .c File"
+          ],
+          "rows": [
+            [
+              "Function prototypes of the public interface",
+              "Function bodies"
+            ],
+            [
+              "extern declarations of shared variables",
+              "Definitions of those variables"
+            ],
+            [
+              "typedef, struct, union and enum types that users need",
+              "Private helper types"
+            ],
+            [
+              "Public macros and constants",
+              "Macros used only internally"
+            ],
+            [
+              "static inline functions that are small",
+              "static helper functions"
+            ],
+            [
+              "The #include lines the header itself needs",
+              "Includes needed only by the implementation"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A simple test helps: <strong>if another file needs it in order to use your module, it goes in the header</strong>. Everything else stays private."
+        }
+      ]
+    },
+    {
+      "sectionId": "create-own-header",
+      "title": "Creating Your Own Header File",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is a complete three-file program. The header declares the interface, <code>calculator.c</code> implements it, and <code>main.c</code> uses it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "calculator.h",
+          "lines": [
+            "#ifndef CALCULATOR_H",
+            "#define CALCULATOR_H",
+            "",
+            "int add(int a, int b);",
+            "int multiply(int a, int b);",
+            "",
+            "#endif /* CALCULATOR_H */"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "calculator.c",
+          "lines": [
+            "#include \"calculator.h\"",
+            "",
+            "int add(int a, int b) {",
+            "    return a + b;",
+            "}",
+            "",
+            "int multiply(int a, int b) {",
+            "    return a * b;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "main.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include \"calculator.h\"",
+            "",
+            "int main(void) {",
+            "    printf(\"add      = %d\\n\", add(6, 4));",
+            "    printf(\"multiply = %d\\n\", multiply(6, 4));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "Build and run",
+          "lines": [
+            "gcc -Wall -Wextra main.c calculator.c -o app",
+            "./app"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "add      = 10",
+            "multiply = 24"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that <code>calculator.c</code> includes its <strong>own header</strong>. This lets the compiler report a mismatch if a prototype and its definition ever disagree. Notice too that you compile the <code>.c</code> files, never the header."
+        }
+      ]
+    },
+    {
+      "sectionId": "include-guards",
+      "title": "Include Guards — Preventing Double Inclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Headers often include other headers, so the same file can easily reach one translation unit twice. If it defines a structure, the second copy causes a <strong>redefinition error</strong>. An <strong>include guard</strong> prevents this."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Pattern",
+          "lines": [
+            "#ifndef PROJECT_MODULE_H",
+            "#define PROJECT_MODULE_H",
+            "",
+            "/* header contents */",
+            "",
+            "#endif /* PROJECT_MODULE_H */"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "First inclusion",
+              "text": " — the guard macro is not defined, so it is defined and the contents are processed."
+            },
+            {
+              "strong": "Later inclusions",
+              "text": " — the macro already exists, so everything up to #endif is skipped."
+            },
+            {
+              "strong": "Unique names",
+              "text": " — two headers sharing a guard name will silently hide one another."
+            },
+            {
+              "strong": "Avoid reserved names",
+              "text": " — do not begin a guard with two underscores, or an underscore followed by a capital letter."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Include Guard",
+            "#pragma once"
+          ],
+          "rows": [
+            [
+              "Part of the C standard",
+              "Yes, built from standard directives",
+              "No"
+            ],
+            [
+              "Needs a unique name",
+              "Yes",
+              "No"
+            ],
+            [
+              "Support",
+              "Every conforming compiler",
+              "Most widely used compilers"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Guards work <strong>within a single translation unit</strong>. They do not stop two different <code>.c</code> files from each receiving a copy, so they cannot cure a multiple definition error at link time."
+        }
+      ]
+    },
+    {
+      "sectionId": "extern-variables",
+      "title": "Sharing Global Variables with extern",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To share a variable between files, <strong>declare it with <code>extern</code> in the header</strong> and <strong>define it in exactly one <code>.c</code> file</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "counter.h",
+          "lines": [
+            "#ifndef COUNTER_H",
+            "#define COUNTER_H",
+            "",
+            "extern int counter;          /* declaration only */",
+            "",
+            "void increment(void);",
+            "",
+            "#endif /* COUNTER_H */"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "counter.c",
+          "lines": [
+            "#include \"counter.h\"",
+            "",
+            "int counter = 0;             /* the one and only definition */",
+            "",
+            "void increment(void) {",
+            "    counter++;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "main.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include \"counter.h\"",
+            "",
+            "int main(void) {",
+            "    increment();",
+            "    increment();",
+            "    printf(\"counter = %d\\n\", counter);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "Build and run",
+          "lines": [
+            "gcc -Wall -Wextra main.c counter.c -o app",
+            "./app"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "counter = 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If you write <code>int counter = 0;</code> in the header, every file that includes it creates its own definition, and the linker reports <em>multiple definition of 'counter'</em>. Use shared globals sparingly: access functions usually make a cleaner design."
+        }
+      ]
+    },
+    {
+      "sectionId": "static-inline",
+      "title": "static inline Functions in Headers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Normally a function body does not belong in a header. A small <strong><code>static inline</code></strong> function is the accepted exception. The <code>static</code> keyword gives each translation unit its own private version, so the linker sees no conflict, while <code>inline</code> suggests that calls may be expanded in place."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "math_utils.h",
+          "lines": [
+            "#ifndef MATH_UTILS_H",
+            "#define MATH_UTILS_H",
+            "",
+            "static inline int clamp(int value, int low, int high) {",
+            "    if (value < low) {",
+            "        return low;",
+            "    }",
+            "    return value > high ? high : value;",
+            "}",
+            "",
+            "#endif /* MATH_UTILS_H */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Unlike a function-like macro, this version checks types and evaluates every argument exactly once. Keep such functions short, because changing one forces every file that includes the header to be rebuilt."
+        }
+      ]
+    },
+    {
+      "sectionId": "opaque-types",
+      "title": "Information Hiding with Opaque Types",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A header does not have to reveal everything. By declaring only <code>typedef struct Stack Stack;</code>, you let users hold a <strong>pointer</strong> to a stack without seeing its members. The layout stays private in the <code>.c</code> file and can change without affecting callers' source code."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "stack.h",
+          "lines": [
+            "#ifndef STACK_H",
+            "#define STACK_H",
+            "",
+            "#include <stdbool.h>",
+            "",
+            "typedef struct Stack Stack;      /* opaque type: layout is hidden */",
+            "",
+            "Stack *stack_create(void);",
+            "bool   stack_push(Stack *s, int value);",
+            "bool   stack_pop(Stack *s, int *value);",
+            "void   stack_destroy(Stack *s);",
+            "",
+            "#endif /* STACK_H */"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "stack.c",
+          "lines": [
+            "#include <stdlib.h>",
+            "#include \"stack.h\"",
+            "",
+            "#define CAPACITY 16              /* private to this file */",
+            "",
+            "struct Stack {",
+            "    int items[CAPACITY];",
+            "    int count;",
+            "};",
+            "",
+            "Stack *stack_create(void) {",
+            "    return calloc(1, sizeof(Stack));",
+            "}",
+            "",
+            "bool stack_push(Stack *s, int value) {",
+            "    if (s->count == CAPACITY) {",
+            "        return false;",
+            "    }",
+            "    s->items[s->count++] = value;",
+            "    return true;",
+            "}",
+            "",
+            "bool stack_pop(Stack *s, int *value) {",
+            "    if (s->count == 0) {",
+            "        return false;",
+            "    }",
+            "    *value = s->items[--s->count];",
+            "    return true;",
+            "}",
+            "",
+            "void stack_destroy(Stack *s) {",
+            "    free(s);",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "main.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include \"stack.h\"",
+            "",
+            "int main(void) {",
+            "    Stack *s = stack_create();",
+            "    if (s == NULL) {",
+            "        return 1;",
+            "    }",
+            "",
+            "    stack_push(s, 10);",
+            "    stack_push(s, 20);",
+            "    stack_push(s, 30);",
+            "",
+            "    int value;",
+            "    while (stack_pop(s, &value)) {",
+            "        printf(\"popped %d\\n\", value);",
+            "    }",
+            "",
+            "    stack_destroy(s);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "Build and run",
+          "lines": [
+            "gcc -Wall -Wextra main.c stack.c -o app",
+            "./app"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "popped 30",
+            "popped 20",
+            "popped 10"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This technique is widely used in professional libraries. The standard <code>FILE</code> type is used in a similar spirit: you work with a <code>FILE *</code> and never depend on its internal fields."
+        }
+      ]
+    },
+    {
+      "sectionId": "circular-dependency",
+      "title": "Circular Dependencies and Forward Declarations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>circular dependency</strong> occurs when <code>a.h</code> includes <code>b.h</code> and <code>b.h</code> includes <code>a.h</code>. Include guards stop endless inclusion, but one header is then processed before the type it needs has been declared."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a header only needs a <strong>pointer</strong> to a type, use a <strong>forward declaration</strong> instead of including the other header."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "teacher.h",
+          "lines": [
+            "#ifndef TEACHER_H",
+            "#define TEACHER_H",
+            "",
+            "struct Course;                      /* forward declaration */",
+            "",
+            "struct Teacher {",
+            "    struct Course *course;          /* a pointer is enough */",
+            "};",
+            "",
+            "#endif /* TEACHER_H */"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "course.h",
+          "lines": [
+            "#ifndef COURSE_H",
+            "#define COURSE_H",
+            "",
+            "struct Teacher;                     /* forward declaration */",
+            "",
+            "struct Course {",
+            "    struct Teacher *teacher;",
+            "};",
+            "",
+            "#endif /* COURSE_H */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A forward-declared structure is an <strong>incomplete type</strong>. You may declare pointers to it, but you cannot create an object of it, apply <code>sizeof</code> to it or access its members until the full definition is visible."
+        }
+      ]
+    },
+    {
+      "sectionId": "project-structure",
+      "title": "Organising a Multi-File Project",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "As a project grows, a predictable folder layout saves time."
+        },
+        {
+          "type": "codeBox",
+          "lang": "📁 Structure",
+          "label": "Project layout",
+          "lines": [
+            "project/",
+            "├── include/",
+            "│   ├── calculator.h",
+            "│   └── student.h",
+            "├── src/",
+            "│   ├── main.c",
+            "│   ├── calculator.c",
+            "│   └── student.c",
+            "└── Makefile"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🛠️ Make",
+          "label": "Makefile",
+          "lines": [
+            "CC     = gcc",
+            "CFLAGS = -Wall -Wextra -Iinclude -MMD",
+            "OBJS   = src/main.o src/calculator.o src/student.o",
+            "",
+            "app: $(OBJS)",
+            "\t$(CC) $(OBJS) -o app",
+            "",
+            "-include $(OBJS:.o=.d)",
+            "",
+            "clean:",
+            "\trm -f app $(OBJS) $(OBJS:.o=.d)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>-MMD</code> option makes GCC and Clang record which headers each object file depends on. When a header changes, <code>make</code> then rebuilds exactly the affected files. Remember that Makefile command lines must begin with a <strong>tab</strong> character."
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for Header Files",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🛡️",
+              "title": "Guard Every Header",
+              "text": "Use an include guard with a name unique to your project and module."
+            },
+            {
+              "icon": "📦",
+              "title": "Make Headers Self-Contained",
+              "text": "A header should compile when included first, because it includes whatever it depends on."
+            },
+            {
+              "icon": "🔒",
+              "title": "Expose Only the Interface",
+              "text": "Keep private types, helpers and constants in the .c file."
+            },
+            {
+              "icon": "🪶",
+              "title": "Include Only What You Need",
+              "text": "Fewer includes mean faster builds and fewer hidden dependencies."
+            },
+            {
+              "icon": "🧾",
+              "title": "Document the Contract",
+              "text": "Comment each prototype with its purpose, parameters, return value and ownership rules."
+            },
+            {
+              "icon": "🔗",
+              "title": "Include Your Own Header",
+              "text": "Each implementation file should include its header so mismatches are caught."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "modular-proscons",
+      "title": "Splitting Code into Headers — Advantages and Costs",
+      "blocks": [
+        {
+          "type": "prosConsTable",
+          "pros": [
+            {
+              "title": "Reusability",
+              "text": "One module can serve many programs without copying code."
+            },
+            {
+              "title": "Clear Interfaces",
+              "text": "A reader learns what a module offers by reading a short header."
+            },
+            {
+              "title": "Faster Rebuilds",
+              "text": "Only the changed source files and their dependants need recompiling."
+            },
+            {
+              "title": "Team Work",
+              "text": "Different people can implement different modules against agreed headers."
+            }
+          ],
+          "cons": [
+            {
+              "title": "More Files to Manage",
+              "text": "Small programs can feel heavier when split too early."
+            },
+            {
+              "title": "Build Setup Required",
+              "text": "Multiple files usually call for a Makefile or another build tool."
+            },
+            {
+              "title": "Rebuild Ripples",
+              "text": "Editing a widely included header can recompile much of the project."
+            },
+            {
+              "title": "Dependency Mistakes",
+              "text": "Careless includes lead to cycles and confusing errors."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with Header Files",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These problems account for most header-related build failures."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Missing include guard",
+              "text": " — a second inclusion can redefine types."
+            },
+            {
+              "strong": "Defining variables in a header",
+              "text": " — several source files then define the same symbol and linking fails."
+            },
+            {
+              "strong": "Putting ordinary function bodies in a header",
+              "text": " — every including file gets a definition."
+            },
+            {
+              "strong": "Including a .c file",
+              "text": " — it often leads to duplicate definitions; compile and link it instead."
+            },
+            {
+              "strong": "Forgetting to compile the implementation file",
+              "text": " — the linker reports an undefined reference."
+            },
+            {
+              "strong": "Wrong include form",
+              "text": " — use quotes for your own headers and angle brackets for library headers."
+            },
+            {
+              "strong": "Relying on indirect includes",
+              "text": " — include the header that declares what you use."
+            },
+            {
+              "strong": "Reusing a standard header name",
+              "text": " — a local file called string.h or time.h can cause confusing conflicts."
+            },
+            {
+              "strong": "Forgetting -lm",
+              "text": " — math.h declares the functions, but some systems need the library linked."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Error Message",
+            "Likely Cause",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "fatal error: calculator.h: No such file or directory",
+              "Header not on the search path",
+              "Check the name or add -I"
+            ],
+            [
+              "undefined reference to 'add'",
+              "Implementation not linked",
+              "Add calculator.c or its object file"
+            ],
+            [
+              "multiple definition of 'counter'",
+              "Variable defined in a header",
+              "Use extern in the header and define once"
+            ],
+            [
+              "redefinition of 'struct Student'",
+              "Header processed twice",
+              "Add an include guard"
+            ],
+            [
+              "implicit declaration of function",
+              "Missing prototype or include",
+              "Include the correct header"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This small student-result module combines a guard, a constant, a type, a <code>static inline</code> function and an ordinary prototype."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "student.h",
+          "lines": [
+            "#ifndef STUDENT_H",
+            "#define STUDENT_H",
+            "",
+            "#include <stddef.h>",
+            "",
+            "#define PASS_MARK 40",
+            "",
+            "typedef struct {",
+            "    const char *name;",
+            "    int         marks;",
+            "} Student;",
+            "",
+            "static inline int student_passed(const Student *s) {",
+            "    return s->marks >= PASS_MARK;",
+            "}",
+            "",
+            "double class_average(const Student *list, size_t count);",
+            "",
+            "#endif /* STUDENT_H */"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "student.c",
+          "lines": [
+            "#include \"student.h\"",
+            "",
+            "double class_average(const Student *list, size_t count) {",
+            "    if (count == 0) {",
+            "        return 0.0;",
+            "    }",
+            "    int total = 0;",
+            "    for (size_t i = 0; i < count; i++) {",
+            "        total += list[i].marks;",
+            "    }",
+            "    return (double)total / count;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "main.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include \"student.h\"",
+            "",
+            "int main(void) {",
+            "    Student list[] = { {\"Asha\", 82}, {\"Ravi\", 35}, {\"Meena\", 66} };",
+            "    size_t count = sizeof list / sizeof list[0];",
+            "",
+            "    for (size_t i = 0; i < count; i++) {",
+            "        printf(\"%-5s %3d %s\\n\", list[i].name, list[i].marks,",
+            "               student_passed(&list[i]) ? \"Pass\" : \"Fail\");",
+            "    }",
+            "    printf(\"Average = %.2f\\n\", class_average(list, count));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "Build and run",
+          "lines": [
+            "gcc -Wall -Wextra main.c student.c -o app",
+            "./app"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Asha   82 Pass",
+            "Ravi   35 Fail",
+            "Meena  66 Pass",
+            "Average = 61.00"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The editor holds a single-file version of the program. To practise modular programming, split it back into three files on your own computer."
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\n#include <stddef.h>\n\n#define PASS_MARK 40\n\ntypedef struct {\n    const char *name;\n    int         marks;\n} Student;\n\nstatic inline int student_passed(const Student *s) {\n    return s->marks >= PASS_MARK;\n}\n\ndouble class_average(const Student *list, size_t count);\n\ndouble class_average(const Student *list, size_t count) {\n    if (count == 0) {\n        return 0.0;\n    }\n    int total = 0;\n    for (size_t i = 0; i < count; i++) {\n        total += list[i].marks;\n    }\n    return (double)total / count;\n}\n\nint main(void) {\n    Student list[] = { {\"Asha\", 82}, {\"Ravi\", 35}, {\"Meena\", 66} };\n    size_t count = sizeof list / sizeof list[0];\n\n    for (size_t i = 0; i < count; i++) {\n        printf(\"%-5s %3d %s\\n\", list[i].name, list[i].marks,\n               student_passed(&list[i]) ? \"Pass\" : \"Fail\");\n    }\n    printf(\"Average = %.2f\\n\", class_average(list, count));\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C Header Files?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "☑️ I know what #include does",
+              "text": " — it inserts the contents of a file during preprocessing."
+            },
+            {
+              "strong": "☑️ I choose the right include form",
+              "text": " — angle brackets for library headers, quotes for my own."
+            },
+            {
+              "strong": "☑️ I can separate declarations and definitions",
+              "text": " — and place each in the correct file."
+            },
+            {
+              "strong": "☑️ I can write include guards",
+              "text": " — with unique names."
+            },
+            {
+              "strong": "☑️ I can share a variable safely",
+              "text": " — extern in the header and one definition."
+            },
+            {
+              "strong": "☑️ I can fix circular dependencies",
+              "text": " — using forward declarations."
+            },
+            {
+              "strong": "☑️ I can build a multi-file program",
+              "text": " — and tell compiler errors from linker errors."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "C Header Files — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Header files are common in <strong>campus placements and lab vivas</strong> because they test your understanding of the whole build process."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a header file?",
+              "a": "A file, conventionally ending in .h, that contains declarations, types and macros to be shared among source files through the #include directive.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between <file.h> and \"file.h\"?",
+              "a": "The angle form is searched for in implementation-defined system locations. The quoted form is searched for in an implementation-defined way that, in common compilers, starts with the including file's directory, and falls back to the angle-bracket search.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is an include guard and why is it needed?",
+              "a": "It is an #ifndef, #define, #endif wrapper that ensures a header's contents are processed only once in a translation unit, preventing redefinition errors.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What is the difference between a header file and a library?",
+              "a": "A header mainly provides declarations needed at compile time. A library contains compiled definitions that the linker connects to your program.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why should variables not be defined in headers?",
+              "a": "Each source file that includes the header would create a definition of the same external variable, normally causing a multiple definition error. Declare it extern and define it once.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Can we include a .c file?",
+              "a": "The preprocessor allows it, but it is usually poor practice. If that file is also compiled separately, its definitions appear twice.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. Do include guards prevent multiple definition errors at link time?",
+              "a": "No. Guards act only within one translation unit. Separate .c files each process the header once and may each create the same definition.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is a forward declaration?",
+              "a": "It announces a type or function before its full definition. An incomplete structure type is enough to declare pointers and helps break circular dependencies.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What is the difference between a compiler error and a linker error here?",
+              "a": "A compiler error arises while translating one unit, for example when a header cannot be found. A linker error arises while combining object files, for example when a declared function has no definition.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. What is an opaque type?",
+              "a": "A type whose name is declared in a header while its members are defined only in the implementation file, so users can work with it only through pointers and functions.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of Header Files",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Which header declares printf and which declares malloc?",
+              "a": "printf is declared in stdio.h and malloc in stdlib.h.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. How do you include a header named shapes.h from your own project?",
+              "a": "Write #include \"shapes.h\". If it is in another folder, add that folder with the -I option.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Write an include guard for a file named matrix.h.",
+              "a": "#ifndef MATRIX_H, then #define MATRIX_H, then the contents, and finally #endif.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. main.c includes calculator.h, but you run gcc main.c -o app. What happens?",
+              "a": "The file compiles, but linking fails with undefined reference errors for the calculator functions that main.c uses, because calculator.c was not linked.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A header contains int total; and two .c files include it. What is the risk?",
+              "a": "On GCC 10 and later with default options, linking fails with a multiple definition error. Use extern int total; in the header and define total in one .c file.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Why does struct Node; allow struct Node *p; but not struct Node n;?",
+              "a": "The type is incomplete. A pointer's size is known to the compiler, but the size of the structure itself is not.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Can a static variable defined in a header be shared between files?",
+              "a": "No. Each translation unit receives its own independent copy, so a change made in one file is not seen through another file's copy.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Why should a header include the headers it depends on?",
+              "a": "So that it is self-contained and compiles regardless of the order in which other files include it.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Design Clean Interfaces",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Header files turn a collection of source files into an organised program. A good header is short, guarded, self-contained and honest about what a module offers."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "#include",
+              "✅ Inserts file contents during preprocessing"
+            ],
+            [
+              "Header vs source",
+              "✅ Interface in .h, implementation in .c"
+            ],
+            [
+              "Include guards",
+              "✅ Stop double inclusion within a translation unit"
+            ],
+            [
+              "Shared variables",
+              "✅ extern in the header, one definition in a .c file"
+            ],
+            [
+              "Forward declarations",
+              "✅ Break cycles when a pointer is enough"
+            ],
+            [
+              "Building",
+              "✅ Compile .c files and link them together"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> declare in headers, define in source files, and expose only what others truly need. 📚"
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is it compulsory to use the .h extension?",
+        "a": "No. #include can name other files, but .h is the universal convention and tools rely on it."
+      },
+      {
+        "q": "Does including a large header make my program bigger?",
+        "a": "Declarations alone normally add no code to the program. Extra includes mainly increase compilation time, while definitions inside a header can add to the output."
+      },
+      {
+        "q": "Does the order of #include lines matter?",
+        "a": "It should not if every header is self-contained. A common style is to include the module's own header first, then standard headers, then other project headers."
+      },
+      {
+        "q": "Can one header include another?",
+        "a": "Yes. This is normal, and include guards keep repeated inclusion harmless."
+      },
+      {
+        "q": "Do I need a header for every .c file?",
+        "a": "Only when other files need to use something from it. A file containing just main usually needs no header of its own."
+      },
+      {
+        "q": "Where are standard header files stored?",
+        "a": "The location depends on the compiler and operating system. On many Linux systems several are found under /usr/include, while others belong to the compiler's own directory."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← C Macros",
+      "path": "/c/c-macros/"
+    },
+    "next": {
+      "label": "Next: C Conditional Compilation →",
+      "path": "/c/c-conditional-compilation"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "File extension",
+        "dd": ".h"
+      },
+      {
+        "dt": "Included with",
+        "dd": "#include"
+      },
+      {
+        "dt": "Library headers",
+        "dd": "#include <name.h>"
+      },
+      {
+        "dt": "Own headers",
+        "dd": "#include \"name.h\""
+      },
+      {
+        "dt": "Protection",
+        "dd": "Include guards"
+      },
+      {
+        "dt": "Shared variable",
+        "dd": "extern in .h, define once in .c"
+      }
+    ],
+    "tags": [
+      "C Header Files",
+      "#include",
+      "User-Defined Headers",
+      "Standard Library",
+      "Include Guards",
+      "pragma once",
+      "extern",
+      "Forward Declaration",
+      "Opaque Types",
+      "static inline",
+      "Multi-File Programs",
+      "Makefile",
+      "Linker Errors"
+    ]
+  }
+}

@@ -1,0 +1,1688 @@
+{
+  "meta": {
+    "title": "C Macros | #define, Function-like Macros, # and ## Operators Explained | Ashi Coder",
+    "description": "Complete guide to macros in C. Learn #define, object-like and function-like macros, parentheses rules, side effects, do-while(0), # and ## operators, variadic and predefined macros, conditional compilation, include guards, X-macros and interview questions.",
+    "keywords": "c macros, macro in c, #define in c, function like macro c, object like macro c, c preprocessor macros, macro vs function in c, stringizing operator c, token pasting c, variadic macros c, predefined macros c, include guards c, conditional compilation c, do while 0 macro, x macros c",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-macros/",
+    "ogTitle": "C Macros | #define, Function-like Macros, # and ## Operators Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to C macros: safe definitions, expansion traps, preprocessor operators, conditional compilation and real-world techniques.",
+    "ogUrl": "https://ashicoder.com/c/c-macros/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "14 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-03",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4176
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C Macros"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🧩 C Preprocessor",
+    "title": "Macros in C — Complete Guide with Examples",
+    "subtitle": "Learn how #define really works: object-like and function-like macros, safe expansion, the # and ## operators, variadic and predefined macros, conditional compilation and the traps that catch even experienced programmers."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-03",
+      "value": "-----"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "14 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-macro",
+      "title": "What Is a Macro in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Suppose the number <code>3.14159</code> appears in twenty places in your program, or you keep retyping the same small expression. A <strong>macro</strong> solves this by giving a name to a piece of source text. You define the name once with <code>#define</code>, and every later use of that name is <strong>replaced by the text you wrote</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The replacement is done by the <strong>C preprocessor</strong>, which works on your source file <strong>before the compiler analyses it</strong>. The preprocessor does not understand types, scopes or operator precedence. It works with <em>tokens</em>: it finds the macro name and substitutes its replacement list. This single fact explains both the power of macros and almost every bug they cause."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In this guide you will learn how to write object-like and function-like macros, how to make them safe, how to use the <code>#</code> and <code>##</code> operators, how variadic and predefined macros work, and when a <code>const</code> variable, an <code>enum</code> or an <code>inline</code> function is the better choice."
+        }
+      ]
+    },
+    {
+      "sectionId": "macro-types-overview",
+      "title": "Types of Macros in C at a Glance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Macros come in a few recognisable forms. The table below is a map of the whole chapter."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Macro Type",
+            "What It Does",
+            "Typical Use",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Object-like",
+              "Replaces a name with text",
+              "Constants, limits, configuration values",
+              "#define MAX_USERS 100"
+            ],
+            [
+              "Function-like",
+              "Replaces a call-like form, substituting arguments",
+              "Small generic operations",
+              "#define SQUARE(x) ((x) * (x))"
+            ],
+            [
+              "Multi-line",
+              "Expands to several statements",
+              "Logging, cleanup, swapping",
+              "#define SWAP(a, b) do { ... } while (0)"
+            ],
+            [
+              "Variadic",
+              "Accepts a variable number of arguments",
+              "Wrappers around printf",
+              "#define LOG(...) fprintf(stderr, __VA_ARGS__)"
+            ],
+            [
+              "Predefined",
+              "Supplied by the compiler",
+              "Diagnostics and version checks",
+              "__FILE__, __LINE__, __DATE__"
+            ],
+            [
+              "Flag macro",
+              "Exists only to be tested",
+              "Conditional compilation and include guards",
+              "#define DEBUG"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "preprocessing-stage",
+      "title": "How the Preprocessor Expands Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C program is translated in stages. Preprocessing handles every line that begins with <code>#</code>, removes comments, includes header files and expands macros. The compiler then sees only the resulting text, called a <strong>translation unit</strong>."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            {
+              "id": "1",
+              "label": "📄 Source File (.c)",
+              "sublabel": "Your code with #include and #define lines",
+              "type": "start"
+            },
+            {
+              "id": "2",
+              "label": "❓ Preprocessing Directive?",
+              "sublabel": "Does the line begin with #",
+              "type": "decision"
+            },
+            {
+              "id": "3",
+              "label": "⚙️ Process the Directive",
+              "sublabel": "Define, include or conditionally skip code",
+              "type": "process"
+            },
+            {
+              "id": "4",
+              "label": "🔁 Expand Macro Names",
+              "sublabel": "Replace names and substitute arguments, then rescan",
+              "type": "process"
+            },
+            {
+              "id": "5",
+              "label": "🧠 Compiler",
+              "sublabel": "Checks syntax and types on the expanded code",
+              "type": "process"
+            },
+            {
+              "id": "6",
+              "label": "🏁 Object File",
+              "sublabel": "Ready for the linker",
+              "type": "end"
+            }
+          ],
+          "edges": [
+            {
+              "from": "1",
+              "to": "2",
+              "label": "read line"
+            },
+            {
+              "from": "2",
+              "to": "3",
+              "label": "yes"
+            },
+            {
+              "from": "2",
+              "to": "4",
+              "label": "no"
+            },
+            {
+              "from": "3",
+              "to": "5",
+              "label": "after all lines"
+            },
+            {
+              "from": "4",
+              "to": "5",
+              "label": "after all lines"
+            },
+            {
+              "from": "5",
+              "to": "6",
+              "label": "compile"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You can inspect the expanded code yourself. With GCC or Clang, the <code>-E</code> option stops after preprocessing. This is the most reliable way to debug a macro that behaves strangely."
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "View preprocessor output",
+          "lines": [
+            "gcc -E program.c -o program.i",
+            "clang -E program.c"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "object-like-macros",
+      "title": "Object-like Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <strong>object-like macro</strong> is a name that stands for a replacement list. It is most often used to give a meaningful name to a fixed value, so that you avoid unexplained 'magic numbers' and can change the value in one place."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#define NAME replacement-text"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "object_macro.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define PI        3.14159",
+            "#define RADIUS    5",
+            "#define APP_NAME  \"Circle Tool\"",
+            "",
+            "int main(void) {",
+            "    double area = PI * RADIUS * RADIUS;",
+            "",
+            "    printf(\"%s\\n\", APP_NAME);",
+            "    printf(\"Area = %.2f\\n\", area);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Circle Tool",
+            "Area = 78.54"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "No equals sign",
+              "text": " — write #define MAX 10, not #define MAX = 10. Everything after the name becomes part of the replacement."
+            },
+            {
+              "strong": "No semicolon",
+              "text": " — a trailing semicolon is copied into every place the macro is used."
+            },
+            {
+              "strong": "Uppercase by convention",
+              "text": " — names such as MAX_SIZE warn the reader that this is a macro, not a variable."
+            },
+            {
+              "strong": "Not replaced inside strings",
+              "text": " — the text \"PI\" inside a string literal stays exactly as written."
+            },
+            {
+              "strong": "Scope is textual",
+              "text": " — a macro is visible from its #define line to the end of the translation unit, or until #undef. Braces do not limit it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "function-like-macros",
+      "title": "Function-like Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>function-like macro</strong> takes parameters. Wherever it is used with arguments, the preprocessor substitutes those arguments into the replacement list. No function call happens, and no parameter types are declared."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#define NAME(param1, param2) replacement-text"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There must be <strong>no space between the macro name and the opening parenthesis</strong>. Writing <code>#define SQUARE (x) ((x) * (x))</code> creates an object-like macro whose replacement begins with <code>(x)</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "function_macro.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define SQUARE(x)   ((x) * (x))",
+            "#define MAX(a, b)   ((a) > (b) ? (a) : (b))",
+            "",
+            "int main(void) {",
+            "    printf(\"SQUARE(6)      = %d\\n\", SQUARE(6));",
+            "    printf(\"SQUARE(1.5)    = %.2f\\n\", SQUARE(1.5));",
+            "    printf(\"MAX(10, 25)    = %d\\n\", MAX(10, 25));",
+            "    printf(\"MAX(2.5, 1.5)  = %.1f\\n\", MAX(2.5, 1.5));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "SQUARE(6)      = 36",
+            "SQUARE(1.5)    = 2.25",
+            "MAX(10, 25)    = 25",
+            "MAX(2.5, 1.5)  = 2.5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same <code>SQUARE</code> works for an <code>int</code> and a <code>double</code> because the substitution is textual and the compiler type-checks the result afterwards. This type-independence is a genuine strength, but it also means mistakes produce confusing error messages."
+        }
+      ]
+    },
+    {
+      "sectionId": "parentheses-rule",
+      "title": "The Parentheses Rule — Operator Precedence Traps",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because a macro pastes text, the surrounding operators can bind to parts of your expression in ways you did not intend. The cure is a simple two-part rule: <strong>wrap every parameter in parentheses, and wrap the whole replacement in parentheses</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "precedence_trap.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define BAD_SQUARE(x)   x * x",
+            "#define BAD_DOUBLE(x)   (x) + (x)",
+            "#define GOOD_SQUARE(x)  ((x) * (x))",
+            "#define GOOD_DOUBLE(x)  ((x) + (x))",
+            "",
+            "int main(void) {",
+            "    printf(\"BAD_SQUARE(2 + 3)   = %d\\n\", BAD_SQUARE(2 + 3));",
+            "    printf(\"GOOD_SQUARE(2 + 3)  = %d\\n\", GOOD_SQUARE(2 + 3));",
+            "    printf(\"10 * BAD_DOUBLE(4)  = %d\\n\", 10 * BAD_DOUBLE(4));",
+            "    printf(\"10 * GOOD_DOUBLE(4) = %d\\n\", 10 * GOOD_DOUBLE(4));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "BAD_SQUARE(2 + 3)   = 11",
+            "GOOD_SQUARE(2 + 3)  = 25",
+            "10 * BAD_DOUBLE(4)  = 44",
+            "10 * GOOD_DOUBLE(4) = 80"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Macro Use",
+            "Expands To",
+            "Result",
+            "Expected"
+          ],
+          "rows": [
+            [
+              "BAD_SQUARE(2 + 3)",
+              "2 + 3 * 2 + 3",
+              "11",
+              "25"
+            ],
+            [
+              "GOOD_SQUARE(2 + 3)",
+              "((2 + 3) * (2 + 3))",
+              "25",
+              "25"
+            ],
+            [
+              "10 * BAD_DOUBLE(4)",
+              "10 * (4) + (4)",
+              "44",
+              "80"
+            ],
+            [
+              "10 * GOOD_DOUBLE(4)",
+              "10 * ((4) + (4))",
+              "80",
+              "80"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "side-effects",
+      "title": "Side Effects and Double Evaluation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Parentheses fix precedence, but they cannot fix a second problem: a parameter that appears twice in the replacement list is <strong>evaluated twice</strong>. If the argument has a side effect, such as <code>i++</code> or a function that prints or modifies data, that effect happens more than once."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "double_evaluation.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define MAX(a, b)  ((a) > (b) ? (a) : (b))",
+            "",
+            "static int calls = 0;",
+            "",
+            "static int read_sensor(void) {",
+            "    calls++;",
+            "    return 42;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int value = MAX(read_sensor(), 10);",
+            "",
+            "    printf(\"value = %d\\n\", value);",
+            "    printf(\"read_sensor() ran %d times\\n\", calls);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "value = 42",
+            "read_sensor() ran 2 times"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function is called once for the comparison and again to produce the result. With <code>MAX(i++, j)</code> the variable may be incremented twice, and with a macro such as <code>SQUARE(i++)</code> the behaviour is <strong>undefined</strong>, because <code>i</code> is modified twice without a sequence point between the modifications."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>The professional rule: never pass an expression with side effects to a function-like macro.</strong> When evaluation count matters, use a <code>static inline</code> function."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "inline_alternative.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static inline int max_int(int a, int b) {",
+            "    return a > b ? a : b;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int i = 5;",
+            "    int result = max_int(i++, 3);",
+            "",
+            "    printf(\"result = %d, i = %d\\n\", result, i);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "result = 5, i = 6"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "multiline-macros",
+      "title": "Multi-line Macros and the do...while(0) Idiom",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>#define</code> ends at the end of its line. To continue it, place a <strong>backslash</strong> as the very last character of each line except the final one. Even a space after the backslash can cause warnings or errors on some tools."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A macro containing several statements needs one more protection. Wrapping it in plain braces breaks when the macro is followed by a semicolon inside an <code>if...else</code>. The standard solution is <code>do { ... } while (0)</code>, which turns the body into <strong>exactly one statement</strong> that expects a semicolon after it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "swap_macro.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define SWAP(type, a, b)    \\",
+            "    do {                    \\",
+            "        type swap_tmp = (a);\\",
+            "        (a) = (b);          \\",
+            "        (b) = swap_tmp;     \\",
+            "    } while (0)",
+            "",
+            "int main(void) {",
+            "    int x = 3, y = 9;",
+            "",
+            "    if (x < y)",
+            "        SWAP(int, x, y);",
+            "    else",
+            "        printf(\"no swap needed\\n\");",
+            "",
+            "    printf(\"x = %d, y = %d\\n\", x, y);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "x = 9, y = 3"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Definition Style",
+            "Behaviour of: if (c) M(); else other();",
+            "Verdict"
+          ],
+          "rows": [
+            [
+              "Two bare statements",
+              "Only the first is guarded and the else no longer compiles",
+              "Broken"
+            ],
+            [
+              "{ s1; s2; }",
+              "The extra semicolon ends the if, so the else is a syntax error",
+              "Broken"
+            ],
+            [
+              "do { s1; s2; } while (0)",
+              "Behaves as one ordinary statement",
+              "Correct"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "stringize-token-paste",
+      "title": "Stringizing (#) and Token Pasting (##)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The preprocessor offers two special operators that can be used inside macro definitions. The <code>#</code> operator converts a macro argument into a <strong>string literal</strong>. The <code>##</code> operator <strong>joins two tokens</strong> into one new token."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "hash_operators.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define PRINT_INT(var)    printf(#var \" = %d\\n\", (var))",
+            "#define MAKE_NAME(a, b)   a##b",
+            "",
+            "int main(void) {",
+            "    int total = 150;",
+            "    int MAKE_NAME(score, 1) = 88;   /* declares score1 */",
+            "",
+            "    PRINT_INT(total);",
+            "    PRINT_INT(score1);",
+            "    PRINT_INT(total + score1);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "total = 150",
+            "score1 = 88",
+            "total + score1 = 238"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Two-Level Expansion Trick"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Arguments that are used with <code>#</code> or <code>##</code> are <strong>not expanded first</strong>. To stringize the <em>value</em> of another macro, add one extra layer of macro so the argument is expanded before <code>#</code> is applied."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "two_level.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define VERSION      7",
+            "#define STR_RAW(x)   #x",
+            "#define STR(x)       STR_RAW(x)",
+            "",
+            "int main(void) {",
+            "    printf(\"STR_RAW(VERSION) -> %s\\n\", STR_RAW(VERSION));",
+            "    printf(\"STR(VERSION)     -> %s\\n\", STR(VERSION));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "STR_RAW(VERSION) -> VERSION",
+            "STR(VERSION)     -> 7"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "variadic-macros",
+      "title": "Variadic Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since <strong>C99</strong>, a macro can accept a variable number of arguments. Write <code>...</code> as the last parameter and refer to the extra arguments with <code>__VA_ARGS__</code>. The most common use is a logging wrapper that automatically adds context."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "variadic_log.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define LOG(...)                 \\",
+            "    do {                         \\",
+            "        printf(\"[LOG] \");        \\",
+            "        printf(__VA_ARGS__);     \\",
+            "        printf(\"\\n\");            \\",
+            "    } while (0)",
+            "",
+            "int main(void) {",
+            "    LOG(\"server started\");",
+            "    LOG(\"port = %d\", 8080);",
+            "    LOG(\"%s has %d new messages\", \"Asha\", 3);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "[LOG] server started",
+            "[LOG] port = 8080",
+            "[LOG] Asha has 3 new messages"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Putting the format string inside <code>__VA_ARGS__</code> avoids a classic problem: a definition such as <code>LOG(fmt, ...)</code> followed by <code>fmt, __VA_ARGS__</code> leaves a stray comma when no extra argument is given. GCC and Clang offer the <code>, ##__VA_ARGS__</code> extension to remove it, and <strong>C23</strong> adds the standard <code>__VA_OPT__</code> feature for the same purpose."
+        }
+      ]
+    },
+    {
+      "sectionId": "predefined-macros",
+      "title": "Predefined Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every conforming compiler supplies certain macros automatically. They are extremely useful in error messages, logs and version checks."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Macro",
+            "Expands To",
+            "Common Use"
+          ],
+          "rows": [
+            [
+              "__FILE__",
+              "Current source file name as a string",
+              "Locating errors"
+            ],
+            [
+              "__LINE__",
+              "Current line number as an integer",
+              "Locating errors"
+            ],
+            [
+              "__DATE__",
+              "Compilation date, in the form Mmm dd yyyy",
+              "Build information"
+            ],
+            [
+              "__TIME__",
+              "Compilation time, in the form hh:mm:ss",
+              "Build information"
+            ],
+            [
+              "__STDC__",
+              "1 for a standard-conforming implementation",
+              "Detecting standard C"
+            ],
+            [
+              "__STDC_VERSION__",
+              "A long value such as 199901L, 201112L, 201710L or 202311L",
+              "Checking the language standard"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "predefined.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define REPORT(msg)  printf(\"line %d: %s\\n\", __LINE__, (msg))",
+            "",
+            "int main(void) {",
+            "    REPORT(\"starting\");",
+            "    REPORT(\"finished\");",
+            "",
+            "#if __STDC_VERSION__ >= 201112L",
+            "    printf(\"C11 or newer\\n\");",
+            "#else",
+            "    printf(\"older than C11\\n\");",
+            "#endif",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "line 6: starting",
+            "line 7: finished",
+            "C11 or newer"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>__LINE__</code> inside a macro reports the line where the macro is <strong>used</strong>, not where it is defined, which is why logging is usually written as a macro. Note that <code>__func__</code>, which gives the current function name, is <strong>not a macro</strong>: it is a predefined identifier introduced in C99."
+        }
+      ]
+    },
+    {
+      "sectionId": "conditional-compilation",
+      "title": "Conditional Compilation with Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Macros can decide which parts of a file are compiled at all. Code in a rejected branch is removed during preprocessing, so it adds nothing to the final program."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Directive",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "#ifdef NAME",
+              "Compile the block if NAME is defined"
+            ],
+            [
+              "#ifndef NAME",
+              "Compile the block if NAME is not defined"
+            ],
+            [
+              "#if expression",
+              "Compile the block if the constant integer expression is non-zero"
+            ],
+            [
+              "#elif expression",
+              "Test another condition when earlier ones failed"
+            ],
+            [
+              "#else",
+              "Fallback block"
+            ],
+            [
+              "#endif",
+              "Close the conditional block"
+            ],
+            [
+              "#undef NAME",
+              "Remove a macro definition"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "debug_switch.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define DEBUG_LEVEL 2",
+            "",
+            "#if DEBUG_LEVEL >= 2",
+            "    #define TRACE(msg)  printf(\"trace: %s\\n\", (msg))",
+            "#else",
+            "    #define TRACE(msg)  ((void)0)",
+            "#endif",
+            "",
+            "int main(void) {",
+            "    TRACE(\"loading data\");",
+            "    printf(\"work complete\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "trace: loading data",
+            "work complete"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You can also define a macro from the command line without editing the source, for example <code>gcc -DDEBUG_LEVEL=0 app.c</code>. To make that work, protect the default in the file with <code>#ifndef DEBUG_LEVEL</code>."
+        },
+        {
+          "type": "subHeading",
+          "text": "Include Guards"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If a header is included twice in one translation unit, repeated definitions can cause errors. An <strong>include guard</strong> ensures the contents are processed only once."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "student.h",
+          "lines": [
+            "#ifndef STUDENT_H",
+            "#define STUDENT_H",
+            "",
+            "struct Student {",
+            "    int  roll;",
+            "    char name[50];",
+            "};",
+            "",
+            "void print_student(const struct Student *s);",
+            "",
+            "#endif /* STUDENT_H */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Many compilers also support <code>#pragma once</code>. It is convenient and widely available, but it is not part of the C standard, so include guards remain the portable choice."
+        }
+      ]
+    },
+    {
+      "sectionId": "useful-macros",
+      "title": "Useful Real-World Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A few small macros appear again and again in production C. Study how each one is protected."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "utility_macros.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stddef.h>",
+            "",
+            "#define ARRAY_SIZE(a)     (sizeof(a) / sizeof((a)[0]))",
+            "#define BIT(n)            (1u << (n))",
+            "#define IS_SET(value, n)  (((value) & BIT(n)) != 0u)",
+            "",
+            "struct Packet {",
+            "    char id;",
+            "    int  length;",
+            "};",
+            "",
+            "int main(void) {",
+            "    int marks[] = {70, 85, 90, 65};",
+            "    unsigned flags = BIT(0) | BIT(3);",
+            "",
+            "    printf(\"elements = %zu\\n\", ARRAY_SIZE(marks));",
+            "    printf(\"flags    = %u\\n\", flags);",
+            "    printf(\"bit 3    = %d\\n\", IS_SET(flags, 3));",
+            "    printf(\"bit 2    = %d\\n\", IS_SET(flags, 2));",
+            "    printf(\"id is at offset %zu\\n\", offsetof(struct Packet, id));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "elements = 4",
+            "flags    = 9",
+            "bit 3    = 1",
+            "bit 2    = 0",
+            "id is at offset 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Warning:</strong> <code>ARRAY_SIZE</code> works only on a real array. Inside a function, an array parameter has already become a pointer, so the macro silently gives a wrong answer. Pass the length as a separate argument instead."
+        }
+      ]
+    },
+    {
+      "sectionId": "advanced-macros",
+      "title": "Advanced Techniques — X-Macros and _Generic",
+      "blocks": [
+        {
+          "type": "subHeading",
+          "text": "X-Macros: One List, Many Uses"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When an <code>enum</code> and a table of names must stay in step, maintaining two lists by hand invites mistakes. An <strong>X-macro</strong> keeps a single list and expands it in different ways."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "x_macro.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define COLOR_LIST(X) \\",
+            "    X(RED)            \\",
+            "    X(GREEN)          \\",
+            "    X(BLUE)",
+            "",
+            "#define AS_ENUM(name)    name,",
+            "#define AS_STRING(name)  #name,",
+            "",
+            "enum Color { COLOR_LIST(AS_ENUM) COLOR_COUNT };",
+            "",
+            "static const char *color_names[] = { COLOR_LIST(AS_STRING) };",
+            "",
+            "int main(void) {",
+            "    for (int i = 0; i < COLOR_COUNT; i++) {",
+            "        printf(\"%d -> %s\\n\", i, color_names[i]);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "0 -> RED",
+            "1 -> GREEN",
+            "2 -> BLUE"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To add a new colour, you edit only <code>COLOR_LIST</code>. The enum, the count and the name table update together."
+        },
+        {
+          "type": "subHeading",
+          "text": "Type Selection with _Generic (C11)"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C11 introduced <code>_Generic</code>, which chooses an expression according to the type of its argument. Combined with a macro, it gives a form of compile-time, type-based dispatch."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "generic_macro.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define TYPE_NAME(x) _Generic((x),   \\",
+            "    int:     \"int\",                  \\",
+            "    double:  \"double\",               \\",
+            "    char *:  \"string\",               \\",
+            "    default: \"other\")",
+            "",
+            "int main(void) {",
+            "    int n = 10;",
+            "    double d = 2.5;",
+            "    char *s = \"hi\";",
+            "",
+            "    printf(\"%s\\n\", TYPE_NAME(n));",
+            "    printf(\"%s\\n\", TYPE_NAME(d));",
+            "    printf(\"%s\\n\", TYPE_NAME(s));",
+            "    printf(\"%s\\n\", TYPE_NAME(3.0f));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "int",
+            "double",
+            "string",
+            "other"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "macro-vs-alternatives",
+      "title": "Macro vs const vs enum vs inline Function",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Modern C gives you safer tools for many jobs that macros once handled alone. Choose according to what you actually need."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "Macro",
+            "const Variable",
+            "enum Constant",
+            "static inline Function"
+          ],
+          "rows": [
+            [
+              "Processed by",
+              "Preprocessor",
+              "Compiler",
+              "Compiler",
+              "Compiler"
+            ],
+            [
+              "Type checking",
+              "Only after expansion",
+              "Yes",
+              "Yes, type int in C11",
+              "Yes, parameters and return"
+            ],
+            [
+              "Respects block scope",
+              "No",
+              "Yes",
+              "Yes",
+              "Yes, as an identifier"
+            ],
+            [
+              "Visible to debugger",
+              "Usually not by name",
+              "Usually yes",
+              "Usually yes",
+              "Usually yes"
+            ],
+            [
+              "Argument evaluation",
+              "May repeat",
+              "Not applicable",
+              "Not applicable",
+              "Exactly once"
+            ],
+            [
+              "Usable in case labels",
+              "Yes, if it is an integer constant",
+              "No, in standard C11",
+              "Yes",
+              "No"
+            ],
+            [
+              "Best for",
+              "Conditional compilation, # and ##, caller location",
+              "Typed read-only values",
+              "Related integer constants",
+              "Small reusable operations"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A practical guide: prefer <strong><code>enum</code></strong> for integer constants, <strong><code>const</code></strong> for typed values and <strong><code>static inline</code></strong> functions for operations. Reach for a macro when you need something only the preprocessor can do. C23 also adds <code>constexpr</code> objects, which cover some further cases where macros were previously required."
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for C Macros",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🧱",
+              "title": "Parenthesise Everything",
+              "text": "Wrap each parameter and the whole replacement so that surrounding operators cannot change the meaning."
+            },
+            {
+              "icon": "🔠",
+              "title": "Use UPPERCASE Names",
+              "text": "A distinct style tells readers that normal function rules may not apply."
+            },
+            {
+              "icon": "🚫",
+              "title": "Avoid Side Effects",
+              "text": "Do not pass i++, input calls or state-changing functions to a function-like macro."
+            },
+            {
+              "icon": "🔁",
+              "title": "Wrap Statements Safely",
+              "text": "Use do { ... } while (0) for every multi-statement macro."
+            },
+            {
+              "icon": "🛡️",
+              "title": "Guard Every Header",
+              "text": "Use a unique include guard name based on the project and file."
+            },
+            {
+              "icon": "🔍",
+              "title": "Inspect the Expansion",
+              "text": "When in doubt, run gcc -E and read exactly what the compiler receives."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "macro-proscons",
+      "title": "Macros — Advantages and Disadvantages",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Macros are neither good nor bad in themselves. Weigh the benefits against the costs."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            {
+              "title": "No Function Call",
+              "text": "The code is substituted in place, although modern compilers often inline small functions just as well."
+            },
+            {
+              "title": "Type Independent",
+              "text": "One definition can work with many types without being rewritten."
+            },
+            {
+              "title": "Compile-Time Control",
+              "text": "Whole sections of code can be included or removed for different platforms and build modes."
+            },
+            {
+              "title": "Unique Abilities",
+              "text": "Only macros can stringize an argument, paste tokens or capture the caller's line number."
+            }
+          ],
+          "cons": [
+            {
+              "title": "Surprising Expansion",
+              "text": "Missing parentheses or repeated arguments cause bugs that are invisible at the point of use."
+            },
+            {
+              "title": "Harder Debugging",
+              "text": "Error messages and debuggers refer to expanded code, which may look unfamiliar."
+            },
+            {
+              "title": "No Scope Protection",
+              "text": "A short or common macro name can silently rewrite unrelated code in later files."
+            },
+            {
+              "title": "Larger Binaries Possible",
+              "text": "A large macro used many times is copied many times."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with C Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These errors appear repeatedly in beginner code and code reviews. Learn to recognise each one."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Adding a semicolon",
+              "text": " — #define SIZE 10; turns int a[SIZE]; into a syntax error."
+            },
+            {
+              "strong": "Adding an equals sign",
+              "text": " — #define SIZE = 10 makes the = part of the replacement."
+            },
+            {
+              "strong": "Space before the parameter list",
+              "text": " — #define F (x) defines an object-like macro, not a function-like one."
+            },
+            {
+              "strong": "Missing parentheses",
+              "text": " — #define SUM(a, b) a + b gives wrong results next to higher-precedence operators."
+            },
+            {
+              "strong": "Passing i++",
+              "text": " — a repeated parameter may increment more than once or cause undefined behaviour."
+            },
+            {
+              "strong": "Broken line continuation",
+              "text": " — the backslash must be the last character on the line."
+            },
+            {
+              "strong": "Using // comments inside a multi-line macro",
+              "text": " — lines are joined before comments are removed, so the comment swallows the rest of the macro."
+            },
+            {
+              "strong": "Expecting recursion",
+              "text": " — a macro name is not expanded again inside its own expansion."
+            },
+            {
+              "strong": "Using reserved names",
+              "text": " — avoid names beginning with an underscore followed by a capital letter or another underscore."
+            },
+            {
+              "strong": "Using ARRAY_SIZE on a pointer",
+              "text": " — it measures the pointer, not the original array."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This result processor uses object-like constants, a safe array-size macro, a function-like macro and the stringizing operator. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "result_processor.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define MAX_STUDENTS   4",
+            "#define PASS_MARK      40",
+            "#define ARRAY_SIZE(a)  (sizeof(a) / sizeof((a)[0]))",
+            "#define RESULT(m)      ((m) >= PASS_MARK ? \"Pass\" : \"Fail\")",
+            "#define SHOW(expr)     printf(#expr \" = %d\\n\", (expr))",
+            "",
+            "int main(void) {",
+            "    int marks[MAX_STUDENTS] = {78, 35, 40, 91};",
+            "    int total = 0;",
+            "    int count = (int)ARRAY_SIZE(marks);",
+            "",
+            "    for (int i = 0; i < count; i++) {",
+            "        printf(\"Student %d: %2d -> %s\\n\", i + 1, marks[i], RESULT(marks[i]));",
+            "        total += marks[i];",
+            "    }",
+            "",
+            "    SHOW(total);",
+            "    SHOW(total / count);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Student 1: 78 -> Pass",
+            "Student 2: 35 -> Fail",
+            "Student 3: 40 -> Pass",
+            "Student 4: 91 -> Pass",
+            "total = 244",
+            "total / count = 61"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\n#define MAX_STUDENTS   4\n#define PASS_MARK      40\n#define ARRAY_SIZE(a)  (sizeof(a) / sizeof((a)[0]))\n#define RESULT(m)      ((m) >= PASS_MARK ? \"Pass\" : \"Fail\")\n#define SHOW(expr)     printf(#expr \" = %d\\n\", (expr))\n\nint main(void) {\n    int marks[MAX_STUDENTS] = {78, 35, 40, 91};\n    int total = 0;\n    int count = (int)ARRAY_SIZE(marks);\n\n    for (int i = 0; i < count; i++) {\n        printf(\"Student %d: %2d -> %s\\n\", i + 1, marks[i], RESULT(marks[i]));\n        total += marks[i];\n    }\n\n    SHOW(total);\n    SHOW(total / count);\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C Macros?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "☑️ I know when macros are processed",
+              "text": " — the preprocessor expands them before the compiler checks types."
+            },
+            {
+              "strong": "☑️ I can write both macro forms",
+              "text": " — object-like and function-like, with no stray semicolon or space."
+            },
+            {
+              "strong": "☑️ I apply the parentheses rule",
+              "text": " — around every parameter and the full replacement."
+            },
+            {
+              "strong": "☑️ I understand double evaluation",
+              "text": " — and keep side effects out of macro arguments."
+            },
+            {
+              "strong": "☑️ I can write multi-line macros",
+              "text": " — using backslashes and do { ... } while (0)."
+            },
+            {
+              "strong": "☑️ I can use # and ##",
+              "text": " — including the two-level expansion technique."
+            },
+            {
+              "strong": "☑️ I can control compilation",
+              "text": " — with #ifdef, #if and include guards."
+            },
+            {
+              "strong": "☑️ I know the alternatives",
+              "text": " — const, enum and static inline functions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "C Macros — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Macros are a favourite topic in <strong>campus placements and lab vivas</strong>, mainly through output-prediction questions on expansion and precedence."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a macro in C?",
+              "a": "A macro is a name defined with #define that the preprocessor replaces with a replacement list before compilation proper. It can be object-like, such as a named constant, or function-like, taking arguments that are substituted into the replacement.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between a macro and a function?",
+              "a": "A macro is expanded textually by the preprocessor, has no parameter types and may evaluate an argument several times. A function is compiled code with typed parameters, evaluates each argument exactly once and has its own scope. A compiler may inline a function, so a macro is not automatically faster.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why should macro parameters be enclosed in parentheses?",
+              "a": "Because substitution is textual, operators around or inside an argument can regroup the expression. With #define SQ(x) x * x, SQ(2 + 3) becomes 2 + 3 * 2 + 3, which is 11. Writing ((x) * (x)) gives 25.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why is do { ... } while (0) used in macros?",
+              "a": "It groups several statements into one statement that requires a following semicolon, so the macro behaves correctly inside if...else and other constructs. The body runs exactly once.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What do the # and ## operators do?",
+              "a": "The # operator turns a macro argument into a string literal. The ## operator concatenates two tokens into a single token. Arguments used directly with either operator are not macro-expanded first.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is the problem with MAX(i++, j)?",
+              "a": "In the usual definition ((a) > (b) ? (a) : (b)), the selected argument is evaluated twice. If i++ is the larger value, i is incremented twice and the result is not the original value of i.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What is the difference between #define and typedef?",
+              "a": "#define performs token replacement by the preprocessor and can name any text. typedef is handled by the compiler and creates an alias for a type, obeying scope. With #define PTR int * the declaration PTR a, b; makes b a plain int, whereas a typedef makes both pointers.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is an include guard?",
+              "a": "It is an #ifndef, #define and #endif pattern around a header's contents that prevents them from being processed more than once in the same translation unit.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q9. Can a macro be recursive?",
+              "a": "No. While a macro is being expanded, its own name is not expanded again if it appears in the result. The name is left as an ordinary identifier, which prevents infinite expansion.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. How can you see the code after macro expansion?",
+              "a": "Use the preprocess-only option of the compiler, such as gcc -E file.c or clang -E file.c. The output shows headers included and macros expanded.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of C Macros",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is the output of: #define N 5 ... printf(\"%d\", N + N);",
+              "a": "It prints 10. N is replaced by 5, so the expression is 5 + 5.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is the output of: #define ADD(a, b) a + b ... printf(\"%d\", ADD(2, 3) * 4);",
+              "a": "It prints 14. The expansion is 2 + 3 * 4, and multiplication is performed first.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Why does #define LIMIT 100; cause an error in int a[LIMIT];",
+              "a": "The semicolon is part of the replacement, so the line becomes int a[100;]; which is not valid C.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is printed by: #define SHOW(x) printf(#x) ... SHOW(10 + 20);",
+              "a": "It prints 10 + 20. The # operator turns the argument text into a string and no addition is performed.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is the output of: #define CUBE(x) ((x) * (x) * (x)) ... printf(\"%d\", 54 / CUBE(3));",
+              "a": "It prints 2. CUBE(3) expands to ((3) * (3) * (3)), which is 27, and 54 / 27 is 2.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Write a safe macro that returns the smaller of two values.",
+              "a": "#define MIN(a, b) (((a) < (b)) ? (a) : (b)). It is safe for precedence, but arguments with side effects must still be avoided.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What is the output of: #define A B  followed by #define B 20 ... printf(\"%d\", A);",
+              "a": "It prints 20. A is replaced by B when A is used, the result is rescanned, and B is then replaced by 20. The order of the two definitions does not matter, provided both appear before the use.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Given #define X 4 and #define STR(a) #a, what does puts(STR(X)); print?",
+              "a": "It prints X. An argument used directly with # is not expanded first. An extra macro layer is needed to print 4.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Use Macros with Intent",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Macros are one of the most distinctive features of C. They are simple in principle, because they only replace tokens, and that simplicity is exactly why they demand care."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how to define object-like and function-like macros, protect them with parentheses, avoid double evaluation, write multi-line and variadic macros, use <code>#</code> and <code>##</code>, control compilation, and decide when a safer language feature is the better choice."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Expansion",
+              "✅ Happens during preprocessing, before type checking"
+            ],
+            [
+              "Parentheses",
+              "✅ Around every parameter and the whole replacement"
+            ],
+            [
+              "Side effects",
+              "✅ Never pass i++ or state-changing calls"
+            ],
+            [
+              "Multi-line macros",
+              "✅ Use do { ... } while (0)"
+            ],
+            [
+              "# and ##",
+              "✅ Stringize and paste tokens"
+            ],
+            [
+              "Headers",
+              "✅ Protect them with include guards"
+            ],
+            [
+              "Alternatives",
+              "✅ Prefer const, enum and static inline where they fit"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> a macro is a text-level tool. Keep it small, parenthesise it fully, and check the expansion whenever its behaviour surprises you. 🧩"
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is a macro faster than a function in C?",
+        "a": "Not necessarily. A macro avoids a call by substituting text, but optimising compilers commonly inline small functions too. Choose based on correctness and readability, and measure if performance matters."
+      },
+      {
+        "q": "Does a macro occupy memory?",
+        "a": "The macro name itself has no storage, because it disappears during preprocessing. The expanded code and any literals it produces do occupy space in the program, once for each use unless the compiler merges them."
+      },
+      {
+        "q": "Can I redefine a macro?",
+        "a": "Redefining it with a different replacement is not allowed without first using #undef. An identical redefinition is permitted."
+      },
+      {
+        "q": "Should macro names always be uppercase?",
+        "a": "The language does not require it, but uppercase names are a widely followed convention that warns readers about textual expansion."
+      },
+      {
+        "q": "Can a macro contain #include or #define?",
+        "a": "No. Even if an expansion produces text that looks like a preprocessing directive, it is not executed as one."
+      },
+      {
+        "q": "When should I choose a macro over const?",
+        "a": "Choose a macro when the value is needed in preprocessor conditions such as #if, or when you need stringizing or token pasting. For ordinary typed read-only data, const is usually clearer."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← C Preprocessor",
+      "path": "/c/c-preprocessor/"
+    },
+    "next": {
+      "label": "Next: C Header Files →",
+      "path": "/c/c-header-files/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Defined with",
+        "dd": "#define"
+      },
+      {
+        "dt": "Expanded by",
+        "dd": "The preprocessor, before type checking"
+      },
+      {
+        "dt": "Safe form",
+        "dd": "#define SQ(x) ((x) * (x))"
+      },
+      {
+        "dt": "Multi-line",
+        "dd": "Backslash plus do { } while (0)"
+      },
+      {
+        "dt": "Operators",
+        "dd": "# stringizes, ## pastes tokens"
+      },
+      {
+        "dt": "Inspect expansion",
+        "dd": "gcc -E file.c"
+      }
+    ],
+    "tags": [
+      "C Macros",
+      "#define",
+      "Function-like Macros",
+      "Preprocessor",
+      "Stringizing",
+      "Token Pasting",
+      "Variadic Macros",
+      "Predefined Macros",
+      "Include Guards",
+      "Conditional Compilation",
+      "X-Macros",
+      "_Generic",
+      "Side Effects",
+      "do while 0"
+    ]
+  }
+}

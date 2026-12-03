@@ -1,0 +1,1284 @@
+{
+  "meta": {
+    "title": "C fread() Function | Syntax, Return Value, Binary Files & Common Mistakes | Ashi Coder",
+    "description": "Complete guide to fread() in C. Learn the syntax, the size and nmemb parameters, the return value, binary vs text mode, reading structs and arrays, why while(!feof) is wrong, telling EOF from errors, random access with fseek, reading a whole file, chunked copying, portability pitfalls, fread vs fgets vs fscanf, and interview questions with examples.",
+    "keywords": "fread in c, c fread function, fread syntax, fread return value, read binary file in c, fread struct, fread size nmemb, fread feof, fread vs fgets, fread vs fscanf, fread rb mode, read entire file in c, fread fseek, binary file handling in c, c file handling",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-fread/",
+    "ogTitle": "C fread() Function | Syntax, Return Value, Binary Files & Common Mistakes | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to fread() in C: binary input, the size and count parameters, return value checking, reading records, random access, and the mistakes that cause real bugs.",
+    "ogUrl": "https://ashicoder.com/c/c-fread/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "27 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2024-08-12",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 8000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C fread() Function" }
+  ],
+
+  "articleHeader": {
+    "badge": "📦 C File Handling",
+    "title": "fread() in C — Complete Guide with Examples",
+    "subtitle": "Learn how to read raw data from files in C: the fread() syntax, how size and count work together, what the return value really tells you, why binary mode matters, and the classic traps such as while(!feof), missing null terminators and non-portable struct files."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-03", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "27 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-fread",
+      "title": "What Is fread() in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Not every file is made of readable text. Images, audio, saved game states, databases and network captures are stored as <strong>raw bytes</strong>. <code>fread()</code> is the C library function that reads a block of such bytes from a file stream straight into memory, with <strong>no formatting, no conversion and no interpretation</strong>. What is in the file is exactly what lands in your variable."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "That makes <code>fread()</code> very different from <code>fscanf()</code> and <code>fgets()</code>. Those functions work with text: they split, convert and stop at whitespace or newlines. <code>fread()</code> works with <strong>bytes and records</strong>: you tell it how big one item is and how many items you want, and it copies that many bytes. It is the reading partner of <code>fwrite()</code>, and the two are almost always used together."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fread()</code> is fast and simple, but it is easy to misuse: confusing bytes with items, forgetting binary mode, expecting a string terminator that is not there, and trusting the file layout on a different machine. This guide shows the correct forms first, then the traps."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax",
+      "title": "fread() Syntax and Parameters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function is declared in <code>&lt;stdio.h&gt;</code>. It takes a destination buffer, the size of one item, the number of items, and the stream to read from."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream);"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Parameter", "Meaning", "Example"],
+          "rows": [
+            ["ptr", "Address of the memory where the bytes are stored. It must be large enough for size × nmemb bytes.", "&rec, arr, or a malloc'd buffer"],
+            ["size", "Size in bytes of ONE item.", "sizeof(int), sizeof(Student), 1"],
+            ["nmemb", "Number of items to read.", "5, 1, sizeof buf"],
+            ["stream", "The file to read from. It must be open for reading, normally in binary mode.", "fp from fopen(\"data.bin\", \"rb\")"],
+            ["Return value", "The number of COMPLETE items read (not bytes). It can be smaller than nmemb.", "5"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fread()</code> tries to read <code>size × nmemb</code> bytes in total and advances the file position by the number of bytes it actually read. Because <code>ptr</code> is a <code>void *</code>, the compiler cannot check that your buffer matches the item size, so that check is entirely your responsibility."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "basic-example",
+      "title": "Your First fread() Program",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To keep every example self-contained, the program below first writes five integers with <code>fwrite()</code>, closes the file, then reopens it in binary read mode and reads the integers back. You can run it as it is, with no pre-made file needed."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fread_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int out[5] = {10, 20, 30, 40, 50};",
+            "",
+            "    FILE *fp = fopen(\"numbers.bin\", \"wb\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(out, sizeof out[0], 5, fp);",
+            "    fclose(fp);",
+            "",
+            "    int in[5];",
+            "    fp = fopen(\"numbers.bin\", \"rb\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    size_t count = fread(in, sizeof in[0], 5, fp);",
+            "    fclose(fp);",
+            "",
+            "    printf(\"Items read: %zu\\n\", count);",
+            "    for (size_t i = 0; i < count; i++) {",
+            "        printf(\"in[%zu] = %d\\n\", i, in[i]);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Items read: 5",
+            "in[0] = 10",
+            "in[1] = 20",
+            "in[2] = 30",
+            "in[3] = 40",
+            "in[4] = 50"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The call <code>fread(in, sizeof in[0], 5, fp)</code> means 'read 5 items, each <code>sizeof(int)</code> bytes long, into <code>in</code>'. All five were available, so the function returned <strong>5</strong>. Notice that the file mode is <code>\"rb\"</code>: the <code>b</code> selects binary mode, which you will see matters on some systems. Also notice that the array name <code>in</code> is passed directly, because it already decays to an address."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "return-value",
+      "title": "The Return Value — Items, Not Bytes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The return value of <code>fread()</code> is the <strong>number of complete items</strong> read, as a <code>size_t</code>. It is never <code>EOF</code> and it is never negative. When it is smaller than the number you asked for, something stopped the read early, and you must find out what."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Situation", "Return Value", "What It Means"],
+          "rows": [
+            ["All requested items were read", "nmemb", "The buffer is completely filled"],
+            ["End of file reached part-way", "A smaller number of complete items", "feof(fp) is now true; a trailing partial item is not counted"],
+            ["A read error occurred", "A smaller number of complete items", "ferror(fp) is now true"],
+            ["The file position was already at the end", "0", "Nothing was left to read"],
+            ["size or nmemb is 0", "0", "Nothing is read; the buffer and the stream are unchanged"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fread_return.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int data[3] = {1, 2, 3};",
+            "",
+            "    FILE *fp = fopen(\"three.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(data, sizeof data[0], 3, fp);",
+            "    rewind(fp);",
+            "",
+            "    int in[5] = {0};",
+            "    size_t n = fread(in, sizeof in[0], 5, fp);",
+            "",
+            "    printf(\"Requested 5, got %zu\\n\", n);",
+            "    printf(\"feof: %s, ferror: %s\\n\",",
+            "           feof(fp) ? \"yes\" : \"no\",",
+            "           ferror(fp) ? \"yes\" : \"no\");",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Requested 5, got 3",
+            "feof: yes, ferror: no"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The file holds only three integers, so the read stopped early after hitting the end of the file. The return value is 3, and <code>feof()</code> confirms the reason. This is not a failure of the program: a short read at end of file is a normal, expected event, and your code should handle it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Rule:</strong> always store the return value of <code>fread()</code> in a <code>size_t</code> and use it, both to know how much of the buffer is valid and to detect a short read."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "size-nmemb",
+      "title": "size and nmemb — Why the Order Matters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two numbers multiply to give the total bytes requested, so <code>fread(buf, 1, 16, fp)</code> and <code>fread(buf, 16, 1, fp)</code> ask for the same 16 bytes. But they report their result differently, and that difference decides what you can learn from the return value."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "size_vs_count.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"ten.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(\"ABCDEFGHIJ\", 1, 10, fp);      /* a file of exactly 10 bytes */",
+            "",
+            "    char buf[16];",
+            "    size_t r;",
+            "",
+            "    rewind(fp);",
+            "    r = fread(buf, 1, 16, fp);",
+            "    printf(\"fread(buf, 1, 16, fp) -> %zu\\n\", r);",
+            "",
+            "    rewind(fp);",
+            "    r = fread(buf, 16, 1, fp);",
+            "    printf(\"fread(buf, 16, 1, fp) -> %zu\\n\", r);",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "fread(buf, 1, 16, fp) -> 10",
+            "fread(buf, 16, 1, fp) -> 0"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "size = 1, nmemb = N", "text": " — the return value is the number of bytes read. Best when the amount of data is not a multiple of a fixed record, such as raw buffers, text and chunked copying." },
+            { "strong": "size = record size, nmemb = N", "text": " — the return value is the number of complete records. Best for arrays and structs, because a partial trailing record is simply not counted." },
+            { "strong": "size = record size, nmemb = 1", "text": " — the return value is 1 for a full record and 0 otherwise. This is the standard pattern for loops that read one record at a time." },
+            { "strong": "Partial items are lost information", "text": " — in the second call above, 10 bytes were consumed but the result is 0, and the contents of the buffer and the file position are indeterminate. If you need to know how many bytes arrived, use size = 1." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "eof-vs-error",
+      "title": "End of File or Error? Using feof() and ferror()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A short read has two possible causes: the file simply ended, or something went wrong (a disk error, a closed device, a stream not opened for reading). <code>fread()</code> returns the same smaller number in both cases, so the return value alone cannot tell them apart. The standard gives you two functions for that: <code>feof()</code> and <code>ferror()</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Pattern",
+          "lines": [
+            "size_t n = fread(buf, 1, sizeof buf, fp);",
+            "",
+            "if (n < sizeof buf) {",
+            "    if (feof(fp)) {",
+            "        /* normal: the file ended, n bytes are valid */",
+            "    } else if (ferror(fp)) {",
+            "        perror(\"fread\");          /* a real read error */",
+            "    }",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both indicators are <strong>sticky</strong>: once set, they stay set until you call <code>clearerr()</code>, <code>rewind()</code> or a successful <code>fseek()</code>. Use these two functions <strong>after</strong> a short read to learn why it stopped. Never use <code>feof()</code> as a loop condition, as the next sections explain."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "binary-mode",
+      "title": "Binary Mode vs Text Mode — Why \"rb\" Matters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On Linux and macOS, text mode and binary mode behave identically. On Windows they do not. In text mode, the C library translates line endings and treats a particular byte as the end of the file, which silently corrupts binary data. Opening with <code>\"rb\"</code> turns all of that off, and it costs nothing on systems where it makes no difference."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "Text Mode (\"r\")", "Binary Mode (\"rb\")"],
+          "rows": [
+            ["Line endings (Windows)", "The two-byte sequence \\r\\n is converted to a single \\n", "Bytes are delivered exactly as stored"],
+            ["Ctrl-Z byte (0x1A, Windows)", "May be treated as end of file", "An ordinary byte"],
+            ["Byte counts", "Can differ from the size on disk", "Match the size on disk"],
+            ["fseek() / ftell()", "Offsets are only guaranteed for values returned by ftell()", "Offsets are byte positions"],
+            ["Intended for", "Human-readable text", "Images, structs, arrays, any raw data"],
+            ["Recommended with fread()?", "No", "Yes, always"]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Reading mode strings", "text": " — \"rb\" reads an existing binary file; \"rb+\" (or \"r+b\") reads and writes it without erasing; \"wb+\" creates or empties a file for both writing and reading; \"ab+\" appends and also allows reading." },
+            { "strong": "The same rule applies to fwrite()", "text": " — a file written in text mode and read in binary mode (or the reverse) will not round-trip on Windows. Use the same mode for both." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading-loop",
+      "title": "Reading Structs in a Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A struct is read exactly like any other object: pass its address and its size. To process every record in a file, call <code>fread()</code> with <code>nmemb = 1</code> inside a loop, and let the <strong>return value</strong> control the loop. The loop condition asks: 'did I get one complete record?'"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "read_structs.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    int   id;",
+            "    char  name[16];",
+            "    float score;",
+            "} Student;",
+            "",
+            "int main(void) {",
+            "    Student list[3] = {",
+            "        {1, \"Asha\",  88.5f},",
+            "        {2, \"Meena\", 72.25f},",
+            "        {3, \"Ravi\",  95.0f}",
+            "    };",
+            "",
+            "    FILE *fp = fopen(\"students.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(list, sizeof list[0], 3, fp);",
+            "    rewind(fp);",
+            "",
+            "    Student s;",
+            "    int count = 0;",
+            "    double sum = 0.0;",
+            "",
+            "    while (fread(&s, sizeof s, 1, fp) == 1) {",
+            "        printf(\"%d %-8s %.2f\\n\", s.id, s.name, s.score);",
+            "        sum += s.score;",
+            "        count++;",
+            "    }",
+            "",
+            "    if (ferror(fp)) {",
+            "        perror(\"fread\");",
+            "    }",
+            "    if (count > 0) {",
+            "        printf(\"Records: %d, average: %.2f\\n\", count, sum / count);",
+            "    }",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "1 Asha     88.50",
+            "2 Meena    72.25",
+            "3 Ravi     95.00",
+            "Records: 3, average: 85.25"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop stops the first time <code>fread()</code> returns anything other than 1, whether that is the clean end of the file or an error. Afterwards, <code>ferror()</code> tells you whether the stop was a problem. Note the guard <code>if (count &gt; 0)</code>, which avoids dividing by zero on an empty file."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "feof-trap",
+      "title": "Why while(!feof(fp)) Is Wrong with fread() Too",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same trap that catches <code>fscanf()</code> catches <code>fread()</code>. <code>feof()</code> only becomes true <strong>after a read has tried to go past the end</strong>. When the last record has been read successfully, the indicator is still clear, so a <code>while (!feof(fp))</code> loop runs once more, <code>fread()</code> fails, and your code processes stale data."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "feof_bug.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int data[3] = {1, 2, 3};",
+            "",
+            "    FILE *fp = fopen(\"abc.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(data, sizeof data[0], 3, fp);",
+            "    rewind(fp);",
+            "",
+            "    int x = 0, sum = 0;",
+            "    while (!feof(fp)) {                  /* WRONG */",
+            "        fread(&x, sizeof x, 1, fp);",
+            "        sum += x;",
+            "    }",
+            "    printf(\"sum = %d (expected 6)\\n\", sum);",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "sum = 9 (expected 6)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After the third integer was read, the end-of-file flag was not yet set. The fourth call to <code>fread()</code> failed and left <code>x</code> unchanged at 3, so 3 was added twice and the sum became 1 + 2 + 3 + 3 = 9. The fix is to test the <strong>return value</strong> of the read itself: <code>while (fread(&amp;x, sizeof x, 1, fp) == 1)</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "not-null-terminated",
+      "title": "fread() Does Not Add a Null Terminator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fread()</code> copies bytes and nothing else. If you read characters into a <code>char</code> array and then treat it as a string, nothing guarantees a <code>'\\0'</code> at the end, and <code>printf(\"%s\", buf)</code> will run past the data. The cure is to make the buffer <strong>one byte larger</strong> than the amount you read, and write the terminator yourself at the position given by the return value."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "terminate_string.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"words.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(\"HELLOWORLD\", 1, 10, fp);",
+            "    rewind(fp);",
+            "",
+            "    char buf[6];                          /* 5 data bytes + 1 for '\\0' */",
+            "    size_t n;",
+            "",
+            "    while ((n = fread(buf, 1, 5, fp)) > 0) {",
+            "        buf[n] = '\\0';                    /* terminate at the real length */",
+            "        printf(\"Read %zu bytes: [%s]\\n\", n, buf);",
+            "    }",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Read 5 bytes: [HELLO]",
+            "Read 5 bytes: [WORLD]"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Using <code>buf[n]</code> rather than a fixed index is what makes this work for a final, shorter chunk too. The loop condition <code>(n = fread(...)) &gt; 0</code> reads while at least one byte arrives, which is the right test when <code>size</code> is 1."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "random-access",
+      "title": "Random Access — fseek() and fread() Together",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because every record in a binary file has the same size, you can jump straight to record number <em>k</em> without reading the ones before it. Move the file position to <code>k × sizeof(record)</code> with <code>fseek()</code>, then call <code>fread()</code>. This is how simple file-based databases work."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "random_access.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "static int read_at(FILE *fp, long index, int *out) {",
+            "    if (fseek(fp, index * (long)sizeof(int), SEEK_SET) != 0) {",
+            "        return 0;",
+            "    }",
+            "    return fread(out, sizeof *out, 1, fp) == 1;",
+            "}",
+            "",
+            "int main(void) {",
+            "    int table[10];",
+            "    for (int i = 0; i < 10; i++) {",
+            "        table[i] = i * 10;                /* 0, 10, 20, ... 90 */",
+            "    }",
+            "",
+            "    FILE *fp = fopen(\"table.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(table, sizeof table[0], 10, fp);",
+            "",
+            "    long wanted[] = {3, 9, 12};",
+            "    for (int i = 0; i < 3; i++) {",
+            "        int v;",
+            "        if (read_at(fp, wanted[i], &v)) {",
+            "            printf(\"Element %ld = %d\\n\", wanted[i], v);",
+            "        } else {",
+            "            printf(\"Element %ld = not available\\n\", wanted[i]);",
+            "        }",
+            "    }",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Element 3 = 30",
+            "Element 9 = 90",
+            "Element 12 = not available"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Seeking beyond the end of the file is allowed, but the following <code>fread()</code> then returns 0, so the helper correctly reports that element 12 does not exist. A successful <code>fseek()</code> also clears any earlier end-of-file indicator, which is why each lookup starts fresh."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "read-whole-file",
+      "title": "Reading a Whole File into Memory",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For small files it is convenient to load everything at once. The usual recipe is: find the size with <code>fseek()</code> and <code>ftell()</code>, go back to the start, allocate a buffer, and read with <code>size = 1</code> so that the return value is the number of bytes."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "read_whole_file.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdlib.h>",
+            "#include <string.h>",
+            "",
+            "int main(void) {",
+            "    const char *text = \"Hello, fread!\";",
+            "",
+            "    FILE *fp = fopen(\"hello.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fwrite(text, 1, strlen(text), fp);",
+            "",
+            "    if (fseek(fp, 0, SEEK_END) != 0) {",
+            "        perror(\"fseek\");",
+            "        fclose(fp);",
+            "        return 1;",
+            "    }",
+            "    long size = ftell(fp);",
+            "    if (size < 0) {",
+            "        perror(\"ftell\");",
+            "        fclose(fp);",
+            "        return 1;",
+            "    }",
+            "    rewind(fp);",
+            "",
+            "    char *buf = malloc((size_t)size + 1);   /* +1 for the terminator */",
+            "    if (buf == NULL) {",
+            "        fputs(\"Out of memory\\n\", stderr);",
+            "        fclose(fp);",
+            "        return 1;",
+            "    }",
+            "",
+            "    size_t n = fread(buf, 1, (size_t)size, fp);",
+            "    if (n != (size_t)size) {",
+            "        fputs(\"Short read\\n\", stderr);",
+            "        free(buf);",
+            "        fclose(fp);",
+            "        return 1;",
+            "    }",
+            "    buf[n] = '\\0';",
+            "",
+            "    printf(\"File size: %ld bytes\\n\", size);",
+            "    printf(\"Content  : %s\\n\", buf);",
+            "",
+            "    free(buf);",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "File size: 13 bytes",
+            "Content  : Hello, fread!"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every step can fail, so every step is checked: <code>fseek()</code>, <code>ftell()</code>, <code>malloc()</code> and the final byte count. For very large files, or files whose size is unknown (pipes, devices), do not load everything at once. Read in fixed-size chunks instead, as the next example shows."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "chunked-copy",
+      "title": "Practical Example — Copying a File in Chunks",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reading with a fixed buffer is the standard way to process files of any size with constant memory. This program creates a 1000-byte file and copies it in 256-byte chunks, writing exactly as many bytes as each <code>fread()</code> returned."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "copy_file.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *src = fopen(\"source.bin\", \"wb\");",
+            "    if (src == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    for (int i = 0; i < 1000; i++) {",
+            "        fputc('A' + i % 26, src);",
+            "    }",
+            "    fclose(src);",
+            "",
+            "    src = fopen(\"source.bin\", \"rb\");",
+            "    FILE *dst = fopen(\"copy.bin\", \"wb\");",
+            "    if (src == NULL || dst == NULL) {",
+            "        perror(\"fopen\");",
+            "        if (src) fclose(src);",
+            "        if (dst) fclose(dst);",
+            "        return 1;",
+            "    }",
+            "",
+            "    unsigned char buf[256];",
+            "    size_t n, chunks = 0, total = 0;",
+            "",
+            "    while ((n = fread(buf, 1, sizeof buf, src)) > 0) {",
+            "        if (fwrite(buf, 1, n, dst) != n) {",
+            "            perror(\"fwrite\");",
+            "            break;",
+            "        }",
+            "        chunks++;",
+            "        total += n;",
+            "    }",
+            "    if (ferror(src)) {",
+            "        perror(\"fread\");",
+            "    }",
+            "",
+            "    fclose(src);",
+            "    fclose(dst);",
+            "    printf(\"Chunks: %zu, bytes copied: %zu\\n\", chunks, total);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Chunks: 4, bytes copied: 1000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three full chunks of 256 bytes make 768, and the last <code>fread()</code> returns the remaining 232. Writing <code>n</code> bytes, not <code>sizeof buf</code>, is what keeps the final short chunk from adding garbage to the copy. Also note <code>sizeof buf</code> works here because <code>buf</code> is a real array. For a <code>malloc</code>'d pointer it would give the size of the pointer, a classic mistake listed later."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "portability",
+      "title": "Portability — Why Binary Files Are Not Universal",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reading a struct with a single <code>fread()</code> is fast and tempting, but the bytes in the file are a <strong>snapshot of how one particular program laid out memory</strong>. Another compiler, another operating system or another processor may lay it out differently, and then the same file reads back as nonsense."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Problem", "Why It Happens", "Safer Approach"],
+          "rows": [
+            ["Struct padding", "Compilers insert unused bytes between members for alignment, and the amount differs between compilers and settings", "Read and write each field separately, or use a documented packed layout"],
+            ["Endianness", "A multi-byte integer is stored with its bytes in a different order on big-endian and little-endian machines", "Define the byte order of the file format and convert explicitly"],
+            ["Type sizes", "int, long and size_t can have different sizes on different platforms", "Use fixed-width types such as int32_t and uint64_t from <stdint.h>"],
+            ["Pointers inside structs", "A saved pointer is just an address that is meaningless in the next run", "Never save pointers; store the data they point to, or an index"],
+            ["Floating-point format", "Almost all current systems use IEEE 754, but this is not guaranteed by the C standard", "Document the format, or store values as text if exchange matters"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Field-by-field reading",
+          "lines": [
+            "#include <stdint.h>",
+            "",
+            "/* Reads one record whose layout is defined by the file format, not by the compiler */",
+            "int read_record(FILE *fp, int32_t *id, int32_t *qty) {",
+            "    return fread(id,  sizeof *id,  1, fp) == 1 &&",
+            "           fread(qty, sizeof *qty, 1, fp) == 1;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For files that stay on one machine and are read by the same program (caches, save games, temporary data), whole-struct <code>fread()</code> is perfectly acceptable. For files that are <strong>shared, archived or exchanged</strong>, define the format explicitly and read it field by field, with fixed-width types."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fread-vs-others",
+      "title": "fread() vs fgets() vs fscanf() vs fgetc()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C offers several ways to read from a file, and each is designed for a different kind of data. Choosing the right one makes your code shorter and safer."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Unit of Reading", "Converts Types?", "Best For"],
+          "rows": [
+            ["fread(ptr, size, n, fp)", "Blocks of raw bytes or records", "No, bytes are copied unchanged", "Binary files, arrays, structs, bulk copying"],
+            ["fgets(buf, n, fp)", "One line of text, with a size limit", "No, raw text", "Reading text line by line safely"],
+            ["fscanf(fp, fmt, ...)", "Formatted items described by a format string", "Yes", "Clean, predictable text layouts"],
+            ["fgetc(fp)", "One character (byte)", "No", "Simple character-by-character processing"],
+            ["read() (POSIX, not standard C)", "Raw bytes through a file descriptor", "No", "Low-level, unbuffered I/O on Unix-like systems"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A practical guide: use <strong><code>fread()</code></strong> for binary data and bulk transfers; use <strong><code>fgets()</code></strong> for lines of text; use <strong><code>fscanf()</code></strong> (or <code>fgets()</code> with <code>sscanf()</code>) when you must convert text into numbers; and use <strong><code>fgetc()</code></strong> only when you really need one character at a time. Reading a text file with <code>fread()</code> works too, but you must then find line boundaries and add terminators yourself."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How a Single fread() Call Executes — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Following one call step by step explains why the return value is an item count and why a short read looks the same for end of file and for errors."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Call fread(ptr, size, nmemb, fp)", "sublabel": "The stream must be open for reading",                              "type": "start" },
+            { "id": "2", "label": "❓ size or nmemb Equal to 0?",         "sublabel": "A zero request needs no input at all",                             "type": "decision" },
+            { "id": "3", "label": "📖 Read Up to size × nmemb Bytes",     "sublabel": "Bytes are copied into ptr and the file position advances",         "type": "process" },
+            { "id": "4", "label": "❓ All Requested Bytes Read?",         "sublabel": "Did the file contain enough data and no error occur?",             "type": "decision" },
+            { "id": "5", "label": "🚩 Set the EOF or Error Indicator",    "sublabel": "feof() or ferror() will now report why the read stopped short",    "type": "process" },
+            { "id": "6", "label": "🔢 Count Only Complete Items",         "sublabel": "A trailing partial item is consumed but not counted",              "type": "process" },
+            { "id": "7", "label": "🏁 Return the Item Count",             "sublabel": "nmemb on success; a smaller number on a short read; 0 for a zero request", "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "start" },
+            { "from": "2", "to": "7", "label": "yes: return 0" },
+            { "from": "2", "to": "3", "label": "no" },
+            { "from": "3", "to": "4", "label": "read" },
+            { "from": "4", "to": "7", "label": "yes: nmemb" },
+            { "from": "4", "to": "5", "label": "no: short" },
+            { "from": "5", "to": "6", "label": "flagged" },
+            { "from": "6", "to": "7", "label": "return" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every path ends by returning a number. Only a successful full read returns exactly <code>nmemb</code>; anything else means you should inspect <code>feof()</code> and <code>ferror()</code> before deciding what to do next."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for fread()",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "✅", "title": "Always Use the Return Value", "text": "Store it in a size_t and compare it with what you requested. It tells you how much of the buffer is valid and whether the read came up short." },
+            { "icon": "🔁", "title": "Loop on fread(), Not feof()", "text": "Write while (fread(&rec, sizeof rec, 1, fp) == 1). Use feof() and ferror() only after the loop, to learn why it ended." },
+            { "icon": "📦", "title": "Open Binary Files with \"rb\"", "text": "Binary mode prevents newline translation and early end-of-file on Windows, and is harmless everywhere else." },
+            { "icon": "📏", "title": "Size the Buffer for size × nmemb", "text": "fread() trusts you completely. Use sizeof on the object itself, never on a pointer, and leave room for a terminator when reading text." },
+            { "icon": "🧬", "title": "Use Fixed-Width Types for Shared Files", "text": "For files that leave your program, use int32_t and friends, define the byte order, and read field by field instead of whole structs." },
+            { "icon": "🚪", "title": "Open, Check, Close", "text": "Test fopen() for NULL, report failures with perror(), and call fclose() on every path that opened the file." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fread-proscons",
+      "title": "fread() — Strengths and Limitations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fread()</code> is the right tool for some jobs and the wrong one for others. Knowing its trade-offs helps you pick the right approach."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Fast Bulk Transfer", "text": "One call moves a whole array or many records at once, and the C library buffers the underlying system reads for you." },
+            { "title": "Exact and Lossless", "text": "No parsing, no rounding and no text conversion: the bytes in memory are exactly the bytes that were stored." },
+            { "title": "Natural Random Access", "text": "With fixed-size records and fseek(), any record can be read directly, which suits simple file-based databases." },
+            { "title": "Precise Return Value", "text": "Combined with feof() and ferror(), the count of complete items lets you detect truncated files and read errors reliably." }
+          ],
+          "cons": [
+            { "title": "Not Human-Readable", "text": "A binary file cannot be inspected or edited in a text editor, which makes debugging and manual repair harder." },
+            { "title": "Portability Risks", "text": "Struct padding, endianness and type sizes can make a file unreadable on another system unless the format is defined explicitly." },
+            { "title": "No Type or Bounds Checking", "text": "The void * parameter accepts anything. A wrong size or an undersized buffer causes silent memory corruption." },
+            { "title": "Partial Items Are Ambiguous", "text": "When size is greater than 1, an incomplete trailing item is consumed but not reported, so the exact byte count is lost." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with fread() in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in student code and in real bug reports. Learn to spot each one on sight."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Ignoring the return value", "text": " — after a short read, part of your buffer is stale or uninitialised. Always capture the result and use it." },
+            { "strong": "Confusing bytes with items", "text": " — fread(buf, 4, 10, fp) returns a count of 4-byte items, not bytes. Multiply by the item size when you need bytes." },
+            { "strong": "Using while(!feof(fp))", "text": " — it runs one extra time and processes the last record twice. Loop on the return value of fread()." },
+            { "strong": "Opening a binary file with \"r\"", "text": " — on Windows, newline translation and a Ctrl-Z byte corrupt or truncate the data. Use \"rb\"." },
+            { "strong": "Expecting a null terminator", "text": " — fread() never adds one. Allocate one extra byte and write buf[n] = '\\0' before using the data as a string." },
+            { "strong": "Passing &ptr instead of ptr", "text": " — if buf is a pointer to a buffer, fread(&buf, ...) overwrites the pointer variable itself. Pass buf." },
+            { "strong": "Using sizeof on a pointer", "text": " — for a malloc'd buffer, sizeof(buf) is the size of the pointer (often 8), not the buffer. Keep the allocation size in a separate variable." },
+            { "strong": "A buffer smaller than size × nmemb", "text": " — fread() will happily write past the end of the array. Check the arithmetic before every call." },
+            { "strong": "Saving structs that contain pointers", "text": " — after reading them back, the pointers refer to addresses from a previous run. Store the pointed-to data instead." },
+            { "strong": "Assuming files are portable", "text": " — padding, endianness and type sizes change the layout between systems. Define the format and use fixed-width types." },
+            { "strong": "Switching between reading and writing without a seek", "text": " — on a \"rb+\" or \"wb+\" stream you must call fseek(), fflush() or rewind() between a read and a following write, and the reverse." },
+            { "strong": "Not checking fopen() and fclose()", "text": " — a missing file gives fp == NULL and fread(NULL, ...) crashes. Test fp, and close every file you open." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program reads a small inventory file made of a header (the number of records the file claims to contain) followed by the records themselves. The file is deliberately <strong>truncated</strong>: the header promises four records but only three were written. The program checks every return value, loops on the count of complete records, and uses <code>feof()</code> and <code>ferror()</code> to report what really happened. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "stock_reader.c",
+          "lines": [
+            "#include <stdio.h>",
+            "#include <stdint.h>",
+            "",
+            "typedef struct {",
+            "    int32_t id;",
+            "    int32_t qty;",
+            "} Item;",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"stock.bin\", \"wb+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    uint32_t declared = 4;                       /* header promises 4 records */",
+            "    Item items[3] = {{101, 5}, {102, 12}, {103, 7}};",
+            "    fwrite(&declared, sizeof declared, 1, fp);",
+            "    fwrite(items, sizeof items[0], 3, fp);       /* ...but only 3 are stored */",
+            "    rewind(fp);",
+            "",
+            "    uint32_t count;",
+            "    if (fread(&count, sizeof count, 1, fp) != 1) {",
+            "        fputs(\"Cannot read header\\n\", stderr);",
+            "        fclose(fp);",
+            "        return 1;",
+            "    }",
+            "    printf(\"Header says %u records\\n\", (unsigned)count);",
+            "",
+            "    Item it;",
+            "    uint32_t got = 0;",
+            "    long total = 0;",
+            "",
+            "    while (got < count && fread(&it, sizeof it, 1, fp) == 1) {",
+            "        printf(\"Item %d: qty %d\\n\", (int)it.id, (int)it.qty);",
+            "        total += it.qty;",
+            "        got++;",
+            "    }",
+            "",
+            "    if (got < count) {",
+            "        if (ferror(fp)) {",
+            "            perror(\"fread\");",
+            "        } else if (feof(fp)) {",
+            "            printf(\"File truncated: expected %u records, read %u\\n\",",
+            "                   (unsigned)count, (unsigned)got);",
+            "        }",
+            "    }",
+            "    printf(\"Total quantity = %ld\\n\", total);",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Header says 4 records",
+            "Item 101: qty 5",
+            "Item 102: qty 12",
+            "Item 103: qty 7",
+            "File truncated: expected 4 records, read 3",
+            "Total quantity = 24"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n#include <stdint.h>\n\ntypedef struct {\n    int32_t id;\n    int32_t qty;\n} Item;\n\nint main(void) {\n    FILE *fp = fopen(\"stock.bin\", \"wb+\");\n    if (fp == NULL) {\n        perror(\"fopen\");\n        return 1;\n    }\n\n    uint32_t declared = 4;\n    Item items[3] = {{101, 5}, {102, 12}, {103, 7}};\n    fwrite(&declared, sizeof declared, 1, fp);\n    fwrite(items, sizeof items[0], 3, fp);\n    rewind(fp);\n\n    uint32_t count;\n    if (fread(&count, sizeof count, 1, fp) != 1) {\n        fputs(\"Cannot read header\\n\", stderr);\n        fclose(fp);\n        return 1;\n    }\n    printf(\"Header says %u records\\n\", (unsigned)count);\n\n    Item it;\n    uint32_t got = 0;\n    long total = 0;\n\n    while (got < count && fread(&it, sizeof it, 1, fp) == 1) {\n        printf(\"Item %d: qty %d\\n\", (int)it.id, (int)it.qty);\n        total += it.qty;\n        got++;\n    }\n\n    if (got < count) {\n        if (ferror(fp)) {\n            perror(\"fread\");\n        } else if (feof(fp)) {\n            printf(\"File truncated: expected %u records, read %u\\n\",\n                   (unsigned)count, (unsigned)got);\n        }\n    }\n    printf(\"Total quantity = %ld\\n\", total);\n\n    fclose(fp);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C fread()?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I know the syntax", "text": " — fread(ptr, size, nmemb, stream), where size is the bytes per item and nmemb is the number of items." },
+            { "strong": "☑️ I understand the return value", "text": " — it is the number of complete items, never EOF, and smaller than nmemb on end of file or error." },
+            { "strong": "☑️ I choose size and nmemb deliberately", "text": " — size = 1 for byte counts, size = record size for whole records." },
+            { "strong": "☑️ I can tell EOF from an error", "text": " — by calling feof() and ferror() after a short read." },
+            { "strong": "☑️ I open binary files in binary mode", "text": " — \"rb\", \"rb+\" or \"wb+\", never plain \"r\" for raw data." },
+            { "strong": "☑️ I loop correctly", "text": " — on the return value of fread(), never on feof()." },
+            { "strong": "☑️ I terminate strings myself", "text": " — fread() adds no '\\0', so I reserve a byte and set buf[n] = '\\0'." },
+            { "strong": "☑️ I know the portability limits", "text": " — padding, endianness and type sizes, and I use fixed-width types for shared files." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C fread() — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Binary file handling is a regular topic in <strong>campus placement tests and lab viva</strong>. Questions usually probe the return value, the meaning of size and count, and the loop condition, which are exactly the places where beginners go wrong."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does fread() do, and what is its syntax?",
+              "a": "fread() reads a block of raw bytes from a file stream into memory without any formatting or conversion. Its prototype is size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream), declared in <stdio.h>. It attempts to read nmemb items of size bytes each into the buffer pointed to by ptr, and it is the counterpart of fwrite().",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does fread() return?",
+              "a": "It returns the number of complete items successfully read, as a size_t. This equals nmemb on success and is smaller when the end of the file is reached or an error occurs. It never returns EOF. It returns 0 if size or nmemb is zero, or if no complete item could be read. A trailing partial item is consumed from the stream but not counted.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between fread(buf, 1, 100, fp) and fread(buf, 100, 1, fp)?",
+              "a": "Both request 100 bytes, but they report differently. With size = 1, the return value is the number of bytes actually read (0 to 100), so a short read tells you how much arrived. With size = 100 and nmemb = 1, the return value is only 1 or 0: a partial block of, say, 60 bytes returns 0, the 60 bytes are consumed, and the buffer contents and file position are indeterminate. Use size = 1 when you need the exact byte count.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. How do you tell whether fread() stopped because of end of file or because of an error?",
+              "a": "The return value is the same in both cases, so call feof(fp) and ferror(fp) after a short read. feof() is true if the end of the file was reached, and ferror() is true if a read error occurred. Both indicators remain set until clearerr(), rewind() or a successful fseek() resets them.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why is while(!feof(fp)) the wrong loop condition with fread()?",
+              "a": "feof() becomes true only after a read has tried to go past the end of the file. After the last record is read successfully, the indicator is still false, so the loop runs once more, fread() fails, and the code processes the previous contents of the variable a second time. The correct loop uses the return value of the read, such as while (fread(&rec, sizeof rec, 1, fp) == 1).",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Does fread() add a null terminator when reading text into a char array?",
+              "a": "No. fread() copies exactly the requested bytes and nothing more. To use the data as a string, the buffer must have room for one extra byte and the program must set it explicitly, for example buf[n] = '\\0' where n is the value returned by fread(). Otherwise functions such as printf(\"%s\") and strlen() read past the data.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What is the difference between opening a file with \"r\" and \"rb\" when using fread()?",
+              "a": "In text mode (\"r\"), implementations such as those on Windows translate the two-byte newline sequence \\r\\n into a single \\n and may treat the byte 0x1A as end of file, which corrupts binary data and changes byte counts. Binary mode (\"rb\") performs no translation and delivers the bytes exactly as stored. On Linux and macOS the two modes behave the same, but binary files should always be opened with \"rb\" for portability.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Why can writing a struct with fwrite() and reading it with fread() be non-portable?",
+              "a": "The bytes written are the in-memory representation of the struct, which depends on the compiler and the machine. Compilers insert padding bytes for alignment, integer types can have different sizes, and multi-byte values are stored in different byte orders on big-endian and little-endian systems. Pointers stored in a struct are meaningless in another run. For files that are shared between systems, define the file format, use fixed-width types such as int32_t, and read and write each field separately.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. How does fread() differ from fgets() and fscanf()?",
+              "a": "fread() reads raw bytes in blocks and performs no conversion, so it suits binary data and bulk transfers. fgets() reads one line of text with a buffer size limit and stores a terminating null character. fscanf() reads text and converts it into typed values according to a format string. fread() ignores line boundaries and whitespace entirely, and does not add a terminator.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q10. How can you read record number k directly, and what must you watch for when switching between reading and writing?",
+              "a": "For fixed-size records, call fseek(fp, k * sizeof(record), SEEK_SET) and then fread() one record; a successful fseek() also clears the end-of-file indicator. For a stream opened for update (\"rb+\", \"wb+\"), the standard requires a call to fseek(), fflush() or rewind() between a read and a following write, and between a write and a following read. Skipping that call is undefined behaviour.",
+              "tag": "Must Know"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of fread()",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. A binary file contains exactly 12 bytes. What does fread(buf, 1, 20, fp) return, assuming buf has room for 20 bytes?",
+              "a": "It returns 12. With size = 1 the return value counts bytes, and only 12 bytes were available. The read stopped at the end of the file, so feof(fp) becomes true.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. A file holds exactly 3 ints. What does fread(a, sizeof(int), 5, fp) return, and what does feof(fp) report afterwards?",
+              "a": "It returns 3, because only three complete items were available. feof(fp) reports true, since the read ran into the end of the file while trying to fetch the fourth item.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does fread(buf, 4, 0, fp) return, and is anything read?",
+              "a": "It returns 0 and nothing is read. When either size or nmemb is zero, fread() returns 0 and leaves the buffer and the stream unchanged.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. The same 12-byte file is read with fread(buf, 20, 1, fp). What is returned, and why is this different from question 1?",
+              "a": "It returns 0. The single requested item is 20 bytes long, but only 12 bytes exist, so no complete item could be read. The 12 bytes are consumed, but they are not counted, and the buffer contents and file position are indeterminate. With size = 1 (question 1) each byte is its own item, so 12 items were counted.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A file has 10 bytes and int is 4 bytes. What does fread(arr, sizeof(int), 4, fp) return?",
+              "a": "It returns 2. Two complete 4-byte ints (8 bytes) were read. The remaining 2 bytes form an incomplete item: they are consumed but not counted, so the return value is 2.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. The code is char buf[5]; fread(buf, 1, 5, fp); printf(\"%s\", buf); What is wrong, and how do you fix it?",
+              "a": "buf has no room for a null terminator and fread() does not write one, so printf reads past the end of the array, which is undefined behaviour. Declare char buf[6], store the return value in n, and set buf[n] = '\\0' before printing.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. A file holds the ints 1, 2, 3 and x starts at 0. What is sum after: while (!feof(fp)) { fread(&x, sizeof x, 1, fp); sum += x; }",
+              "a": "sum is 9. After the third int is read, the end-of-file flag is still clear, so the loop runs a fourth time. That fread() fails and leaves x at 3, so 3 is added twice: 1 + 2 + 3 + 3 = 9. The correct loop condition is fread(&x, sizeof x, 1, fp) == 1.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Compare fread(&rec, sizeof rec, 1, fp) with fread(&rec, 1, sizeof rec, fp) for reading one record. When is each better?",
+              "a": "Both request the same bytes. The first returns 1 for a complete record and 0 otherwise, which gives a clean loop condition (== 1) for reading whole records. The second returns the number of bytes read, so it can reveal a partial trailing record (a value between 1 and sizeof rec - 1), which is useful for detecting a corrupt or truncated file. Use the first for normal loops and the second when you must diagnose partial data.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Count Items, Check Returns, Respect the Format",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fread()</code> gives C programs a fast, exact way to bring bytes from a file into memory, and nearly every problem with it comes from the same few habits: ignoring the item count it returns, trusting <code>feof()</code> to predict the end, and assuming the file layout means the same thing everywhere. The cure is to <strong>use the return value, size your buffers deliberately, and define your file formats</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know the syntax and return value of <code>fread()</code>; how <code>size</code> and <code>nmemb</code> work together; how to tell end of file from an error; why binary mode matters; how to read structs, arrays, strings and whole files; how to jump to a record with <code>fseek()</code>; how to copy data in chunks; and why binary files are not automatically portable."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Return value", "✅ Number of complete items, never EOF; smaller than nmemb on a short read"],
+            ["size and nmemb", "✅ size = 1 gives a byte count; size = record size gives a record count"],
+            ["Loop condition", "✅ while (fread(&rec, sizeof rec, 1, fp) == 1); never while (!feof(fp))"],
+            ["EOF vs error", "✅ After a short read, check feof() and ferror()"],
+            ["File mode", "✅ \"rb\" for binary data; plain \"r\" can corrupt it on Windows"],
+            ["Strings", "✅ fread() adds no '\\0'; reserve a byte and terminate it yourself"],
+            ["Portability", "✅ Padding, endianness and type sizes vary; use fixed-width types and defined formats"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn the <strong>C fwrite() Function</strong>, the writing counterpart of <code>fread()</code>, including how to save arrays and structs, check for short writes, and make sure your data really reaches the disk."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> open with <code>\"rb\"</code>, check <code>fopen()</code>, check <code>fread()</code>, size every buffer, and close every file. 📦"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between fread() and read()?",
+        "a": "fread() is part of standard C. It works on FILE * streams, is buffered by the C library, and reports a count of complete items. read() is a POSIX system call that works on integer file descriptors, is unbuffered, returns a byte count (or -1 on error), and is not available in standard C on every platform. Use fread() for portable code and read() only when you need low-level control on Unix-like systems."
+      },
+      {
+        "q": "Why does fread() return 0 even though the file has data?",
+        "a": "Common causes are: the file position is already at the end (for example, after writing, without calling rewind() or fseek()); the size you asked for is larger than the data available when nmemb is 1; the stream was opened for writing only; or a read error occurred. Check ferror(fp) and feof(fp), confirm the mode string, and try reading with size = 1 to see how many bytes are really available."
+      },
+      {
+        "q": "Can fread() read text files?",
+        "a": "Yes, it simply reads the bytes, without any conversion. It does not stop at newlines, does not add a null terminator, and in text mode on Windows it translates line endings. For text, fgets() (lines) or fscanf() (formatted values) is normally more convenient, and fread() is best kept for binary data or whole-file loading."
+      },
+      {
+        "q": "Does fread() move the file position?",
+        "a": "Yes. After a successful call, the file position advances by the number of bytes read, so the next fread() continues where the last one stopped. Use fseek(), rewind() or fsetpos() to move it explicitly, and ftell() to find out where it is."
+      },
+      {
+        "q": "How do I read an entire file into a buffer?",
+        "a": "For a regular file of reasonable size, find its length with fseek(fp, 0, SEEK_END) and ftell(fp), return to the start with rewind(fp), allocate length + 1 bytes, read with fread(buf, 1, length, fp), and add a null terminator if you need a string. Check every step. For huge files or streams of unknown length, read in fixed-size chunks and process or append each chunk instead."
+      },
+      {
+        "q": "Is there a limit to how much fread() can read in one call?",
+        "a": "The total size × nmemb must be representable as a size_t and must fit in your buffer, and the call may take a long time for very large values. In practice, reading in chunks of a few kilobytes to a few megabytes is both safe and fast. Always make sure the buffer really holds size × nmemb bytes, because fread() does not check it for you."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C fscanf() Function",      "path": "/c/c-fscanf/" },
+    "next": { "label": "Next: C fwrite() Function →", "path": "/c/c-fwrite/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header",          "dd": "#include <stdio.h>" },
+      { "dt": "Syntax",          "dd": "size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream)" },
+      { "dt": "Return value",    "dd": "Number of complete items read; smaller than nmemb on EOF or error" },
+      { "dt": "File mode",       "dd": "\"rb\" for binary files" },
+      { "dt": "Safe loop",       "dd": "while (fread(&rec, sizeof rec, 1, fp) == 1)" },
+      { "dt": "Strings",         "dd": "No '\\0' is added; set buf[n] = '\\0' yourself" }
+    ],
+    "tags": ["C fread","File Handling","Binary Files","Return Value","size and nmemb","feof Trap","rb Mode","Struct Reading","fseek","Random Access","Chunked Reading","fread vs fgets","Portability","Endianness"]
+  }
+}

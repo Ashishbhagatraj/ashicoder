@@ -124,8 +124,8 @@ export const cTopicsData = [
     heading: "C Programming",
     topics: [
       { label: "C Number System", path: "/c/c-number-system/" },
-      { label: "C Patterns",      path: "/c/c-patterns/" },
-      { label: "C Programs",      path: "/c/c-programs/" },
+      // { label: "C Patterns",      path: "/c/c-patterns/" },
+      // { label: "C Programs",      path: "/c/c-programs/" },
     ],
   },
 

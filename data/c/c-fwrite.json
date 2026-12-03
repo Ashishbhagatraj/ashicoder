@@ -1,0 +1,1151 @@
+{
+  "meta": {
+    "title": "C fwrite() Function | Syntax, Return Value, Binary Files & Structs Explained | Ashi Coder",
+    "description": "Complete guide to the fwrite() function in C. Learn the syntax, size and nmemb arguments, return value and error checking, writing arrays and structs to binary files, append and update modes, buffering and fflush, padding and portability traps, fwrite vs fprintf, and interview questions with examples.",
+    "keywords": "c fwrite, fwrite function in c, fwrite syntax, fwrite return value, write struct to file c, binary file in c, wb mode c, fwrite vs fprintf, fwrite vs fread, file handling in c, c fwrite example, fwrite size nmemb, append binary file c, c programming fwrite",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-fwrite/",
+    "ogTitle": "C fwrite() Function | Syntax, Return Value, Binary Files & Structs Explained | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to fwrite() in C: syntax, return value, writing arrays and structs, binary modes, buffering, error handling, and the mistakes that corrupt real data files.",
+    "ogUrl": "https://ashicoder.com/c/c-fwrite/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "26 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2024-08-05",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 6800
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C fwrite()" }
+  ],
+
+  "articleHeader": {
+    "badge": "💾 C File Handling",
+    "title": "fwrite() in C — Complete Guide with Examples",
+    "subtitle": "Learn how fwrite() writes raw bytes from memory to a file: its four arguments, what the return value really tells you, how to save arrays and structs in binary form, and the traps around padding, pointers, buffering and portability."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-03", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "26 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-fwrite",
+      "title": "What Is fwrite() in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most programs eventually need to <strong>save data</strong> so that it survives after the program ends: a list of students, game progress, sensor readings, an image buffer. In C, the standard function for copying a block of memory straight into a file is <code>fwrite()</code>, declared in <code>&lt;stdio.h&gt;</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The key idea is that <code>fwrite()</code> works with <strong>raw bytes</strong>, not with formatted text. If you write the integer <code>1234567</code> with <code>fprintf</code>, the file receives the seven characters <code>'1'</code> to <code>'7'</code>. If you write it with <code>fwrite</code>, the file receives the <strong>four bytes</strong> that the integer occupies in memory. No conversion, no formatting, no separators: the bytes are copied exactly as they are."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "That makes <code>fwrite()</code> fast, compact and ideal for <strong>arrays and structures</strong>, which can be saved in a single call. It also makes it easy to misuse, because the file is no longer human-readable and the bytes depend on your machine. This guide covers the correct forms first and then the traps, so that the files you write can be read back reliably with <code>fread()</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "output-functions-overview",
+      "title": "File Output Functions in C at a Glance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C offers several functions for writing to a file. They differ in <strong>what</strong> they write and <strong>how much</strong> they write per call, so choosing the right one starts with the shape of your data."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Writes", "Format", "Best Used For"],
+          "rows": [
+            ["fputc(ch, fp)", "One character", "Text or byte", "Character-by-character output"],
+            ["fputs(str, fp)", "A string (without the '\\0')", "Text", "Writing lines of text"],
+            ["fprintf(fp, fmt, ...)", "Formatted values", "Human-readable text", "Logs, reports, CSV files"],
+            ["fwrite(ptr, size, n, fp)", "A block of raw bytes", "Binary (exact memory image)", "Arrays, structs, buffers, images"],
+            ["write(fd, buf, n) (POSIX)", "A block of raw bytes", "Binary, unbuffered system call", "Low-level I/O on Unix-like systems; not part of standard C"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax",
+      "title": "Syntax of fwrite()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fwrite()</code> takes four arguments and returns a count. Think of it as: <em>'take <code>nmemb</code> items, each <code>size</code> bytes long, starting at address <code>ptr</code>, and write them to <code>stream</code>.'</em>"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "size_t fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream);"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Parameter", "Meaning", "Typical Value"],
+          "rows": [
+            ["ptr", "Address of the first byte of the data to write. Declared const void *, so any data type can be passed.", "numbers (an array), &value, &student"],
+            ["size", "Size in bytes of ONE item.", "sizeof(int), sizeof(Student), 1"],
+            ["nmemb", "Number of items to write.", "5, 1, strlen(text)"],
+            ["stream", "The FILE * returned by fopen(), or stdout / stderr.", "fp"],
+            ["Return value", "Number of ITEMS (not bytes) successfully written.", "Equal to nmemb on success"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The total number of bytes requested is <code>size * nmemb</code>. Because <code>ptr</code> is a <code>void *</code>, the function has no idea what type the data really is; it simply copies that many bytes. It is <strong>your job</strong> to make sure the numbers are correct."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "return-value",
+      "title": "The Return Value — Always Check It",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fwrite()</code> returns the <strong>number of items</strong> it wrote successfully, not the number of bytes. On success the return value equals <code>nmemb</code>. If it is <strong>smaller</strong> than <code>nmemb</code>, a write error occurred (a full disk, a closed or read-only stream, an I/O failure). If <code>size</code> or <code>nmemb</code> is zero, nothing is written and the function returns <code>0</code>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Return value == nmemb", "text": " — every item was handed to the stream successfully." },
+            { "strong": "Return value < nmemb", "text": " — a write error happened. Use ferror(fp) to confirm and perror() or errno to find the reason." },
+            { "strong": "Return value == 0 with nmemb > 0", "text": " — nothing was written. A common cause is a stream opened in read-only mode such as \"rb\"." },
+            { "strong": "Items, not bytes", "text": " — fwrite(buf, 4, 10, fp) returns 10 on success, not 40." },
+            { "strong": "Success is not durability", "text": " — a return value of nmemb only means the data reached the stream's buffer. Errors can still surface later, when the buffer is flushed or the file is closed." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "checking_return.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int data[] = {1, 2, 3, 4};",
+            "    size_t count = sizeof data / sizeof data[0];",
+            "",
+            "    FILE *fp = fopen(\"data.bin\", \"wb\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    size_t written = fwrite(data, sizeof data[0], count, fp);",
+            "    if (written != count) {",
+            "        fprintf(stderr, \"Write failed: only %zu of %zu items saved\\n\", written, count);",
+            "        fclose(fp);",
+            "        return 1;",
+            "    }",
+            "",
+            "    if (fclose(fp) != 0) {          /* buffered data is flushed here, so errors can appear */",
+            "        perror(\"fclose\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    printf(\"Saved %zu items.\\n\", written);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Saved 4 items."
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "basic-example",
+      "title": "Your First fwrite() Program — Saving an Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The simplest and most common use is saving a whole array in <strong>one call</strong>. The array name decays to a pointer to its first element, <code>sizeof(int)</code> is the size of one element, and the element count is the number of items."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fwrite_array.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int numbers[] = {10, 20, 30, 40, 50};",
+            "    size_t count = sizeof numbers / sizeof numbers[0];",
+            "",
+            "    FILE *fp = fopen(\"numbers.bin\", \"wb\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    size_t written = fwrite(numbers, sizeof(int), count, fp);",
+            "",
+            "    printf(\"Items written : %zu\\n\", written);",
+            "    printf(\"Bytes written : %zu\\n\", written * sizeof(int));",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (where int is 4 bytes)",
+          "lines": [
+            "Items written : 5",
+            "Bytes written : 20"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If you open <code>numbers.bin</code> in a text editor it looks like garbage, because the file does not contain the characters <code>'1'</code> and <code>'0'</code>; it contains the raw bytes of five integers. A hex viewer shows what is really stored on a little-endian machine:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Hex dump of numbers.bin (little-endian)",
+          "lines": [
+            "0a 00 00 00  14 00 00 00  1e 00 00 00  28 00 00 00  32 00 00 00"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each group of four bytes is one <code>int</code>: <code>0a</code> is 10, <code>14</code> is 20, <code>1e</code> is 30, <code>28</code> is 40 and <code>32</code> is 50, with the least significant byte first. The file is exactly <code>5 × 4 = 20</code> bytes, with no spaces, newlines or separators."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fwrite-vs-fprintf",
+      "title": "fwrite() vs fprintf() — Bytes vs Text",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The difference between <code>fwrite</code> and <code>fprintf</code> is best seen by writing the same number both ways and measuring the file."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "binary_vs_text.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int value = 1234567;",
+            "",
+            "    FILE *text = fopen(\"value.txt\", \"w\");",
+            "    FILE *bin  = fopen(\"value.bin\", \"wb\");",
+            "    if (text == NULL || bin == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    fprintf(text, \"%d\", value);                 /* writes the 7 characters 1234567 */",
+            "    fwrite(&value, sizeof value, 1, bin);        /* writes the 4 bytes of the int   */",
+            "",
+            "    printf(\"fprintf wrote %ld bytes\\n\", ftell(text));",
+            "    printf(\"fwrite  wrote %ld bytes\\n\", ftell(bin));",
+            "",
+            "    fclose(text);",
+            "    fclose(bin);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (where int is 4 bytes)",
+          "lines": [
+            "fprintf wrote 7 bytes",
+            "fwrite  wrote 4 bytes"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "fprintf()", "fwrite()"],
+          "rows": [
+            ["What is stored", "Characters that represent the value", "The exact bytes of the value in memory"],
+            ["Human-readable?", "Yes, you can open it in any editor", "No, you need a program (or hex viewer) to read it"],
+            ["File size for an int", "Depends on the number of digits (1 to 11 bytes)", "Always sizeof(int)"],
+            ["Speed", "Slower: every value is converted to text", "Faster: a straight memory copy"],
+            ["Separators needed?", "Yes, spaces or newlines, to tell values apart", "No, the item size tells you where each value ends"],
+            ["Portable across machines?", "Yes, text is text", "Not automatically: size, byte order and padding may differ"],
+            ["Read back with", "fscanf(), fgets()", "fread()"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stdout-and-bytes",
+      "title": "Writing Text and Raw Bytes with fwrite()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fwrite()</code> is not limited to binary files. The stream can be <code>stdout</code>, and the data can be ordinary characters. With <code>size</code> set to <code>1</code>, <code>nmemb</code> becomes simply the <strong>number of bytes</strong>, which is the usual way to write a buffer of known length."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fwrite_text.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    const char msg[] = \"Hello, fwrite!\\n\";",
+            "",
+            "    /* sizeof msg counts the terminating '\\0', so subtract 1 to skip it */",
+            "    fwrite(msg, 1, sizeof msg - 1, stdout);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Hello, fwrite!"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice <code>sizeof msg - 1</code>. A string literal stored in a <code>char</code> array ends with an invisible <code>'\\0'</code>. <code>fputs</code> and <code>printf</code> stop before it, but <code>fwrite</code> copies exactly the number of bytes you request, so passing <code>sizeof msg</code> would write a stray zero byte into your output or file. For a string held through a pointer, use <code>strlen(text)</code> instead of <code>sizeof</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "file-modes",
+      "title": "File Modes for fwrite()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fwrite()</code> only works on a stream that was opened for <strong>writing</strong>. The mode string you give to <code>fopen()</code> decides whether the file is created, emptied, appended to or updated in place. For raw data, always include the <code>b</code> (binary) letter."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Mode", "Meaning", "File Exists", "File Missing", "fwrite() Works?"],
+          "rows": [
+            ["\"wb\"", "Write binary", "Truncated to zero length", "Created", "Yes"],
+            ["\"ab\"", "Append binary", "Kept; every write goes to the end", "Created", "Yes"],
+            ["\"r+b\"  (or \"rb+\")", "Read and write binary", "Kept; position starts at 0", "fopen fails (NULL)", "Yes"],
+            ["\"w+b\"  (or \"wb+\")", "Read and write binary", "Truncated to zero length", "Created", "Yes"],
+            ["\"a+b\"  (or \"ab+\")", "Read and append binary", "Kept; writes go to the end", "Created", "Yes"],
+            ["\"rb\"", "Read-only binary", "Kept", "fopen fails (NULL)", "No: fwrite fails and returns 0"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Be careful with <code>\"wb\"</code>: opening an existing file with it <strong>erases its contents immediately</strong>, before you write a single byte. To add records to an existing file, use <code>\"ab\"</code>. To change a record in the middle of a file, use <code>\"r+b\"</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "size-and-nmemb",
+      "title": "size and nmemb — Which Argument Goes Where?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both <code>fwrite(buf, 1, 10, fp)</code> and <code>fwrite(buf, 10, 1, fp)</code> request ten bytes, and on success both write the same data. The difference is the <strong>return value</strong>, and therefore how precisely you can detect a partial write."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "size_vs_nmemb.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    unsigned char buf[10] = {0};",
+            "",
+            "    FILE *fp = fopen(\"bytes.bin\", \"wb\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    size_t a = fwrite(buf, 1, 10, fp);     /* ten items of 1 byte  */",
+            "    size_t b = fwrite(buf, 10, 1, fp);     /* one item of 10 bytes */",
+            "",
+            "    printf(\"fwrite(buf, 1, 10, fp) returns %zu\\n\", a);",
+            "    printf(\"fwrite(buf, 10, 1, fp) returns %zu\\n\", b);",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "fwrite(buf, 1, 10, fp) returns 10",
+            "fwrite(buf, 10, 1, fp) returns 1"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "size = 1, nmemb = byte count", "text": " — the return value is the number of bytes written, so you can see exactly how far a failed write got. Use this for raw buffers and byte streams." },
+            { "strong": "size = sizeof(item), nmemb = item count", "text": " — the return value is the number of complete items written. Use this for arrays and records, where half a record is as useless as none." },
+            { "strong": "Always use sizeof for size", "text": " — write sizeof(Student) or sizeof *ptr instead of a hard-coded number such as 28, so the code stays correct when the type changes." },
+            { "strong": "Do not swap them by accident", "text": " — the order is size first, count second. The wrong order still compiles when both are integers, and may only show up as a confusing return value." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "writing-structs",
+      "title": "Writing a Structure with fwrite()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Saving structures is where <code>fwrite()</code> truly shines. A whole record, whatever its fields, is written with <strong>one call</strong>, and an array of records with one call as well. This is the basis of simple record-based databases written in C."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fwrite_struct.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    int   id;",
+            "    char  name[20];",
+            "    float marks;",
+            "} Student;",
+            "",
+            "int main(void) {",
+            "    Student s = {101, \"Asha\", 88.5f};",
+            "",
+            "    FILE *fp = fopen(\"student.dat\", \"wb\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    if (fwrite(&s, sizeof(Student), 1, fp) != 1) {",
+            "        fprintf(stderr, \"Could not write the record\\n\");",
+            "        fclose(fp);",
+            "        return 1;",
+            "    }",
+            "",
+            "    printf(\"Record size: %zu bytes\\n\", sizeof(Student));",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical 32-bit or 64-bit system)",
+          "lines": [
+            "Record size: 28 bytes"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here <code>&amp;s</code> is the address of the structure, <code>sizeof(Student)</code> is the size of one record and <code>1</code> is the number of records. To write an array of structures, pass the array name and the number of elements: <code>fwrite(list, sizeof(Student), n, fp)</code>. Every record occupies the <strong>same number of bytes</strong>, which is what later makes it possible to jump straight to record number <em>k</em> with <code>fseek(fp, k * sizeof(Student), SEEK_SET)</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "padding-and-pointers",
+      "title": "Padding, Pointers and Portability — The Hidden Traps",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>fwrite()</code> copies the memory image, anything unusual about that image ends up in the file. Three issues cause most of the real-world problems."
+        },
+        { "type": "subHeading", "text": "1. Structure Padding" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compilers insert unused <strong>padding bytes</strong> between members so that each member sits at a properly aligned address. These bytes belong to the structure, so they are written to the file too, and their contents are unspecified."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "padding_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    char grade;     /* 1 byte                         */",
+            "    int  id;        /* 4 bytes, wants 4-byte alignment */",
+            "} Rec;",
+            "",
+            "int main(void) {",
+            "    printf(\"members add up to %zu bytes, sizeof(Rec) = %zu\\n\",",
+            "           sizeof(char) + sizeof(int), sizeof(Rec));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (typical system)",
+          "lines": [
+            "members add up to 5 bytes, sizeof(Rec) = 8"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three bytes of padding follow <code>grade</code>. The file therefore holds 8 bytes per record, and a program compiled with different alignment rules may expect a different layout. Use <code>sizeof(Rec)</code> consistently on both the writing and the reading side, and do not assume the size equals the sum of the members. Zero the structure first (<code>Rec r = {0};</code> or <code>memset</code>) if you want the padding bytes to be predictable."
+        },
+        { "type": "subHeading", "text": "2. Pointers Inside Structures" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A pointer member holds an <strong>address</strong>, not the data it points to. Writing the structure saves the address, which is meaningless in the next run of the program (or on another machine). The same happens if you write <code>&amp;ptr</code> when you meant <code>ptr</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "pointer_trap.c",
+          "lines": [
+            "typedef struct {",
+            "    int   id;",
+            "    char *name;                 /* only an address is stored in the struct */",
+            "} Person;",
+            "",
+            "/* WRONG: saves the pointer value, not the characters */",
+            "fwrite(&p, sizeof p, 1, fp);",
+            "",
+            "/* RIGHT: save the length, then the actual characters */",
+            "size_t len = strlen(p.name);",
+            "fwrite(&p.id, sizeof p.id, 1, fp);",
+            "fwrite(&len,  sizeof len,  1, fp);",
+            "fwrite(p.name, 1, len, fp);"
+          ]
+        },
+        { "type": "subHeading", "text": "3. Byte Order and Type Sizes" },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The size of <code>int</code> and <code>long</code> and the <strong>byte order</strong> (endianness) vary between platforms. A file written with <code>fwrite</code> on a little-endian machine reads as different numbers on a big-endian one, and a <code>long</code> can be 4 or 8 bytes. For files that must travel between systems, use fixed-width types such as <code>int32_t</code> from <code>&lt;stdint.h&gt;</code>, write fields one by one in a documented byte order, or choose a text format. For data that is read back by the same program on the same machine, a plain <code>fwrite</code> of the structure is perfectly fine."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "append-and-update",
+      "title": "Appending and Updating Records",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Opening with <code>\"ab\"</code> keeps the existing data and adds new items at the end. The example below creates a file with three integers, appends two more, and measures the final size."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "append_demo.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    int first[]  = {1, 2, 3};",
+            "    int second[] = {4, 5};",
+            "",
+            "    FILE *fp = fopen(\"list.bin\", \"wb\");          /* create the file */",
+            "    if (fp == NULL) { perror(\"fopen\"); return 1; }",
+            "    fwrite(first, sizeof(int), 3, fp);",
+            "    fclose(fp);",
+            "",
+            "    fp = fopen(\"list.bin\", \"ab\");               /* keep it and append */",
+            "    if (fp == NULL) { perror(\"fopen\"); return 1; }",
+            "    fwrite(second, sizeof(int), 2, fp);",
+            "    fclose(fp);",
+            "",
+            "    fp = fopen(\"list.bin\", \"rb\");",
+            "    if (fp == NULL) { perror(\"fopen\"); return 1; }",
+            "    fseek(fp, 0, SEEK_END);",
+            "    long size = ftell(fp);",
+            "    fclose(fp);",
+            "",
+            "    printf(\"File size: %ld bytes (%ld integers)\\n\", size, size / (long)sizeof(int));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output (where int is 4 bytes)",
+          "lines": [
+            "File size: 20 bytes (5 integers)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To <strong>change</strong> a record in the middle of a file, open with <code>\"r+b\"</code>, move to the record with <code>fseek()</code>, and overwrite it with <code>fwrite()</code>. Two rules apply. First, <code>fwrite</code> <strong>overwrites</strong> bytes; it never inserts, so the new record must be the same size as the old one. Second, when a stream is opened for both reading and writing, you must call <code>fseek()</code>, <code>rewind()</code> or <code>fflush()</code> between a read and a following write (and between a write and a following read). Skipping that step is undefined behaviour. In append mode (<code>\"ab\"</code>, <code>\"a+b\"</code>) every write goes to the end of the file, even after an <code>fseek</code>, so in-place updates need <code>\"r+b\"</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "buffering",
+      "title": "Buffering, fflush() and fclose()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A successful <code>fwrite()</code> does <strong>not</strong> mean the bytes are on the disk. Standard C streams are <strong>buffered</strong>: <code>fwrite</code> copies your data into an in-memory buffer, and the library hands the buffer to the operating system only when it fills up, when you call <code>fflush()</code>, or when you close the file."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Stage", "Where the Data Is", "What Moves It Forward"],
+          "rows": [
+            ["1. After fwrite()", "In the stream buffer inside your program", "Buffer fills, fflush(fp), or fclose(fp)"],
+            ["2. After fflush() / fclose()", "In the operating system's cache", "The OS writes to disk when it chooses (or on fsync / FlushFileBuffers)"],
+            ["3. After the OS flushes", "On the storage device", "Nothing more is needed"]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Always call fclose()", "text": " — it flushes the buffer and releases the file. If you forget, the last part of your data may never be written when the program ends abnormally." },
+            { "strong": "Check the result of fclose()", "text": " — it returns EOF on failure, and a delayed write error (such as a full disk) often shows up here rather than in fwrite." },
+            { "strong": "Use fflush(fp) to force the buffer out", "text": " — useful for log files or checkpoints, so the data is not lost if the program crashes later." },
+            { "strong": "fflush is not a disk guarantee", "text": " — it hands data to the operating system. For real durability use POSIX fsync() or the Windows equivalent." },
+            { "strong": "Do not read the file while it is still open and unflushed", "text": " — another handle on the same file may not see data still sitting in your buffer." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "text-vs-binary-mode",
+      "title": "Text Mode vs Binary Mode",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On Unix-like systems a file opened with <code>\"w\"</code> and one opened with <code>\"wb\"</code> behave the same. On <strong>Windows</strong> they do not: in text mode, every <code>'\\n'</code> byte (value 10) is silently expanded to the two bytes <code>'\\r' '\\n'</code> on output, and reading may stop early at a byte with value 26 (Ctrl+Z)."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Raw binary data is full of arbitrary byte values, and the value 10 appears often. Writing an integer such as <code>10</code> to a text-mode stream would therefore corrupt the file by inserting an extra byte. <strong>Always add the <code>b</code> to the mode string when you use <code>fwrite()</code> for non-text data</strong>, even if your current system does not need it. The habit keeps the program correct on every platform."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How a Safe fwrite() Sequence Executes — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every reliable file-writing routine follows the same five steps: open, check, write, check, close. Skipping any one of them is how data silently goes missing."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Prepare the Data",             "sublabel": "Array, struct or buffer is ready in memory",            "type": "start" },
+            { "id": "2", "label": "📂 fopen(path, \"wb\")",           "sublabel": "Creates or truncates the file",                          "type": "process" },
+            { "id": "3", "label": "❓ fp == NULL?",                   "sublabel": "The file could not be opened",                           "type": "decision" },
+            { "id": "4", "label": "🚫 Report with perror()",          "sublabel": "Stop: nothing was opened, so nothing to close",         "type": "end" },
+            { "id": "5", "label": "✍️ fwrite(ptr, size, n, fp)",      "sublabel": "Copies n items into the stream buffer",                  "type": "process" },
+            { "id": "6", "label": "❓ Return Value == n?",            "sublabel": "Fewer items than requested means a write error",         "type": "decision" },
+            { "id": "7", "label": "⚠️ Handle the Error",              "sublabel": "Check ferror(fp), report it, then close the file",       "type": "process" },
+            { "id": "8", "label": "🔒 fclose(fp)",                    "sublabel": "Flushes the buffer; check that it returns 0",            "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "open" },
+            { "from": "2", "to": "3", "label": "check" },
+            { "from": "3", "to": "4", "label": "yes" },
+            { "from": "3", "to": "5", "label": "no" },
+            { "from": "5", "to": "6", "label": "check" },
+            { "from": "6", "to": "8", "label": "yes" },
+            { "from": "6", "to": "7", "label": "no" },
+            { "from": "7", "to": "8", "label": "close" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that the file is closed on <strong>both</strong> the success path and the error path after a successful open. Returning early from a write error without calling <code>fclose</code> leaks the file handle and may lose buffered data."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for fwrite() in C",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔎", "title": "Check Every Return Value", "text": "Test fopen() for NULL, fwrite() against the requested count, and fclose() for a non-zero result. Unchecked writes are how corrupted files go unnoticed." },
+            { "icon": "📏", "title": "Use sizeof Everywhere", "text": "Write sizeof(Student) or sizeof *p instead of magic numbers. The code stays correct when a field is added or the type changes." },
+            { "icon": "🅱️", "title": "Always Open Binary Data with b", "text": "Use \"wb\", \"ab\" and \"rb\" for non-text files so Windows never translates your newline bytes." },
+            { "icon": "🧩", "title": "Write Whole Arrays in One Call", "text": "One fwrite for n elements is shorter, less error-prone and faster than a loop of single-item calls." },
+            { "icon": "🧱", "title": "Never Write Pointers, Write What They Point To", "text": "Save lengths and contents instead of addresses. Use fixed-size arrays or a length-prefix format for strings inside records." },
+            { "icon": "🌍", "title": "Plan for Portability", "text": "For files shared between systems, use fixed-width types from <stdint.h>, fix the byte order, and consider adding a version number at the start of the file." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fwrite-proscons",
+      "title": "Binary fwrite() vs Text Output — Trade-offs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Writing raw bytes is not always the right choice. Here is a balanced view of what <code>fwrite()</code> gives you and what it costs."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Fast and Compact", "text": "No number-to-text conversion and no separators. A 4-byte int takes 4 bytes, and a whole array is written in one call." },
+            { "title": "Exact Round Trip", "text": "Floating-point values are saved bit for bit, with no rounding error from converting to decimal text and back." },
+            { "title": "Fixed-Size Records Allow Random Access", "text": "Because every record has the same size, fseek(fp, k * sizeof(Record), SEEK_SET) jumps straight to record k." },
+            { "title": "Simple to Use", "text": "One call saves a struct or an array of structs, with no formatting code to write or maintain." }
+          ],
+          "cons": [
+            { "title": "Not Human-Readable", "text": "You cannot open the file in a text editor, diff it in version control, or fix a value by hand." },
+            { "title": "Not Automatically Portable", "text": "Type sizes, byte order and padding can differ between compilers and platforms, so a file may not read back correctly elsewhere." },
+            { "title": "Fragile if the Struct Changes", "text": "Adding or reordering a field changes the layout, and old files become unreadable unless you add versioning or migration code." },
+            { "title": "Pointers Cannot Be Saved Directly", "text": "Strings and dynamic data inside a struct need extra work, such as length-prefixed fields or fixed-size arrays." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with fwrite() in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes show up again and again in beginner programs and in real data-corruption bugs. Learn to recognise each one on sight."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Ignoring the return value", "text": " — a full disk or closed stream makes fwrite return less than nmemb, and the program carries on as if everything was saved. Always compare the result with the requested count." },
+            { "strong": "Using \"w\" instead of \"wb\"", "text": " — on Windows, bytes with value 10 are expanded to two bytes, corrupting binary data. Use \"wb\" for raw data." },
+            { "strong": "Opening an existing file with \"wb\" by mistake", "text": " — it erases the old contents at once. Use \"ab\" to append or \"r+b\" to update." },
+            { "strong": "Using sizeof on a pointer instead of the data", "text": " — for int *p, sizeof(p) is the size of the pointer (often 8), not of the array. Pass sizeof(int) and the element count, or sizeof *p." },
+            { "strong": "Writing the pointer instead of the data", "text": " — fwrite(&text, ...) with char *text saves the address. Pass text itself, and use strlen(text) as the count." },
+            { "strong": "Writing the terminating '\\0' by accident", "text": " — fwrite(msg, 1, sizeof msg, fp) includes the zero byte of a char array. Use sizeof msg - 1 or strlen(msg) for text." },
+            { "strong": "Swapping size and nmemb meaninglessly", "text": " — fwrite(buf, n, 1, fp) and fwrite(buf, 1, n, fp) write the same bytes but return different values, which breaks error checks written for the other form." },
+            { "strong": "Asking for more bytes than the buffer holds", "text": " — a count that is too large reads past the end of the array, which is undefined behaviour and may leak memory contents into the file." },
+            { "strong": "Writing structs that contain pointers", "text": " — the saved addresses are garbage in the next run. Save the pointed-to data explicitly." },
+            { "strong": "Reading and writing on one stream without fseek()", "text": " — in an update mode (\"r+b\", \"w+b\"), switching between fread and fwrite needs an fseek, rewind or fflush in between." },
+            { "strong": "Forgetting fclose()", "text": " — buffered data may never reach the file, and the handle stays open. Close every file you open, and check the result." },
+            { "strong": "Assuming binary files are portable", "text": " — type sizes, endianness and padding vary. Use fixed-width types and a defined byte order when files cross machines." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program stores student records in a binary file. It writes an array of structures with one <code>fwrite</code> call, updates one record in place with <code>\"r+b\"</code> and <code>fseek</code>, and finally reads every record back with <code>fread</code>. Every file operation is checked. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "student_records.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "typedef struct {",
+            "    int   id;",
+            "    char  name[20];",
+            "    float marks;",
+            "} Student;",
+            "",
+            "static int save_students(const char *path, const Student *list, size_t n) {",
+            "    FILE *fp = fopen(path, \"wb\");",
+            "    if (fp == NULL) {",
+            "        return -1;",
+            "    }",
+            "    size_t written = fwrite(list, sizeof(Student), n, fp);",
+            "    if (fclose(fp) != 0 || written != n) {     /* fclose runs first, so the file is always closed */",
+            "        return -1;",
+            "    }",
+            "    return 0;",
+            "}",
+            "",
+            "static int update_marks(const char *path, size_t index, float marks) {",
+            "    FILE *fp = fopen(path, \"r+b\");",
+            "    if (fp == NULL) {",
+            "        return -1;",
+            "    }",
+            "",
+            "    Student s;",
+            "    long offset = (long)(index * sizeof(Student));",
+            "",
+            "    if (fseek(fp, offset, SEEK_SET) != 0 || fread(&s, sizeof s, 1, fp) != 1) {",
+            "        fclose(fp);",
+            "        return -1;",
+            "    }",
+            "",
+            "    s.marks = marks;",
+            "",
+            "    /* fseek is REQUIRED between the read above and the write below */",
+            "    if (fseek(fp, offset, SEEK_SET) != 0 || fwrite(&s, sizeof s, 1, fp) != 1) {",
+            "        fclose(fp);",
+            "        return -1;",
+            "    }",
+            "    return fclose(fp) == 0 ? 0 : -1;",
+            "}",
+            "",
+            "static void print_students(const char *path) {",
+            "    FILE *fp = fopen(path, \"rb\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return;",
+            "    }",
+            "",
+            "    Student s;",
+            "    printf(\"%-3s %-8s %s\\n\", \"ID\", \"Name\", \"Marks\");",
+            "    while (fread(&s, sizeof s, 1, fp) == 1) {",
+            "        printf(\"%-3d %-8s %.2f\\n\", s.id, s.name, s.marks);",
+            "    }",
+            "    fclose(fp);",
+            "}",
+            "",
+            "int main(void) {",
+            "    Student list[] = {",
+            "        {1, \"Asha\",  78.5f},",
+            "        {2, \"Ravi\",  64.0f},",
+            "        {3, \"Meena\", 91.25f}",
+            "    };",
+            "    size_t n = sizeof list / sizeof list[0];",
+            "",
+            "    if (save_students(\"students.dat\", list, n) != 0) {",
+            "        fprintf(stderr, \"Could not save the records\\n\");",
+            "        return 1;",
+            "    }",
+            "    if (update_marks(\"students.dat\", 1, 70.0f) != 0) {      /* record index 1 is Ravi */",
+            "        fprintf(stderr, \"Could not update the record\\n\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    print_students(\"students.dat\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "ID  Name     Marks",
+            "1   Asha     78.50",
+            "2   Ravi     70.00",
+            "3   Meena    91.25"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\ntypedef struct {\n    int   id;\n    char  name[20];\n    float marks;\n} Student;\n\nstatic int save_students(const char *path, const Student *list, size_t n) {\n    FILE *fp = fopen(path, \"wb\");\n    if (fp == NULL) {\n        return -1;\n    }\n    size_t written = fwrite(list, sizeof(Student), n, fp);\n    if (fclose(fp) != 0 || written != n) {\n        return -1;\n    }\n    return 0;\n}\n\nstatic int update_marks(const char *path, size_t index, float marks) {\n    FILE *fp = fopen(path, \"r+b\");\n    if (fp == NULL) {\n        return -1;\n    }\n\n    Student s;\n    long offset = (long)(index * sizeof(Student));\n\n    if (fseek(fp, offset, SEEK_SET) != 0 || fread(&s, sizeof s, 1, fp) != 1) {\n        fclose(fp);\n        return -1;\n    }\n\n    s.marks = marks;\n\n    if (fseek(fp, offset, SEEK_SET) != 0 || fwrite(&s, sizeof s, 1, fp) != 1) {\n        fclose(fp);\n        return -1;\n    }\n    return fclose(fp) == 0 ? 0 : -1;\n}\n\nstatic void print_students(const char *path) {\n    FILE *fp = fopen(path, \"rb\");\n    if (fp == NULL) {\n        perror(\"fopen\");\n        return;\n    }\n\n    Student s;\n    printf(\"%-3s %-8s %s\\n\", \"ID\", \"Name\", \"Marks\");\n    while (fread(&s, sizeof s, 1, fp) == 1) {\n        printf(\"%-3d %-8s %.2f\\n\", s.id, s.name, s.marks);\n    }\n    fclose(fp);\n}\n\nint main(void) {\n    Student list[] = {\n        {1, \"Asha\",  78.5f},\n        {2, \"Ravi\",  64.0f},\n        {3, \"Meena\", 91.25f}\n    };\n    size_t n = sizeof list / sizeof list[0];\n\n    if (save_students(\"students.dat\", list, n) != 0) {\n        fprintf(stderr, \"Could not save the records\\n\");\n        return 1;\n    }\n    if (update_marks(\"students.dat\", 1, 70.0f) != 0) {\n        fprintf(stderr, \"Could not update the record\\n\");\n        return 1;\n    }\n\n    print_students(\"students.dat\");\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C fwrite()?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I can write the fwrite() signature from memory", "text": " — fwrite(ptr, size, nmemb, stream), with size first and the item count second." },
+            { "strong": "☑️ I know what the return value means", "text": " — it counts items, not bytes, and anything less than nmemb signals an error." },
+            { "strong": "☑️ I choose the right file mode", "text": " — \"wb\" to create or truncate, \"ab\" to append, \"r+b\" to update in place, and always with the b." },
+            { "strong": "☑️ I can save arrays and structs", "text": " — one call with sizeof for the item size and the element count for nmemb." },
+            { "strong": "☑️ I understand the hidden traps", "text": " — padding bytes, pointer members, type sizes and byte order." },
+            { "strong": "☑️ I understand buffering", "text": " — fwrite fills a buffer, fflush and fclose push it out, and I check the result of fclose." },
+            { "strong": "☑️ I can update a record in place", "text": " — fseek to k * sizeof(Record), and call fseek again between a read and a write." },
+            { "strong": "☑️ I know when not to use fwrite", "text": " — for human-readable or cross-platform data, text formats with fprintf are the better choice." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C fwrite() — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "File handling is a regular topic in <strong>campus placements and lab vivas</strong>. Questions on <code>fwrite()</code> usually test the argument order, the return value, binary versus text files, and what really ends up in the file."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does fwrite() do, and what is its syntax?",
+              "a": "fwrite() writes a block of raw bytes from memory to a file stream. Its syntax is size_t fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream), where ptr is the address of the data, size is the size of one item in bytes, nmemb is the number of items, and stream is the file pointer. It is declared in <stdio.h> and returns the number of items successfully written.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does fwrite() return, and how do you detect an error?",
+              "a": "It returns the number of items (not bytes) successfully written. On success this equals nmemb. If the return value is smaller than nmemb, a write error occurred, which can be confirmed with ferror(stream) and investigated with perror() or errno. If size or nmemb is zero, fwrite returns 0 and writes nothing. A robust program compares the return value with the requested count after every call.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between fwrite() and fprintf()?",
+              "a": "fprintf() converts values to formatted, human-readable text, while fwrite() copies the raw bytes of the data exactly as they are stored in memory. Writing the int 1234567 with fprintf produces 7 characters, whereas fwrite produces sizeof(int) bytes, typically 4. fwrite is faster and more compact and preserves values exactly, but the file is not readable in a text editor and is less portable between platforms.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why should binary files be opened with \"wb\" rather than \"w\"?",
+              "a": "In text mode on some systems, notably Windows, the newline byte (value 10) is translated to a carriage return plus newline on output, and the byte value 26 can be treated as end of file on input. Binary data contains arbitrary byte values, so text mode would corrupt it by inserting or dropping bytes. The b in the mode string turns off this translation. On Unix-like systems it makes no difference, but using it keeps the code portable.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the difference between fwrite(buf, 1, n, fp) and fwrite(buf, n, 1, fp)?",
+              "a": "Both request n bytes in total and write the same data on success. The difference is the return value. With size 1 and count n, the return value is the number of bytes written, so a partial write is visible. With size n and count 1, the return value is 1 for success and 0 for any failure, because a partial item does not count. Use the first form for raw byte buffers and sizeof(record) with the record count for arrays of records.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is wrong with fwrite(&name, sizeof(name), 1, fp) if name is declared as char *name?",
+              "a": "name is a pointer, so &name is the address of the pointer variable and sizeof(name) is the size of the pointer (typically 8 bytes), not the length of the string. The call saves the pointer's address value, not the characters. The correct call is fwrite(name, 1, strlen(name), fp), usually preceded by writing the length so the string can be read back reliably.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. Does a successful fwrite() mean the data is safely on disk?",
+              "a": "No. fwrite() normally only copies the data into the stream's in-memory buffer. The buffer is passed to the operating system when it fills, when fflush() is called, or when fclose() is called, and the OS may cache it further before it reaches the device. A return value equal to nmemb therefore means the data was accepted by the stream, not that it is durable. Always call fclose() and check its return value, and use fsync() (POSIX) when true durability is required.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is structure padding, and why does it matter when writing a struct with fwrite()?",
+              "a": "Compilers insert unused padding bytes between members so each member is correctly aligned, which makes sizeof(struct) larger than the sum of its members. fwrite copies the whole memory image, so the padding bytes are written to the file, and their values are unspecified. The file layout then depends on the compiler and platform. Use sizeof(struct) on both the writing and reading sides, zero the structure first if you want predictable padding, and write fields individually in a defined order when the file must be portable.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. How do you update one record in the middle of a binary file?",
+              "a": "Open the file with \"r+b\" so the existing contents are kept, move to the record with fseek(fp, index * sizeof(Record), SEEK_SET), and overwrite it with fwrite(&record, sizeof(Record), 1, fp). The new record must be exactly the same size as the old one because fwrite overwrites rather than inserts. If you read the record first, you must call fseek (or rewind or fflush) between the read and the write, otherwise the behaviour is undefined. Append mode cannot be used, because writes there always go to the end of the file.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q10. Why might a binary file written on one machine not read correctly on another?",
+              "a": "fwrite saves the in-memory representation, which depends on the platform. The size of types such as int and long can differ, multi-byte values can be stored in little-endian or big-endian order, and structure padding rules can vary between compilers. A file written with plain fwrite is therefore only guaranteed to be readable by the same program built the same way. For portable files, use fixed-width types from <stdint.h>, write each field explicitly in a documented byte order, or use a text-based format.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of fwrite()",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Assuming a 4-byte int, how many bytes does fwrite(arr, sizeof(int), 5, fp) write for int arr[5], and what does it return on success?",
+              "a": "It writes 5 × 4 = 20 bytes and returns 5, because the return value counts items, not bytes.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Which mode would you use to add new records to the end of an existing binary file without losing its contents?",
+              "a": "Use \"ab\". The mode \"wb\" would erase the file first, and \"rb\" does not allow writing. In append mode every write goes to the end of the file, and the file is created if it does not exist.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does fwrite() return when the file was opened with \"rb\"?",
+              "a": "The stream is read-only, so the write fails and fwrite returns 0, which is less than the requested count. ferror(fp) will report an error. This is why the return value must be checked.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. If int x = 65; and fwrite(&x, sizeof x, 1, fp); is executed on a little-endian system with a 4-byte int, what bytes are stored?",
+              "a": "The four bytes 41 00 00 00 (in hex) are stored, least significant byte first. A text editor would show the character 'A' (code 65) followed by three zero bytes, not the text \"65\".",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is wrong with: int arr[5] = {1,2,3,4,5}; fwrite(arr, sizeof(arr), 5, fp);",
+              "a": "sizeof(arr) is the size of the entire array (20 bytes), not of one element, so the call asks for 5 × 20 = 100 bytes. That reads far beyond the end of the array, which is undefined behaviour. The correct call is fwrite(arr, sizeof(arr[0]), 5, fp) or fwrite(arr, sizeof(arr), 1, fp).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A program writes the string \"Hi\" with: char s[] = \"Hi\"; fwrite(s, 1, sizeof s, fp); How many bytes are written, and is that what you want?",
+              "a": "Three bytes are written: 'H', 'i' and the terminating '\\0', because sizeof s is 3. If you wanted only the text, use sizeof s - 1 or strlen(s), which is 2. The extra zero byte can corrupt text files or confuse readers that do not expect it.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. In a file opened with \"r+b\", you call fread() to load a record, modify it, and immediately call fwrite() to save it. What is wrong?",
+              "a": "When a stream is opened for update, a call to fseek(), rewind() or fflush() is required between a read and a following write. Without it, the behaviour is undefined. The correct sequence is fread, change the data, fseek back to the start of the record, then fwrite.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. A file is opened with \"ab\". You call fseek(fp, 0, SEEK_SET) and then fwrite(). Where is the data written, and why?",
+              "a": "The data is written at the end of the file. In append mode every write is positioned at the current end of the file, regardless of any earlier fseek. To overwrite data at a specific position you must use a mode such as \"r+b\" instead.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Write Bytes with Care",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fwrite()</code> is the workhorse of binary file output in C: one call turns an array or structure in memory into bytes on disk. Its power comes from doing no interpretation at all, and nearly every problem comes from that same fact. The function writes exactly the bytes you point to, so the pointer, the item size and the count must all be right, and the layout of those bytes must be something the reader understands."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know the four arguments and the meaning of the return value, how to choose the right mode, how to save arrays and structures, how to append and to update records in place, how buffering and <code>fclose</code> affect your data, and why padding, pointers and byte order make raw binary files fragile across systems."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Signature", "✅ fwrite(ptr, size, nmemb, stream): size first, count second"],
+            ["Return value", "✅ Number of items written; less than nmemb means an error"],
+            ["Modes", "✅ \"wb\" creates or truncates, \"ab\" appends, \"r+b\" updates; always use b"],
+            ["Structs and arrays", "✅ One call with sizeof(item) and the item count"],
+            ["Pointers", "✅ Write the data they point to, never the address"],
+            ["Buffering", "✅ fclose flushes the buffer; check its return value"],
+            ["Portability", "✅ Padding, type sizes and endianness vary between systems"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn the <strong>C fseek(), ftell() and rewind() Functions</strong>, which let you move around inside a file, jump straight to record number <em>k</em>, and measure a file's size."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> open in binary mode, use sizeof for every size, check every return value, and close the file when you are done. 💾"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between fwrite() and fprintf() in C?",
+        "a": "fprintf() converts values into formatted, human-readable text, while fwrite() copies raw bytes exactly as they are stored in memory. Use fprintf for logs, reports and CSV files that people or other tools must read, and fwrite for arrays, structures and buffers where speed, compact size and an exact round trip matter. Data written with fwrite should be read back with fread."
+      },
+      {
+        "q": "Why does my file look like garbage when I open it in Notepad?",
+        "a": "Because fwrite stores raw bytes, not characters. An int such as 10 is saved as four bytes (0a 00 00 00 on a little-endian system), and a text editor tries to display them as characters. This is normal. To inspect a binary file, use a hex viewer, or write a small program that reads it back with fread and prints the values."
+      },
+      {
+        "q": "Can fwrite() write text strings?",
+        "a": "Yes. Pass the string, a size of 1, and its length as the count: fwrite(text, 1, strlen(text), fp). The terminating '\\0' is not written unless you include it in the count. For ordinary text, fputs() or fprintf() are usually simpler, but fwrite is useful when you already know the exact number of bytes to write or when the data may contain zero bytes."
+      },
+      {
+        "q": "Do I need to call fflush() after fwrite()?",
+        "a": "Usually not. fclose() flushes the buffer automatically, and the buffer is also flushed when it fills up or when the program ends normally. Call fflush(fp) when you want the data handed to the operating system immediately, for example in a log file that must survive a crash. Note that fflush does not guarantee the data is physically on disk; that requires fsync() or its equivalent."
+      },
+      {
+        "q": "Can I write a whole array of structures with a single fwrite() call?",
+        "a": "Yes. Pass the array name, sizeof of one element, and the number of elements: fwrite(list, sizeof(Student), n, fp). The array elements are contiguous in memory, so one call writes them all, and the same layout can be read back with a single fread. This is both shorter and faster than writing the records one at a time in a loop."
+      },
+      {
+        "q": "What should I do if fwrite() returns less than the number of items I requested?",
+        "a": "Treat it as a write error. Call ferror(fp) to confirm, report the reason with perror() or by reading errno, and close the file. Common causes are a full disk, a missing permission, a closed or read-only stream, or a removed device. Do not keep writing as if nothing happened, and remember the file may now contain only part of your data."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C fread() Function",                   "path": "/c/c-fread/" },
+    "next": { "label": "Next: C Preprocessor →", "path": "/c/c-preprocessor/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header",              "dd": "<stdio.h>" },
+      { "dt": "Syntax",              "dd": "size_t fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream);" },
+      { "dt": "Return value",        "dd": "Items written; less than nmemb means an error" },
+      { "dt": "Write an array",      "dd": "fwrite(arr, sizeof arr[0], n, fp)" },
+      { "dt": "Binary modes",        "dd": "\"wb\", \"ab\", \"r+b\" (always include the b)" },
+      { "dt": "Read it back with",   "dd": "fread()" }
+    ],
+    "tags": ["C fwrite","fwrite Function","Binary Files","File Handling","Write Struct to File","wb Mode","Append Mode","r+b Update","Return Value","Buffering","fflush","fclose","Padding","Endianness","fwrite vs fprintf"]
+  }
+}

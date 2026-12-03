@@ -1,0 +1,1244 @@
+{
+  "meta": {
+    "title": "C fscanf() Function | Syntax, Return Value, Format Specifiers & Common Mistakes | Ashi Coder",
+    "description": "Complete guide to fscanf() in C. Learn the syntax, return value, format specifiers, whitespace rules, reading files in a loop, why while(!feof) is wrong, safe string reading with field width, %c and newline problems, parsing CSV, assignment suppression, error recovery, fscanf vs scanf vs sscanf vs fgets, and interview questions with examples.",
+    "keywords": "fscanf in c, c fscanf function, fscanf syntax, fscanf return value, read file in c, fscanf while loop, fscanf vs fgets, fscanf string width, fscanf %s, fscanf csv, fscanf eof, file input in c, fscanf format specifiers, sscanf vs fscanf, c file handling",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-fscanf/",
+    "ogTitle": "C fscanf() Function | Syntax, Return Value, Format Specifiers & Common Mistakes | Ashi Coder",
+    "ogDescription": "A professional, example-driven guide to fscanf() in C: formatted file input, return value checking, safe string reading, CSV parsing, error recovery, and the mistakes that cause real bugs.",
+    "ogUrl": "https://ashicoder.com/c/c-fscanf/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "26 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2024-08-05",
+    "schemaDateModified": "2026-12-03",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 7800
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C fscanf() Function" }
+  ],
+
+  "articleHeader": {
+    "badge": "📥 C File Handling",
+    "title": "fscanf() in C — Complete Guide with Examples",
+    "subtitle": "Learn how to read formatted data from files in C: the fscanf() syntax, what its return value really tells you, how whitespace is handled, how to loop safely until end of file, and the classic traps such as while(!feof), unbounded %s and the stuck-on-bad-input loop."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-03", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "26 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-fscanf",
+      "title": "What Is fscanf() in C?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Programs rarely work only with data typed at the keyboard. Marks, inventory lists, configuration values and sensor logs usually live in <strong>files</strong>. <code>fscanf()</code> is the C library function that reads <strong>formatted input from a file stream</strong>: you describe the layout of the data with a format string, and <code>fscanf()</code> splits the text into pieces, converts each piece to the right type and stores it in your variables."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If you already know <code>scanf()</code>, you know most of <code>fscanf()</code>. In fact, <code>scanf(...)</code> behaves exactly like <code>fscanf(stdin, ...)</code>. The only difference is the first argument: <code>fscanf()</code> lets you choose <strong>which stream</strong> to read from, whether that is a file opened with <code>fopen()</code> or the keyboard (<code>stdin</code>). It is the reading partner of <code>fprintf()</code>, which writes formatted text."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fscanf()</code> is convenient, but it is also one of the most misused functions in the standard library. Ignoring its return value, reading strings without a width limit, and looping with <code>feof()</code> are mistakes that compile cleanly and fail at run time. This guide shows the correct forms first, then the traps."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax",
+      "title": "fscanf() Syntax and Parameters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function is declared in <code>&lt;stdio.h&gt;</code>. It takes a stream, a format string and a variable number of <strong>pointers</strong> to the places where converted values should be stored."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Syntax",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int fscanf(FILE *stream, const char *format, ...);"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Parameter", "Meaning", "Example"],
+          "rows": [
+            ["stream", "The file (or stdin) to read from. It must be open for reading.", "fp from fopen(\"data.txt\", \"r\")"],
+            ["format", "A string describing the expected input: conversion specifiers, whitespace and literal characters.", "\"%d %f\""],
+            ["... (arguments)", "Pointers to variables that receive the converted values, one per conversion, in order.", "&age, &cgpa"],
+            ["Return value", "The number of items successfully assigned, or EOF if input ended or failed before the first conversion.", "2"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Remember that <code>fscanf()</code> must <strong>write into your variables</strong>, so you pass their addresses with <code>&amp;</code>. The one exception is an array used as a string buffer (<code>char name[30]</code>): the array name already decays to a pointer, so you write <code>name</code> and not <code>&amp;name</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "basic-example",
+      "title": "Your First fscanf() Program",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To keep every example self-contained, the program below first writes a small file with <code>fprintf()</code>, then closes it and reopens it for reading. You can run it as it is, with no pre-made file needed."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fscanf_basic.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"student.txt\", \"w\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fprintf(fp, \"Asha 21 8.5\\n\");",
+            "    fclose(fp);",
+            "",
+            "    fp = fopen(\"student.txt\", \"r\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    char  name[30];",
+            "    int   age;",
+            "    float cgpa;",
+            "",
+            "    int count = fscanf(fp, \"%29s %d %f\", name, &age, &cgpa);",
+            "    fclose(fp);",
+            "",
+            "    printf(\"Items read: %d\\n\", count);",
+            "    printf(\"Name: %s, Age: %d, CGPA: %.1f\\n\", name, age, cgpa);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Items read: 3",
+            "Name: Asha, Age: 21, CGPA: 8.5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The format <code>\"%29s %d %f\"</code> tells <code>fscanf()</code> to read a word, then an integer, then a floating-point number, separated by whitespace. All three conversions succeeded, so the function returned <strong>3</strong>. Notice the <code>29</code> in <code>%29s</code>: it limits the word to 29 characters so that, with the terminating null character, it always fits in <code>char name[30]</code>. You will see why this matters in a later section."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "return-value",
+      "title": "The Return Value — The Most Important Part",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Beginners treat <code>fscanf()</code> as if it always succeeds. It does not. Its return value is the <strong>only reliable report</strong> of what happened, and professional code checks it every single time."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Situation", "Return Value", "What It Means"],
+          "rows": [
+            ["All conversions succeeded", "Number of conversions (e.g. 3)", "Every variable was assigned"],
+            ["Some conversions succeeded, then a mismatch", "A smaller positive number (e.g. 1)", "Early variables are valid; the rest were not assigned"],
+            ["The very first conversion failed to match", "0", "Matching failure: the input is not what the format expected"],
+            ["End of file or read error before the first conversion", "EOF (a negative value, usually -1)", "Input failure: there was nothing left to read"],
+            ["Assignment-suppressed conversions (%*d)", "Not counted", "They are read and discarded, so they never increase the count"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fscanf_return.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"mixed.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"42 abc\\n\", fp);",
+            "    rewind(fp);",
+            "",
+            "    int a = 0, b = -1;",
+            "    int r = fscanf(fp, \"%d %d\", &a, &b);",
+            "",
+            "    printf(\"Return value: %d\\n\", r);",
+            "    printf(\"a = %d, b = %d\\n\", a, b);",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Return value: 1",
+            "a = 42, b = -1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first <code>%d</code> read <code>42</code>, but the second <code>%d</code> met the letter <code>a</code> and failed. Only one item was assigned, so the return value is 1, and <code>b</code> keeps the value it had before. Without checking the return value, the program would carry on and use <code>b</code> as if it were real data."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Rule:</strong> compare the return value with the number of conversions you expect, for example <code>if (fscanf(fp, \"%d %d\", &amp;a, &amp;b) != 2)</code>, and handle the failure."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "format-specifiers",
+      "title": "Format Specifiers Used with fscanf()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The format specifiers resemble those of <code>printf()</code>, but there is one famous difference: for <code>fscanf()</code>, <strong>a <code>double</code> needs <code>%lf</code></strong>, while <code>%f</code> reads a <code>float</code>. In <code>printf()</code>, both are printed with <code>%f</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Specifier", "Reads", "Argument Type", "Notes"],
+          "rows": [
+            ["%d", "Signed decimal integer", "int *", "Skips leading whitespace"],
+            ["%i", "Integer, base detected from prefix (0x, 0)", "int *", "\"010\" is read as octal 8, which surprises many people"],
+            ["%u", "Unsigned decimal integer", "unsigned int *", "Skips leading whitespace"],
+            ["%ld / %lld", "long / long long integer", "long * / long long *", "The length modifier must match the variable"],
+            ["%f", "Floating-point number", "float *", "Also accepts exponent form such as 1.5e3"],
+            ["%lf", "Floating-point number", "double *", "Use this for double variables"],
+            ["%c", "Exactly one character, including whitespace", "char *", "Does NOT skip leading whitespace"],
+            ["%s", "A word: non-whitespace characters", "char * (buffer)", "Stops at whitespace; always add a width, e.g. %49s"],
+            ["%[...]", "Characters from a set, e.g. %[^,] reads up to a comma", "char * (buffer)", "Can read spaces; does NOT skip leading whitespace"],
+            ["%x / %o", "Hexadecimal / octal integer", "unsigned int *", "%x accepts an optional 0x prefix"],
+            ["%n", "Stores the number of characters consumed so far", "int *", "Reads no input and is not counted in the return value"],
+            ["%%", "A literal percent sign", "none", "Matches one % in the input"],
+            ["%*d (any *)", "Reads and discards the value", "none", "Assignment suppression; nothing is stored or counted"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "whitespace-rules",
+      "title": "How fscanf() Treats Whitespace and Literal Characters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most surprises with <code>fscanf()</code> come from whitespace. The function reads the format string from left to right and applies a fixed rule to each element."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Format Element", "Behaviour"],
+          "rows": [
+            ["A space, tab or newline in the format", "Matches any amount of whitespace in the input, including none at all"],
+            ["%d, %f, %s, %x and similar", "Automatically skip leading whitespace before reading"],
+            ["%c, %[...] and %n", "Do NOT skip leading whitespace; they start reading exactly where the stream is"],
+            ["An ordinary character such as ','", "Must match the next input character exactly, or matching fails"],
+            ["%%", "Matches one literal percent sign"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two practical consequences follow. First, because <code>%d</code> skips whitespace, including newlines, reading numbers separated by spaces or line breaks needs no special handling. Second, in the format <code>\"%d,%d\"</code> the comma is a literal: the input <code>3,4</code> works, but <code>3 4</code> fails after the first number, because a space is not a comma."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading-loop",
+      "title": "Reading a Whole File with a Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To read every record in a file, call <code>fscanf()</code> in a loop and let its <strong>return value</strong> control the loop. The loop condition asks one question: 'did I get all the items I wanted?'"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "read_records.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"marks.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"Ravi 78\\nMeena 91\\nKiran 64\\n\", fp);",
+            "    rewind(fp);",
+            "",
+            "    char name[30];",
+            "    int  marks, total = 0, records = 0;",
+            "",
+            "    while (fscanf(fp, \"%29s %d\", name, &marks) == 2) {",
+            "        printf(\"%s scored %d\\n\", name, marks);",
+            "        total += marks;",
+            "        records++;",
+            "    }",
+            "",
+            "    printf(\"Records read: %d\\n\", records);",
+            "    if (records > 0) {",
+            "        printf(\"Total = %d, Average = %.2f\\n\", total, (double)total / records);",
+            "    }",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Ravi scored 78",
+            "Meena scored 91",
+            "Kiran scored 64",
+            "Records read: 3",
+            "Total = 233, Average = 77.67"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop stops the moment <code>fscanf()</code> returns anything other than 2: either at end of file (EOF) or at a line that does not match. Checking <code>== 2</code> rather than <code>!= EOF</code> is deliberate, because it also stops on malformed data instead of looping forever. Note the guard <code>if (records &gt; 0)</code>, which avoids dividing by zero for an empty file."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "feof-trap",
+      "title": "Why while(!feof(fp)) Is Wrong",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the single most common file-reading bug in beginner C code. <code>feof()</code> does not predict the end of the file; it only reports that a <strong>previous read already hit</strong> the end. Using it as the loop condition therefore causes one extra, failed iteration."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "feof_bug.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"nums.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fprintf(fp, \"10 20 30\\n\");     /* note the trailing newline */",
+            "    rewind(fp);",
+            "",
+            "    int x = 0;",
+            "    while (!feof(fp)) {            /* WRONG */",
+            "        fscanf(fp, \"%d\", &x);",
+            "        printf(\"%d \", x);",
+            "    }",
+            "    printf(\"\\n\");",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "10 20 30 30 "
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After <code>30</code> is read, the newline is still waiting in the file, so the end-of-file flag has not been set yet and <code>feof()</code> returns false. The loop runs once more, <code>fscanf()</code> fails with EOF and leaves <code>x</code> unchanged, and the old value <code>30</code> is printed a second time. The fix is to test the <strong>return value</strong> of the read itself, as in the previous section: <code>while (fscanf(fp, \"%d\", &amp;x) == 1)</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>feof()</code> and <code>ferror()</code> still have a role: use them <strong>after</strong> the loop ends to find out <em>why</em> it ended, either a clean end of file or a read error."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading-strings",
+      "title": "Reading Strings Safely — Width Limits and %[...]",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A plain <code>%s</code> has no idea how big your buffer is. If the file contains a word longer than the array, <code>fscanf()</code> keeps writing past its end: a classic <strong>buffer overflow</strong>. The cure is a <strong>maximum field width</strong>, which must be <strong>one less than the buffer size</strong> to leave room for the terminating <code>'\\0'</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Unsafe vs safe",
+          "lines": [
+            "char name[30];",
+            "",
+            "fscanf(fp, \"%s\",   name);    /* UNSAFE: no limit, can overflow name   */",
+            "fscanf(fp, \"%29s\", name);    /* SAFE: reads at most 29 chars + '\\0'   */"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A second limitation: <code>%s</code> stops at the first whitespace, so it reads only one <strong>word</strong>. To read text that contains spaces, use a <strong>scanset</strong> such as <code>%[^\\n]</code>, which means 'read every character except a newline'."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "string_vs_scanset.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"person.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"Rahul Kumar\\n\", fp);",
+            "",
+            "    char word[50], line[50];",
+            "",
+            "    rewind(fp);",
+            "    fscanf(fp, \"%49s\", word);",
+            "    printf(\"%%s      -> [%s]\\n\", word);",
+            "",
+            "    rewind(fp);",
+            "    fscanf(fp, \"%49[^\\n]\", line);",
+            "    printf(\"%%[^\\\\n] -> [%s]\\n\", line);",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "%s      -> [Rahul]",
+            "%[^\\n] -> [Rahul Kumar]"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The width rule applies to scansets too: <code>%49[^\\n]</code> for a 50-byte buffer. Also remember that <code>%[...]</code> does not skip leading whitespace, and it fails if it cannot match even one character. For reading <strong>whole lines</strong> of unknown shape, <code>fgets()</code> is usually the better tool (see the comparison later in this chapter)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "char-newline",
+      "title": "Reading Characters — The Newline Problem",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Unlike <code>%d</code> and <code>%s</code>, the <code>%c</code> specifier does <strong>not</strong> skip whitespace. After you read a value, the newline that ended its line is still in the stream, and the next <code>%c</code> happily reads that newline as a character. The fix is to put a <strong>space before the <code>%c</code></strong> in the format, which tells <code>fscanf()</code> to skip any whitespace first."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "char_newline.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"letters.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"x\\ny\\n\", fp);",
+            "",
+            "    char a, b;",
+            "",
+            "    rewind(fp);",
+            "    fscanf(fp, \"%c\", &a);",
+            "    fscanf(fp, \"%c\", &b);",
+            "    printf(\"without space: second char has code %d\\n\", b);",
+            "",
+            "    rewind(fp);",
+            "    fscanf(fp, \" %c\", &a);",
+            "    fscanf(fp, \" %c\", &b);",
+            "    printf(\"with space   : second char is '%c'\\n\", b);",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "without space: second char has code 10",
+            "with space   : second char is 'y'"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Code 10 is the newline character. Make <code>\" %c\"</code> your default whenever you want the next <em>visible</em> character."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "csv-parsing",
+      "title": "Parsing Delimited Data (CSV-Style Files)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>fscanf()</code> lets literal characters appear in the format, it can parse simple comma-separated records directly. The scanset <code>%[^,]</code> reads everything up to the next comma, and a literal <code>,</code> in the format consumes the comma itself."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "csv_read.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"people.csv\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"Amit,24,7.8\\nSara,22,9.1\\n\", fp);",
+            "    rewind(fp);",
+            "",
+            "    char  name[30];",
+            "    int   age;",
+            "    float cgpa;",
+            "",
+            "    while (fscanf(fp, \" %29[^,],%d,%f\", name, &age, &cgpa) == 3) {",
+            "        printf(\"%s | %d | %.1f\\n\", name, age, cgpa);",
+            "    }",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Amit | 24 | 7.8",
+            "Sara | 22 | 9.1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Look at the leading space in <code>\" %29[^,]\"</code>. After each record the newline remains in the stream, and because <code>%[...]</code> does not skip whitespace, that space is what discards the newline before the next name. This approach is fine for simple, trusted files. For real CSV with quoted fields, embedded commas or empty fields, use a proper CSV parser or read lines with <code>fgets()</code> and split them yourself."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "assignment-suppression",
+      "title": "Skipping Data with Assignment Suppression (%*)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Sometimes a file contains values you do not need: a header row, an ID column, a unit label. Placing an <strong>asterisk</strong> after the <code>%</code> makes <code>fscanf()</code> read and <strong>discard</strong> the value. No pointer argument is expected, and the item is not counted in the return value."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "skip_header.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"scores.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"ID Name Score\\n1 Neha 88\\n2 Omar 75\\n\", fp);",
+            "    rewind(fp);",
+            "",
+            "    char name[30];",
+            "    int  score;",
+            "",
+            "    fscanf(fp, \"%*s %*s %*s\");                 /* skip the three header words */",
+            "",
+            "    while (fscanf(fp, \"%*d %29s %d\", name, &score) == 2) {   /* skip the ID column */",
+            "        printf(\"%s: %d\\n\", name, score);",
+            "    }",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Neha: 88",
+            "Omar: 75"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the skipped <code>%*d</code> is not counted, the loop compares the return value with <strong>2</strong> (name and score), not 3. Forgetting this is a common source of loops that never run."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "error-recovery",
+      "title": "Handling Bad Input and Avoiding the Stuck Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a conversion fails, <code>fscanf()</code> stops at the offending character and <strong>leaves it in the stream</strong>. If your loop only checks <code>!= EOF</code> and does nothing about the bad token, the next call fails on the very same character, and the loop never advances. You must <strong>consume the bad input</strong> before trying again."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "skip_bad_tokens.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"dirty.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"10 abc 20 xyz 30\\n\", fp);",
+            "    rewind(fp);",
+            "",
+            "    int x, sum = 0, r;",
+            "",
+            "    while ((r = fscanf(fp, \"%d\", &x)) != EOF) {",
+            "        if (r == 1) {",
+            "            sum += x;",
+            "        } else {",
+            "            fscanf(fp, \"%*s\");          /* discard the bad word so we make progress */",
+            "        }",
+            "    }",
+            "",
+            "    printf(\"Sum of valid numbers = %d\\n\", sum);",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Sum of valid numbers = 60"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "r == 1", "text": " — a number was read, so it is added to the sum." },
+            { "strong": "r == 0", "text": " — matching failure on a word like abc. The word is discarded with %*s, so the next call starts after it." },
+            { "strong": "r == EOF", "text": " — nothing left to read, so the loop ends." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For line-based files, a simpler and sturdier pattern is to read each <strong>line</strong> with <code>fgets()</code>, then parse it with <code>sscanf()</code>. A bad line is then rejected without disturbing the next one. The comparison below explains when to prefer which function."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fscanf-vs-others",
+      "title": "fscanf() vs scanf() vs sscanf() vs fgets()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Several functions read input, and they overlap. Choosing the right one makes your code shorter and safer."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Function", "Reads From", "Converts Types?", "Best For"],
+          "rows": [
+            ["fscanf(fp, fmt, ...)", "Any file stream", "Yes, using the format string", "Well-structured files with predictable layout"],
+            ["scanf(fmt, ...)", "stdin (keyboard)", "Yes", "Simple interactive input; equal to fscanf(stdin, ...)"],
+            ["sscanf(str, fmt, ...)", "A string already in memory", "Yes", "Parsing one line after reading it with fgets()"],
+            ["fgets(buf, n, fp)", "Any file stream, one line", "No, raw text only", "Reading whole lines safely with a size limit"],
+            ["fread(buf, size, n, fp)", "Any file stream, raw bytes", "No", "Binary files and fixed-size structures"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "fgets_sscanf_pattern.c",
+          "lines": [
+            "char line[100];",
+            "char name[30];",
+            "int  marks;",
+            "",
+            "while (fgets(line, sizeof line, fp) != NULL) {",
+            "    if (sscanf(line, \"%29s %d\", name, &marks) == 2) {",
+            "        printf(\"%s -> %d\\n\", name, marks);",
+            "    } else {",
+            "        fprintf(stderr, \"Skipping bad line: %s\", line);",
+            "    }",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A practical guide: use <strong><code>fscanf()</code></strong> when the file format is clean and you control it; use <strong><code>fgets()</code> + <code>sscanf()</code></strong> when the data may be messy or when you want per-line error handling; and use <strong><code>fread()</code></strong> for binary data, where text conversion makes no sense."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practical-examples",
+      "title": "Practical Example — Inventory Total",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program reads an inventory file where each line holds an item name, a quantity and a unit price, and computes the value of each line and the grand total."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "inventory_total.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"inventory.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "    fputs(\"Pen 10 5.50\\nBook 3 120.00\\nBag 1 899.99\\n\", fp);",
+            "    rewind(fp);",
+            "",
+            "    char   item[30];",
+            "    int    qty;",
+            "    double price, grand = 0.0;",
+            "",
+            "    while (fscanf(fp, \"%29s %d %lf\", item, &qty, &price) == 3) {",
+            "        double line_total = qty * price;",
+            "        printf(\"%s: %d x %.2f = %.2f\\n\", item, qty, price, line_total);",
+            "        grand += line_total;",
+            "    }",
+            "",
+            "    printf(\"Grand total = %.2f\\n\", grand);",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Pen: 10 x 5.50 = 55.00",
+            "Book: 3 x 120.00 = 360.00",
+            "Bag: 1 x 899.99 = 899.99",
+            "Grand total = 1314.99"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three details deserve attention: the price is a <code>double</code>, so it is read with <code>%lf</code> (not <code>%f</code>); the item name is read with a width of 29 for a 30-byte buffer; and the loop continues only while all <strong>three</strong> values were read."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flowchart-heading",
+      "title": "How a Single fscanf() Call Executes — Flow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Following one call step by step explains the return values. <code>fscanf()</code> walks through the format string from left to right, and the first problem it meets decides the outcome."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Call fscanf(fp, format, ...)",  "sublabel": "The stream must be open for reading",                          "type": "start" },
+            { "id": "2", "label": "📄 Take the Next Format Element",  "sublabel": "Whitespace, a literal character, or a % conversion",          "type": "process" },
+            { "id": "3", "label": "❓ Input Available?",               "sublabel": "End of file or a read error stops everything",                "type": "decision" },
+            { "id": "4", "label": "❓ Input Matches the Element?",     "sublabel": "e.g. digits for %d, the exact comma for a literal ','",       "type": "decision" },
+            { "id": "5", "label": "💾 Convert and Store the Value",    "sublabel": "Counted unless the conversion used * (suppression)",          "type": "process" },
+            { "id": "6", "label": "❓ More Format Elements Left?",     "sublabel": "If yes, continue with the next element",                      "type": "decision" },
+            { "id": "7", "label": "🚫 Stop: Failure",                  "sublabel": "No input: return EOF if nothing was assigned. Mismatch: return the count so far",   "type": "process" },
+            { "id": "8", "label": "🏁 Return the Number Assigned",     "sublabel": "Compare it with the number of conversions you expected",      "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "start" },
+            { "from": "2", "to": "3", "label": "next element" },
+            { "from": "3", "to": "4", "label": "yes" },
+            { "from": "3", "to": "7", "label": "no" },
+            { "from": "4", "to": "5", "label": "match" },
+            { "from": "4", "to": "7", "label": "mismatch" },
+            { "from": "5", "to": "6", "label": "stored" },
+            { "from": "6", "to": "2", "label": "yes" },
+            { "from": "6", "to": "8", "label": "no" },
+            { "from": "7", "to": "8", "label": "return" }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Whatever path a call takes, it ends by returning a number, and that number is your evidence. The offending character of a mismatch is <strong>not consumed</strong>, which is why bad input must be skipped explicitly before the next call."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Best Practices for fscanf()",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "✅", "title": "Always Check the Return Value", "text": "Compare it with the number of conversions you expect, for example == 3. Never use a variable that fscanf() may not have assigned." },
+            { "icon": "📏", "title": "Put a Width on Every %s", "text": "Use %29s for a 30-byte buffer. A bare %s is a buffer overflow waiting for a long word in the file." },
+            { "icon": "🔁", "title": "Loop on the Return Value, Not feof()", "text": "Write while (fscanf(...) == n). Use feof() and ferror() only after the loop to find out why it stopped." },
+            { "icon": "🔢", "title": "Match the Type to the Specifier", "text": "%d for int, %ld for long, %f for float, %lf for double. A mismatch is undefined behaviour and the compiler may not warn you." },
+            { "icon": "📄", "title": "Prefer fgets() + sscanf() for Messy Data", "text": "Read a line, parse it, and reject bad lines one at a time. The stream never gets stuck on a single broken record." },
+            { "icon": "🚪", "title": "Open, Check, Close", "text": "Test fopen() for NULL, report failures with perror(), and call fclose() on every path that opened the file." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fscanf-proscons",
+      "title": "fscanf() — Strengths and Limitations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fscanf()</code> is a good fit for some jobs and a poor one for others. Knowing its trade-offs helps you pick the right tool."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "Parse and Convert in One Call", "text": "A single line such as fscanf(fp, \"%s %d %f\", ...) splits the text and converts each part to its proper type, with no manual string handling." },
+            { "title": "Format-Driven and Readable", "text": "The format string documents the expected layout of the file, so the code and the data format sit side by side." },
+            { "title": "Built-In Skipping and Filtering", "text": "Whitespace skipping, literal matching, scansets and %* suppression handle many layouts without extra code." },
+            { "title": "Return Value Reports Progress", "text": "The count of assigned items lets you detect partial reads, bad data and end of file precisely." }
+          ],
+          "cons": [
+            { "title": "No Overflow Protection by Default", "text": "%s and %[...] without a width write as many characters as the file contains, which can corrupt memory." },
+            { "title": "Poor Error Recovery", "text": "A matching failure leaves the bad character in the stream. Without explicit skipping, a loop can stick on the same input forever." },
+            { "title": "Weak Line Awareness", "text": "Because most conversions skip newlines, fscanf() does not know where a line ends, so a missing field can silently pull in data from the next line." },
+            { "title": "Undefined Behaviour on Overflow", "text": "If a number in the file does not fit the target type, the result is undefined. Safe numeric parsing needs strtol() or strtod() with error checks." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with fscanf() in C",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in student code and in real bug reports. Learn to spot each one on sight."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Ignoring the return value", "text": " — if fscanf() fails, your variables keep old or garbage values. Always compare the result with the expected count." },
+            { "strong": "Using while(!feof(fp))", "text": " — it causes one extra failed iteration and a repeated last value. Loop on while (fscanf(...) == n)." },
+            { "strong": "Forgetting the & operator", "text": " — fscanf(fp, \"%d\", x) passes the value of x instead of its address and usually crashes. Write &x." },
+            { "strong": "Writing &name for a char array", "text": " — an array name is already an address. Use name with %s, not &name." },
+            { "strong": "Using %s with no width", "text": " — a long word overflows the buffer. Write %29s for a 30-byte array." },
+            { "strong": "Using %f for a double", "text": " — fscanf() needs %lf for double. With %f, the wrong number of bytes is written." },
+            { "strong": "Expecting %s to read a whole line", "text": " — it stops at whitespace and reads one word. Use %[^\\n] or fgets() for lines." },
+            { "strong": "Using %c without a leading space", "text": " — it reads the leftover newline. Use \" %c\" to skip whitespace first." },
+            { "strong": "Looping on != EOF only", "text": " — a matching failure returns 0, not EOF, so the loop can spin forever on bad data. Check the exact count, or consume the bad token." },
+            { "strong": "Counting suppressed items", "text": " — %*d is not included in the return value, so comparing with the wrong number silently stops the loop." },
+            { "strong": "Not checking fopen()", "text": " — if the file does not exist, fp is NULL and fscanf(NULL, ...) crashes. Test fp == NULL first." },
+            { "strong": "Forgetting fclose()", "text": " — open files leak resources and buffered output may not be flushed. Close every file you open." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — Complete Example",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program reads a file of exam marks that contains one corrupt line. It checks every return value, loops on the count of converted items, and recovers from the bad record by discarding the rest of that line. Predict the output first, then run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "marks_report.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "int main(void) {",
+            "    FILE *fp = fopen(\"marks.txt\", \"w+\");",
+            "    if (fp == NULL) {",
+            "        perror(\"fopen\");",
+            "        return 1;",
+            "    }",
+            "",
+            "    fputs(\"Ravi 78\\nMeena 91\\nKiran abc\\nTina 64\\n\", fp);",
+            "    rewind(fp);",
+            "",
+            "    char name[30];",
+            "    int  marks, total = 0, valid = 0, bad = 0, r;",
+            "",
+            "    while ((r = fscanf(fp, \"%29s %d\", name, &marks)) != EOF) {",
+            "        if (r == 2) {",
+            "            printf(\"%s -> %d\\n\", name, marks);",
+            "            total += marks;",
+            "            valid++;",
+            "        } else {",
+            "            bad++;",
+            "            fscanf(fp, \"%*[^\\n]\");     /* discard the rest of the bad line */",
+            "        }",
+            "    }",
+            "",
+            "    printf(\"Valid records: %d\\n\", valid);",
+            "    printf(\"Bad records  : %d\\n\", bad);",
+            "    if (valid > 0) {",
+            "        printf(\"Average      : %.2f\\n\", (double)total / valid);",
+            "    }",
+            "",
+            "    fclose(fp);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Ravi -> 78",
+            "Meena -> 91",
+            "Tina -> 64",
+            "Valid records: 3",
+            "Bad records  : 1",
+            "Average      : 77.67"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\nint main(void) {\n    FILE *fp = fopen(\"marks.txt\", \"w+\");\n    if (fp == NULL) {\n        perror(\"fopen\");\n        return 1;\n    }\n\n    fputs(\"Ravi 78\\nMeena 91\\nKiran abc\\nTina 64\\n\", fp);\n    rewind(fp);\n\n    char name[30];\n    int  marks, total = 0, valid = 0, bad = 0, r;\n\n    while ((r = fscanf(fp, \"%29s %d\", name, &marks)) != EOF) {\n        if (r == 2) {\n            printf(\"%s -> %d\\n\", name, marks);\n            total += marks;\n            valid++;\n        } else {\n            bad++;\n            fscanf(fp, \"%*[^\\n]\");\n        }\n    }\n\n    printf(\"Valid records: %d\\n\", valid);\n    printf(\"Bad records  : %d\\n\", bad);\n    if (valid > 0) {\n        printf(\"Average      : %.2f\\n\", (double)total / valid);\n    }\n\n    fclose(fp);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Final Checklist — Do You Understand C fscanf()?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Before moving on, confirm you can honestly tick every item below."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I know the syntax", "text": " — fscanf(stream, format, pointers...), and that scanf(...) equals fscanf(stdin, ...)." },
+            { "strong": "☑️ I check the return value", "text": " — the number of assigned items, 0 on an immediate mismatch, and EOF on end of input." },
+            { "strong": "☑️ I pass addresses correctly", "text": " — &x for numbers, plain array names for strings." },
+            { "strong": "☑️ I know the type specifiers", "text": " — %d, %ld, %f for float, %lf for double, %c, %s and %[...]." },
+            { "strong": "☑️ I understand whitespace rules", "text": " — %d and %s skip whitespace, %c and %[...] do not, and a space in the format matches any amount." },
+            { "strong": "☑️ I loop correctly", "text": " — on the return value of fscanf(), never on feof()." },
+            { "strong": "☑️ I read strings safely", "text": " — with a width one less than the buffer size, and %[^\\n] for text with spaces." },
+            { "strong": "☑️ I can recover from bad input", "text": " — by consuming the offending data, or by using fgets() with sscanf()." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C fscanf() — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "File input is a staple of <strong>campus placement tests and lab viva</strong>. Questions usually probe the return value, the loop condition and string safety, the exact places where beginners go wrong."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does fscanf() do, and what is its syntax?",
+              "a": "fscanf() reads formatted input from a file stream, converts it according to a format string and stores the results through the pointer arguments. Its prototype is int fscanf(FILE *stream, const char *format, ...), declared in <stdio.h>. It is the file-stream version of scanf(), and scanf(...) is equivalent to fscanf(stdin, ...).",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does fscanf() return?",
+              "a": "It returns the number of input items successfully converted and assigned, which may be fewer than requested or even zero. If the input ends or a read error occurs before the first conversion, it returns EOF (a negative value, usually -1). Conversions that use assignment suppression (%*d) are not counted. Because of this, the return value should always be compared with the number of conversions you expect.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why is while(!feof(fp)) a wrong way to read a file?",
+              "a": "feof() reports that a previous read operation has already reached the end of the file; it does not predict it. After the last value is read, the end-of-file flag may not yet be set (for example, a trailing newline is still unread), so the loop runs one more time, the read fails, and the old value is processed again. The correct approach is to use the return value of the read function itself as the loop condition, such as while (fscanf(fp, \"%d\", &x) == 1).",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. What is the difference between %s and %[^\\n] in fscanf()?",
+              "a": "%s skips leading whitespace and reads a sequence of non-whitespace characters, so it stops at the first space and reads a single word. %[^\\n] is a scanset that reads every character up to, but not including, a newline, so it can read a whole line containing spaces. It does not skip leading whitespace, and it fails if no character can be matched. Both should be given a maximum width, such as %49s or %49[^\\n].",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. How do you prevent a buffer overflow when reading a string with fscanf()?",
+              "a": "Specify a maximum field width in the conversion, equal to the buffer size minus one to leave room for the null terminator. For char name[30], write %29s. Without a width, fscanf() writes as many characters as the input contains, which can overwrite adjacent memory. For unknown or untrusted line lengths, fgets() with the buffer size is generally safer.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Why does fscanf(fp, \"%c\", &ch) sometimes read a newline, and how do you fix it?",
+              "a": "The %c specifier reads exactly the next character without skipping whitespace. After a previous read, the newline that ended the line is still in the stream, so %c returns it. Adding a space before the specifier, as in \" %c\", makes fscanf() skip any whitespace first, so it returns the next visible character.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What is the difference between %f and %lf in fscanf()?",
+              "a": "In fscanf() (and scanf()), %f stores into a float and %lf stores into a double. Using %f with a double variable writes only the bytes of a float, leaving the variable with a wrong value, and this is undefined behaviour. This differs from printf(), where %f is used for both float and double because floats are promoted to double when passed as variable arguments.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What does the * in %*d do?",
+              "a": "It is the assignment-suppression character. The input is read and converted according to the specifier, but the result is discarded: no pointer argument is consumed and the item is not counted in the return value. It is useful for skipping headers, ID columns or unwanted fields, for example fscanf(fp, \"%*d %d\", &score).",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What happens to the stream when fscanf() fails to match input?",
+              "a": "Reading stops at the first character that does not fit the format, and that character is left unread in the stream. The function returns the number of items assigned before the failure. If the program simply calls fscanf() again with the same format, it fails on the same character again, which can cause an infinite loop. The program must consume or skip the offending input, for example with fscanf(fp, \"%*s\") or by reading whole lines with fgets() and parsing with sscanf().",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q10. When would you choose fgets() with sscanf() instead of fscanf()?",
+              "a": "When the file may contain malformed lines, or when you need clear line-by-line error handling. fgets() reads one complete line with a size limit, and sscanf() parses that line in memory, so a bad line can be reported and skipped without affecting the next one. fscanf() ignores line boundaries for most conversions and leaves bad input in the stream, so it is best reserved for clean, well-structured data.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Knowledge of fscanf()",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. A file contains the text: 5 10. What does fscanf(fp, \"%d %d\", &a, &b) return, and what are a and b?",
+              "a": "It returns 2, with a = 5 and b = 10. Both conversions succeeded, so both variables were assigned and the count of assigned items is 2.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. A file contains: 7 x. What does fscanf(fp, \"%d %d\", &a, &b) return?",
+              "a": "It returns 1. The first %d reads 7 successfully, but the second %d meets the letter x and fails. Only one item was assigned, and b is left unchanged.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does fscanf(fp, \"%d\", &x) return when the file is empty?",
+              "a": "It returns EOF, which is a negative value (usually -1). The input ended before the first conversion could even start, which is an input failure, not a matching failure. A matching failure would return 0.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What does fscanf(fp, \"%d,%d\", &a, &b) return for the input '3,4' and for the input '3 4'?",
+              "a": "For '3,4' it returns 2. For '3 4' it returns 1: after reading 3, the format expects a literal comma, but the next character is a space, so matching fails. A space in the format would be needed to match the space in the input.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. The code is char buf[5]; fscanf(fp, \"%s\", buf); and the file contains ABCDEFGH. What is wrong, and how do you fix it?",
+              "a": "%s has no width limit, so all 8 characters plus the null terminator (9 bytes) are written into a 5-byte array, causing a buffer overflow and undefined behaviour. The fix is fscanf(fp, \"%4s\", buf), which stores at most 4 characters plus the terminator.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. The file contains the two lines A and B. What do a and b hold after fscanf(fp, \"%c%c\", &a, &b)?",
+              "a": "a holds 'A' and b holds '\\n' (the newline character, code 10), because %c does not skip whitespace and the newline after A is the next character in the stream. To read A and then B, use fscanf(fp, \" %c %c\", &a, &b) or \"%c \" followed by \"%c\".",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. The file contains: 12 abc 34. What does this loop print? int x; while (fscanf(fp, \"%d\", &x) == 1) printf(\"%d \", x);",
+              "a": "It prints 12 and then stops. After reading 12, the next %d meets the letter a and fails with a matching failure, returning 0. Because the loop condition requires exactly 1, the loop ends and 34 is never read.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. The file contains: 10 20. What are the return value and the value of x after fscanf(fp, \"%*d %d\", &x)?",
+              "a": "The return value is 1 and x is 20. The first %*d reads 10 and discards it, so it is neither stored nor counted. The second %d reads 20 and assigns it to x, which makes one counted assignment.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Trust the Return Value, Not the Input",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>fscanf()</code> gives C programs a compact way to turn text files into typed data, and nearly every problem with it comes from the same few habits: assuming the read succeeded, assuming strings fit, and assuming the loop knows when to stop. The cure for all three is the same: <strong>check what the function actually returned</strong> and bound what it is allowed to write."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know the syntax and return values of <code>fscanf()</code>; how the format specifiers and whitespace rules work; how to read a whole file with a correct loop and why <code>while(!feof)</code> fails; how to read strings and characters safely; how to parse delimited data and skip fields with <code>%*</code>; how to recover from bad input; and when <code>fgets()</code> with <code>sscanf()</code> is the better choice."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Return value", "✅ Number of items assigned; EOF if input ended first; always compare with the expected count"],
+            ["Addresses", "✅ &x for numbers; the plain name for char arrays"],
+            ["Loop condition", "✅ while (fscanf(...) == n); never while (!feof(fp))"],
+            ["Strings", "✅ Always use a width: %29s for a 30-byte buffer"],
+            ["double vs float", "✅ %lf for double, %f for float"],
+            ["Characters", "✅ \" %c\" skips whitespace; plain %c reads the newline"],
+            ["Bad input", "✅ A mismatch leaves the character in the stream; skip it or use fgets() + sscanf()"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn the <strong>C fgets() Function</strong>, the safe way to read a complete line of text from a file, and the natural partner of <code>sscanf()</code> for robust parsing."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> check <code>fopen()</code>, check <code>fscanf()</code>, limit every string, and close every file. 📥"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between scanf() and fscanf()?",
+        "a": "scanf() always reads from standard input (the keyboard), while fscanf() reads from any stream you give it as the first argument, such as a file opened with fopen(). They share the same format rules, and scanf(...) is equivalent to fscanf(stdin, ...)."
+      },
+      {
+        "q": "Why does my fscanf() loop run forever?",
+        "a": "The usual cause is a matching failure. When the input does not fit the format (for example letters where a number is expected), fscanf() stops and leaves the offending character in the stream, and returns 0 rather than EOF. If the loop only tests for EOF, every call fails on the same character. Loop on the exact expected count (== n), or discard the bad input with fscanf(fp, \"%*s\") before retrying."
+      },
+      {
+        "q": "How can I read a full line with spaces using fscanf()?",
+        "a": "Use the scanset %[^\\n] with a width, for example fscanf(fp, \"%99[^\\n]\", line), and then consume the newline with a following fgetc() or a leading space in the next format. In most cases fgets(line, sizeof line, fp) is simpler and safer for reading complete lines."
+      },
+      {
+        "q": "Can fscanf() read binary files?",
+        "a": "It is designed for text. It converts characters into values according to a format, so it is not suitable for binary data. Use fread() to read raw bytes or fixed-size structures from files opened in binary mode (\"rb\")."
+      },
+      {
+        "q": "What is the difference between fscanf() and fscanf_s()?",
+        "a": "fscanf_s() is an optional bounds-checking variant defined in Annex K of the C11 standard and supported mainly by Microsoft compilers. It requires a buffer size argument after each %s, %c or %[ conversion. It is not available in many other implementations, so portable code uses fscanf() with explicit field widths, or fgets() with sscanf()."
+      },
+      {
+        "q": "Does fscanf() handle numbers that are too large for the variable?",
+        "a": "No. If the value in the file is outside the range of the target type, the behaviour is undefined according to the C standard. When you cannot trust the data, read the token as a string and convert it with strtol() or strtod(), which let you detect range errors through errno and the end pointer."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C fprintf() Function",       "path": "/c/c-fprintf/" },
+    "next": { "label": "Next: C fgets() Function →",   "path": "/c/c-fread/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header",          "dd": "#include <stdio.h>" },
+      { "dt": "Syntax",          "dd": "int fscanf(FILE *stream, const char *format, ...)" },
+      { "dt": "Return value",    "dd": "Items assigned; EOF if input ends before the first conversion" },
+      { "dt": "Safe string",     "dd": "%29s for a 30-byte buffer" },
+      { "dt": "double input",    "dd": "%lf (use %f only for float)" },
+      { "dt": "Safe loop",       "dd": "while (fscanf(fp, \"%d\", &x) == 1)" }
+    ],
+    "tags": ["C fscanf","File Handling","Formatted Input","Return Value","Format Specifiers","feof Trap","Buffer Overflow","Field Width","Scanset","Assignment Suppression","CSV Parsing","fgets vs fscanf","sscanf","Error Recovery"]
+  }
+}

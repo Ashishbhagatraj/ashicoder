@@ -20,18 +20,23 @@ import c_c_file_handling from '../data/c/c-file-handling.json';
 import c_c_fopen from '../data/c/c-fopen.json';
 import c_c_for_loop from '../data/c/c-for-loop.json';
 import c_c_fprintf from '../data/c/c-fprintf.json';
+import c_c_fread from '../data/c/c-fread.json';
 import c_c_free from '../data/c/c-free.json';
+import c_c_fscanf from '../data/c/c-fscanf.json';
 import c_c_function_parameters from '../data/c/c-function-parameters.json';
 import c_c_function_pointer from '../data/c/c-function-pointer.json';
 import c_c_function_recursion from '../data/c/c-function-recursion.json';
 import c_c_functions from '../data/c/c-functions.json';
+import c_c_fwrite from '../data/c/c-fwrite.json';
 import c_c_goto from '../data/c/c-goto.json';
+import c_c_header_files from '../data/c/c-header-files.json';
 import c_c_home from '../data/c/c-home.json';
 import c_c_identifier from '../data/c/c-identifier.json';
 import c_c_if_else from '../data/c/c-if-else.json';
 import c_c_installation from '../data/c/c-installation.json';
 import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
+import c_c_macros from '../data/c/c-macros.json';
 import c_c_malloc from '../data/c/c-malloc.json';
 import c_c_multi_dimensional_array from '../data/c/c-multi-dimensional-array.json';
 import c_c_nested_structure from '../data/c/c-nested-structure.json';
@@ -39,6 +44,7 @@ import c_c_null_pointer from '../data/c/c-null-pointer.json';
 import c_c_one_dimensional_array from '../data/c/c-one-dimensional-array.json';
 import c_c_operators from '../data/c/c-operators.json';
 import c_c_pointers from '../data/c/c-pointers.json';
+import c_c_preprocessor from '../data/c/c-preprocessor.json';
 import c_c_realloc from '../data/c/c-realloc.json';
 import c_c_scope_rules from '../data/c/c-scope-rules.json';
 import c_c_storage_classes from '../data/c/c-storage-classes.json';
@@ -221,18 +227,23 @@ export const allTopicData: Record<string, any> = {
   "c/c-fopen": c_c_fopen,
   "c/c-for-loop": c_c_for_loop,
   "c/c-fprintf": c_c_fprintf,
+  "c/c-fread": c_c_fread,
   "c/c-free": c_c_free,
+  "c/c-fscanf": c_c_fscanf,
   "c/c-function-parameters": c_c_function_parameters,
   "c/c-function-pointer": c_c_function_pointer,
   "c/c-function-recursion": c_c_function_recursion,
   "c/c-functions": c_c_functions,
+  "c/c-fwrite": c_c_fwrite,
   "c/c-goto": c_c_goto,
+  "c/c-header-files": c_c_header_files,
   "c/c-home": c_c_home,
   "c/c-identifier": c_c_identifier,
   "c/c-if-else": c_c_if_else,
   "c/c-installation": c_c_installation,
   "c/c-intro": c_c_intro,
   "c/c-keywords": c_c_keywords,
+  "c/c-macros": c_c_macros,
   "c/c-malloc": c_c_malloc,
   "c/c-multi-dimensional-array": c_c_multi_dimensional_array,
   "c/c-nested-structure": c_c_nested_structure,
@@ -240,6 +251,7 @@ export const allTopicData: Record<string, any> = {
   "c/c-one-dimensional-array": c_c_one_dimensional_array,
   "c/c-operators": c_c_operators,
   "c/c-pointers": c_c_pointers,
+  "c/c-preprocessor": c_c_preprocessor,
   "c/c-realloc": c_c_realloc,
   "c/c-scope-rules": c_c_scope_rules,
   "c/c-storage-classes": c_c_storage_classes,
