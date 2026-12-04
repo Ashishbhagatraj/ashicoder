@@ -9,6 +9,7 @@ import c_c_calloc from '../data/c/c-calloc.json';
 import c_c_character_array from '../data/c/c-character-array.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
+import c_c_conditional_compilation from '../data/c/c-conditional-compilation.json';
 import c_c_constants from '../data/c/c-constants.json';
 import c_c_dangling_pointer from '../data/c/c-dangling-pointer.json';
 import c_c_data_types from '../data/c/c-data-types.json';
@@ -34,13 +35,16 @@ import c_c_home from '../data/c/c-home.json';
 import c_c_identifier from '../data/c/c-identifier.json';
 import c_c_if_else from '../data/c/c-if-else.json';
 import c_c_installation from '../data/c/c-installation.json';
+import c_c_interview from '../data/c/c-interview.json';
 import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
 import c_c_macros from '../data/c/c-macros.json';
 import c_c_malloc from '../data/c/c-malloc.json';
+import c_c_mcq from '../data/c/c-mcq.json';
 import c_c_multi_dimensional_array from '../data/c/c-multi-dimensional-array.json';
 import c_c_nested_structure from '../data/c/c-nested-structure.json';
 import c_c_null_pointer from '../data/c/c-null-pointer.json';
+import c_c_number_system from '../data/c/c-number-system.json';
 import c_c_one_dimensional_array from '../data/c/c-one-dimensional-array.json';
 import c_c_operators from '../data/c/c-operators.json';
 import c_c_pointers from '../data/c/c-pointers.json';
@@ -61,7 +65,17 @@ import c_c_variables from '../data/c/c-variables.json';
 import c_c_void_pointer from '../data/c/c-void-pointer.json';
 import c_c_while_loop from '../data/c/c-while-loop.json';
 import c_c_wild_pointer from '../data/c/c-wild-pointer.json';
+import cpp_cpp_comments from '../data/cpp/cpp-comments.json';
+import cpp_cpp_data_types from '../data/cpp/cpp-data-types.json';
 import cpp_cpp_home from '../data/cpp/cpp-home.json';
+import cpp_cpp_installation from '../data/cpp/cpp-installation.json';
+import cpp_cpp_intro from '../data/cpp/cpp-intro.json';
+import cpp_cpp_operators from '../data/cpp/cpp-operators.json';
+import cpp_cpp_strings from '../data/cpp/cpp-strings.json';
+import cpp_cpp_syntax from '../data/cpp/cpp-syntax.json';
+import cpp_cpp_type_casting from '../data/cpp/cpp-type-casting.json';
+import cpp_cpp_user_input from '../data/cpp/cpp-user-input.json';
+import cpp_cpp_variables from '../data/cpp/cpp-variables.json';
 import css_css_home from '../data/css/css-home.json';
 import django_django_home from '../data/django/django-home.json';
 import go_go_home from '../data/go/go-home.json';
@@ -216,6 +230,7 @@ export const allTopicData: Record<string, any> = {
   "c/c-character-array": c_c_character_array,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
+  "c/c-conditional-compilation": c_c_conditional_compilation,
   "c/c-constants": c_c_constants,
   "c/c-dangling-pointer": c_c_dangling_pointer,
   "c/c-data-types": c_c_data_types,
@@ -241,13 +256,16 @@ export const allTopicData: Record<string, any> = {
   "c/c-identifier": c_c_identifier,
   "c/c-if-else": c_c_if_else,
   "c/c-installation": c_c_installation,
+  "c/c-interview": c_c_interview,
   "c/c-intro": c_c_intro,
   "c/c-keywords": c_c_keywords,
   "c/c-macros": c_c_macros,
   "c/c-malloc": c_c_malloc,
+  "c/c-mcq": c_c_mcq,
   "c/c-multi-dimensional-array": c_c_multi_dimensional_array,
   "c/c-nested-structure": c_c_nested_structure,
   "c/c-null-pointer": c_c_null_pointer,
+  "c/c-number-system": c_c_number_system,
   "c/c-one-dimensional-array": c_c_one_dimensional_array,
   "c/c-operators": c_c_operators,
   "c/c-pointers": c_c_pointers,
@@ -268,7 +286,17 @@ export const allTopicData: Record<string, any> = {
   "c/c-void-pointer": c_c_void_pointer,
   "c/c-while-loop": c_c_while_loop,
   "c/c-wild-pointer": c_c_wild_pointer,
+  "cpp/cpp-comments": cpp_cpp_comments,
+  "cpp/cpp-data-types": cpp_cpp_data_types,
   "cpp/cpp-home": cpp_cpp_home,
+  "cpp/cpp-installation": cpp_cpp_installation,
+  "cpp/cpp-intro": cpp_cpp_intro,
+  "cpp/cpp-operators": cpp_cpp_operators,
+  "cpp/cpp-strings": cpp_cpp_strings,
+  "cpp/cpp-syntax": cpp_cpp_syntax,
+  "cpp/cpp-type-casting": cpp_cpp_type_casting,
+  "cpp/cpp-user-input": cpp_cpp_user_input,
+  "cpp/cpp-variables": cpp_cpp_variables,
   "css/css-home": css_css_home,
   "django/django-home": django_django_home,
   "go/go-home": go_go_home,

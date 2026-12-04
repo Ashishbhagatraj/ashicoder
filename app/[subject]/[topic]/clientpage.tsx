@@ -42,7 +42,7 @@ const SUBJECT_CONFIG: Record<string, SubjectConfig> = {
     cpp: {
     icon:  "⚡",
     title: "C-Pluse Tutorials",
-    editorLoader: () => import("@/app/components/code-editor/java/page"),
+    editorLoader: () => import("@/app/components/code-editor/cpp/page"),
     topicsLoader: () => import("@/app/topic/cpp/page").then((m) => m.cppTopicsData),
   },
     sql: {

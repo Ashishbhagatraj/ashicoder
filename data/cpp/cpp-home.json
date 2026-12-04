@@ -1,20 +1,20 @@
 {
   "meta": {
-    "title": "C++ Programming Language Explained — Syntax, Compilation & Memory Model | Ashi Coder",
-    "description": "A practical walkthrough of C++: how the compiler and linker actually turn your .cpp file into a binary, why manual memory management still matters in 2026, RAII, templates, and where C++ genuinely beats Rust and Java — with real compiler errors and version notes up to C++23.",
-    "keywords": "c++ programming language, what is c++, c++ tutorial for beginners, c++ compilation process, RAII c++, c++ vs rust, c++ vs java, c++23 features, g++ compiler, undefined behavior c++, smart pointers c++, c++ memory management",
+    "title": "C++ Programming Language: Abstract Machine, Compilation, Object Model & RAII | Ashi Coder",
+    "description": "A rigorous introduction to C++: the design philosophy behind zero-overhead abstraction, the abstract machine and the as-if rule, the four-stage compilation model, storage duration and object lifetime, RAII, templates as compile-time polymorphism, and undefined behaviour, with verified code examples and standards notes up to C++23.",
+    "keywords": "c++ programming language, what is c++, c++ tutorial for beginners, c++ compilation process, translation unit, one definition rule, RAII c++, c++ abstract machine, undefined behavior c++, c++ templates, smart pointers c++, c++ vs rust, c++ vs java, c++23 features, g++ compiler, c++ object model",
     "author": "Ashi Coder",
     "canonical": "https://ashicoder.com/cpp/cpp-home/",
-    "ogTitle": "C++ Explained: From Source File to Machine Code | Ashi Coder",
-    "ogDescription": "Understand C++ the way a systems engineer does — compilation stages, RAII, templates, undefined behavior, and honest trade-offs against Rust and Java.",
+    "ogTitle": "C++ Explained: Abstract Machine, Compilation Model and RAII | Ashi Coder",
+    "ogDescription": "Understand C++ from first principles: how a source file becomes a program, how objects live and die, why RAII works, and where undefined behaviour comes from.",
     "ogUrl": "https://ashicoder.com/cpp/cpp-home/",
     "ogSiteName": "Ashi Coder",
-    "twitterReadingTime": "16 minutes",
+    "twitterReadingTime": "15 minutes",
     "twitterLevel": "Beginner to Intermediate",
     "schemaDatePublished": "2024-02-10",
-    "schemaDateModified": "2026-04-02",
+    "schemaDateModified": "2026-12-04",
     "schemaProficiencyLevel": "Beginner",
-    "schemaWordCount": 4600
+    "schemaWordCount": 3000
   },
 
   "breadcrumbs": [
@@ -25,13 +25,13 @@
 
   "articleHeader": {
     "badge": "⚙️ C++",
-    "title": "What is C++ ?",
-    "subtitle": "Trading exchanges, game engines, and every major operating system still run on it. Here's what C++ actually does under the hood, and where it earns its reputation as both powerful and unforgiving."
+    "title": "C++ — The Language of Zero-Overhead Abstraction",
+    "subtitle": "Operating systems, browsers, game engines and trading systems are built in C++. This chapter explains why, starting from the machine model rather than the syntax: what a C++ program means, how it is translated, how objects live and die, and where the language deliberately stops protecting you."
   },
 
   "infoCards": [
-    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-04-02", "value": "------" },
-    { "icon": "⏱️", "label": "Read Time", "value": "16 min" },
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-04", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
     { "icon": "🎯", "label": "Level", "value": "Beginner → Intermediate" }
   ],
 
@@ -39,171 +39,352 @@
 
     {
       "sectionId": "what-is-cpp",
-      "title": "So What Exactly Is C++?",
+      "title": "1. What Is C++, and What Problem Was It Built to Solve?",
       "blocks": [
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "A trading system that has to fill an order in under 10 microseconds isn't written in Python. It's written in <strong>C++</strong> — a compiled, statically typed, multi-paradigm language that <strong>Bjarne Stroustrup</strong> started building at Bell Labs in 1979 under the name <strong>\"C with Classes.\"</strong> The renamed language, C++, first appeared commercially in <strong>1985</strong>, and it has been standardized by ISO/IEC ever since, with a new revision roughly every three years."
+          "text": "C++ is a <strong>statically typed, compiled, multi-paradigm</strong> programming language. Each term in that definition has a precise consequence. <em>Statically typed</em> means the type of every expression is fixed at compile time, so type errors are rejected before the program runs. <em>Compiled</em> means source text is translated ahead of time into native machine instructions, with no interpreter or virtual machine between the program and the processor. <em>Multi-paradigm</em> means procedural, object-oriented and generic programming are all supported, and may be mixed within one program."
         },
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "The core idea Stroustrup built the language around was simple to state and hard to deliver: give programmers C's raw closeness to hardware, but add abstractions — classes, templates, exceptions — that don't cost anything at runtime unless you actually use them. This is usually called the <strong>zero-overhead principle</strong>, and it's still the single sentence that best explains why C++ looks the way it does."
+          "text": "The language was designed by <strong>Bjarne Stroustrup</strong> at Bell Labs, who began work in 1979 under the name <strong>\"C with Classes\"</strong>. His problem was concrete: he had written a simulation in Simula, which offered excellent abstraction but ran too slowly, and then in BCPL, which was fast but offered poor structure. He wanted both. The result, renamed C++ in 1983 and released commercially in <strong>1985</strong>, kept C's direct access to memory and hardware and added classes, and later templates and exceptions, on top."
         },
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "Unlike Python or JavaScript, there is no single reference implementation. C++ is a <strong>language standard</strong> (currently <strong>C++23</strong>, with <strong>C++26</strong> in draft), and compiler vendors — GCC, Clang, MSVC — race to implement it. This is why the same piece of code can behave slightly differently, or fail to compile at all, depending on which compiler and which <code>-std=</code> flag you use."
+          "text": "Stroustrup stated the design goal as the <strong>zero-overhead principle</strong>: <em>what you don't use, you don't pay for; and what you do use, you couldn't hand-code any better.</em> The first half says that an unused feature must add no cost. The second says that an abstraction must compile to code at least as good as the hand-written low-level equivalent. Much of C++ that looks strange at first, such as the absence of a mandatory garbage collector, the explicit <code>virtual</code> keyword and compile-time templates, follows from this one principle."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A common misconception is that C++ is 'C plus some extras'. It is a separate language with its own rules, standardized by ISO/IEC (committee JTC1/SC22/WG21), and in modern practice it is written very differently from C. There is also no single reference implementation: C++ is a <strong>specification</strong>, and compilers such as GCC, Clang and MSVC implement it. The same program may therefore compile on one compiler and fail on another, depending on the <code>-std=</code> setting and on how much of the standard each version supports."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "abstract-machine",
+      "title": "2. The Abstract Machine and the As-If Rule",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The C++ standard does not describe what a particular CPU does. It describes an <strong>abstract machine</strong>, an idealized computer with memory, objects and a precise notion of observable behaviour, and then says that a program's meaning is the behaviour of that abstract machine. A real compiler is free to produce any machine code, provided the program's <em>observable behaviour</em> (input and output, accesses to volatile objects, and the final program result) matches the abstract machine. This freedom is called the <strong>as-if rule</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The as-if rule explains why optimizers can delete dead code, reorder independent statements, keep variables in registers and inline entire functions. It also explains why <em>undefined behaviour</em>, discussed in Section 7, is so dangerous: the standard's guarantees apply only to programs that stay within the rules. Once a program steps outside them, the abstract machine has no defined behaviour to preserve, and the optimizer is entitled to assume the situation never occurs."
         }
       ]
     },
 
     {
       "sectionId": "compilation-pipeline",
-      "title": "From .cpp File to Running Program",
+      "title": "3. From Source File to Executable: The Translation Model",
       "blocks": [
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "This is the part most tutorials skip, and it's exactly the part that explains 80% of the confusing errors beginners hit. C++ doesn't get interpreted line by line — it goes through four distinct stages before your CPU ever sees an instruction."
+          "text": "A C++ program is not executed from source. It is <strong>translated</strong> in stages, and most beginner confusion about error messages disappears once these stages are understood. Each <code>.cpp</code> file is processed independently into an object file, and only afterwards are the object files combined."
         },
         {
           "type": "flowchart",
           "nodes": [
-            { "id": "1", "label": "📝 Source Code", "sublabel": "main.cpp + headers", "type": "start" },
-            { "id": "2", "label": "🔧 Preprocessor", "sublabel": "Expands #include, #define, macros", "type": "process" },
-            { "id": "3", "label": "📄 Translation Unit", "sublabel": "Pure C++, no directives left", "type": "data" },
-            { "id": "4", "label": "⚙️ Compiler Proper", "sublabel": "Parses, type-checks, emits object code", "type": "process" },
-            { "id": "5", "label": "📦 Object File (.o / .obj)", "sublabel": "Machine code, unresolved symbols", "type": "data" },
-            { "id": "6", "label": "🔗 Linker", "sublabel": "Resolves symbols across .o files + libraries", "type": "decision" },
-            { "id": "7", "label": "🖥️ Executable Binary", "sublabel": "a.out / program.exe", "type": "end" }
+            { "id": "1", "label": "📝 Source Code", "sublabel": "main.cpp plus the headers it includes", "type": "start" },
+            { "id": "2", "label": "🔧 Preprocessor", "sublabel": "Expands #include, #define and conditional compilation", "type": "process" },
+            { "id": "3", "label": "📄 Translation Unit", "sublabel": "One source file after preprocessing, no directives left", "type": "data" },
+            { "id": "4", "label": "⚙️ Compiler Proper", "sublabel": "Parses, type-checks, instantiates templates, optimizes, emits code", "type": "process" },
+            { "id": "5", "label": "📦 Object File (.o / .obj)", "sublabel": "Machine code with unresolved external symbols", "type": "data" },
+            { "id": "6", "label": "🔗 Linker", "sublabel": "Matches each symbol use to exactly one definition", "type": "decision" },
+            { "id": "7", "label": "🖥️ Executable Binary", "sublabel": "a.out or program.exe", "type": "end" }
           ],
           "edges": [
             { "from": "1", "to": "2", "label": "g++ -E" },
-            { "from": "2", "to": "3", "label": "macro expansion done" },
+            { "from": "2", "to": "3", "label": "text substitution done" },
             { "from": "3", "to": "4", "label": "g++ -S / -c" },
-            { "from": "4", "to": "5", "label": "per translation unit" },
-            { "from": "5", "to": "6", "label": "g++ *.o" },
-            { "from": "6", "to": "7", "label": "symbols resolved" }
+            { "from": "4", "to": "5", "label": "once per translation unit" },
+            { "from": "5", "to": "6", "label": "g++ a.o b.o" },
+            { "from": "6", "to": "7", "label": "all symbols resolved" }
           ]
         },
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "Notice that step 6 is its own separate program — the linker isn't the compiler. This is exactly why <strong>\"undefined reference to `foo()`\"</strong> is a linker error, not a compiler error: your code compiled fine into an object file, but when the linker tried to stitch every <code>.o</code> file and library together, it couldn't find a matching definition for a symbol you declared but never implemented (or forgot to link against, e.g. missing <code>-lpthread</code>)."
+          "text": "The unit of compilation is the <strong>translation unit</strong>: one source file together with everything it includes. The compiler never sees two translation units at once. When <code>main.cpp</code> calls a function declared in a header but defined in <code>util.cpp</code>, the compiler of <code>main.cpp</code> can check the call against the declaration but cannot see the definition. It emits a placeholder, a reference to an external symbol, and leaves it to the linker."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This yields a useful diagnostic rule. A <strong>compiler error</strong> (for example <em>expected ';'</em> or <em>no matching function</em>) means the code of one translation unit is ill-formed. A <strong>linker error</strong> (<em>undefined reference to `foo()'</em>) means every file compiled but some symbol was declared and used without a definition being linked, because a source file was omitted from the build command or a library such as <code>-lpthread</code> was not given. The opposite failure, <em>multiple definition of `foo()'</em>, signals a violation of the <strong>One Definition Rule (ODR)</strong>: a non-inline function or variable may be defined in exactly one translation unit of the program. Placing a function body in a header included by two <code>.cpp</code> files, without marking it <code>inline</code>, is the classic way to break it."
         }
       ]
     },
 
     {
       "sectionId": "features-heading",
-      "title": "What Makes C++ Different From Everything Else You've Used",
+      "title": "4. Defining Characteristics of the Language",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "None of these features are unique to C++ in isolation — plenty of languages have templates, or manual memory control, or multiple paradigms. What's unusual is that C++ gives you all of them at once, and lets you opt out of the safety net entirely when you need to."
+          "text": "No single feature below is unique to C++. What is distinctive is the combination, together with the fact that the programmer may step below any abstraction when necessary."
         },
         {
           "type": "featureCards",
           "items": [
-            { "icon": "🎯", "title": "Compiled, Not Interpreted", "text": "Your code is translated directly to native machine instructions ahead of time. There's no VM, no bytecode interpreter standing between your program and the CPU — which is exactly why a tight numeric loop in C++ can be 20-50x faster than the same loop in pure Python." },
-            { "icon": "🧠", "title": "Manual Memory Control", "text": "You decide when memory is allocated (new) and freed (delete), or better, you let RAII wrappers like std::unique_ptr do it deterministically. No garbage collector pause will ever show up in your latency graph." },
-            { "icon": "🏗️", "title": "Zero-Overhead Abstractions", "text": "A std::vector<int> compiles down to roughly the same machine code as a hand-rolled malloc'd array. You pay for abstraction only in compile time and code clarity — not in runtime cycles." },
-            { "icon": "🔒", "title": "Static, Strong Typing", "text": "int x = \"hello\"; fails to compile, full stop. Type errors are caught before the program ever runs, which is a big part of why C++ is trusted for systems where a runtime type bug is unacceptable." },
-            { "icon": "🧬", "title": "Templates & Generic Programming", "text": "std::vector<T> works identically for int, std::string, or your own class — the compiler generates a specialized version for each type you actually use, at compile time, with no runtime dispatch cost." },
-            { "icon": "🛡️", "title": "RAII (Resource Acquisition Is Initialization)", "text": "Tie a resource's lifetime to an object's scope. A std::lock_guard releases its mutex automatically when it goes out of scope — even if an exception is thrown. This single idiom eliminates most manual cleanup bugs." },
-            { "icon": "🧩", "title": "Multi-Paradigm by Design", "text": "Write procedural C-style code, full OOP with inheritance and virtual dispatch, or generic/functional-flavored code with lambdas and std::function — often in the same file, whichever fits the problem." },
-            { "icon": "⚡", "title": "Direct Hardware Access", "text": "Pointers, bit manipulation, inline assembly, memory-mapped I/O — C++ doesn't stand between you and the machine. This is why it's still the default for device drivers, firmware, and embedded systems." },
-            { "icon": "📚", "title": "The Standard Template Library (STL)", "text": "Containers (vector, map, unordered_map), algorithms (sort, find, accumulate), and iterators, all generic and all performance-tuned by decades of implementation work in libstdc++ and libc++." },
-            { "icon": "🧵", "title": "Real Multithreading", "text": "std::thread, std::atomic, and std::jthread (C++20) give you genuine OS-level parallelism with no GIL-equivalent lock getting in the way of multi-core CPU work." }
+            { "icon": "🎯", "title": "Ahead-of-Time Native Compilation", "text": "Source becomes machine code before execution. There is no interpreter loop and no JIT warm-up. A tight numerical loop in C++ is commonly one to two orders of magnitude faster than the same loop in a pure-Python interpreter, because the interpreter's per-operation dispatch cost disappears." },
+            { "icon": "🧠", "title": "Explicit Object Lifetime", "text": "The language defines exactly when each object is created and destroyed. Destructors run at deterministic points, so resources are released at a known moment instead of whenever a garbage collector decides to run." },
+            { "icon": "🏗️", "title": "Zero-Overhead Abstraction", "text": "A std::vector<int> compiles to code comparable to a hand-managed array with a size and capacity. The abstraction costs compile time and design effort, not run-time cycles." },
+            { "icon": "🔒", "title": "Static, Strong Typing", "text": "The declaration int x = \"hello\"; is rejected at compile time. Types are checked before the program exists as a running process, which removes a whole class of run-time failures." },
+            { "icon": "🧬", "title": "Templates and Generic Programming", "text": "A template is a recipe from which the compiler generates a distinct function or class for each type used. std::vector<int> and std::vector<std::string> are different types with specialized code, and no dispatch happens at run time." },
+            { "icon": "🛡️", "title": "RAII", "text": "Resource Acquisition Is Initialization binds a resource to an object's lifetime. A std::lock_guard releases its mutex when it leaves scope, whether by normal exit, return or exception. This one idiom removes most manual cleanup." },
+            { "icon": "🧩", "title": "Multi-Paradigm Design", "text": "Procedural code, class hierarchies with virtual dispatch, and generic code built from templates and lambdas can coexist in one program. You choose the paradigm that fits the sub-problem." },
+            { "icon": "⚡", "title": "Direct Hardware Access", "text": "Pointers, bit manipulation, control over memory layout and, on most compilers, inline assembly mean nothing stands between the programmer and the machine. This is why C++ is common in drivers, firmware and embedded systems." },
+            { "icon": "📚", "title": "The Standard Library", "text": "Containers (vector, map, unordered_map), algorithms (sort, find, accumulate) and iterators are generic, uniformly designed and carefully optimized. The algorithms operate on iterator ranges rather than on specific containers." },
+            { "icon": "🧵", "title": "A Defined Concurrency Model", "text": "Since C++11 the language has a formal memory model, std::thread and std::atomic. C++20 adds std::jthread, which joins automatically on destruction. Threads are real operating-system threads, with no interpreter-wide lock in the way." }
           ]
         }
       ]
     },
 
     {
-      "sectionId": "memory-model-deep-dive",
-      "title": "Stack vs Heap — The Distinction That Actually Matters",
+      "sectionId": "object-model",
+      "title": "5. Objects, Storage Duration and Memory",
       "blocks": [
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "If you take away one mental model from this page, make it this one. Every C++ variable lives in one of two places, and mixing them up is the single most common source of beginner crashes."
+          "text": "In C++, an <strong>object</strong> is a region of storage that has a type and a lifetime. Every object has one of four <strong>storage durations</strong>, which determine when its storage is obtained and released. Most beginner crashes come from confusing the first and third kinds."
         },
         {
           "type": "comparisonTable",
-          "headers": ["Aspect", "Stack", "Heap"],
+          "headers": ["Storage Duration", "Created", "Destroyed", "Typical Example"],
           "rows": [
-            ["Allocation", "Automatic, on scope entry", "Manual — new / std::make_unique"],
-            ["Deallocation", "Automatic, on scope exit", "Manual — delete (or smart pointer destructor)"],
-            ["Speed", "Extremely fast (pointer bump)", "Slower (allocator bookkeeping)"],
-            ["Size limit", "Small, ~1-8 MB typical thread stack", "Limited only by system RAM"],
-            ["Lifetime", "Tied to enclosing scope", "Lives until explicitly freed"],
-            ["Typical bug", "Stack overflow (deep recursion)", "Memory leak / dangling pointer"],
-            ["Example", "int x = 5;", "int* x = new int(5);"]
+            ["Automatic", "When execution reaches the declaration", "When the enclosing scope ends", "int x = 5; inside a function"],
+            ["Static", "Before main() or on first use", "At program termination", "Global variables, static locals"],
+            ["Dynamic", "By an explicit allocation (new, make_unique)", "By an explicit release (delete, or a smart pointer's destructor)", "auto p = std::make_unique<int>(5);"],
+            ["Thread", "When a thread starts", "When that thread ends", "thread_local int counter;"]
           ]
         },
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "A mistake beginners hit constantly: returning a pointer or reference to a local stack variable from a function. The function returns, the stack frame is torn down, and that memory is now fair game for the next function call to overwrite. The compiler often won't stop you — GCC will warn with <code>-Wreturn-local-addr</code> if you remember to enable it, but by default the program compiles, runs, and corrupts silently. This is <strong>undefined behavior</strong>, not a crash you can rely on seeing."
+          "text": "In practice automatic objects live on the <strong>stack</strong> and dynamic objects live on the <strong>heap</strong> (the free store). The stack is managed by moving a single pointer on function entry and exit, so allocation is almost free, but the space is small (typically 1 to 8 MB per thread) and strictly tied to scope. The heap is managed by an allocator that tracks free blocks, so allocation is slower, but the size is limited only by available memory and an object can outlive the function that created it."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "Stack (Automatic)", "Heap (Dynamic)"],
+          "rows": [
+            ["Allocation", "Automatic, at scope entry", "Explicit: new or std::make_unique"],
+            ["Deallocation", "Automatic, at scope exit", "Explicit: delete, or a smart pointer destructor"],
+            ["Cost", "A pointer adjustment", "Allocator bookkeeping, possible lock contention"],
+            ["Size limit", "Small, typically 1 to 8 MB per thread", "Bounded by system memory"],
+            ["Lifetime", "Bound to the enclosing scope", "Until explicitly released"],
+            ["Typical failure", "Stack overflow from deep recursion or huge locals", "Leak, double free, use after free"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most instructive error is returning a reference to an automatic object. The object's lifetime ends when the function returns, but the reference outlives it. Using the reference afterwards is <strong>undefined behaviour</strong>. GCC does diagnose the simplest forms of this by default through <code>-Wreturn-local-addr</code>, but the compiler cannot catch every case, and a program that compiles without warnings is not thereby correct."
         },
         {
           "type": "codeBox",
           "lang": "🔧 C++",
           "label": "dangling_reference.cpp",
           "lines": [
+            "#include <iostream>",
+            "",
             "int& getValue() {",
-            "    int local = 42;   // lives on the stack, inside this function's frame",
-            "    return local;     // returning a reference to it is a bug",
-            "}   // 'local' is destroyed here — the reference now dangles",
+            "    int local = 42;   // automatic object: lifetime ends when the function returns",
+            "    return local;     // returns a reference to a dying object",
+            "}",
             "",
             "int main() {",
             "    int& ref = getValue();",
-            "    std::cout << ref;  // undefined behavior: could print 42, garbage, or crash",
+            "    std::cout << ref << std::endl;   // undefined behaviour: may print 42, garbage, or crash",
             "}"
           ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The correct design returns by value: <code>int getValue() { return 42; }</code>. Since C++17 the compiler is required to construct a returned temporary directly in its final destination (guaranteed copy elision), so returning even large objects by value does not imply an expensive copy."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "raii",
+      "title": "6. RAII: Deterministic Cleanup as a Language Guarantee",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ guarantees that when an automatic object goes out of scope, its <strong>destructor runs</strong>, and that this also happens when the scope is left by an exception, during <em>stack unwinding</em>. RAII exploits the guarantee: acquire the resource in the constructor, release it in the destructor, and the resource can never be forgotten or leaked on any control-flow path. Memory (<code>std::unique_ptr</code>), files (<code>std::fstream</code>) and locks (<code>std::lock_guard</code>) are all managed this way. The program below makes the guarantee visible."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "raii_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "class Tracer {",
+            "    std::string name_;",
+            "public:",
+            "    explicit Tracer(std::string n) : name_(std::move(n)) {",
+            "        std::cout << \"acquire \" << name_ << '\\n';",
+            "    }",
+            "    ~Tracer() {",
+            "        std::cout << \"release \" << name_ << '\\n';",
+            "    }",
+            "};",
+            "",
+            "void work(bool fail) {",
+            "    Tracer a(\"A\");",
+            "    Tracer b(\"B\");",
+            "    if (fail) throw std::runtime_error(\"failure\");",
+            "    std::cout << \"work done\\n\";",
+            "}",
+            "",
+            "int main() {",
+            "    try {",
+            "        work(true);",
+            "    } catch (const std::exception& e) {",
+            "        std::cout << \"caught: \" << e.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "acquire A",
+            "acquire B",
+            "release B",
+            "release A",
+            "caught: failure"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Observe two facts. First, objects are destroyed in the <strong>reverse order</strong> of construction (B before A). Second, both destructors ran <em>before</em> the handler in <code>main</code> executed, because stack unwinding completes before a catch block starts. No <code>finally</code> keyword is needed: the destructor plays that role for every resource type at once. This is why modern C++ rarely contains a naked <code>delete</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "templates",
+      "title": "7. Templates: Polymorphism Resolved at Compile Time",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A language needs some way to write one algorithm for many types. Object-oriented languages typically use <em>run-time</em> polymorphism: a call goes through a table of function pointers (in C++, a virtual function) and is resolved while the program runs. C++ additionally offers <strong>compile-time polymorphism</strong> through templates. The compiler instantiates a separate, fully typed copy of the template for each distinct set of type arguments, so the generated code can be inlined and optimized exactly as if it had been written by hand for that type."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "template_max.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "template <typename T>",
+            "T maxOf(T a, T b) {",
+            "    return (a > b) ? a : b;",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << maxOf(3, 7) << '\\n';                          // T = int",
+            "    std::cout << maxOf(2.5, 1.5) << '\\n';                      // T = double",
+            "    std::cout << maxOf<std::string>(\"apple\", \"banana\") << '\\n'; // T = std::string",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "7",
+            "2.5",
+            "banana"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three different functions were generated. The price is paid at build time: every instantiation must be compiled, which is why heavy template use lengthens compilation, and why template errors, which mention the full instantiated type, can be long. C++20 <strong>concepts</strong> address the second problem by letting a template state its requirements (<code>template &lt;std::totally_ordered T&gt;</code>), so an unsuitable type is rejected with a short, direct message instead of a deep instantiation trace."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "undefined-behaviour",
+      "title": "8. Undefined Behaviour: Where the Contract Ends",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard distinguishes three kinds of behaviour that programmers often conflate. <strong>Implementation-defined</strong> behaviour varies between compilers but must be documented (for example the size of <code>int</code>). <strong>Unspecified</strong> behaviour permits several valid outcomes without requiring a choice to be documented (for example the order in which function arguments are evaluated). <strong>Undefined behaviour (UB)</strong> imposes <em>no requirements at all</em>: the program may crash, produce wrong output, appear to work, or behave differently after an unrelated change or at a different optimization level."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Typical sources are dereferencing a null or dangling pointer, accessing an array out of bounds, reading an uninitialized object, <strong>signed integer overflow</strong>, and data races between threads. By the as-if rule the optimizer assumes UB never happens, and this leads to surprising results. Consider <code>bool wrapped(int x) { return x + 1 &lt; x; }</code>. For a signed <code>int</code>, overflow is undefined, so the compiler may reason that <code>x + 1</code> is always greater than <code>x</code> and compile the function to <code>return false</code>, deleting the very check the programmer meant to write. For <em>unsigned</em> types overflow is defined (it wraps modulo 2<sup>N</sup>), so the same idea is legal there."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The practical defence is tooling and habit: compile with <code>-Wall -Wextra</code>, test with <code>-fsanitize=address,undefined</code> to detect many cases at run time, prefer <code>std::vector</code>, <code>std::array</code> and <code>std::string</code> to raw arrays, prefer <code>.at()</code> where bounds are uncertain, and keep raw owning pointers out of interfaces."
         }
       ]
     },
 
     {
       "sectionId": "how-cpp-vs-others",
-      "title": "C++ vs Rust vs Java vs C — Where Each One Actually Wins",
+      "title": "9. C++ Compared with Rust, Java and C",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Every \"X vs Y\" table on the internet ends in a diplomatic \"it depends.\" Here's a less diplomatic take: Rust wins on memory safety guarantees, Java wins on developer velocity for large enterprise teams, and C++ wins whenever you need either raw legacy-codebase compatibility or fine-grained control that Rust's borrow checker would fight you on (intrusive data structures, certain lock-free algorithms, some hardware-specific tricks)."
+          "text": "A fair comparison separates what a language guarantees from what it merely permits. Rust enforces memory safety at compile time through ownership and borrowing. Java enforces it at run time through a managed runtime and a garbage collector. C++ and C leave it to the programmer, with C++ offering far stronger tools (RAII, smart pointers, containers) for doing it correctly."
         },
         {
           "type": "comparisonTable",
           "headers": ["Feature", "C++", "Rust", "Java", "C"],
           "rows": [
-            ["Memory safety", "Manual, opt-in via RAII/smart pointers", "Compiler-enforced (borrow checker)", "Automatic (GC)", "Fully manual"],
-            ["Compilation", "Ahead-of-time, native", "Ahead-of-time, native", "Bytecode + JIT (JVM)", "Ahead-of-time, native"],
-            ["Runtime overhead", "None beyond what you write", "None beyond what you write", "JVM startup + GC pauses", "None"],
-            ["Learning curve", "Steep", "Steep (different kind — the borrow checker)", "Moderate", "Moderate but unforgiving"],
-            ["Ecosystem age", "40+ years, huge legacy codebase", "~10 years, growing fast", "30 years, enterprise-heavy", "50+ years"],
-            ["Where it dominates", "Game engines, HFT, embedded, OS kernels", "Systems programming wanting safety guarantees", "Enterprise backend, Android", "Firmware, OS kernels, embedded"]
+            ["Memory safety", "Not enforced; supported by RAII and smart pointers", "Enforced at compile time by ownership and borrow checking", "Enforced at run time by the JVM and garbage collector", "Not enforced; fully manual"],
+            ["Execution model", "Ahead-of-time native code", "Ahead-of-time native code", "Bytecode on the JVM with JIT compilation", "Ahead-of-time native code"],
+            ["Run-time overhead", "None beyond what you write", "None beyond what you write", "JVM start-up, GC, JIT warm-up", "None"],
+            ["Abstraction facilities", "Classes, templates, concepts, lambdas, constexpr", "Traits, generics, macros, enums with data", "Classes, interfaces, generics (type-erased)", "Structs and functions"],
+            ["Learning difficulty", "Steep: large language, many pitfalls", "Steep: the borrow checker", "Moderate", "Small language, unforgiving"],
+            ["Typical domains", "Game engines, trading systems, browsers, embedded, graphics", "New systems code where safety is critical", "Enterprise back ends, Android", "Kernels, firmware, embedded"]
           ]
         },
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "My honest take: if you're starting a brand-new systems project today with no legacy constraints, Rust's compile-time safety guarantees are hard to argue against — an entire category of memory bugs simply won't compile. But C++ isn't going anywhere. Unreal Engine, most AAA game codebases, Chromium, and huge swaths of quantitative trading infrastructure are C++, and rewriting tens of millions of lines is not happening this decade. Knowing C++ well remains one of the most durable, high-leverage skills in systems programming."
+          "text": "The honest conclusion is this. For a new systems project with no legacy constraints, Rust's compile-time guarantees are a strong argument. But C++ retains decisive advantages in existing ecosystems: the codebases of major browsers, game engines, databases and numerical libraries are C++, and mature tooling, compilers for nearly every architecture and a huge pool of engineers sustain it. Learning C++ also teaches the machine model that every other systems language builds on."
         }
       ]
     },
 
     {
       "sectionId": "first-program",
-      "title": "Your First C++ Program, Compiled by Hand",
+      "title": "10. Your First Program, Compiled by Hand",
       "blocks": [
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "Unlike <code>python script.py</code>, there's no single command that both compiles and runs your code — you do it in two explicit steps, which is worth doing manually at least once so the earlier compilation pipeline actually clicks."
+          "text": "Unlike an interpreted language, C++ separates building from running. Doing the two steps manually once makes the translation model of Section 3 concrete."
         },
         {
           "type": "codeBox",
@@ -221,7 +402,7 @@
         {
           "type": "outputBox",
           "lines": [
-            "$ g++ -std=c++20 hello.cpp -o hello",
+            "$ g++ -std=c++20 -Wall -Wextra hello.cpp -o hello",
             "$ ./hello",
             "Hello, World!"
           ]
@@ -236,16 +417,17 @@
         },
         {
           "type": "subHeading",
-          "text": "Line-by-Line, Including the Parts Tutorials Gloss Over"
+          "text": "Line-by-Line Analysis"
         },
         {
           "type": "bulletList",
           "items": [
-            { "html": "<code>#include &lt;iostream&gt;</code> — a preprocessor directive, not a C++ statement. It literally pastes the contents of the iostream header into your file before real compilation starts (see the compilation pipeline above)." },
-            { "html": "<code>int main()</code> — every C++ program needs exactly one main() function; it's the entry point the OS loader jumps to. The int return type is the process's exit code." },
-            { "html": "<code>std::cout</code> — cout lives inside the std namespace, which is why you either write std:: every time or add a using namespace std; (fine for small programs, considered poor practice in headers of real projects)." },
-            { "html": "<code>&lt;&lt;</code> — this is operator overloading in action: << is normally the bitwise left-shift operator, but iostream overloads it to mean 'insert into this stream.'" },
-            { "html": "<code>return 0;</code> — 0 conventionally means 'exited successfully' to the calling shell/OS. Anything nonzero signals an error to whatever invoked the program." }
+            { "html": "<code>#include &lt;iostream&gt;</code> — a preprocessor directive, not a C++ statement. The preprocessor pastes the header's declarations into the translation unit so that <code>std::cout</code> is known to the compiler." },
+            { "html": "<code>int main()</code> — the program's entry point. The program must define exactly one <code>main</code>, and the returned <code>int</code> becomes the process exit status. As a special rule, reaching the end of <code>main</code> without a <code>return</code> is equivalent to <code>return 0;</code>." },
+            { "html": "<code>std::cout</code> — an object of the standard library, living in namespace <code>std</code>. Writing <code>std::</code> explicitly avoids name clashes; <code>using namespace std;</code> is acceptable in a short exercise but should never appear in a header." },
+            { "html": "<code>&lt;&lt;</code> — the bit-shift operator, <em>overloaded</em> by the library to mean 'insert into this stream'. It returns the stream, which is why insertions can be chained." },
+            { "html": "<code>std::endl</code> — writes a newline <em>and flushes</em> the stream. When flushing is not needed, <code>'\\n'</code> is cheaper." },
+            { "html": "<code>return 0;</code> — by convention 0 means success; any non-zero value tells the calling shell that the program failed." }
           ]
         }
       ]
@@ -253,20 +435,21 @@
 
     {
       "sectionId": "errors-you-will-hit",
-      "title": "Compiler Errors Every Beginner Meets in Week One",
+      "title": "11. Diagnostics Every Beginner Meets in the First Week",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Reading a raw g++ error message is a skill in itself — the actual problem is often buried under noise. Here are the ones you will see almost immediately, with what they actually mean underneath the jargon."
+          "text": "Reading a compiler message is a skill. The first error is usually the real one; later errors are often consequences of it. Classify each message by the stage of Section 3 in which it arises."
         },
         {
           "type": "bulletList",
           "items": [
-            { "strong": "\"expected ';' before 'return'\"", "text": " — you forgot a semicolon on the line above the one the compiler points to. C++'s parser only realizes something's wrong once it hits the next token, so the reported line is often one line too late." },
-            { "strong": "\"undefined reference to `main'\"", "text": " — a linker error (not compiler). Usually means you compiled a file that has no main() function, or you're linking object files from a library without a program entry point." },
-            { "strong": "\"no matching function for call to ...\"", "text": " — you called a function with argument types that don't match any overload. Classic cause: passing an int where the function expects a std::string, with no implicit conversion path." },
-            { "strong": "\"error: use of deleted function\"", "text": " — you tried to copy an object whose copy constructor was explicitly disabled (common with std::unique_ptr, which is move-only by design to guarantee single ownership)." },
-            { "strong": "Segmentation fault (core dumped)", "text": " — this isn't a compile-time error at all; your program compiled fine but crashed at runtime, almost always from dereferencing a null or dangling pointer, or writing past the end of an array." }
+            { "strong": "\"expected ';' before 'return'\" (compile stage)", "text": " — a semicolon is missing on the line before the one reported. The parser notices the problem only when it reaches the next token, so the reported line is often one line late." },
+            { "strong": "\"'cout' was not declared in this scope\" (compile stage)", "text": " — the name is not visible: either <iostream> was not included, or the name was not qualified as std::cout." },
+            { "strong": "\"no matching function for call to ...\" (compile stage)", "text": " — no overload accepts the argument types supplied, and no implicit conversion bridges the gap. The compiler's list of rejected candidates, printed below, shows why each failed." },
+            { "strong": "\"use of deleted function\" (compile stage)", "text": " — you tried to copy an object whose copy operations are deleted. std::unique_ptr is move-only by design, to guarantee single ownership." },
+            { "strong": "\"undefined reference to `foo()'\" (link stage)", "text": " — every file compiled, but no linked object file defines foo. Add the missing source file or library to the link command." },
+            { "strong": "Segmentation fault (core dumped) (run time)", "text": " — not a diagnostic at all: the program compiled and then accessed memory it did not own, typically through a null or dangling pointer or an out-of-bounds index. Rebuild with -g -fsanitize=address to locate the faulty access." }
           ]
         }
       ]
@@ -274,52 +457,52 @@
 
     {
       "sectionId": "version-timeline",
-      "title": "C++ Standards Timeline — Why the Version You Learned From Matters",
+      "title": "12. The Evolution of the Standard",
       "blocks": [
         {
           "type": "paragraph",
-          "text": "C++ tutorials age faster than the language's reputation for stability suggests. Code idiomatic in a 2011-era book can look genuinely outdated next to modern C++."
+          "text": "C++ is standardized on a roughly three-year cycle. Because idioms changed substantially after 2011, the age of a tutorial matters: code that was idiomatic in a 2005 textbook is often discouraged today."
         },
         {
           "type": "comparisonTable",
-          "headers": ["Standard", "Released", "Defining Addition"],
+          "headers": ["Standard", "Year", "Defining Additions"],
           "rows": [
-            ["C++98", "1998", "The first ISO standard — templates, STL formalized"],
-            ["C++11", "2011", "auto, lambdas, move semantics, smart pointers — widely seen as 'modern C++' begins here"],
-            ["C++14", "2014", "Generic lambdas, relaxed constexpr — small refinement release"],
-            ["C++17", "2017", "std::optional, structured bindings, if constexpr"],
-            ["C++20", "2020", "Concepts, ranges, coroutines, modules — the biggest jump since C++11"],
-            ["C++23", "2023", "std::expected, deducing this, more ranges support"],
-            ["C++26", "Expected 2026", "Reflection (in draft), further contracts work"]
+            ["C++98 / C++03", "1998 / 2003", "First ISO standard; templates and the Standard Template Library formalized"],
+            ["C++11", "2011", "auto, lambdas, move semantics, smart pointers, std::thread, range-for; the start of 'modern C++'"],
+            ["C++14", "2014", "Generic lambdas, relaxed constexpr, std::make_unique"],
+            ["C++17", "2017", "std::optional, std::variant, structured bindings, if constexpr, guaranteed copy elision"],
+            ["C++20", "2020", "Concepts, ranges, coroutines, modules, three-way comparison, std::jthread"],
+            ["C++23", "2023", "std::expected, deducing this, std::print, more ranges support"],
+            ["C++26", "In finalization (2026)", "Reflection and contracts were adopted into the draft; confirm the ISO publication status and your compiler's support before relying on it"]
           ]
         },
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "If you're learning today, target <strong>C++17 as your floor</strong> and <strong>C++20 where your compiler and job/project allow it</strong>. Raw <code>new</code>/<code>delete</code> and manual pointer juggling for ownership is largely a pre-C++11 idiom now — modern code leans on <code>std::unique_ptr</code>, <code>std::shared_ptr</code>, and RAII containers, reserving raw pointers for non-owning references."
+          "text": "A sensible target for a learner is <strong>C++17 as the minimum</strong> and <strong>C++20 where the toolchain permits</strong>. Raw <code>new</code> and <code>delete</code> for ownership is a pre-C++11 idiom. Modern code expresses ownership with <code>std::unique_ptr</code> and containers, and reserves raw pointers for non-owning observation."
         }
       ]
     },
 
     {
       "sectionId": "advantages-disadvantages",
-      "title": "The Honest Trade-Offs",
+      "title": "13. An Honest Assessment of the Trade-Offs",
       "blocks": [
         {
           "type": "prosConsTable",
           "pros": [
-            { "title": "Unmatched Runtime Performance", "text": "For CPU-bound workloads, well-written C++ competes directly with hand-tuned assembly. Nothing else on this list of comparison languages gets consistently closer to the metal at this level of abstraction." },
-            { "title": "Total Control Over Memory & Layout", "text": "You control exactly how your data is laid out in memory — critical for cache-friendly code, which often matters more for speed than algorithmic complexity on modern CPUs." },
-            { "title": "Decades of Battle-Tested Libraries", "text": "Boost, Qt, OpenCV, Eigen — mature, heavily optimized libraries exist for nearly every domain, backed by decades of real production use." },
-            { "title": "Portable Across Every Platform That Matters", "text": "From microcontrollers to supercomputers, a C++ compiler exists. This is a big reason it remains the default for embedded and cross-platform game engines." },
-            { "title": "Deterministic Resource Cleanup", "text": "RAII means resources (files, sockets, locks, memory) are released the instant their owning scope ends — no garbage collector pause, no unpredictable timing." }
+            { "title": "Predictable, High Performance", "text": "Native compilation, no mandatory runtime and control over data layout let well-written C++ approach the speed achievable by hand-tuned low-level code, which matters most for CPU-bound and latency-sensitive systems." },
+            { "title": "Control of Memory and Layout", "text": "The programmer decides how data is arranged in memory. On modern processors cache behaviour often dominates running time, and layout control is precisely the lever needed to optimize it." },
+            { "title": "Deterministic Resource Management", "text": "RAII releases memory, files, sockets and locks at defined points, with no collector pauses, which suits real-time and low-latency requirements." },
+            { "title": "A Mature, Portable Ecosystem", "text": "Compilers exist for everything from microcontrollers to supercomputers, and decades of libraries (Boost, Qt, Eigen, OpenCV) cover almost every domain." },
+            { "title": "Powerful Abstraction Without Run-Time Cost", "text": "Templates, constexpr evaluation and inlining let high-level code compile to efficient machine code, so design clarity need not be traded against speed." }
           ],
           "cons": [
-            { "title": "Undefined Behavior Is Everywhere", "text": "Buffer overruns, use-after-free, signed integer overflow — many common bugs don't reliably crash; they corrupt silently and manifest somewhere completely unrelated later, which makes them brutal to debug." },
-            { "title": "Steep, Long Learning Curve", "text": "Genuinely understanding move semantics, template metaprogramming, and the memory model takes months, not days — even for programmers already fluent in another language." },
-            { "title": "Compile Times Can Be Painful", "text": "Heavy template use and large header-only libraries can push full rebuilds of a large codebase into minutes; this is exactly what C++20 modules aim to fix, though adoption is still uneven across build systems in 2026." },
-            { "title": "Manual Memory Management Risk", "text": "Even with smart pointers available, it's still possible to write unsafe code — the language won't stop you the way Rust's borrow checker does." },
-            { "title": "Build System Fragmentation", "text": "CMake, Make, Bazel, Meson, vcpkg, Conan — there's no single standard build/package tool the way Python has pip or Rust has cargo, which adds real friction for newcomers." }
+            { "title": "Undefined Behaviour", "text": "Many common mistakes are not diagnosed and do not fail predictably. They corrupt state silently and surface far from their cause, which makes debugging expensive." },
+            { "title": "Size and Complexity of the Language", "text": "Value categories, move semantics, template deduction rules and the object model take months to absorb, even for experienced programmers." },
+            { "title": "Long Build Times", "text": "Textual header inclusion and template instantiation can make full rebuilds of large projects take minutes or more. Modules (C++20) address this, but support across build systems is still uneven." },
+            { "title": "Safety Is Opt-In", "text": "Smart pointers and containers make safe code possible but do not make unsafe code impossible. The compiler will not stop a determined or careless programmer." },
+            { "title": "Fragmented Tooling", "text": "There is no single standard build and package tool. CMake, Meson, Bazel, vcpkg and Conan coexist, which adds friction for newcomers." }
           ]
         }
       ]
@@ -327,17 +510,17 @@
 
     {
       "sectionId": "where-cpp-used",
-      "title": "Where C++ Is Actually Running Right Now",
+      "title": "14. Where C++ Is Used",
       "blocks": [
         {
           "type": "bulletList",
           "items": [
-            { "strong": "🎮 Game Engines", "text": " — Unreal Engine and most proprietary AAA studio engines are C++ at their core, because 16.6ms-per-frame budgets at 60fps leave no room for garbage collector pauses or interpreter overhead." },
-            { "strong": "💹 High-Frequency & Quantitative Trading", "text": " — Order-matching engines and market-data pipelines at exchanges and prop trading firms are written in C++ specifically for microsecond-level latency control that a managed runtime can't guarantee." },
-            { "strong": "🖥️ Operating Systems & Browsers", "text": " — Large parts of Windows, and the rendering engine of Chromium (which also underlies Chrome and Edge), are C++. So is most of the Linux kernel's userspace tooling ecosystem." },
-            { "strong": "🤖 Robotics & Embedded Systems", "text": " — ROS (Robot Operating System) is heavily C++, and firmware for everything from industrial controllers to automotive ECUs relies on C++'s direct hardware access and predictable performance." },
-            { "strong": "🧮 Scientific & Numerical Computing", "text": " — Under the hood, NumPy, PyTorch, and TensorFlow all drop into C++ (or CUDA C++) for their actual number-crunching; Python is just the friendly interface layer on top." },
-            { "strong": "🗄️ Databases", "text": " — MySQL, MongoDB's core, and Redis-adjacent tooling all lean on C++ where raw storage-engine throughput is the bottleneck that matters most." }
+            { "strong": "🎮 Game engines", "text": " — Unreal Engine and many studio-built engines are written in C++. At 60 frames per second the budget is about 16.7 ms per frame, which leaves little room for unpredictable pauses." },
+            { "strong": "💹 Trading and quantitative finance", "text": " — Many exchange gateways, market-data handlers and execution systems are written in C++ because of tight, predictable latency requirements." },
+            { "strong": "🌐 Browsers and desktop software", "text": " — The Chromium rendering engine, on which Chrome and Edge are based, and Firefox's engine (together with Rust components) are largely C++. So are major creative and engineering applications." },
+            { "strong": "🤖 Robotics and embedded systems", "text": " — The Robot Operating System (ROS) has a C++ core client library, and C++ is widely used in automotive and industrial firmware, where direct hardware access and predictable timing matter." },
+            { "strong": "🧮 Scientific and machine-learning infrastructure", "text": " — The compute kernels underneath PyTorch and TensorFlow are written in C++ and CUDA C++. Python is the interface layer above them." },
+            { "strong": "🗄️ Databases and infrastructure", "text": " — MySQL, MongoDB and many storage engines are written in C++, where raw throughput and control over memory dominate." }
           ]
         }
       ]
@@ -345,49 +528,49 @@
 
     {
       "sectionId": "interview-questions",
-      "title": "C++ Interview Questions Freshers Actually Get Asked",
+      "title": "15. Interview Questions on the Fundamentals",
       "blocks": [
         {
           "type": "interviewQA",
           "items": [
             {
-              "q": "Q1. What is RAII and why does C++ rely on it so heavily?",
-              "a": "RAII (Resource Acquisition Is Initialization) ties a resource's lifetime to an object's scope: the constructor acquires the resource, the destructor releases it. Because C++ guarantees destructors run when an object goes out of scope — even during stack unwinding from an exception — RAII gives deterministic, exception-safe cleanup without needing a garbage collector. std::unique_ptr, std::lock_guard, and std::fstream are all RAII wrappers.",
+              "q": "Q1. What is RAII, and why is it central to C++?",
+              "a": "RAII (Resource Acquisition Is Initialization) binds a resource's lifetime to an object's lifetime: the constructor acquires the resource and the destructor releases it. Since the language guarantees that destructors of automatic objects run on every exit from a scope, including exits caused by exceptions, cleanup is automatic and exception-safe without a garbage collector or a finally block. std::unique_ptr, std::lock_guard, std::fstream and std::vector are all RAII types.",
               "tag": "Must Know"
             },
             {
-              "q": "Q2. What's the difference between a pointer and a reference?",
-              "a": "A pointer can be reassigned to point elsewhere, can be null, and needs explicit dereferencing with *. A reference must be initialized when declared, can never be reseated to refer to something else, and cannot be null (in well-defined code). References are generally preferred for function parameters when null isn't a valid state; pointers are used when you genuinely need optional or reassignable references.",
+              "q": "Q2. What is the difference between a pointer and a reference?",
+              "a": "A pointer is an object that holds an address; it may be null, may be reassigned and must be dereferenced explicitly. A reference is an alias for an existing object; it must be initialized at declaration, cannot be rebound and cannot be null in well-formed code. Use references for parameters that must refer to a valid object, and pointers when absence or re-targeting is a legitimate state.",
               "tag": "Must Know"
             },
             {
-              "q": "Q3. What is undefined behavior (UB) in C++?",
-              "a": "UB is behavior the C++ standard places no requirements on whatsoever — the compiler is free to do anything, including something that appears to work correctly. Common sources: dereferencing a null/dangling pointer, signed integer overflow, reading uninitialized memory, and out-of-bounds array access. The danger is that UB often doesn't crash immediately; it can corrupt state silently and cause a failure far away from the actual bug.",
+              "q": "Q3. Distinguish undefined, unspecified and implementation-defined behaviour.",
+              "a": "Implementation-defined behaviour varies between compilers but must be documented (for example sizeof(int)). Unspecified behaviour allows several valid outcomes with no documentation requirement (for example the evaluation order of function arguments). Undefined behaviour imposes no requirements: the program may do anything. The optimizer assumes UB never occurs, so a program containing it can fail in ways unrelated to the faulty line.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. How do std::unique_ptr and std::shared_ptr differ?",
+              "a": "unique_ptr models exclusive ownership. It cannot be copied, only moved, and its overhead is essentially that of a raw pointer. shared_ptr models shared ownership through a reference count held in a control block; the object is destroyed when the last owner goes away. Copying a shared_ptr costs an atomic increment, and cyclic references between shared_ptrs leak, which is what weak_ptr is for. Prefer unique_ptr by default and use shared_ptr only when ownership is genuinely shared.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. What is the One Definition Rule?",
+              "a": "A non-inline function or variable may be defined in exactly one translation unit of a program; a class, template or inline function may be defined in several, but all definitions must be identical. Violations are reported by the linker as multiple-definition errors, or worse, go undetected and cause undefined behaviour. This is why header files hold declarations and inline or template definitions, while ordinary function bodies go in .cpp files.",
               "tag": "Frequently Asked"
             },
             {
-              "q": "Q4. Explain the difference between std::unique_ptr and std::shared_ptr.",
-              "a": "std::unique_ptr enforces single ownership — it cannot be copied, only moved, and the resource is freed when the single owner goes out of scope; it has essentially zero overhead versus a raw pointer. std::shared_ptr allows multiple owners via reference counting; the resource is freed only when the last shared_ptr referencing it is destroyed, at the cost of atomic increment/decrement overhead on every copy.",
-              "tag": "Must Know"
-            },
-            {
-              "q": "Q5. What is the difference between stack and heap memory?",
-              "a": "Stack memory is allocated and freed automatically as functions are called and return — it's fast but limited in size and scoped to the function. Heap memory is allocated manually (new, or via smart pointers) and persists until explicitly freed; it's slower to allocate but can be sized dynamically and outlive the function that created it.",
-              "tag": "Must Know"
-            },
-            {
-              "q": "Q6. What are virtual functions, and what problem do they solve?",
-              "a": "A virtual function lets a derived class override a base class's implementation, with the correct version chosen at runtime based on the object's actual type — not the static type of the pointer/reference used to call it. This is how C++ implements runtime polymorphism, and it's essential for writing code that operates on a Shape* pointer without knowing in advance whether it points to a Circle or a Square.",
+              "q": "Q6. What is a virtual function, and why must a polymorphic base class have a virtual destructor?",
+              "a": "A virtual function is dispatched at run time on the dynamic type of the object, typically through a per-class table of function pointers (the vtable). If a derived object is deleted through a base-class pointer and the base destructor is not virtual, only the base destructor runs, which is undefined behaviour and leaks the derived part. A class intended to be used polymorphically therefore declares a virtual destructor.",
               "tag": "Frequently Asked"
             },
             {
-              "q": "Q7. What is move semantics, and why was it added in C++11?",
-              "a": "Before C++11, copying a large object (like a std::vector with a million elements) always deep-copied its entire buffer, even in cases like returning it from a function where the original was about to be discarded anyway. Move semantics let the compiler 'steal' the internal pointer from a temporary object instead of copying it, turning an O(n) deep copy into an O(1) pointer swap. std::move() explicitly casts an lvalue to allow this.",
+              "q": "Q7. What problem do move semantics solve?",
+              "a": "Before C++11, passing or returning a large object such as a vector copied all of its elements, even when the source was a temporary about to be destroyed. A move constructor instead transfers the internal pointer from the source and leaves it in a valid but unspecified (usually empty) state, turning an O(n) copy into an O(1) transfer. std::move merely casts an expression to an rvalue so that the move overload is chosen; the move itself happens in the constructor or assignment operator.",
               "tag": "Common Trap"
             },
             {
-              "q": "Q8. What does 'const correctness' mean in C++?",
-              "a": "It means marking variables, parameters, and member functions as const wherever they aren't meant to be modified, so the compiler enforces that intent at compile time. A const member function promises not to modify the object's state, which lets you safely call it on a const object or reference. It's considered a sign of well-disciplined C++ code, not an optional stylistic extra.",
+              "q": "Q8. What does const correctness mean?",
+              "a": "It means declaring everything that should not change as const: variables, parameters and member functions. A const member function promises not to modify the observable state of the object, so it may be called on const objects and references. The compiler then enforces the design intent, and interfaces document which functions mutate. Const correctness is a core discipline of professional C++, not a style preference.",
               "tag": "Frequently Asked"
             }
           ]
@@ -397,40 +580,40 @@
 
     {
       "sectionId": "practice-questions",
-      "title": "Practice Questions",
+      "title": "16. Exercises",
       "blocks": [
         {
           "type": "practiceQuestions",
           "items": [
             {
-              "q": "1. Why does this code compile but crash at runtime?\nint* p = new int(5);\ndelete p;\nstd::cout << *p;",
-              "a": "After delete p, the memory p points to has been returned to the heap allocator — p is now a 'dangling pointer.' Dereferencing it is undefined behavior: it might print 5 (if the memory hasn't been reused yet), print garbage, or crash outright, depending on what else the allocator has done with that memory since. The compiler has no way to catch this because it doesn't track runtime pointer validity.",
+              "q": "1. Why does the following program have undefined behaviour?\nint* p = new int(5);\ndelete p;\nstd::cout << *p;",
+              "a": "After delete p, the storage has been returned to the allocator and the lifetime of the int has ended, so p is a dangling pointer. Dereferencing it is undefined behaviour: the output may be 5, garbage, or a crash, depending on whether the allocator has reused the memory. The compiler cannot detect this in general because pointer validity is a run-time property. Setting p = nullptr after delete, or better, using std::unique_ptr, removes this class of error.",
               "difficulty": "Easy"
             },
             {
-              "q": "2. What's wrong with catching exceptions by value instead of by reference?",
-              "a": "catch (std::exception e) copies the exception object, which slices off any derived-class-specific data if a more derived exception type was actually thrown, and adds unnecessary copy overhead. The idiomatic form is catch (const std::exception& e), which avoids both the slicing problem and the copy.",
+              "q": "2. Why should an exception be caught as catch (const std::exception& e) and not as catch (std::exception e)?",
+              "a": "Catching by value copies the exception into a new std::exception object. If the thrown object was of a derived type, the derived part is sliced off and its extra data and overridden what() behaviour are lost; the copy also costs time. Catching by const reference binds to the original object, avoids slicing and avoids the copy.",
               "difficulty": "Medium"
             },
             {
-              "q": "3. What does the 'diamond problem' refer to in C++ inheritance, and how is it solved?",
-              "a": "It occurs when a class D inherits from both B and C, and both B and C inherit from a common base A — D ends up with two separate copies of A's members, which is ambiguous. C++ solves this with virtual inheritance: class B : virtual public A and class C : virtual public A ensure D contains only one shared instance of A.",
+              "q": "3. State the diamond problem and its C++ solution.",
+              "a": "If class D derives from B and C, and both B and C derive from A, then D contains two separate A subobjects, making member access through D ambiguous and wasting space. Virtual inheritance (class B : virtual public A; class C : virtual public A;) makes B and C share a single A subobject in D. The most-derived class becomes responsible for constructing the shared base.",
               "difficulty": "Hard"
             },
             {
-              "q": "4. Why is std::vector generally preferred over a raw C-style array in modern C++?",
-              "a": "std::vector manages its own memory (RAII — no manual delete[] needed), knows its own size (no separate length variable to keep in sync), grows dynamically, and provides bounds-checked access via .at(). A raw array decays to a pointer when passed to a function, losing its size information entirely — a classic source of buffer-overrun bugs.",
+              "q": "4. Give three reasons std::vector is preferred over a raw array in modern C++.",
+              "a": "First, it owns its memory through RAII, so there is no delete[] to forget and no leak on an exception path. Second, it knows its own size, so the length cannot go out of sync with the data, whereas a raw array decays to a pointer when passed to a function and loses its length. Third, it grows on demand and offers checked access through .at(), while remaining contiguous and as fast as an array for ordinary access.",
               "difficulty": "Easy"
             },
             {
-              "q": "5. What is a 'dangling reference' and how does it differ from a memory leak?",
-              "a": "A dangling reference/pointer refers to memory that has already been freed — using it is undefined behavior. A memory leak is the opposite problem: memory that was allocated and is no longer reachable, but was never freed, so it sits wasted for the life of the program. One is 'using something you shouldn't,' the other is 'holding onto something you no longer need.'",
+              "q": "5. Distinguish a memory leak from a dangling pointer.",
+              "a": "A leak is memory that was allocated and is no longer reachable, yet was never released, so it is wasted for the rest of the run. A dangling pointer is the opposite failure: a pointer or reference to storage that has already been released or whose lifetime has ended, and using it is undefined behaviour. In one case you keep something you no longer need; in the other you use something you no longer own.",
               "difficulty": "Medium"
             },
             {
-              "q": "6. Why can heavy use of templates increase compile time so dramatically?",
-              "a": "The compiler generates a separate specialized version of a template for every distinct type it's instantiated with (this is called template instantiation). A header-only library with deeply nested templates used across many translation units can end up compiling the same template machinery repeatedly, which is exactly the pain point C++20 modules were designed to reduce by allowing pre-compiled interface units.",
-              "difficulty": "Hard"
+              "q": "6. In the RAII example of Section 6, what is the output if work(false) is called instead of work(true)?",
+              "a": "The output is: acquire A, acquire B, work done, release B, release A. No exception is thrown, so nothing is caught, and the objects are destroyed in reverse order of construction when the function returns normally. The destruction order is the same as in the exceptional case, which is exactly the guarantee that makes RAII reliable.",
+              "difficulty": "Medium"
             }
           ]
         }
@@ -439,30 +622,31 @@
 
     {
       "sectionId": "conclusion-heading",
-      "title": "Should You Actually Learn C++ in 2026?",
+      "title": "17. Conclusion: Should You Learn C++?",
       "blocks": [
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "If your goal is to ship a CRUD web app fastest, C++ is the wrong tool and everyone including this article will tell you that. But if you want to understand what's actually happening underneath every 'high-level' language you've used — how memory really works, what a stack frame is, why a garbage collector pause exists at all — there is no substitute for spending real time with C++."
+          "text": "C++ is not the fastest route to a working web application, and no serious source claims otherwise. Its value lies elsewhere: it exposes the machine model that every other language hides. Learning it teaches what a stack frame is, how an object's lifetime is defined, why a compiler may transform your program and why a garbage collector exists at all. That knowledge transfers to every other language you will use."
         },
         {
           "type": "comparisonTable",
           "headers": ["Your Goal", "Should You Learn C++?"],
           "rows": [
-            ["Game engine / graphics programming", "✅ Yes — it's still the industry default"],
-            ["Systems programming, OS internals", "✅ Yes, alongside Rust and C"],
-            ["Quant finance / HFT roles", "✅ Yes — often a hard requirement"],
-            ["Embedded / firmware development", "✅ Yes — direct hardware access is essential"],
-            ["Web backend APIs", "❌ Use Python, Go, or Node instead"],
-            ["Fastest path to your first developer job", "⚠️ Python or JavaScript will get you there quicker"],
-            ["Understanding how computers actually work", "✅ Genuinely unmatched for this"]
+            ["Game engines and graphics programming", "✅ Yes, it remains the industry default"],
+            ["Systems programming and operating-system internals", "✅ Yes, alongside C and Rust"],
+            ["Quantitative finance and low-latency trading", "✅ Yes, frequently a hard requirement"],
+            ["Embedded systems and firmware", "✅ Yes, direct hardware access is essential"],
+            ["Competitive programming and data-structure courses", "✅ Yes, the STL is a major advantage"],
+            ["Web back-end APIs", "❌ Python, Go, Java or Node.js are usually better choices"],
+            ["Fastest path to a first software job", "⚠️ Python or JavaScript is quicker, though C++ opens deeper roles"],
+            ["Understanding how computers actually execute programs", "✅ Excellent, there is no better single language for it"]
           ]
         },
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "Start with a real compiler on your own machine — install GCC or Clang rather than relying only on an online sandbox, since you'll want to see actual linker errors eventually. Write the stack-vs-heap examples above yourself, break them on purpose, and read what the compiler says. That habit of deliberately triggering errors to understand them is, honestly, worth more than reading five more chapters passively."
+          "text": "<strong>How to study.</strong> Install GCC or Clang locally rather than relying only on an online sandbox, so that you meet real linker errors and can run sanitizers. Type in every example of this chapter, predict its output before running it, then change it deliberately to break it and read what the compiler or sanitizer reports. Next, study the chapter on setting up compilers and build tools, followed by memory management and smart pointers in depth."
         }
       ]
     }
@@ -475,45 +659,41 @@
     "items": [
       {
         "q": "Is C++ harder to learn than Python?",
-        "a": "Yes, meaningfully so — and it's worth being upfront about that instead of softening it. Python lets you ignore memory management and type declarations entirely; C++ requires you to understand both from day one. Most people find basic C++ syntax approachable within a few weeks, but genuine comfort with pointers, references, and memory ownership takes a few months of real practice."
+        "a": "Yes. Python hides memory management and type declarations, whereas C++ requires you to understand both from the beginning. Basic syntax can be learned in a few weeks, but real fluency with pointers, references, object lifetime and templates usually takes months of regular practice. The effort is repaid by a much deeper understanding of how programs execute."
       },
       {
         "q": "Is C++ still relevant in 2026, or has Rust replaced it?",
-        "a": "C++ remains dominant in game engines, quantitative finance, and huge legacy codebases (browsers, OS internals) that aren't getting rewritten. Rust is winning new greenfield systems projects where memory-safety guarantees matter most, but the sheer volume of existing C++ code and tooling means C++ expertise stays valuable for a long time yet."
+        "a": "C++ remains dominant in game engines, quantitative finance, browsers, and a vast amount of existing infrastructure that will not be rewritten. Rust is increasingly chosen for new systems projects in which memory safety is a priority, and the two languages interoperate. C++ expertise remains valuable and in demand."
       },
       {
         "q": "Do I need to learn C before learning C++?",
-        "a": "No. It's a common misconception left over from how the language got its name. C++ is best learned as its own language using modern idioms (RAII, smart pointers, STL containers) rather than starting from C-style raw pointers and arrays and layering C++ features on top later."
+        "a": "No. C++ can be learned directly, and modern teaching starts with std::string, std::vector and RAII rather than raw pointers and manual memory management. Knowing C helps in understanding low-level concepts, but it is not a prerequisite and can encourage outdated habits if carried over unchanged."
       },
       {
-        "q": "What compiler should a beginner use in 2026?",
-        "a": "GCC (g++) or Clang on Linux/macOS, or MSVC via Visual Studio on Windows, are all solid, actively maintained choices. For learning specifically, Clang's error messages are generally considered the most readable for beginners, which matters more than raw performance differences at this stage."
+        "q": "Which compiler should a beginner use?",
+        "a": "GCC (g++) or Clang on Linux and macOS, and MSVC through Visual Studio on Windows, are all well-maintained choices. Many beginners find Clang's diagnostics easier to read. Whichever you choose, set the standard explicitly (for example -std=c++20) and enable warnings with -Wall -Wextra."
       },
       {
-        "q": "Is C++ used in AI and machine learning?",
-        "a": "Indirectly, extensively. The Python APIs of TensorFlow and PyTorch are a thin layer over C++ (and CUDA C++) code doing the actual tensor computation. If you want to work on the internals of ML frameworks rather than just calling them, C++ is unavoidable."
+        "q": "Is C++ used in artificial intelligence and machine learning?",
+        "a": "Yes, extensively but mostly behind the scenes. The Python interfaces of PyTorch and TensorFlow call kernels written in C++ and CUDA C++ that perform the actual tensor computation. Anyone working on framework internals, inference engines or performance-critical deployment will need C++."
       }
     ]
   },
 
   "nav": {
-    "prev": { "label": "← Previous", "path": "/cpp/cpp-home/" },
+    "prev": { "label": "← Previous: C Tutorial Home", "path": "/cpp/cpp-home/" },
     "next": { "label": "Next: C++ Setup & Compilers →", "path": "/cpp/cpp-intro/" }
   },
 
   "sidebar": {
     "quickFacts": [
       { "dt": "Created by", "dd": "Bjarne Stroustrup" },
-      { "dt": "Released", "dd": "1985" },
+      { "dt": "First commercial release", "dd": "1985" },
       { "dt": "Standardized by", "dd": "ISO/IEC JTC1/SC22/WG21" },
-      { "dt": "Type", "dd": "Compiled, Ahead-of-Time" },
-      { "dt": "Paradigm", "dd": "Multi-paradigm (OOP, procedural, generic)" },
-      { "dt": "Latest Standard", "dd": "C++23" }
+      { "dt": "Execution model", "dd": "Compiled ahead of time to native code" },
+      { "dt": "Paradigms", "dd": "Procedural, object-oriented, generic" },
+      { "dt": "Latest published standard", "dd": "C++23" }
     ],
-    "tags": ["RAII","Templates","STL","Smart Pointers","Move Semantics","Virtual Functions","Undefined Behavior","g++","Clang","CMake","Concepts","Coroutines"]
-  },
-
-  "seriesLinking": {
-    "note": "This page anchors the C++ series. It naturally links forward to a 'C++ Setup & Compilers' page (installing g++/Clang, first CMake project) and to a dedicated 'Memory Management & Smart Pointers in C++' deep-dive, since the stack/heap section here only sets up that topic rather than fully covering unique_ptr/shared_ptr usage patterns. It should NOT reuse the Python series' pip/venv framing — C++'s build-tool fragmentation (CMake/Bazel/vcpkg/Conan) is a genuinely different problem worth its own page rather than a forced parallel."
+    "tags": ["Abstract Machine","Translation Unit","One Definition Rule","RAII","Templates","STL","Smart Pointers","Move Semantics","Virtual Functions","Undefined Behavior","g++","Clang","CMake","Concepts","Coroutines"]
   }
 }

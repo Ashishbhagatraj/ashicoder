@@ -1,0 +1,753 @@
+{
+  "meta": {
+    "title": "C++ Syntax: Program Structure, Tokens, Statements, Initialization & Scope | Ashi Coder",
+    "description": "A rigorous introduction to C++ syntax: the anatomy of a program, tokens (keywords, identifiers, literals, operators), statements and blocks, comments, declarations and initialization (including brace initialization and narrowing), scope, basic input and output, namespaces, function syntax, and the syntax errors beginners meet most often.",
+    "keywords": "c++ syntax, c++ program structure, c++ tokens, c++ keywords and identifiers, c++ literals, c++ statements, c++ initialization, brace initialization narrowing, c++ scope, c++ comments, cout cin syntax, c++ namespace std, c++ function declaration, c++ syntax errors, maximal munch",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-syntax/",
+    "ogTitle": "C++ Syntax: Tokens, Statements, Initialization and Scope | Ashi Coder",
+    "ogDescription": "Learn the grammar of C++ from first principles: how the compiler reads tokens, what a statement is, how to initialize variables safely, and how scope and namespaces work.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-syntax/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-03-04",
+    "schemaDateModified": "2026-12-04",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Syntax" }
+  ],
+
+  "articleHeader": {
+    "badge": "📐 C++ Syntax",
+    "title": "C++ Syntax — The Grammar of a Program",
+    "subtitle": "Syntax is the set of rules that decides whether a sequence of characters is a C++ program at all. This chapter explains how the compiler reads your text as tokens, how tokens form statements, how names are declared, initialized and scoped, and how the basic input and output syntax works."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-04", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-syntax",
+      "title": "1. What Is Syntax, and Why Does It Matter?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every programming language has a <strong>syntax</strong>, the formal rules that determine which character sequences are valid programs, and a <strong>semantics</strong>, the rules that determine what a valid program means. A compiler first checks syntax. If the text does not obey the grammar, translation stops with a diagnostic and no executable is produced. Only if the syntax is correct does the compiler go on to check types and generate code."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ is a <em>free-form</em> language: the grammar is defined in terms of tokens, not lines or columns, so extra spaces, tabs and line breaks do not change the meaning. This is quite different from Python, where indentation is part of the syntax. In C++ indentation is purely for the human reader, and the compiler ignores it. A consequence that surprises beginners is that a program may be perfectly valid and yet formatted so badly that it is unreadable. Good layout is therefore a discipline, not a requirement of the language."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "It is also worth separating three levels at which a program can be wrong. A <strong>syntax error</strong> violates the grammar (a missing semicolon). A <strong>semantic or type error</strong> follows the grammar but breaks a language rule (assigning a string to an <code>int</code>). A <strong>logic error</strong> is accepted by the compiler and merely does the wrong thing (computing the average with the wrong divisor). The compiler can find the first two; only testing finds the third."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "anatomy",
+      "title": "2. The Anatomy of a C++ Program",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every C++ program has the same skeleton: preprocessor directives at the top, then declarations and definitions, one of which must be the function <code>main</code>. The program below is small but contains every structural element that the rest of this chapter examines."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "anatomy.cpp",
+          "lines": [
+            "#include <iostream>               // 1. preprocessor directive",
+            "",
+            "int main() {                      // 2. function definition: return type, name, parameters",
+            "    int a = 7;                    // 3. declaration with initializer",
+            "    int b = 3;",
+            "    std::cout << \"Sum: \" << a + b << '\\n';   // 4. expression statement",
+            "    return 0;                     // 5. jump statement",
+            "}                                 // 6. end of the function body (a block)"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ -std=c++17 -Wall -Wextra anatomy.cpp -o anatomy",
+            "$ ./anatomy",
+            "Sum: 10"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Directive", "text": " — a line starting with # is handled by the preprocessor before the compiler proper runs. It is not a C++ statement and needs no semicolon." },
+            { "strong": "Function definition", "text": " — int is the return type, main the name, () the parameter list and { ... } the body. Execution of every program begins at main." },
+            { "strong": "Declaration", "text": " — introduces a name with a type. Here the declaration also gives an initial value." },
+            { "strong": "Expression statement", "text": " — an expression followed by a semicolon. The operator << inserts values into std::cout from left to right, and a + b is evaluated first because + binds more tightly than <<." },
+            { "strong": "return 0;", "text": " — ends main and reports success to the operating system. For main only, reaching the closing brace without a return is equivalent to return 0;." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "tokens",
+      "title": "3. Tokens: How the Compiler Reads Your Text",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before parsing, the compiler divides the text into the smallest meaningful units, called <strong>tokens</strong>. Whitespace separates tokens but is otherwise ignored. There are five kinds."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Kind of Token", "Meaning", "Examples"],
+          "rows": [
+            ["Keyword", "A word with a fixed meaning in the language; it cannot be used as a name", "int, return, if, while, class, namespace, constexpr"],
+            ["Identifier", "A name chosen by the programmer for a variable, function, type and so on", "total, square, Student, _count"],
+            ["Literal", "A fixed value written directly in the source", "42, 3.14, 'A', \"text\", true, nullptr"],
+            ["Operator", "A symbol that performs an operation", "+, -, *, /, =, ==, <<, &&"],
+            ["Punctuator", "A symbol that structures the program", "; , ( ) { } [ ]"]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Identifiers: the Rules for Names"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Allowed characters", "text": " — letters, digits and the underscore. The first character must not be a digit: total2 is valid, 2total is not." },
+            { "strong": "Case sensitivity", "text": " — count, Count and COUNT are three different identifiers." },
+            { "strong": "Keywords are forbidden", "text": " — you cannot name a variable int or class." },
+            { "strong": "Reserved forms", "text": " — avoid names containing two consecutive underscores, and names beginning with an underscore followed by an uppercase letter. The standard reserves them for the implementation, and using them is undefined behaviour in principle." },
+            { "strong": "Length", "text": " — there is no practical limit, so prefer descriptive names (studentCount) to cryptic ones (sc)." }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Literals: Values Written in the Source"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Literal", "Type", "Note"],
+          "rows": [
+            ["42, 0x2A, 052, 0b101010", "int", "Decimal, hexadecimal, octal and binary (binary since C++14); all equal 42"],
+            ["1'000'000", "int", "Digit separator, since C++14; improves readability"],
+            ["42L, 42u, 42ULL", "long, unsigned, unsigned long long", "A suffix selects the type"],
+            ["3.14, 2.5e3", "double", "Floating-point literals are double by default"],
+            ["3.14f", "float", "The suffix f selects float"],
+            ["'A'", "char", "A single character; in C++ the type is char (in C it is int)"],
+            ["\"Hello\"", "const char[6]", "A string literal includes an invisible terminating '\\0', hence 6 for five letters"],
+            ["true, false", "bool", "Keywords, not macros"],
+            ["nullptr", "std::nullptr_t", "The null pointer literal (C++11)"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>A classic trap:</strong> a leading zero marks an <em>octal</em> literal, so <code>052</code> is 42 and <code>010</code> is 8, not 10. Never pad integer literals with zeros."
+        },
+        {
+          "type": "subHeading",
+          "text": "Maximal Munch: the Longest-Token Rule"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When forming tokens, the compiler always takes the <strong>longest sequence of characters that can form a valid token</strong>. This is called the maximal munch rule, and it explains some puzzling cases. The text <code>a+++b</code> is read as <code>a++ + b</code>, because <code>++</code> is a longer token than <code>+</code>, and the text <code>x=-1</code> is read as <code>x = -1</code>. With <code>a = 1</code> and <code>b = 2</code>, the expression <code>a+++b</code> yields 3 and leaves <code>a</code> equal to 2. In practice, put spaces around operators and never write code like this deliberately."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "statements",
+      "title": "4. Statements, Blocks and the Semicolon",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C++ function body is a sequence of <strong>statements</strong>. The semicolon is not a separator between statements, as in some languages, but part of how most statements are written: it <em>terminates</em> them. The principal kinds are listed below; later chapters treat the selection and iteration statements in detail."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Kind of Statement", "Form", "Example"],
+          "rows": [
+            ["Expression statement", "expression ;", "x = y + 1;   or   f(x);"],
+            ["Declaration statement", "type name [= value] ;", "int count = 0;"],
+            ["Compound statement (block)", "{ statements }", "{ int t = a; a = b; b = t; }"],
+            ["Selection statement", "if, switch", "if (x > 0) { ... }"],
+            ["Iteration statement", "for, while, do", "for (int i = 0; i < n; ++i) { ... }"],
+            ["Jump statement", "return, break, continue, goto", "return 0;"],
+            ["Null statement", "a lone semicolon", ";"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>block</strong> groups several statements into one and, importantly, opens a new <em>scope</em>. Wherever the grammar expects a single statement, a block may be used instead. Note that a block is <em>not</em> followed by a semicolon; the closing brace ends it. The one place where a brace is followed by a semicolon is the definition of a class or struct, because that is a declaration, not a block."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The null statement leads to a famous bug. In <code>if (x &gt; 5);</code> the semicolon is an empty body, so the statement that follows is executed regardless of the condition. Compiling with <code>-Wall -Wextra</code> makes GCC and Clang warn about this."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "comments",
+      "title": "5. Comments",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Comments are removed from the program before tokenization, so they have no effect on execution. C++ has two forms."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "comments.cpp",
+          "lines": [
+            "// A line comment runs to the end of the line.",
+            "int x = 5;   // it may also follow code",
+            "",
+            "/* A block comment can",
+            "   span several lines. */",
+            "int y = /* or sit inside an expression */ 10;"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Block comments <strong>do not nest</strong>: the first <code>*/</code> ends the comment, so wrapping a region that already contains a block comment inside another one produces a syntax error. To disable a large region of code, use <code>#if 0 ... #endif</code> instead. As a matter of style, a comment should explain <em>why</em> the code does something, not repeat <em>what</em> it plainly does: <code>i++; // add one to i</code> is noise, whereas a comment that records a reason or a constraint is valuable."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declarations",
+      "title": "6. Declarations and Initialization",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ is statically typed, so every name must be <strong>declared</strong> before use, and a declaration states the type. A declaration that also reserves storage is a <strong>definition</strong>: <code>int count;</code> inside a function both declares and defines <code>count</code>. Giving the variable a value at the moment of creation is called <strong>initialization</strong>, and it is different from later <em>assignment</em>. C++ provides several syntaxes for it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "init_forms.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a = 5;       // copy initialization",
+            "    int b(5);        // direct initialization",
+            "    int c{5};        // brace (list) initialization, C++11",
+            "    int e{};         // empty braces: value-initialized to 0",
+            "    double x = 3.9;",
+            "    int t = x;       // allowed: the fractional part is discarded",
+            "    // int u{x};    // ERROR: narrowing conversion from double to int",
+            "",
+            "    std::cout << a << ' ' << b << ' ' << c << ' ' << e << ' ' << t << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5 5 5 0 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Modern style prefers <strong>brace initialization</strong>, for two reasons. First, it forbids <em>narrowing conversions</em>, those that may lose information: <code>int u{x}</code> with <code>x</code> a <code>double</code> is rejected at compile time, whereas <code>int t = x</code> silently truncates 3.9 to 3. Second, it works uniformly for everything from a single integer to containers (<code>std::vector&lt;int&gt; v{1, 2, 3};</code>). A rare exception: for classes that have a constructor taking a <code>std::initializer_list</code>, braces prefer that constructor, which is why <code>std::vector&lt;int&gt; v(3, 7)</code> (three elements equal to 7) and <code>std::vector&lt;int&gt; v{3, 7}</code> (two elements, 3 and 7) differ."
+        },
+        {
+          "type": "subHeading",
+          "text": "Uninitialized Variables"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A local variable of fundamental type declared without an initializer, such as <code>int f;</code>, has an <strong>indeterminate</strong> value, and reading it before assigning is undefined behaviour. The compiler will normally compile it without complaint; <code>-Wall</code> may warn in simple cases. Variables with <em>static</em> storage duration (globals and static locals) are zero-initialized automatically, but locals are not. The safe habit is to <strong>initialize every variable at the point of declaration</strong>, and to declare it only where it is first needed."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One more syntactic hazard: <code>int x();</code> does <em>not</em> create an <code>int</code> initialized to zero. It declares a function named <code>x</code> that takes no arguments and returns <code>int</code>. This is a simple case of the so-called <em>most vexing parse</em>, the rule that anything that can be read as a declaration is read as one. Using braces, <code>int x{};</code>, avoids it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Finally, <code>const</code> and <code>auto</code> are part of declaration syntax. <code>const int limit{100};</code> must be initialized and can never be changed. <code>auto n = 42;</code> asks the compiler to deduce the type from the initializer (here <code>int</code>); it saves typing but the type is still fixed at compile time. Deduction needs an initializer, so <code>auto n;</code> is an error."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scope",
+      "title": "7. Scope and Blocks",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <strong>scope</strong> of a name is the region of the program in which it can be used. A name declared inside a block is visible from its declaration to the closing brace, and is destroyed when execution leaves the block. A name declared in an inner block may reuse a name from an outer block; the inner one then <strong>hides</strong> (shadows) the outer one for as long as the inner block lasts."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "scope_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int x = 1;",
+            "    {",
+            "        int x = 2;                 // hides the outer x",
+            "        std::cout << x << ' ';     // refers to the inner x",
+            "    }                              // inner x is destroyed here",
+            "    std::cout << x << '\\n';        // refers to the outer x again",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Shadowing is legal but a frequent source of mistakes, since a reader may believe that the outer variable is being changed. GCC can report it with <code>-Wshadow</code>. Scope also has an important link to the previous chapter: the lifetime of an automatic variable ends at the closing brace of its block, which is exactly the point at which a destructor runs. Declaring variables in the smallest scope that works, for example in the header of a <code>for</code> loop, therefore also limits how long a resource is held."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "input-output",
+      "title": "8. Basic Input and Output Syntax",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Input and output in C++ use <strong>streams</strong>, provided by the <code>&lt;iostream&gt;</code> header. The object <code>std::cout</code> is the standard output stream, <code>std::cin</code> the standard input, and <code>std::cerr</code> the unbuffered error stream. The <em>insertion operator</em> <code>&lt;&lt;</code> writes to an output stream, and the <em>extraction operator</em> <code>&gt;&gt;</code> reads from an input stream. Both return the stream, which is what allows a chain such as <code>cin &gt;&gt; a &gt;&gt; b</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "read_two.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a = 0, b = 0;",
+            "    std::cout << \"Enter two integers: \";",
+            "    if (std::cin >> a >> b) {",
+            "        std::cout << a << \" + \" << b << \" = \" << a + b << '\\n';",
+            "    } else {",
+            "        std::cout << \"Invalid input\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ ./read_two",
+            "Enter two integers: 4 9",
+            "4 + 9 = 13"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here <code>4 9</code> is what the user typed. Two details deserve attention. First, the extraction operator skips leading whitespace, so the two numbers may be separated by spaces or line breaks. Second, a stream converts to <code>bool</code> after an operation: it is true if the extraction succeeded and false if it failed. Testing it, as in the <code>if</code> above, is the standard way to handle bad input, such as the user typing letters instead of digits. Without the test, the variables would simply be set to zero (since C++11, a failed extraction stores 0) and the program would continue with wrong data."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A common beginner question is the difference between <code>'\\n'</code> and <code>std::endl</code>. Both end a line, but <code>std::endl</code> additionally <strong>flushes</strong> the output buffer, forcing the data out immediately. Flushing on every line can slow output-heavy programs considerably, so <code>'\\n'</code> is the usual choice, and a flush is requested explicitly only when it is needed, for instance before the program waits for input."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "namespaces",
+      "title": "9. Namespaces and the std:: Prefix",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>namespace</strong> is a named region that holds declarations, so that identically named things in different libraries do not collide. The entire standard library lives in the namespace <code>std</code>, which is why we write <code>std::cout</code>. The symbol <code>::</code> is the <em>scope resolution operator</em>: it says 'the name cout that belongs to std'. You can define your own namespaces in the same way."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "namespace_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "namespace geo {",
+            "    const double pi = 3.14159;",
+            "    double area(double r) { return pi * r * r; }",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << geo::area(2.0) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "12.5664"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The area is 3.14159 × 4 = 12.56636, and by default <code>cout</code> prints a <code>double</code> with six significant digits, giving 12.5664. To avoid typing the prefix, C++ offers the <em>using-directive</em> <code>using namespace std;</code>, which makes every name of <code>std</code> visible. It is acceptable in a short exercise, but it is poor practice in real code: it undermines the purpose of namespaces, can cause surprising name clashes as the library grows, and in a <strong>header file</strong> it forces that decision on every file that includes the header. A narrower alternative is a <em>using-declaration</em>, <code>using std::cout;</code>, which imports a single name."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "functions",
+      "title": "10. The Syntax of Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function definition has the form <code>return-type name(parameter-list) { body }</code>. A function must be <strong>declared before it is called</strong>, because the compiler reads the file from top to bottom. A <em>declaration</em> (also called a prototype) gives only the signature and ends with a semicolon, which allows the definition to appear later, or in another file as we saw in the setup chapter."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "function_syntax.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int square(int n);              // declaration (prototype)",
+            "",
+            "int main() {",
+            "    std::cout << square(6) << '\\n';",
+            "    return 0;",
+            "}",
+            "",
+            "int square(int n) {             // definition",
+            "    return n * n;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "36"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Return type", "text": " — the type of the value returned, or void if the function returns nothing." },
+            { "strong": "Parameters", "text": " — each has a type and normally a name; they are initialized from the arguments of the call. In a declaration the names may be omitted: int square(int);." },
+            { "strong": "Missing return", "text": " — in a function with a non-void return type, reaching the end without returning a value is undefined behaviour (main is the sole exception). GCC and Clang warn about it under -Wall." },
+            { "strong": "Overloading", "text": " — several functions may share a name if their parameter lists differ, for example int abs(int) and double abs(double). The return type alone cannot distinguish them." },
+            { "strong": "Order of definitions", "text": " — calling square before any declaration of it is a compile error: 'square was not declared in this scope'." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "11. Syntax Errors Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The compiler reports the point at which it <em>noticed</em> the problem, which is not always the point at which you made it. Read the first message first: later ones are often consequences of it."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Typical Message", "Meaning", "Usual Cause"],
+          "rows": [
+            ["expected ';' before 'return'", "A statement is not terminated", "A semicolon is missing at the end of the PREVIOUS line"],
+            ["'cout' was not declared in this scope", "The name is not visible", "Missing #include <iostream>, or std:: omitted"],
+            ["expected '}' at end of input", "A block was opened and never closed", "An unmatched opening brace somewhere above"],
+            ["expected primary-expression before ')' token", "An expression is incomplete", "Missing operand, or a stray comma or operator"],
+            ["invalid conversion from 'const char*' to 'int'", "Wrong type of value", "A string literal where a number is expected"],
+            ["narrowing conversion of 'x' from 'double' to 'int'", "Brace initialization would lose information", "int u{x}; with a double x; use a cast or a different type"],
+            ["warning: suggest parentheses around assignment used as truth value", "An assignment appears where a condition is expected", "if (x = 5) written instead of if (x == 5)"],
+            ["warning: control reaches end of non-void function", "No return on some path", "A return statement is missing"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last two warnings deserve respect even though the program still compiles: the first is a logic error that the grammar allows, and the second is undefined behaviour waiting to happen. Compile with <code>-Wall -Wextra</code> and treat warnings as defects."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "12. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below shows four fundamental types, how <code>bool</code> prints, and a point about <code>char</code> arithmetic. Predict the three output lines before running it. A <code>char</code> is a small integer, so <code>c + 1</code> is computed as an <code>int</code> (the code of 'A' is 65 in ASCII, so the result is 66), and converting it back with <code>char(c + 1)</code> gives the next letter."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "types_at_a_glance.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int n = 42;",
+            "    double d = 2.5;",
+            "    char c = 'A';",
+            "    bool ok = true;",
+            "",
+            "    std::cout << n << ' ' << d << ' ' << c << ' ' << ok << '\\n';",
+            "    std::cout << std::boolalpha << ok << '\\n';",
+            "    std::cout << c + 1 << ' ' << char(c + 1) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "42 2.5 A 1",
+            "true",
+            "66 B"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>bool</code> prints as 1 or 0 unless the manipulator <code>std::boolalpha</code> is applied, which then persists for later output on that stream. The ASCII values assume a typical system; the C++ standard does not fix the character set."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nint main() {\n    int n = 42;\n    double d = 2.5;\n    char c = 'A';\n    bool ok = true;\n\n    std::cout << n << ' ' << d << ' ' << c << ' ' << ok << '\\n';\n    std::cout << std::boolalpha << ok << '\\n';\n    std::cout << c + 1 << ' ' << char(c + 1) << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "13. Style and Habits That Prevent Syntax Trouble",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🧱", "title": "Always Use Braces", "text": "Write braces even around a one-line if or loop body. It prevents the bug in which a second, indented line silently falls outside the statement." },
+            { "icon": "🎯", "title": "Initialize at Declaration", "text": "Prefer int count{0}; to int count; followed by later assignment. Brace initialization also rejects narrowing conversions at compile time." },
+            { "icon": "📏", "title": "Keep Scopes Small", "text": "Declare each variable where it is first needed, in the innermost block, such as in the for header. It shortens lifetimes and avoids shadowing." },
+            { "icon": "🏷️", "title": "Choose Descriptive Names", "text": "Use consistent conventions, such as lowerCamelCase or snake_case for variables and UpperCamelCase for types. A name should state purpose, not type." },
+            { "icon": "🔤", "title": "Do Not Use using namespace std in Headers", "text": "It is tolerable in small exercises, but in headers it pollutes every file that includes them. Prefer the std:: prefix." },
+            { "icon": "🔔", "title": "Compile with Warnings", "text": "Use -Wall -Wextra (MSVC: /W4) always. Many syntax-level slips, such as = for ==, a stray semicolon and a missing return, are caught as warnings." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a token? Name the kinds of tokens in C++.",
+              "a": "A token is the smallest meaningful unit of a program after whitespace and comments are removed. The kinds are keywords, identifiers, literals, operators and punctuators. The compiler first divides the source into tokens and then parses them according to the grammar.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between a declaration and a definition?",
+              "a": "A declaration introduces a name and its type to the compiler. A definition is a declaration that also provides what the name stands for: storage for a variable, or the body of a function. A name may be declared many times, but, by the One Definition Rule, a non-inline function or variable is defined once in the program. For example int f(int); is a declaration, and int f(int x) { return x; } is a definition.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is narrowing, and how does brace initialization treat it?",
+              "a": "A narrowing conversion may change a value, for example double to int, or a large int to a small type. Copy initialization such as int t = 3.9; allows it and truncates to 3. Brace initialization such as int t{3.9}; is ill-formed, so the compiler reports an error, which makes accidental loss of information visible. Constant expressions that fit the target type are accepted, so char c{65}; is valid.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What happens if you read an uninitialized local int?",
+              "a": "Its value is indeterminate, and reading it is undefined behaviour. The program may print any value, appear to work, or behave differently at another optimization level. Variables with static storage duration, such as globals, are zero-initialized, but automatic variables are not. The remedy is to initialize at declaration.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. Why does int x(); not create an int?",
+              "a": "In C++, anything that can be parsed as a function declaration is parsed as one. int x(); therefore declares a function x taking no parameters and returning int. This is the simplest instance of the most vexing parse. Writing int x{}; or int x = 0; creates the variable.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Explain maximal munch with an example.",
+              "a": "The tokenizer always forms the longest valid token from the characters available. So a+++b is read as a++ + b, since ++ is longer than +, and not as a + ++b. Spaces are the way to say what you mean when the default reading would be different.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What is the difference between '\\n' and std::endl?",
+              "a": "Both produce a line break, but std::endl also flushes the output buffer. Flushing forces a system call and is expensive when done repeatedly, so '\\n' is preferred unless an immediate flush is genuinely required.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Why is using namespace std; discouraged in header files?",
+              "a": "A using-directive in a header applies to every file that includes it, and the user of the header cannot undo it. It brings every standard name into the global lookup, which can silently clash with the includer's own names or with names added in later library versions. In headers always use qualified names such as std::string.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed by std::cout << 7 / 2 << ' ' << 7.0 / 2 << '\\n';",
+              "a": "It prints 3 3.5. In 7 / 2 both operands are int, so integer division is used and the fraction is discarded. In 7.0 / 2 one operand is double, the int is converted to double, and the result is 3.5.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Which of these are valid identifiers? total_2, 2total, _tmp, class, Count, my-var",
+              "a": "total_2, _tmp and Count are valid. 2total begins with a digit, class is a keyword, and my-var contains a hyphen, which the tokenizer reads as the minus operator, so it would be parsed as my - var. Note also that Count and count would be different names.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Why is int u{3.5}; an error, while int t = 3.5; is accepted?",
+              "a": "Brace initialization forbids narrowing conversions, and converting a double to an int can lose the fractional part, so int u{3.5}; is ill-formed. Copy initialization permits the implicit conversion and truncates, giving t the value 3. Many compilers warn about the second form only with extra flags such as -Wconversion.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. With int a = 1, b = 2;, what do the value of a+++b and the final value of a come out to be?",
+              "a": "The tokenizer reads a+++b as a++ + b by maximal munch. The expression evaluates to 1 + 2 = 3, since a++ yields the old value 1, and afterwards a is 2. Written clearly, this is int r = a++ + b;, but nobody should write it in the compressed form.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is the output of the following, and what does it show? int x = 1; { int x = 2; } std::cout << x;",
+              "a": "It prints 1. The inner x is a new variable that hides the outer one only inside the inner block; when the block ends, the inner variable is destroyed. The assignment of 2 never touched the outer x. This is shadowing, which -Wshadow can report.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A program compiles, but std::cout << \"x is big\"; runs although the condition if (x > 5); is false. Find the bug and a way to detect it automatically.",
+              "a": "The semicolon after the condition is a null statement, so the if governs nothing, and the following statement is an ordinary statement that always executes. The remedy is to remove the semicolon and to always use braces. Compiling with -Wall -Wextra makes GCC and Clang warn about an empty body in the if statement.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ syntax can be summarized as a small number of ideas. The compiler reads <strong>tokens</strong>, not lines, and always takes the longest valid token. Tokens form <strong>statements</strong>, most of which end with a semicolon, and braces group statements into blocks that define scope. Every name must be <strong>declared</strong> with a type before use, should be <strong>initialized</strong> where it is declared, and lives only within its scope. The standard library is reached through the <code>std</code> namespace, and input and output use the stream operators. With these ideas the grammar of any C++ program can be read systematically."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Free-form syntax", "✅ Whitespace and indentation do not change meaning; layout is for people"],
+            ["Tokens", "✅ Keywords, identifiers, literals, operators and punctuators; longest-token rule applies"],
+            ["Statements", "✅ Most end with ;. A block { } needs no semicolon and opens a scope"],
+            ["Initialization", "✅ Prefer braces; initialize at declaration; uninitialized locals are indeterminate"],
+            ["Scope", "✅ A name lives from its declaration to the end of its block; inner names can hide outer ones"],
+            ["I/O", "✅ cout with <<, cin with >>; test the stream after extraction; prefer '\\n' to endl"],
+            ["Namespaces", "✅ std:: qualifies standard names; avoid using namespace std in headers"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Type in each program of this chapter, compile it with <code>-Wall -Wextra</code>, and then introduce one deliberate mistake at a time, such as a missing semicolon, an undeclared name or an unmatched brace. Read the diagnostic, predict what it will say before compiling, and compare. In the next chapter we study output and input in more depth, including formatting numbers, reading lines of text and handling invalid input."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is C++ case-sensitive?",
+        "a": "Yes. Keywords must be written in lowercase (int, not Int), and identifiers that differ only in case are different names, so total, Total and TOTAL are three separate variables. A frequent beginner error is writing Cout or Main."
+      },
+      {
+        "q": "Why do I need a semicolon after a class definition but not after a function body?",
+        "a": "A class or struct definition is a declaration, and in C++ a declaration is terminated by a semicolon; the declaration may also declare variables of that type, as in struct P { int x; } p;. A function body is a block, which is complete at its closing brace. Forgetting the semicolon after a class typically produces an error that points at the next line."
+      },
+      {
+        "q": "Does indentation matter in C++?",
+        "a": "Not to the compiler, which ignores it entirely. It matters greatly to human readers, so use a consistent style, for example four spaces per level, and let an editor or a formatter such as clang-format apply it automatically. Misleading indentation can hide real bugs, and compilers warn about some cases."
+      },
+      {
+        "q": "Should I write using namespace std; in my programs?",
+        "a": "In short exercises and competitive-programming style code it is common and harmless. In real projects, and always in header files, prefer the std:: prefix or narrow using-declarations such as using std::cout;, because wholesale imports can cause name clashes."
+      },
+      {
+        "q": "What is the difference between = and == in C++?",
+        "a": "The single = is the assignment operator, which stores a value and yields that value. The double == is the equality comparison, which yields true or false. Writing if (x = 5) assigns 5 to x and is always true. It compiles, but GCC and Clang warn about it under -Wall."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Installation", "path": "/cpp/cpp-installation/" },
+    "next": { "label": "Next: C++ Comments →", "path": "/cpp/cpp-comments/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Entry point", "dd": "int main() { ... }" },
+      { "dt": "Statement end", "dd": "Semicolon (;); blocks end with }" },
+      { "dt": "Comments", "dd": "// line, /* block */ (no nesting)" },
+      { "dt": "Safe initialization", "dd": "int x{0}; (brace, no narrowing)" },
+      { "dt": "Output / input", "dd": "std::cout << x;  std::cin >> x;" },
+      { "dt": "Case sensitivity", "dd": "Yes: count and Count differ" }
+    ],
+    "tags": ["C++ Syntax","Tokens","Keywords","Identifiers","Literals","Statements","Blocks","Scope","Initialization","Brace Initialization","Narrowing","Comments","cout and cin","Namespace std","Functions","Maximal Munch"]
+  }
+}

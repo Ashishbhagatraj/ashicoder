@@ -1,0 +1,665 @@
+{
+  "meta": {
+    "title": "C++ Installation: Windows, Linux & macOS Step-by-Step (GCC, Clang, MSVC, VS Code) | Ashi Coder",
+    "description": "A careful, step-by-step guide to installing C++ on Windows (MSYS2, Visual Studio Build Tools, WSL), Linux and macOS: choosing a route, installing the compiler, debugger and CMake, setting PATH, verifying the installation, configuring VS Code, and fixing the most common installation errors.",
+    "keywords": "c++ installation, install c++ on windows, install g++ on ubuntu, install c++ compiler mac, msys2 mingw-w64 install, visual studio build tools c++, wsl c++ setup, vs code c++ setup, add to path windows g++, g++ command not found, cl is not recognized, cmake install, c++ hello world setup",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-installation/",
+    "ogTitle": "C++ Installation Guide: Windows, Linux and macOS | Ashi Coder",
+    "ogDescription": "Install a working C++ toolchain on any operating system, verify it with a test program, configure VS Code, and learn how to diagnose installation failures.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-installation/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-02-25",
+    "schemaDateModified": "2026-12-04",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Installation" }
+  ],
+
+  "articleHeader": {
+    "badge": "💻 C++ Installation",
+    "title": "C++ Installation — A Working Toolchain on Any Operating System",
+    "subtitle": "This chapter is a practical laboratory manual. It shows how to install a C++ compiler, debugger and build tool on Windows, Linux and macOS, how to prove that the installation works, how to configure Visual Studio Code, and how to diagnose the failures that beginners meet most often."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-04", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-to-install",
+      "title": "1. What Exactly Are We Installing?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The previous chapter explained that C++ is built by a <strong>toolchain</strong>, not by a single program. Installation therefore means obtaining four things: a <strong>compiler</strong> (which also brings the linker and the standard library), a <strong>debugger</strong>, a <strong>build tool</strong> (CMake), and an <strong>editor</strong>. Only the first is strictly necessary to run a program; the other three are what make serious work possible."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Component", "Mandatory?", "Examples", "Why You Want It"],
+          "rows": [
+            ["Compiler + linker + standard library", "Yes", "g++, clang++, cl.exe", "Turns .cpp files into an executable"],
+            ["Debugger", "Strongly recommended", "gdb, lldb, Visual Studio debugger", "Lets you pause a program and inspect variables and the call stack"],
+            ["Build tool", "Recommended once you have several files", "CMake with make or Ninja", "Rebuilds only what changed"],
+            ["Editor or IDE", "Yes, some editor is needed", "VS Code, CLion, Visual Studio", "Editing, navigation, diagnostics shown in the code"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A frequent beginner error is to install only an editor, typically Visual Studio Code, and then be surprised that it cannot run C++. An editor edits text. It contains no compiler. The compiler must be installed separately, and the editor is then told where to find it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The flowchart below shows the decision you are about to make. Each branch ends at the same verification step in Section 8, which is the real test of success."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Start: Need a C++ Toolchain", "sublabel": "Goal: a compiler that runs from the terminal", "type": "start" },
+            { "id": "2", "label": "❓ Which Operating System?", "sublabel": "Windows, Linux or macOS", "type": "decision" },
+            { "id": "3", "label": "🪟 Windows", "sublabel": "MSYS2 (GCC), Visual Studio Build Tools (MSVC) or WSL (Linux inside Windows)", "type": "process" },
+            { "id": "4", "label": "🐧 Linux", "sublabel": "Install build-essential or the equivalent through the package manager", "type": "process" },
+            { "id": "5", "label": "🍎 macOS", "sublabel": "xcode-select --install, optionally Homebrew for GCC and CMake", "type": "process" },
+            { "id": "6", "label": "✅ Verify the Installation", "sublabel": "Version commands, then compile and run a test program", "type": "process" },
+            { "id": "7", "label": "🏁 Ready to Write C++", "sublabel": "Editor configured, first program runs", "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "begin" },
+            { "from": "2", "to": "3", "label": "Windows" },
+            { "from": "2", "to": "4", "label": "Linux" },
+            { "from": "2", "to": "5", "label": "macOS" },
+            { "from": "3", "to": "6", "label": "installed" },
+            { "from": "4", "to": "6", "label": "installed" },
+            { "from": "5", "to": "6", "label": "installed" },
+            { "from": "6", "to": "7", "label": "all checks pass" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "before-you-begin",
+      "title": "2. Before You Begin: The Terminal and the PATH",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every installation route in this chapter ends in the same requirement: when you type <code>g++</code> (or <code>cl</code>) in a terminal, the shell must be able to find the program. The shell does not search the whole disk. It searches only the folders listed in an environment variable called <strong>PATH</strong>, in order, and runs the first match."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This one fact explains the most common installation failure of all, <em>command not found</em>. The compiler may be installed perfectly well, but if its folder is not on the PATH of the terminal you are using, the shell cannot see it. Two consequences are worth remembering. First, changing the PATH affects only <strong>newly opened</strong> terminals, so close the terminal and open a new one after any change. Second, different terminals can have different PATHs, which is why a compiler may work in one window and not in another."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Open a terminal", "text": " — Windows: Windows Terminal, PowerShell or Command Prompt. macOS: the Terminal application. Linux: your distribution's terminal (often Ctrl+Alt+T)." },
+            { "strong": "Check your CPU architecture", "text": " — most machines are 64-bit x86-64. Apple Silicon Macs and some Windows laptops are ARM64. Download the installer that matches. When in doubt, the installer's page normally detects this or states which file to choose." },
+            { "strong": "Have administrator rights", "text": " — installing system-wide software needs them. On a shared or managed computer, ask the administrator or use a route that installs in your own folder." },
+            { "strong": "Use a path without spaces or non-ASCII characters", "text": " — for project folders, prefer something like C:\\dev\\cpp or ~/dev/cpp. Some tools handle spaces badly, and the resulting errors are confusing." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "windows-msys2",
+      "title": "3. Windows, Route A: GCC through MSYS2",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>MSYS2</strong> is a software distribution for Windows that provides the GCC toolchain through the <code>pacman</code> package manager. The compiler it installs is called <strong>MinGW-w64</strong>: GCC built to produce native Windows programs. This route gives you the same <code>g++</code> and <code>gdb</code> commands used on Linux and is recommended by the Visual Studio Code documentation for GCC on Windows."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Step 1: Download and run the installer", "text": " — obtain it from the official site, msys2.org, and accept the default folder (normally C:\\msys64)." },
+            { "strong": "Step 2: Open the correct terminal", "text": " — from the Start menu choose <strong>MSYS2 UCRT64</strong>. This detail matters: MSYS2 installs several environments, and the toolchain below belongs to the UCRT64 one." },
+            { "strong": "Step 3: Update the system", "text": " — run pacman -Syu. If it asks you to close the terminal, close it, open MSYS2 UCRT64 again and repeat the command until nothing is left to update." },
+            { "strong": "Step 4: Install the toolchain", "text": " — run the command shown below. It installs g++, gcc, gdb, make and the supporting libraries." },
+            { "strong": "Step 5: Add the compiler to the Windows PATH", "text": " — open Settings, search for 'environment variables', choose 'Edit environment variables for your account', select Path, click Edit, then New, and add C:\\msys64\\ucrt64\\bin. Confirm every dialog with OK." },
+            { "strong": "Step 6: Open a new Windows terminal", "text": " — a fresh PowerShell or Command Prompt, not the MSYS2 window, and verify with the commands in Section 8." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ MSYS2 UCRT64 shell",
+          "label": "install_toolchain",
+          "lines": [
+            "pacman -Syu",
+            "pacman -S --needed base-devel mingw-w64-ucrt-x86_64-toolchain"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When pacman asks which packages to install, accepting the default (all) is correct. After Step 5, the compiler works in <em>any</em> Windows terminal, which is what editors such as VS Code need. If you skip the PATH step, g++ will work only inside the MSYS2 window."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "windows-msvc",
+      "title": "4. Windows, Route B: MSVC through Visual Studio",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>MSVC</strong> is Microsoft's compiler and is the native choice for Windows development, particularly when you will use the Windows SDK, DirectX or Visual Studio's debugger. You can install the full Visual Studio IDE, or only the command-line <strong>Build Tools for Visual Studio</strong> if you prefer another editor."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Step 1: Download", "text": " — from Microsoft's Visual Studio downloads page choose the Community edition (free for students and individuals under its licence terms) or 'Build Tools'." },
+            { "strong": "Step 2: Select the workload", "text": " — in the installer tick <strong>Desktop development with C++</strong>. Without this workload the compiler is not installed, and this is the most common mistake on this route." },
+            { "strong": "Step 3: Finish the installation", "text": " — it is large (several gigabytes), so allow time and disk space." },
+            { "strong": "Step 4: Use the developer prompt", "text": " — from the Start menu open <strong>x64 Native Tools Command Prompt for VS</strong> or <strong>Developer PowerShell for VS</strong>. These windows have the PATH and include paths prepared for you." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Unlike GCC, MSVC is not normally on the PATH of an ordinary terminal. That is deliberate: it needs a set of environment variables that the developer prompt configures. Typing <code>cl</code> in a normal PowerShell and receiving 'not recognized' therefore means you opened the wrong window, not that the installation failed. The equivalent of the earlier compile command is:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ Developer Command Prompt",
+          "label": "msvc_compile",
+          "lines": [
+            "cl /EHsc /std:c++20 /W4 hello.cpp",
+            "hello.exe"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The flag <code>/EHsc</code> enables standard C++ exception handling and <code>/W4</code> enables a high level of warnings. The compiler writes <code>hello.obj</code> and <code>hello.exe</code> in the current folder. <strong>Do not mix the two Windows routes casually:</strong> object files and libraries built by MSVC and by MinGW-w64 are not interchangeable, so a project should be built entirely with one of them."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "windows-wsl",
+      "title": "5. Windows, Route C: WSL (a Linux Environment Inside Windows)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <strong>Windows Subsystem for Linux (WSL)</strong> runs a real Linux distribution next to Windows. For C++ it is attractive because tutorials, build scripts and server environments are mostly Linux, so what you learn transfers directly. Installation is a single command."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ PowerShell (as Administrator)",
+          "label": "install_wsl",
+          "lines": [
+            "wsl --install"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Restart when asked. On first start the Ubuntu distribution asks you to create a Linux username and password. Inside that Ubuntu terminal, follow the Linux instructions of the next section. If you use VS Code, install its WSL extension and open projects with <code>code .</code> from the Ubuntu terminal; the editor then runs on Windows while the compiler and debugger run in Linux. One performance note: keep your project files inside the Linux file system (your home folder) rather than under /mnt/c, because file access across the boundary is noticeably slower."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "linux",
+      "title": "6. Linux: Using the Package Manager",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On Linux the compiler is a package, and installation takes one command. The package names differ between distribution families. The commands below install the compiler, the linker, <code>make</code>, the debugger and CMake together."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Distribution", "Command", "Notes"],
+          "rows": [
+            ["Ubuntu, Debian, Linux Mint, WSL Ubuntu", "sudo apt update && sudo apt install build-essential gdb cmake", "build-essential provides g++, make and the C and C++ libraries; run apt update first"],
+            ["Fedora, RHEL, Rocky, AlmaLinux", "sudo dnf install gcc-c++ make gdb cmake", "gcc-c++ is the package that contains g++"],
+            ["Arch Linux, Manjaro", "sudo pacman -S base-devel gdb cmake", "base-devel contains the compiler and make"],
+            ["openSUSE", "sudo zypper install gcc-c++ make gdb cmake", "Package names follow the Fedora pattern"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A distribution ships one GCC version, chosen when the release was made. That is usually good enough, and you should prefer it to unofficial downloads. If you need a newer one, most distributions offer versioned packages (for example <code>g++-13</code>) beside the default. To install Clang as well, add <code>clang</code> to the command. You can then build the same program with both compilers, which is an excellent habit because each reports different warnings."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "No PATH editing is needed on Linux, since the package manager installs the compiler into a folder the shell already searches."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "macos",
+      "title": "7. macOS: Command Line Tools and Homebrew",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On macOS the simplest route is Apple's <strong>Command Line Tools</strong>, which provide Apple Clang, the linker, <code>make</code> and the debugger <code>lldb</code>. You do not need the full Xcode application."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ Terminal",
+          "label": "macos_install",
+          "lines": [
+            "xcode-select --install",
+            "clang++ --version"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A dialog appears; accept it and wait for the download. On macOS the command <code>g++</code> is normally a stand-in for Apple Clang, so <code>g++ --version</code> prints 'Apple clang'. This is expected and harmless, because Clang accepts the common GCC flags used in this course. For the real GNU compiler, or for CMake, install <strong>Homebrew</strong> (the package manager from brew.sh) and then run <code>brew install gcc cmake</code>. Homebrew's GCC is installed under a <em>versioned</em> name such as <code>g++-14</code> (the number depends on the current release), so that it does not replace Apple's tools. For debugging on macOS, use <code>lldb</code>; the GNU debugger needs extra code-signing steps on macOS and is best avoided by beginners."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verify",
+      "title": "8. Verifying the Installation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An installation is complete only when it has been <strong>demonstrated</strong>. Two levels of checking are needed: first ask each tool for its version, which proves it is found on the PATH, and then compile and run a program, which proves the whole chain works together."
+        },
+        {
+          "type": "subHeading",
+          "text": "Step 1: Ask Each Tool for Its Version"
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ --version",
+            "g++ (Ubuntu 13.2.0-23ubuntu4) 13.2.0",
+            "$ gdb --version",
+            "GNU gdb (Ubuntu ...) ...",
+            "$ cmake --version",
+            "cmake version 3.28.3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The version numbers above are only an <strong>example</strong> from one Ubuntu machine. Yours will differ. What matters is that each command runs and prints a version instead of an error. Use <code>clang++ --version</code> on macOS, or <code>cl</code> (which prints a banner with its version) in a Visual Studio developer prompt."
+        },
+        {
+          "type": "subHeading",
+          "text": "Step 2: Compile and Run a Test Program"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Create a folder, save the following as <code>check.cpp</code>, and compile it. The program uses the compiler's predefined macros to report which compiler built it and which language standard was in force. The order of the tests matters: Clang also defines the GCC macros, so Clang must be tested before GCC."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "check.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "#if defined(_MSC_VER) && !defined(__clang__)",
+            "    std::cout << \"Compiler: MSVC \" << _MSC_VER << '\\n';",
+            "#elif defined(__clang__)",
+            "    std::cout << \"Compiler: Clang \" << __clang_major__ << '.' << __clang_minor__ << '\\n';",
+            "#elif defined(__GNUC__)",
+            "    std::cout << \"Compiler: GCC \" << __GNUC__ << '.' << __GNUC_MINOR__ << '\\n';",
+            "#else",
+            "    std::cout << \"Compiler: unknown\\n\";",
+            "#endif",
+            "    std::cout << \"Standard: \" << __cplusplus << '\\n';",
+            "    std::cout << \"Hello from C++!\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ -std=c++20 -Wall -Wextra check.cpp -o check",
+            "$ ./check",
+            "Compiler: GCC 13.2",
+            "Standard: 202002",
+            "Hello from C++!"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The compiler line is an example: your machine prints its own compiler and version. The standard line is determined by the standard itself, so <code>-std=c++20</code> must give <code>202002</code>. If it prints a smaller number, the flag was not applied or the compiler is too old to support it. Two platform notes: in Windows PowerShell you run the program as <code>.\\check</code> (PowerShell does not run programs from the current folder without the leading <code>.\\</code>), and the MSVC equivalent, <code>cl /EHsc /std:c++20 check.cpp</code>, reports the standard as <code>199711</code> unless you add <code>/Zc:__cplusplus</code>, a historical quirk described in the previous chapter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "vscode",
+      "title": "9. Configuring Visual Studio Code",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Visual Studio Code is free and works on all three systems. Installing it is separate from installing the compiler, and it must be pointed at the compiler. The following steps give a working edit, build and debug cycle."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Install the editor", "text": " — download VS Code from code.visualstudio.com and install it." },
+            { "strong": "Install the C/C++ extension", "text": " — in the Extensions view search for 'C/C++' by Microsoft. It provides IntelliSense, debugging and build integration. The clangd extension is a popular alternative for code intelligence; do not run both language servers at once." },
+            { "strong": "Open a folder, not a single file", "text": " — use File, Open Folder, so that the editor has a project to attach settings to." },
+            { "strong": "Make sure the compiler is on the PATH", "text": " — start VS Code <em>after</em> the PATH change of Section 3, or restart it. An editor started earlier keeps the old PATH, which is a classic cause of 'compiler not found' inside the editor." },
+            { "strong": "Define a build task", "text": " — create .vscode/tasks.json as shown below, then build with Ctrl+Shift+B." }
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ JSON",
+          "label": ".vscode/tasks.json",
+          "lines": [
+            "{",
+            "  \"version\": \"2.0.0\",",
+            "  \"tasks\": [",
+            "    {",
+            "      \"label\": \"build C++ (g++)\",",
+            "      \"type\": \"shell\",",
+            "      \"command\": \"g++\",",
+            "      \"args\": [",
+            "        \"-std=c++20\", \"-Wall\", \"-Wextra\", \"-g\",",
+            "        \"${file}\",",
+            "        \"-o\", \"${fileDirname}/${fileBasenameNoExtension}\"",
+            "      ],",
+            "      \"group\": { \"kind\": \"build\", \"isDefault\": true },",
+            "      \"problemMatcher\": [\"$gcc\"]",
+            "    }",
+            "  ]",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The variables <code>${file}</code>, <code>${fileDirname}</code> and <code>${fileBasenameNoExtension}</code> are filled in by VS Code with the file being edited, its folder and its name without the extension, so one task serves every program. The flag <code>-g</code> adds debugging information. This task builds a <em>single</em> file; for projects of several files, switch to CMake, which the C/C++ and CMake Tools extensions both support. The task above compiles the file but does not run it; run the result from the integrated terminal (Ctrl+`), which mirrors what you will do on a server."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "online-options",
+      "title": "10. Online Compilers: When They Are Enough",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Browser-based compilers need no installation and are convenient for a ten-line experiment, for sharing a snippet, or on a machine you do not control. <em>Compiler Explorer</em> (godbolt.org) is particularly valuable because it shows the assembly that different compilers generate from your code and lets you compare GCC, Clang and MSVC versions side by side. The live editor embedded in this tutorial is another example."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Treat them as a supplement, not a substitute. They hide the toolchain you are trying to learn, they usually run one fixed compiler version (often an older one, so recent language features may fail to compile), they limit input and run time, and they cannot teach you to read linker errors, use a debugger, or manage a multi-file project. Anyone who intends to program in C++ seriously should have a local installation."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "troubleshooting",
+      "title": "11. Installation Problems and Their Causes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Almost every installation failure is one of a few kinds. Identify which stage failed (shell lookup, compiler, linker or run), and the cause is usually obvious."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or Symptom", "Likely Cause", "Remedy"],
+          "rows": [
+            ["g++: command not found / 'g++' is not recognized", "Compiler not installed, or its folder is not on this terminal's PATH", "Install it, add C:\\msys64\\ucrt64\\bin (Windows) to PATH, and open a NEW terminal"],
+            ["'cl' is not recognized", "Using a normal terminal instead of the Visual Studio developer prompt, or the C++ workload was not installed", "Open 'x64 Native Tools Command Prompt for VS'; re-run the installer and tick 'Desktop development with C++'"],
+            ["pacman: command not found", "Typing MSYS2 commands in PowerShell", "Run pacman only in the MSYS2 UCRT64 window"],
+            ["g++ works in MSYS2 but not in VS Code or PowerShell", "The ucrt64\\bin folder was never added to the Windows PATH, or VS Code was started before the change", "Add the folder to PATH and restart VS Code"],
+            ["E: Unable to locate package build-essential (Ubuntu)", "Package lists not updated", "Run sudo apt update first"],
+            ["xcode-select: error: command line tools are already installed", "Nothing is wrong", "Verify with clang++ --version"],
+            ["The file is not found / 'command not recognized' when running ./check or check", "PowerShell requires .\\check; or the program was never built", "Use .\\check in PowerShell, and confirm that the compile step created the file"],
+            ["Linker: cannot open output file ... Permission denied (Windows)", "The program is still running, or an antivirus scanner is holding the file", "Close the running instance and rebuild; add your project folder to the scanner's exclusions if it persists"],
+            ["wsl --install does nothing or errors", "Virtualization is disabled, or Windows is too old", "Enable virtualization in the BIOS or UEFI settings; update Windows"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When none of these fits, copy the <em>first</em> line of the error exactly into a search engine, together with the name of your operating system. Later lines are often consequences of the first, so the first line carries the information."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "12. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Run the test program of Section 8 in the live editor below, then run it on your own machine and compare the two outputs. They will usually differ in the compiler line, because the online judge uses its own, typically older, compiler. This observation is the practical reason for installing a toolchain locally."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nint main() {\n#if defined(_MSC_VER) && !defined(__clang__)\n    std::cout << \"Compiler: MSVC \" << _MSC_VER << '\\n';\n#elif defined(__clang__)\n    std::cout << \"Compiler: Clang \" << __clang_major__ << '.' << __clang_minor__ << '\\n';\n#elif defined(__GNUC__)\n    std::cout << \"Compiler: GCC \" << __GNUC__ << '.' << __GNUC_MINOR__ << '\\n';\n#else\n    std::cout << \"Compiler: unknown\\n\";\n#endif\n    std::cout << \"Standard: \" << __cplusplus << '\\n';\n    std::cout << \"Hello from C++!\\n\";\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "13. Good Habits from the First Day",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🧰", "title": "Prefer Official Sources", "text": "Download compilers and installers only from the project's own site or your operating system's package manager. Unofficial 'all-in-one' bundles often contain outdated or modified tools." },
+            { "icon": "🔁", "title": "Restart After Changing PATH", "text": "A changed PATH is seen only by terminals and editors started afterwards. Many 'it still does not work' problems vanish after reopening the terminal or restarting VS Code." },
+            { "icon": "1️⃣", "title": "One Toolchain per Project", "text": "Do not mix MSVC and MinGW-w64 in one build, and keep to one standard library within a project. Mixed toolchains cause confusing link errors." },
+            { "icon": "📌", "title": "State the Standard", "text": "Always pass -std=c++17 or higher, or set it in CMake. Reproducible builds do not depend on a compiler's default." },
+            { "icon": "🔔", "title": "Keep Warnings On", "text": "Install once, then always compile with -Wall -Wextra (MSVC: /W4). Warnings are the cheapest bug detector you have." },
+            { "icon": "📂", "title": "Keep Projects in Simple Paths", "text": "Use short folders without spaces, such as ~/dev/cpp or C:\\dev\\cpp, and keep WSL projects inside the Linux file system." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the PATH environment variable, and why does it matter for installing a compiler?",
+              "a": "PATH is an ordered list of folders that the shell searches when you type a command. A compiler can be installed correctly and still be 'not found' if its folder is not on the PATH of the terminal in use. Changes to PATH affect only terminals and programs started afterwards, so a new terminal must be opened after editing it.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why is Visual Studio Code alone not enough to compile C++?",
+              "a": "VS Code is an editor, not a compiler. It can invoke a compiler and display its diagnostics, but the compiler (and linker and standard library) must be installed separately, for example GCC through MSYS2 or a package manager, Clang through the Command Line Tools, or MSVC through Visual Studio Build Tools.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between MSVC and MinGW-w64?",
+              "a": "MSVC is Microsoft's own compiler with its own standard library and ABI, integrated with Visual Studio. MinGW-w64 is GCC built to produce native Windows executables, with the GNU standard library libstdc++. Both create Windows programs, but their object files and libraries are not interchangeable, so a project should use exactly one of them.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why does 'g++ --version' on a Mac print 'Apple clang'?",
+              "a": "On macOS the g++ command installed by the Command Line Tools is a front end to Apple's build of Clang, kept under the familiar name for compatibility. To obtain the actual GNU compiler, install it through Homebrew, where it appears under a versioned name such as g++-14.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why is cl.exe not available in an ordinary Windows terminal?",
+              "a": "MSVC needs several environment variables (PATH, include and library paths) that depend on the installed Visual Studio and the chosen target architecture. The 'Developer Command Prompt' or 'Native Tools Command Prompt' sets them up before starting the shell. A normal terminal lacks this setup, so cl is not found even though the installation succeeded.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is WSL, and why might a C++ student use it?",
+              "a": "The Windows Subsystem for Linux runs a real Linux distribution on Windows, installed with 'wsl --install'. A student then uses the standard Linux toolchain (apt, g++, gdb, make, CMake) with the same commands and file layout found on servers and in most tutorials, while still using Windows for everything else.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. How can you prove that an installation works, beyond seeing no errors during setup?",
+              "a": "Run version commands to show that each tool is found, then compile and run a small program, and check that it prints expected output, including the language standard through __cplusplus when -std is given. The program exercises the compiler, linker and standard library together, which is the real test.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q8. Why should project folders avoid spaces and non-ASCII characters?",
+              "a": "Some build scripts, tools and older programs split paths at spaces or mishandle special characters, producing confusing errors that have nothing to do with the code. Simple paths such as C:\\dev\\cpp or ~/dev/cpp remove this whole class of problems.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. After installing MSYS2 and its toolchain, g++ --version works in the MSYS2 UCRT64 window but not in PowerShell. Explain and fix.",
+              "a": "The MSYS2 window sets up its own PATH that includes the toolchain folder, whereas PowerShell uses the Windows PATH, which does not contain it. Add C:\\msys64\\ucrt64\\bin to the user's Path environment variable, then open a new PowerShell window. Editors started before the change must also be restarted.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. On Ubuntu, sudo apt install build-essential reports 'Unable to locate package'. What is the most likely cause?",
+              "a": "The local package index is out of date or has never been downloaded, for example on a fresh WSL or container image. Run sudo apt update to refresh it, then repeat the install command. Checking the internet connection and the spelling of the package name are the next steps if it persists.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. You compile check.cpp with g++ -std=c++20 and the program prints Standard: 201402. Give two possible causes.",
+              "a": "First, the -std flag may not have reached the compiler, for instance because a build task or script was edited incorrectly, or because a different compiler than the intended one was invoked. Second, the compiler may be too old to support C++20 and silently fall back or reject the flag. Check g++ --version and run the compile command by hand to see exactly which flags are used.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Why is it wrong to build half of a project with MSVC and half with MinGW-w64?",
+              "a": "The two toolchains use different standard libraries and different ABI conventions, including name mangling and runtime libraries. Object files and libraries produced by one generally cannot be linked with those of the other, which yields link errors or runtime failures. A project should be built entirely with one toolchain, or separated across a stable C interface.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A VS Code build task reports 'g++ is not recognized', although g++ works in a terminal opened later. What is the likely reason?",
+              "a": "VS Code was started before the PATH was modified, so it still holds the old environment. Closing VS Code completely and starting it again lets it inherit the new PATH. Opening VS Code from a terminal where g++ already works, with the command code ., is another reliable way to ensure it sees the compiler.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Why does the check program test __clang__ before __GNUC__?",
+              "a": "Clang defines the GCC compatibility macros, including __GNUC__, so that code written for GCC compiles with it. If __GNUC__ were tested first, Clang would be reported as GCC. Testing the more specific compiler first, with MSVC and Clang before GCC, identifies the compiler correctly.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Installing C++ means assembling a small system: a compiler with its linker and library, a debugger, a build tool and an editor, connected by one mechanism, the PATH, that lets the shell and the editor find them. Whichever route you chose, MSYS2, Visual Studio Build Tools, WSL, a Linux package manager or the macOS Command Line Tools, the criterion for success is identical: the version commands run, and a test program compiles, links and prints what you expect."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Editor vs compiler", "✅ An editor edits text; the compiler must be installed separately"],
+            ["PATH", "✅ The shell finds programs only in PATH folders; open a new terminal after changing it"],
+            ["Windows routes", "✅ MSYS2 (GCC), Visual Studio Build Tools (MSVC) or WSL (Linux); do not mix the first two in one project"],
+            ["Linux", "✅ One package-manager command, for example build-essential on Ubuntu"],
+            ["macOS", "✅ xcode-select --install; g++ there is Apple Clang"],
+            ["Verification", "✅ Version commands first, then compile and run a test program"],
+            ["Troubleshooting", "✅ Identify the failing stage, and read the first error line"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Keep the output of your own check.cpp as a record of your setup, install a second compiler if you can (for example Clang beside GCC) and compile the same file with both, and create a CMake project of two files to confirm that your build tool works. In the next chapter we begin the language itself: the syntax of a C++ program, statements, variables and the structure of a function."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Which installation route is best for a Windows beginner?",
+        "a": "Two routes work well. WSL gives a genuine Linux environment, so commands and tutorials match what you will meet on servers. MSYS2 gives GCC natively on Windows with the same g++ and gdb commands. Choose Visual Studio Build Tools instead if you plan to work with the Windows SDK, DirectX or Visual Studio's debugger. Pick one route and use it consistently."
+      },
+      {
+        "q": "Do I need Visual Studio to program in C++ on Windows?",
+        "a": "No. You can use MSYS2 or WSL with any editor. Visual Studio is needed only if you specifically want the MSVC compiler or its integrated tools. If you want MSVC without the IDE, the command-line Build Tools are sufficient."
+      },
+      {
+        "q": "How much disk space does a C++ toolchain need?",
+        "a": "It varies widely. A GCC toolchain through a Linux package manager or MSYS2 typically needs from a few hundred megabytes to a few gigabytes, while Visual Studio with the C++ workload is considerably larger, often several gigabytes. Check the installer's own estimate before starting."
+      },
+      {
+        "q": "Can I install more than one compiler?",
+        "a": "Yes, and it is good practice. Compilers use different command names (g++, clang++, cl), and versioned names let several GCC versions coexist. Compiling the same code with two compilers exposes portability problems and often produces different, useful warnings. Keep each project to one toolchain at a time."
+      },
+      {
+        "q": "My program compiled, but the terminal says it cannot find the file when I run it. Why?",
+        "a": "Either the build did not actually succeed, so no executable exists, or you are using the wrong command for your shell. On Linux and macOS use ./name, and in Windows PowerShell use .\\name, because shells do not run programs from the current folder without an explicit path. Also confirm that you are in the folder that contains the output file."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Setup & Compilers", "path": "/cpp/cpp-intro/" },
+    "next": { "label": "Next: C++ Syntax →", "path": "/cpp/cpp-syntax/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Windows (GCC)", "dd": "MSYS2 UCRT64 + add ucrt64\\bin to PATH" },
+      { "dt": "Windows (MSVC)", "dd": "Build Tools + 'Desktop development with C++'" },
+      { "dt": "Ubuntu / Debian", "dd": "sudo apt install build-essential gdb cmake" },
+      { "dt": "macOS", "dd": "xcode-select --install" },
+      { "dt": "Verify", "dd": "g++ --version, then compile and run a test program" },
+      { "dt": "Most common failure", "dd": "Compiler folder not on PATH of the current terminal" }
+    ],
+    "tags": ["C++ Installation","MSYS2","MinGW-w64","MSVC","Visual Studio Build Tools","WSL","build-essential","Homebrew","Xcode Command Line Tools","PATH","VS Code","tasks.json","CMake","gdb","lldb","Troubleshooting"]
+  }
+}

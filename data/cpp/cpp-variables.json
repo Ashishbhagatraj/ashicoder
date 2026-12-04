@@ -1,0 +1,880 @@
+{
+  "meta": {
+    "title": "C++ Variables: Declaration, Initialization, const, auto, Scope & Lifetime Explained | Ashi Coder",
+    "description": "A rigorous guide to variables in C++: what a variable really is (name, type, value, storage), declaration versus definition, initialization forms and indeterminate values, assignment, const and constexpr, auto type deduction, scope versus lifetime, storage duration (automatic, static, dynamic), integer overflow, references as aliases, reading input into variables, and the mistakes beginners make most often.",
+    "keywords": "c++ variables, declare variable c++, c++ variable initialization, c++ const constexpr, c++ auto keyword, c++ static variable, c++ scope and lifetime, storage duration c++, uninitialized variable c++, c++ integer overflow, c++ reference variable, c++ variable naming, brace initialization c++, c++ variable declaration and definition, c++ sizeof",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-variables/",
+    "ogTitle": "C++ Variables: Initialization, const, auto, Scope and Lifetime | Ashi Coder",
+    "ogDescription": "Understand what a C++ variable really is: how to declare and initialize it safely, when const and constexpr apply, how auto deduces types, and how scope differs from lifetime.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-variables/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-03-06",
+    "schemaDateModified": "2026-12-04",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Variables" }
+  ],
+
+  "articleHeader": {
+    "badge": "📦 C++ Variables",
+    "title": "C++ Variables — Named Storage with a Type",
+    "subtitle": "A variable is how a program remembers things. This chapter explains what a variable really consists of, how to declare and initialize it safely, when to make it const, how auto deduces its type, and how its scope differs from its lifetime."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-04", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "what-is-variable",
+      "title": "1. What Is a Variable?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A program must remember things: a user's age, a running total, whether a file was found. A <strong>variable</strong> is the language feature for that. In everyday words, it is a <em>named place in memory that holds a value of a fixed type</em>. Every variable therefore has four aspects: a <strong>name</strong> (how your code refers to it), a <strong>type</strong> (what kind of values it can hold and which operations are allowed), a <strong>value</strong> (what it holds right now) and a <strong>location</strong> in memory (where the bytes live)."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Strictly speaking, the C++ standard distinguishes the <em>object</em>, which is the region of storage that holds a value, from the <em>variable</em>, which is the name introduced by a declaration. For a beginner the two ideas coincide, and we use the word variable for both. What matters is the consequence of C++ being <strong>statically typed</strong>: the type of a variable is fixed when it is declared and can never change. A variable declared as <code>int</code> holds integers for its whole life, and the compiler rejects code that tries to treat it as something else."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This chapter builds on the previous two. From the syntax chapter we reuse tokens, declarations and scope. From the comments chapter we reuse the habit of explaining <em>why</em> something exists. Here the focus is on the life of a variable: how it is created, how it gets its first value, how it changes, how it can be protected from change, and when it ceases to exist."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declaring",
+      "title": "2. Declaring and Defining a Variable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The basic form of a variable declaration is <code>type name;</code> or, with an initial value, <code>type name = value;</code>. Inside a function, such a declaration is also a <strong>definition</strong>: it introduces the name and reserves storage for it in one step. (A pure declaration without storage exists too, for example <code>extern int total;</code>, which says that the variable is defined in another file. You will meet it when programs are split into several files.)"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "declare_basic.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    int age = 25;                  // whole number",
+            "    double price = 19.99;          // number with a fractional part",
+            "    char grade = 'A';              // a single character",
+            "    bool active = true;            // true or false",
+            "    std::string name = \"Asha\";     // text",
+            "",
+            "    std::cout << name << \" is \" << age << \", grade \" << grade << '\\n';",
+            "    std::cout << \"price=\" << price << \" active=\" << active << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Asha is 25, grade A",
+            "price=19.99 active=1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Several variables of the same type can be declared in one statement, separated by commas: <code>int x = 1, y = 2;</code>. This is legal, but it hides two traps that come from how the declaration is parsed. Each name is a separate <em>declarator</em>, and the initializer belongs only to the declarator it follows."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "declarator_traps.cpp",
+          "lines": [
+            "int a, b = 5;      // only b is initialized; a is indeterminate",
+            "int* p, q;         // p is a pointer to int, but q is a plain int",
+            "int* r{}, * s{};   // to get two pointers, repeat the * for each name",
+            "",
+            "// Safer habit: one variable per declaration, each with its own initializer.",
+            "int width{4};",
+            "int height{3};"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The star belongs to the declarator, not to the type, so <code>int* p, q;</code> does not make two pointers. Declaring one variable per statement removes both traps and also gives each variable a place for its own comment."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "initialization",
+      "title": "3. Initialization and Default Values",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Initialization</strong> gives a variable its first value at the moment of creation. The syntax chapter introduced the three forms: copy initialization <code>int a = 5;</code>, direct initialization <code>int b(5);</code> and brace initialization <code>int c{5};</code>. Brace initialization is the modern default because it rejects narrowing conversions, for example <code>int u{3.9};</code> is a compile-time error, whereas <code>int t = 3.9;</code> silently stores 3."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "What happens when you give <em>no</em> initializer depends on the kind of variable and on where it is declared. This is one of the most important facts about variables, so study the table."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "Where", "Resulting Value"],
+          "rows": [
+            ["int n;", "Local variable (inside a function)", "Indeterminate: garbage; reading it is undefined behaviour"],
+            ["int n;", "Global variable, or static local", "Zero-initialized: 0"],
+            ["int n{};", "Anywhere", "Value-initialized: 0"],
+            ["int n{7};", "Anywhere", "7"],
+            ["std::string s;", "Anywhere", "Empty string (the class's default constructor runs)"],
+            ["double d{};", "Anywhere", "0.0"],
+            ["int* p{};", "Anywhere", "Null pointer"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "default_values.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int g;                       // global: zero-initialized",
+            "",
+            "int main() {",
+            "    static int s;            // static local: zero-initialized",
+            "    int local{};             // empty braces: value-initialized to 0",
+            "    std::string text;        // class type: constructed as an empty string",
+            "",
+            "    std::cout << g << ' ' << s << ' ' << local << \" [\" << text << \"]\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 0 0 []"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A local <code>int</code> declared as plain <code>int n;</code> is different. Its value is <strong>indeterminate</strong>: whatever bits happened to be in that memory. Reading it is undefined behaviour, which means the standard places no requirement on the outcome. The program may print a strange number, may seem to work today and fail tomorrow, or may behave differently when you change the optimization level. Compilers often warn with <code>-Wall</code> (<code>-Wuninitialized</code> or <code>-Wmaybe-uninitialized</code>), but the diagnosis is not guaranteed. The reliable defence is a habit: <strong>never declare a variable without a value</strong>. Declare it where you can give it its real value, or use <code>{}</code> to get a safe zero."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "assignment",
+      "title": "4. Assignment Is Not Initialization",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Initialization happens once, when the variable is created. <strong>Assignment</strong> changes the value of a variable that already exists, using the operator <code>=</code>. The two look alike in <code>int x = 10;</code> (initialization) and <code>x = 20;</code> (assignment), yet they are different operations, and for some types the difference is essential: a <code>const</code> variable and a reference can be initialized but never assigned."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "assignment_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a{}, b{}, c{};",
+            "    a = b = c = 7;               // assignment evaluates right to left and yields the assigned value",
+            "    std::cout << a << ' ' << b << ' ' << c << '\\n';",
+            "",
+            "    int x{3};",
+            "    int y = x;                   // y receives a COPY of x's value",
+            "    x = 9;                       // changing x afterwards does not affect y",
+            "    std::cout << \"x=\" << x << \" y=\" << y << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "7 7 7",
+            "x=9 y=3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two ideas are visible here. First, an assignment is itself an expression whose value is the value just stored, which is why the chain <code>a = b = c = 7</code> works. The same property is behind the old bug <code>if (x = 5)</code>, which assigns instead of comparing. Second, variables hold <strong>values</strong>, not links: after <code>int y = x;</code> the two variables are independent copies."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A classic exercise combines both ideas. To swap two variables you need a third place to hold one value temporarily, because assigning one to the other immediately would destroy the first value."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "swap_variables.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a{}, b{};",
+            "    std::cin >> a >> b;",
+            "    std::cout << \"Before: a=\" << a << \" b=\" << b << '\\n';",
+            "",
+            "    int temp = a;     // keep a's value safe",
+            "    a = b;",
+            "    b = temp;",
+            "",
+            "    std::cout << \"After:  a=\" << a << \" b=\" << b << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ ./swap_variables",
+            "3 8",
+            "Before: a=3 b=8",
+            "After:  a=8 b=3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here <code>3 8</code> is what the user typed. In real code you would call <code>std::swap(a, b)</code> from <code>&lt;utility&gt;</code>, but writing it by hand once shows what a variable really is: a box that holds one value at a time."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "naming",
+      "title": "5. Naming Variables",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The lexical rules were given in the syntax chapter: letters, digits and underscores, no leading digit, not a keyword, case-sensitive, and avoid double underscores or an underscore followed by a capital letter. What remains is a matter of quality. A good name tells the reader what the variable <em>means</em>, so that fewer comments are needed."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Poor Name", "Better Name", "Why"],
+          "rows": [
+            ["x", "studentCount", "A name should state purpose; single letters are fine only for tiny loop indices such as i and j"],
+            ["data2", "filteredRows", "Numbers appended to a name carry no meaning"],
+            ["flag", "isLoggedIn", "A bool reads best as a yes/no question: isEmpty, hasError, canVote"],
+            ["temp", "swapBuffer or celsius", "Generic words hide what is stored"],
+            ["TotalPrice (for a local)", "totalPrice", "Follow one convention; many teams reserve UpperCamelCase for types"],
+            ["n_students_int", "studentCount", "Do not encode the type in the name; the declaration already states it"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The language does not require a style, so follow the convention of the project you work in. Two common choices are <code>lowerCamelCase</code> (<code>totalPrice</code>) and <code>snake_case</code> (<code>total_price</code>). The one rule is consistency: pick one and apply it everywhere."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "const-constexpr",
+      "title": "6. const and constexpr: Variables That Do Not Change",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Many values in a program never change after they are set: the number of days in a week, a tax rate for a run, a buffer size. Declaring them <code>const</code> makes the compiler enforce that. A <code>const</code> variable <strong>must be initialized</strong> where it is declared, since it can never be assigned afterwards, and any attempt to modify it is a compile-time error."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "const_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    constexpr int daysPerWeek{7};     // value known at compile time",
+            "    const int weeks{4};               // cannot be changed after initialization",
+            "",
+            "    int total = daysPerWeek * weeks;",
+            "    int calendar[daysPerWeek]{};      // legal: a constant expression gives the array size",
+            "",
+            "    // weeks = 5;                     // ERROR: assignment of read-only variable",
+            "    // const int limit;               // ERROR: a const variable needs an initializer",
+            "",
+            "    std::cout << total << ' ' << sizeof(calendar) / sizeof(calendar[0]) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "28 7"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The keyword <code>constexpr</code> (C++11) is stronger. It requires that the value be computable <strong>at compile time</strong>, so the variable can be used wherever the language demands a constant expression, such as an array size or a template argument. The two keywords answer different questions."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "const", "constexpr"],
+          "rows": [
+            ["Meaning", "Read-only after initialization", "Read-only, and its value is known at compile time"],
+            ["Initializer may depend on run-time data", "Yes: const int n = readNumber();", "No: it must be a constant expression"],
+            ["Usable as an array size or template argument", "Only if initialized with a constant expression (integral types)", "Always"],
+            ["Typical use", "Protecting a value that is computed once while running", "True constants: sizes, limits, mathematical constants"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The rule of thumb is: <strong>make every variable const unless it must change</strong>, and prefer <code>constexpr</code> when the value is a genuine compile-time constant. Constants have a second advantage over the old habit of writing numbers directly in code: a named constant such as <code>daysPerWeek</code> replaces a 'magic number' 7 that the reader would have to interpret, and there is one place to change if the value ever needs to change."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "auto",
+      "title": "7. auto: Letting the Compiler Deduce the Type",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since C++11, a variable declared with <code>auto</code> takes its type from its initializer. This does <em>not</em> make C++ dynamically typed: the type is still fixed at compile time, the compiler has only worked it out for you. Because deduction needs something to deduce from, <code>auto n;</code> without an initializer is an error."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "auto_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <type_traits>",
+            "",
+            "int main() {",
+            "    auto a = 42;       // int",
+            "    auto b = 3.5;      // double",
+            "    auto c = 'x';      // char",
+            "    auto d = 2.5f;     // float",
+            "    auto e = 10u;      // unsigned int",
+            "",
+            "    static_assert(std::is_same_v<decltype(a), int>);",
+            "    static_assert(std::is_same_v<decltype(b), double>);",
+            "    static_assert(std::is_same_v<decltype(c), char>);",
+            "    static_assert(std::is_same_v<decltype(d), float>);",
+            "    static_assert(std::is_same_v<decltype(e), unsigned int>);",
+            "",
+            "    std::cout << \"all deductions as expected\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "all deductions as expected"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>static_assert</code> lines are checked during compilation; if any deduction were different, the program would not compile at all. (They need C++17 for <code>std::is_same_v</code>, so compile with <code>-std=c++17</code> or later.) Three details of deduction are worth remembering:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Top-level const and references are dropped", "text": " — after const int k = 5; auto m = k;, the variable m is a plain int and may be modified. Write const auto or auto& when you want to keep them." },
+            { "strong": "Literal types decide the result", "text": " — auto x = 7 / 2; is int (value 3), and auto y = 7 / 2.0; is double (value 3.5). The type follows the literals, not your intention." },
+            { "strong": "Braces behave specially", "text": " — since C++17, auto v{5}; deduces int, but auto w = {1, 2, 3}; deduces std::initializer_list<int>. Avoid braces with auto unless you want exactly that." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Use <code>auto</code> where the type is obvious from the right-hand side or is unwieldy to write, such as the iterator types you will meet with containers. Write the type explicitly where it documents the intent, for instance <code>double ratio = 1;</code> deliberately wants a <code>double</code> even though the literal is an <code>int</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scope-lifetime",
+      "title": "8. Scope and Lifetime: Two Different Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The syntax chapter defined <strong>scope</strong> as the region of the source text where a name can be used. There is a second, separate idea: <strong>lifetime</strong>, the period of <em>program execution</em> during which the object really exists. Scope is a compile-time property of a name; lifetime is a run-time property of an object. For ordinary local variables the two coincide, which is why beginners treat them as one idea. They come apart as soon as a variable is declared <code>static</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Storage Duration", "Typical Variables", "Created", "Destroyed"],
+          "rows": [
+            ["Automatic", "Ordinary local variables and function parameters", "When execution reaches the declaration", "At the closing brace of the block"],
+            ["Static", "Global variables, namespace-scope variables, static locals", "Before main (globals), or the first time a static local's declaration runs", "When the program ends"],
+            ["Dynamic", "Objects created with new (or by smart pointers and containers)", "When new executes", "When delete runs, or when the owning object releases it"],
+            ["Thread", "Variables declared thread_local", "When a thread starts", "When that thread ends"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lifetime_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int fresh() {",
+            "    int n{0};          // automatic: created anew on every call",
+            "    ++n;",
+            "    return n;",
+            "}",
+            "",
+            "int remembered() {",
+            "    static int n{0};   // static: initialized once, kept between calls",
+            "    ++n;",
+            "    return n;",
+            "}",
+            "",
+            "int main() {",
+            "    for (int i = 0; i < 3; ++i) {",
+            "        std::cout << fresh() << ' ' << remembered() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 1",
+            "1 2",
+            "1 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both functions contain a variable named <code>n</code>, and in both the name is visible only inside the function: the <em>scope</em> is the same. But the automatic <code>n</code> is destroyed at the closing brace and recreated on the next call, whereas the static <code>n</code> is initialized once and keeps its value for the whole run: its <em>lifetime</em> is the program."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Global variables</strong> have static storage duration and are visible to the whole file from their declaration onward. They are tempting, since every function can reach them, but that is exactly the problem: any function can change them, so a bug can come from anywhere. Prefer local variables and pass values as arguments. When you truly need program-wide data, make it <code>const</code> or <code>constexpr</code>, which is safe because it cannot change."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Finally, never return the address of, or a reference to, an automatic variable. Its lifetime ends when the function returns, so the caller would hold a <em>dangling</em> reference to an object that no longer exists, and using it is undefined behaviour. Return the value instead; C++ copies or moves it efficiently."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "range-overflow",
+      "title": "9. Range and Overflow: Variables Are Finite",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A variable occupies a fixed number of bytes, so it can hold only a limited range of values. The size of a type is reported by <code>sizeof</code>, which gives the number of bytes. The standard fixes only that <code>sizeof(char)</code> is 1 and gives minimum ranges for the other types; the exact sizes depend on the platform. The numbers in the next program are the typical ones on a modern 64-bit desktop system."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "sizes_and_limits.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <limits>",
+            "",
+            "int main() {",
+            "    std::cout << \"char=\" << sizeof(char) << \" int=\" << sizeof(int)",
+            "              << \" double=\" << sizeof(double) << \" bool=\" << sizeof(bool) << '\\n';",
+            "",
+            "    std::cout << \"int max = \" << std::numeric_limits<int>::max() << '\\n';",
+            "",
+            "    unsigned int u = std::numeric_limits<unsigned int>::max();",
+            "    ++u;                                  // unsigned arithmetic wraps around",
+            "    std::cout << \"after ++u: \" << u << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "label": "Typical output (4-byte int, 8-byte double)",
+          "lines": [
+            "char=1 int=4 double=8 bool=1",
+            "int max = 2147483647",
+            "after ++u: 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two integer families behave differently when a result does not fit. <strong>Unsigned</strong> arithmetic is defined to wrap around modulo 2<sup>N</sup>, so adding 1 to the largest <code>unsigned int</code> gives 0, as shown. <strong>Signed</strong> overflow, such as adding 1 to <code>INT_MAX</code>, is <strong>undefined behaviour</strong>: it does not reliably 'wrap to a negative number', and an optimizing compiler is allowed to assume that it never happens. Choose a type large enough for your data (<code>long long</code> for big totals), and use <code>std::numeric_limits</code> from <code>&lt;limits&gt;</code> instead of writing limits by hand."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "references",
+      "title": "10. A First Look at References: a Second Name for a Variable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>reference</strong> is not a new variable but another <em>name</em> for an existing one. It is declared with <code>&amp;</code> after the type and must be initialized, since a reference cannot exist without something to refer to. Afterwards, every use of the reference is a use of the original variable, and a reference cannot be re-bound to a different variable."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "reference_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int score{50};",
+            "    int& alias = score;      // alias is another name for score",
+            "",
+            "    alias = 75;              // modifies score itself",
+            "",
+            "    std::cout << score << ' ' << std::boolalpha << (&alias == &score) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "75 true"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second value shows that both names have the same address, so they denote one object. Compare this with <code>int y = x;</code> in section 4, which made an independent copy. References become indispensable when functions need to modify the caller's variable or to avoid copying large objects, and a later chapter treats them together with pointers. For now, remember the contrast: a variable owns its value, a reference only refers to someone else's."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "11. Common Variable Mistakes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "These mistakes appear again and again in student programs and in real bug reports. Learn to recognise each one."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Using a variable before it has a value", "text": " — a local int n; holds garbage. Initialize at declaration, or use n{}." },
+            { "strong": "Expecting int a, b = 5; to initialize both", "text": " — only b receives 5. Declare one variable per statement." },
+            { "strong": "Writing int* p, q; and expecting two pointers", "text": " — q is an int. The star belongs to each declarator." },
+            { "strong": "Declaring a const without an initializer", "text": " — const int limit; is an error, since it can never be assigned later." },
+            { "strong": "Confusing = with ==", "text": " — if (x = 5) assigns and is always true. Compile with -Wall to be warned." },
+            { "strong": "Truncating silently", "text": " — int t = 3.9; stores 3 with no error. Use braces, int t{3.9};, to turn it into a compile-time error." },
+            { "strong": "Integer division surprises", "text": " — double avg = total / count; with two ints divides first and converts afterwards. Convert an operand first: static_cast<double>(total) / count." },
+            { "strong": "Relying on signed overflow", "text": " — adding to INT_MAX is undefined behaviour, not a safe wrap-around. Use a wider type, or unsigned if wrapping is intended." },
+            { "strong": "Shadowing a name by accident", "text": " — an inner int x hides the outer x, and the outer one is not changed. Enable -Wshadow." },
+            { "strong": "Returning a reference or address of a local", "text": " — the variable dies at the closing brace. Return by value." },
+            { "strong": "Overusing global variables", "text": " — any function can change them, which makes bugs hard to locate. Prefer locals and parameters." },
+            { "strong": "Magic numbers", "text": " — writing 7 or 0.18 everywhere hides their meaning. Name them with constexpr." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "12. Try It Yourself — A Small Student Report",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below uses most of this chapter: a <code>const</code> string, a <code>constexpr</code> size, brace initialization, a running total, a conversion before division, and a <code>bool</code> derived from a comparison. Predict the output first: 80 + 90 + 70 + 100 = 340, and 340 / 4 = 85."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "student_report.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    const std::string name{\"Asha\"};",
+            "    constexpr int subjects{4};",
+            "    constexpr double passMark{40.0};",
+            "",
+            "    int marks[subjects]{80, 90, 70, 100};",
+            "    int total{0};",
+            "",
+            "    for (int i{0}; i < subjects; ++i) {",
+            "        total += marks[i];",
+            "    }",
+            "",
+            "    // Convert before dividing, or the fraction would be lost.",
+            "    double average = static_cast<double>(total) / subjects;",
+            "    bool passed = average >= passMark;",
+            "",
+            "    std::cout << name << \": total=\" << total << \", average=\" << average << '\\n';",
+            "    std::cout << \"passed: \" << std::boolalpha << passed << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Asha: total=340, average=85",
+            "passed: true"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Challenge: change the marks so that the total is 341 and observe the average (85.25). Then replace <code>static_cast&lt;double&gt;(total)</code> by plain <code>total</code> and notice what happens when the numbers do not divide evenly. Finally, try to modify <code>subjects</code> inside the loop and read the compiler's error message."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nint main() {\n    const std::string name{\"Asha\"};\n    constexpr int subjects{4};\n    constexpr double passMark{40.0};\n\n    int marks[subjects]{80, 90, 70, 100};\n    int total{0};\n\n    for (int i{0}; i < subjects; ++i) {\n        total += marks[i];\n    }\n\n    // Convert before dividing, or the fraction would be lost.\n    double average = static_cast<double>(total) / subjects;\n    bool passed = average >= passMark;\n\n    std::cout << name << \": total=\" << total << \", average=\" << average << '\\n';\n    std::cout << \"passed: \" << std::boolalpha << passed << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "13. Habits for Reliable Variables",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🎯", "title": "Initialize Every Variable", "text": "Give each variable its value at the point of declaration. If there is no real value yet, use {} so that it starts as zero, never as garbage." },
+            { "icon": "🔒", "title": "Default to const", "text": "Declare a variable const unless it must change, and constexpr when the value is known at compile time. The compiler then guards your intent." },
+            { "icon": "📏", "title": "Keep Scope Small", "text": "Declare a variable in the innermost block where it is first needed, for example in the for header. It shortens lifetimes and avoids shadowing." },
+            { "icon": "☝️", "title": "One Variable per Declaration", "text": "Avoid int a, b = 5; and int* p, q;. One declaration per variable avoids declarator traps and leaves room for a comment." },
+            { "icon": "🏷️", "title": "Name the Meaning", "text": "Choose names that state purpose (studentCount, isEmpty). Replace magic numbers with named constants." },
+            { "icon": "🔔", "title": "Compile with Warnings", "text": "Use -Wall -Wextra -Wshadow. They catch uninitialized use, accidental shadowing and assignments in conditions." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a variable in C++?",
+              "a": "A variable is a name for an object, a region of storage that holds a value of a particular type. It has a name, a type that is fixed at compile time, a value and a location in memory. The type determines the range of values and the operations allowed on it.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between declaration, definition and initialization?",
+              "a": "A declaration introduces a name and its type. A definition is a declaration that also reserves storage, so inside a function int x; is both. Initialization is giving the variable its first value at creation, as in int x{5};. An extern declaration such as extern int x; is a declaration that is not a definition. A variable may be declared many times but defined only once in a program.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What value does an uninitialized variable have?",
+              "a": "It depends on where it is declared. A local variable of fundamental type has an indeterminate value, and reading it is undefined behaviour. Global and static variables are zero-initialized. Objects of class types such as std::string are initialized by their default constructor. Writing T x{}; value-initializes the variable, giving zero for numbers.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What is the difference between const and constexpr?",
+              "a": "const means the variable cannot be modified after initialization, but its initial value may be computed at run time. constexpr additionally requires the value to be known at compile time, so it can be used in constant expressions such as array sizes and template arguments. Every constexpr variable is implicitly const.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the difference between scope and lifetime?",
+              "a": "Scope is the part of the source text in which a name is visible, which is a compile-time property. Lifetime is the period during execution in which the object exists. They coincide for ordinary locals, but differ for a static local: its name is visible only inside the function, while the object lives until the program ends.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Does auto make C++ dynamically typed?",
+              "a": "No. auto asks the compiler to deduce the type from the initializer, and from then on the type is fixed at compile time exactly as if you had written it. Deduction drops top-level const and references unless you write const auto or auto&, and an initializer is required.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What is the difference between signed and unsigned overflow?",
+              "a": "Unsigned arithmetic is defined to wrap around modulo 2^N, so the maximum value plus one gives 0. Signed integer overflow is undefined behaviour, so the program has no guaranteed behaviour, and the optimizer may assume it never occurs. Do not depend on signed wrap-around; use a wider type.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What does int* p, q; declare?",
+              "a": "It declares p as a pointer to int and q as an ordinary int, because the star binds to the declarator p, not to the type. To declare two pointers write int *p, *q; or, better, use two separate declarations.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. How is a reference different from an ordinary variable?",
+              "a": "A reference is an alias, a second name for an existing object. It must be initialized when declared, cannot be re-bound to another object, and has no separate value of its own: using the reference means using the original. An ordinary variable owns its storage and value, and copying it creates an independent object.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q10. What goes wrong if a function returns a reference to a local variable?",
+              "a": "A local variable has automatic storage duration and is destroyed when the function returns. The returned reference then refers to an object that no longer exists, a dangling reference, and using it is undefined behaviour. The function should return by value instead.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed? int x = 5; int y = x; x = 9; std::cout << y;",
+              "a": "It prints 5. The initialization int y = x; copies the value of x at that moment. Changing x afterwards does not affect y, because they are independent variables.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Which declarations are valid? int first_name;  int 1st;  double $price;  bool new;  char Grade;",
+              "a": "int first_name; and char Grade; are valid. int 1st; begins with a digit, double $price; uses a character that is not allowed in identifiers by the standard, and bool new; uses the keyword new.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. In int a, b = 5; what is the value of a?",
+              "a": "It is indeterminate if the declaration is inside a function. Only b is initialized, because the initializer belongs to the declarator b alone. Reading a before assigning it is undefined behaviour.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Why does const int n; fail to compile, and how do you fix it?",
+              "a": "A const variable can never be assigned after its declaration, so it must receive its value in the declaration. The fix is to supply an initializer, for example const int n{10};.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What does this print on a system with a 32-bit unsigned int? unsigned u = 0; --u; std::cout << u;",
+              "a": "It prints 4294967295. Unsigned arithmetic wraps around modulo 2^32, so subtracting 1 from 0 gives the largest value, 2^32 - 1. This is defined behaviour, unlike signed overflow.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What is the output? int counter() { static int c = 0; return ++c; } followed by std::cout << counter() << counter() << counter();",
+              "a": "It prints 123. The static variable c is initialized once and keeps its value between calls, so the calls return 1, 2 and 3. (Since C++17 the operands of << are evaluated left to right, which guarantees this order.)",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. State the types of: auto a = 7 / 2;  auto b = 7 / 2.0;  auto c = {1, 2, 3};  auto d{1};  (C++17)",
+              "a": "a is int with value 3, because both operands are int and integer division applies. b is double with value 3.5. c is std::initializer_list<int>. d is int, since in C++17 a single element in direct-list-initialization with auto deduces the element type.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Explain why the following is wrong: int& f() { int x = 10; return x; }",
+              "a": "x has automatic storage duration and is destroyed when f returns, so the returned reference is dangling. Using it is undefined behaviour. Return by value (int f()) instead; copying an int is cheap, and for larger objects the compiler can move or elide the copy.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A variable is a named object with a fixed type, a value and a lifetime. Nearly every rule in this chapter follows from three facts. First, <strong>types are fixed at compile time</strong>, so conversions that lose information, such as double to int, need care. Second, <strong>creation and assignment are different operations</strong>, so initialization at the point of declaration is both safer and, for const and reference variables, mandatory. Third, <strong>scope and lifetime are separate ideas</strong>: a name is visible in a region of text, while the object lives for a period of execution that is determined by its storage duration."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Declaration", "✅ type name{value}; creates and initializes in one step; one variable per statement"],
+            ["Uninitialized locals", "✅ Indeterminate; reading them is undefined behaviour. Use {} or a real value"],
+            ["Assignment", "✅ Changes an existing variable; it is an expression that yields the assigned value"],
+            ["const / constexpr", "✅ Default to const; use constexpr for compile-time constants"],
+            ["auto", "✅ Deduces the type from the initializer; the type is still fixed at compile time"],
+            ["Scope vs lifetime", "✅ Name visibility versus object existence; a static local separates them"],
+            ["Overflow", "✅ Unsigned wraps; signed overflow is undefined behaviour"],
+            ["References", "✅ An alias for an existing variable; must be initialized and cannot be re-bound"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Re-read your earlier programs and apply the habits of this chapter: initialize every variable, make everything <code>const</code> that can be, replace magic numbers with <code>constexpr</code> names, and compile with <code>-Wall -Wextra -Wshadow</code>. Then deliberately break each rule once, for instance by reading an uninitialized local, and watch what the compiler says. In the next chapter we study the fundamental data types themselves: integers, floating-point numbers, characters and booleans, with their sizes, ranges and conversions."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between declaring and defining a variable?",
+        "a": "A declaration tells the compiler that a name exists and what its type is. A definition also reserves storage for it. Inside a function, int x; is both. A declaration that is not a definition is written with extern, for example extern int total;, and says that the variable is defined elsewhere. A variable can be declared many times but must be defined exactly once in the program."
+      },
+      {
+        "q": "Why does my uninitialized variable sometimes print 0 and sometimes a strange number?",
+        "a": "Because its value is indeterminate. The memory happens to contain whatever was left there earlier, which may be zero on one run and anything on another. Reading it is undefined behaviour, so no outcome can be relied on. Initialize every variable at its declaration, and compile with -Wall to catch simple cases."
+      },
+      {
+        "q": "Should I use auto everywhere?",
+        "a": "No. Use auto when the type is obvious from the initializer or is very long to write, such as an iterator. Write the type explicitly when it documents your intent, for example double ratio = 1;, or when the deduced type would differ from what you expect, such as auto x = 7 / 2; which is an int. Readability, not brevity, is the goal."
+      },
+      {
+        "q": "Can I change a const variable using a pointer or a cast?",
+        "a": "You can write code that tries, but modifying an object that was defined as const is undefined behaviour. The compiler may have placed the value in read-only memory or replaced uses of it with the constant itself, so the change may be ignored or crash the program. Treat const as a promise and never break it."
+      },
+      {
+        "q": "What is the difference between a global variable and a static local variable?",
+        "a": "Both have static storage duration, so both live for the whole program and are zero-initialized by default. The difference is scope: a global is visible to the rest of the file (and possibly other files), whereas a static local is visible only inside its function. A static local is therefore the safer way to keep a value between calls, such as a counter."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Comments", "path": "/cpp/cpp-comments/" },
+    "next": { "label": "Next: C++ Data Types →", "path": "/cpp/cpp-data-types/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Safe declaration", "dd": "int count{0};" },
+      { "dt": "Uninitialized local", "dd": "Indeterminate; reading it is undefined behaviour" },
+      { "dt": "Constants", "dd": "const (read-only), constexpr (compile-time)" },
+      { "dt": "Type deduction", "dd": "auto n = 42;  // int" },
+      { "dt": "Static local", "dd": "Initialized once, lives until the program ends" },
+      { "dt": "Signed overflow", "dd": "Undefined behaviour; unsigned wraps around" }
+    ],
+    "tags": ["C++ Variables","Declaration","Initialization","Brace Initialization","Uninitialized Variable","const","constexpr","auto","Scope","Lifetime","Storage Duration","static","References","Integer Overflow","Variable Naming"]
+  }
+}

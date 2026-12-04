@@ -1,0 +1,994 @@
+{
+  "meta": {
+    "title": "C++ Type Casting: Implicit Conversion, static_cast, dynamic_cast, const_cast & reinterpret_cast | Ashi Coder",
+    "description": "A rigorous introduction to C++ type casting: implicit conversions, integral promotion, narrowing, C-style casts, static_cast, dynamic_cast, const_cast, reinterpret_cast, user-defined conversions, string-number conversion, and the casting mistakes beginners make most often.",
+    "keywords": "c++ type casting, c++ type conversion, implicit conversion, explicit conversion, static_cast, dynamic_cast, const_cast, reinterpret_cast, c style cast, integral promotion, narrowing conversion, explicit constructor, conversion operator, std::stoi, std::bit_cast",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-type-casting/",
+    "ogTitle": "C++ Type Casting: Implicit and Explicit Conversions Explained | Ashi Coder",
+    "ogDescription": "Learn how C++ converts one type into another: what happens silently, when to cast explicitly, and which of the four named casts to choose.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-type-casting/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "18 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-04",
+    "schemaDateModified": "2026-12-04",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2400
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Type Casting"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔄 C++ Type Casting",
+    "title": "C++ Type Casting — Converting Values Safely",
+    "subtitle": "Every value in C++ has a type, yet programs constantly need to move values between types. This chapter explains which conversions the compiler performs on its own, which ones you must request, what can be lost along the way, and how to choose the right cast."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-04",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "18 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-type-casting",
+      "title": "1. What Is Type Casting, and Why Does It Matter?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>type</strong> tells the compiler how much storage a value needs, how its bits are to be interpreted and which operations are allowed on it. <strong>Type conversion</strong> produces a value of one type from a value of another. When the compiler does this on its own, it is called an <em>implicit conversion</em>; when the programmer asks for it in the source code, it is called an <em>explicit conversion</em> or <strong>cast</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A conversion between values usually creates a <em>new</em> value and leaves the original untouched. Casting a <code>double</code> variable to <code>int</code> does not change the variable; it yields a separate integer. Some casts, however, work on pointers and references and merely ask the compiler to view the same object differently. Knowing which of the two is happening is the key to casting safely."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Kind",
+            "Who Requests It",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Implicit conversion",
+              "The compiler, automatically",
+              "double d = 5;"
+            ],
+            [
+              "Explicit conversion (cast)",
+              "The programmer, in the source",
+              "int n = static_cast<int>(3.7);"
+            ],
+            [
+              "User-defined conversion",
+              "A constructor or conversion operator of a class",
+              "std::string s = \"hi\";"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "implicit-conversion",
+      "title": "2. Implicit Conversions: What Happens Silently",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The compiler converts values automatically in initialization, assignment, function calls, return statements and mixed-type arithmetic. In arithmetic, two rules matter most. <strong>Integral promotion</strong> first turns small types such as <code>char</code>, <code>short</code> and <code>bool</code> into <code>int</code>. Then the <strong>usual arithmetic conversions</strong> bring both operands to a common type."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "implicit.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    char c = 'A';",
+            "    int total = 7, count = 2;",
+            "",
+            "    std::cout << c + 1 << '\\n';                 // char is promoted to int",
+            "    std::cout << total / count << '\\n';         // int / int: fraction discarded",
+            "    std::cout << total / 2.0 << '\\n';           // total is converted to double",
+            "    std::cout << true + true << '\\n';           // bool is promoted to int",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "66",
+            "3",
+            "3.5",
+            "2"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Operands",
+            "Common Type",
+            "Reason"
+          ],
+          "rows": [
+            [
+              "char + char",
+              "int",
+              "Both are promoted before the addition"
+            ],
+            [
+              "int + double",
+              "double",
+              "The integer is converted to floating point"
+            ],
+            [
+              "float + double",
+              "double",
+              "The lower floating-point type is converted to the higher one"
+            ],
+            [
+              "int + long long",
+              "long long",
+              "The type of lower rank is converted to the higher rank"
+            ],
+            [
+              "int + unsigned int",
+              "unsigned int",
+              "At equal rank, the signed value is converted to unsigned"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Signed and Unsigned Trap"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last row causes one of the most surprising bugs in C++. In <code>-1 &lt; 1u</code>, the value <code>-1</code> is converted to <code>unsigned int</code> and becomes the largest value that type can hold. The comparison is therefore <strong>false</strong>. GCC and Clang can warn about such comparisons with <code>-Wall -Wextra</code> when a signed variable is involved."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "signed_unsigned.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a = -1;",
+            "    unsigned int b = 1;",
+            "",
+            "    std::cout << std::boolalpha << (a < b) << '\\n';",
+            "    std::cout << (a < static_cast<int>(b)) << '\\n';   // safe only if b fits in int",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "false",
+            "true"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "narrowing",
+      "title": "3. Widening, Narrowing and Loss of Information",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>widening</strong> conversion moves a value into a type that can represent it, such as <code>int</code> to <code>long long</code>. A <strong>narrowing</strong> conversion moves it into a type that may not be able to, such as <code>double</code> to <code>int</code>. Copy initialization permits narrowing silently, while brace initialization rejects it at compile time."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "narrowing.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    double price = 99.99;",
+            "    double loss = -2.7;",
+            "",
+            "    int a = price;                       // allowed: 99",
+            "    int b = static_cast<int>(loss);      // truncates toward zero: -2",
+            "    // int c{price};                     // ERROR: narrowing conversion",
+            "",
+            "    std::cout << a << ' ' << b << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "99 -2"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Floating to integer",
+              "text": " — the fractional part is discarded, which is truncation toward zero and not rounding. Use std::round from <cmath> when you want the nearest integer."
+            },
+            {
+              "strong": "Out-of-range floating value",
+              "text": " — if the truncated value does not fit in the integer type, the behaviour is undefined."
+            },
+            {
+              "strong": "Integer to unsigned",
+              "text": " — the result is reduced modulo 2 raised to the number of bits, so it is well defined but often unexpected."
+            },
+            {
+              "strong": "Large integer to float",
+              "text": " — a float cannot hold every large int exactly, so the nearest representable value may differ from the original."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "c-style-cast",
+      "title": "4. C-Style and Functional Casts",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ inherited the <strong>C-style cast</strong>, written <code>(type) expression</code>, and also offers the <strong>functional notation</strong> <code>type(expression)</code>. With a single operand, the two mean exactly the same thing."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "old_casts.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int sum = 7, n = 2;",
+            "",
+            "    double x = (double) sum / n;     // C-style cast",
+            "    double y = double(sum) / n;      // functional cast",
+            "    double z = double(sum / n);      // too late: division already done",
+            "",
+            "    std::cout << x << ' ' << y << ' ' << z << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "3.5 3.5 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The problem with the old forms is their power. Depending on the types involved, a C-style cast may behave like <code>static_cast</code>, <code>const_cast</code>, <code>reinterpret_cast</code> or a combination of them, and the reader cannot tell which. It is also hard to search for in a large program. For these reasons modern C++ provides four <strong>named casts</strong>, each with a narrow and visible purpose."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Named Cast",
+            "Main Purpose",
+            "Checked When"
+          ],
+          "rows": [
+            [
+              "static_cast",
+              "Ordinary, related-type conversions",
+              "Compile time"
+            ],
+            [
+              "dynamic_cast",
+              "Safe downcasting in polymorphic class hierarchies",
+              "Run time"
+            ],
+            [
+              "const_cast",
+              "Adding or removing const or volatile",
+              "Compile time"
+            ],
+            [
+              "reinterpret_cast",
+              "Low-level reinterpretation of pointers and addresses",
+              "Compile time, with very few guarantees"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "static-cast",
+      "title": "5. static_cast: the Everyday Cast",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>static_cast&lt;T&gt;(expr)</code> is the cast to reach for first. It handles numeric conversions, conversions between an <code>enum</code> and an integer, conversion from <code>void*</code> back to the original pointer type, and movement up or down a class hierarchy. The compiler rejects conversions between unrelated types, such as <code>int*</code> to <code>double*</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "static_cast_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "enum class Color { Red, Green, Blue };",
+            "",
+            "int main() {",
+            "    int marks = 437, subjects = 5;",
+            "    double average = static_cast<double>(marks) / subjects;",
+            "",
+            "    Color c = Color::Blue;",
+            "    int index = static_cast<int>(c);          // scoped enum needs a cast",
+            "",
+            "    int value = 25;",
+            "    void* raw = &value;",
+            "    int* back = static_cast<int*>(raw);       // back to the original type",
+            "",
+            "    std::cout << average << ' ' << index << ' ' << *back << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "87.4 2 25"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Note the position of the cast in the average: one operand is converted <em>before</em> the division. Also remember that a downcast with <code>static_cast</code> is not verified. If the object is not really of the target derived type, using the result is undefined behaviour."
+        }
+      ]
+    },
+    {
+      "sectionId": "dynamic-cast",
+      "title": "6. dynamic_cast: Checked Downcasting",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>dynamic_cast</code> is used with <strong>polymorphic</strong> classes, those that have at least one virtual function. When casting from a base class down to a derived class, it checks the real type of the object at run time. A failed <em>pointer</em> cast returns <code>nullptr</code>; a failed <em>reference</em> cast throws <code>std::bad_cast</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "dynamic_cast_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Animal {",
+            "    virtual ~Animal() = default;",
+            "};",
+            "struct Dog : Animal {",
+            "    void bark() const { std::cout << \"Woof\\n\"; }",
+            "};",
+            "struct Cat : Animal {};",
+            "",
+            "void check(Animal* a) {",
+            "    if (Dog* d = dynamic_cast<Dog*>(a)) {",
+            "        d->bark();",
+            "    } else {",
+            "        std::cout << \"Not a dog\\n\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    Dog dog;",
+            "    Cat cat;",
+            "    check(&dog);",
+            "    check(&cat);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Woof",
+            "Not a dog"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The run-time check has a cost. If you find yourself testing for many derived types one after another, a <strong>virtual function</strong> is usually the cleaner design, because each class then supplies its own behaviour."
+        }
+      ]
+    },
+    {
+      "sectionId": "const-cast",
+      "title": "7. const_cast: Changing const Qualification",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>const_cast</code> is the only named cast that can remove <code>const</code>. Its legitimate use is narrow: calling an older function that takes a non-const pointer but is known not to modify the data."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "const_cast_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void legacyPrint(char* text) {        // old API: does not modify text",
+            "    std::cout << text << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    const char name[] = \"Ashi\";",
+            "    legacyPrint(const_cast<char*>(name));",
+            "",
+            "    int score = 10;",
+            "    const int& view = score;",
+            "    const_cast<int&>(view) = 20;      // valid: score itself is not const",
+            "",
+            "    std::cout << score << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Ashi",
+            "20"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>The rule to remember:</strong> removing <code>const</code> is allowed, but <em>modifying</em> an object that was originally declared <code>const</code> is undefined behaviour. The cast changes how you see the object, not what the object is."
+        }
+      ]
+    },
+    {
+      "sectionId": "reinterpret-cast",
+      "title": "8. reinterpret_cast: Low-Level Reinterpretation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>reinterpret_cast</code> asks the compiler to treat a pointer or address as something else, for example a pointer as an integer. It belongs to systems programming, such as hardware access and low-level libraries. The one portable guarantee shown below is that a pointer converted to a large enough integer and back compares equal to the original."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "reinterpret_demo.cpp",
+          "lines": [
+            "#include <cstdint>",
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int value = 99;",
+            "    std::uintptr_t address = reinterpret_cast<std::uintptr_t>(&value);",
+            "    int* again = reinterpret_cast<int*>(address);",
+            "",
+            "    std::cout << std::boolalpha << (again == &value) << ' ' << *again << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "true 99"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reading an object through a pointer of an unrelated type generally violates the <strong>strict aliasing</strong> rule and is undefined behaviour. To copy the bit pattern of one type into another, use <code>std::memcpy</code>, or <code>std::bit_cast</code> from <code>&lt;bit&gt;</code> in C++20."
+        }
+      ]
+    },
+    {
+      "sectionId": "user-defined",
+      "title": "9. User-Defined Conversions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A class can define its own conversions. A constructor that can be called with one argument converts <em>into</em> the class, and a <strong>conversion operator</strong> converts <em>out of</em> it. Marking either one <code>explicit</code> stops the compiler from applying it unexpectedly."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "user_conversion.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Meter {",
+            "    double value;",
+            "public:",
+            "    explicit Meter(double v) : value(v) {}",
+            "    explicit operator double() const { return value; }",
+            "};",
+            "",
+            "void show(Meter m) {",
+            "    std::cout << static_cast<double>(m) << \" m\\n\";",
+            "}",
+            "",
+            "int main() {",
+            "    show(Meter{5.5});     // conversion is clearly visible",
+            "    // show(5.5);         // ERROR: constructor is explicit",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5.5 m"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "As a habit, declare single-argument constructors <code>explicit</code> unless a silent conversion is genuinely what users of the class expect."
+        }
+      ]
+    },
+    {
+      "sectionId": "string-conversion",
+      "title": "10. Converting Between Strings and Numbers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A cast cannot turn the text <code>\"123\"</code> into the number 123, because that requires reading the characters. The standard library provides functions for the job: <code>std::stoi</code>, <code>std::stol</code> and <code>std::stod</code> parse text, while <code>std::to_string</code> creates text from a number."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "string_number.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    int age = std::stoi(\"21\");",
+            "    double pi = std::stod(\"3.14\");",
+            "    std::string label = \"Roll \" + std::to_string(42);",
+            "",
+            "    std::cout << age + 1 << ' ' << pi * 2 << ' ' << label << '\\n';",
+            "",
+            "    try {",
+            "        std::cout << std::stoi(\"abc\") << '\\n';",
+            "    } catch (const std::invalid_argument&) {",
+            "        std::cout << \"Not a number\\n\";",
+            "    }",
+            "",
+            "    char digit = '7';",
+            "    std::cout << digit - '0' << '\\n';      // digit character to its value",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "22 6.28 Roll 42",
+            "Not a number",
+            "7"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::stoi</code> throws <code>std::invalid_argument</code> when no number can be read and <code>std::out_of_range</code> when the value is too large. It also stops at the first unsuitable character, so <code>std::stoi(\"12abc\")</code> returns 12."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "11. Casting Errors Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "The exact wording differs between compilers and versions. The messages below are in the style of GCC, shortened for readability."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Typical Message",
+            "Meaning",
+            "Usual Cause"
+          ],
+          "rows": [
+            [
+              "invalid static_cast from type 'int*' to type 'double*'",
+              "The two pointer types are unrelated",
+              "Using static_cast to reinterpret memory"
+            ],
+            [
+              "narrowing conversion of 'x' from 'double' to 'int'",
+              "Information could be lost",
+              "Brace initialization with a wider type"
+            ],
+            [
+              "cannot dynamic_cast (source type is not polymorphic)",
+              "No run-time type information is available through this class",
+              "The base class has no virtual function"
+            ],
+            [
+              "invalid conversion from 'void*' to 'int*'",
+              "C++ does not convert void* implicitly",
+              "C habits, such as assigning the result of malloc without a cast"
+            ],
+            [
+              "cannot convert 'Color' to 'int' in initialization",
+              "A scoped enum does not convert implicitly",
+              "Missing static_cast<int>"
+            ],
+            [
+              "warning: comparison of integer expressions of different signedness",
+              "A signed value may be converted to unsigned",
+              "Comparing an int index with container.size()"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "12. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict the three output lines before running the program below. It combines integer division, truncation and conversion between characters and their codes. Adding 0.5 before truncating rounds a <em>non-negative</em> value to the nearest integer; for general use prefer <code>std::round</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "casting_practice.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a = 17, b = 5;",
+            "    char letter = 'a';",
+            "    double d = 9.75;",
+            "",
+            "    std::cout << a / b << ' ' << static_cast<double>(a) / b << '\\n';",
+            "    std::cout << static_cast<int>(d) << ' ' << static_cast<int>(d + 0.5) << '\\n';",
+            "    std::cout << static_cast<int>(letter) << ' ' << static_cast<char>(letter - 32) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "3 3.4",
+            "9 10",
+            "97 A"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The results for characters assume an ASCII-compatible system, where lowercase and uppercase letters differ by 32. In real programs, <code>std::toupper</code> from <code>&lt;cctype&gt;</code> states the intention more clearly."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nint main() {\n    int a = 17, b = 5;\n    char letter = 'a';\n    double d = 9.75;\n\n    std::cout << a / b << ' ' << static_cast<double>(a) / b << '\\n';\n    std::cout << static_cast<int>(d) << ' ' << static_cast<int>(d + 0.5) << '\\n';\n    std::cout << static_cast<int>(letter) << ' ' << static_cast<char>(letter - 32) << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "13. Habits That Keep Casting Safe",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🎯",
+              "title": "Prefer Named Casts",
+              "text": "Write static_cast and its relatives instead of C-style casts. The intention is visible and easy to search for."
+            },
+            {
+              "icon": "🚫",
+              "title": "Avoid Unnecessary Casts",
+              "text": "A cast silences the type system. First ask whether a better variable type or function signature removes the need."
+            },
+            {
+              "icon": "📏",
+              "title": "Cast Before the Operation",
+              "text": "Convert an operand before dividing or multiplying, not the finished result, or the damage is already done."
+            },
+            {
+              "icon": "🔒",
+              "title": "Make Conversions explicit",
+              "text": "Mark single-argument constructors and conversion operators explicit to prevent surprising implicit conversions."
+            },
+            {
+              "icon": "🧪",
+              "title": "Check Every dynamic_cast",
+              "text": "Test a pointer result against nullptr before using it, and handle std::bad_cast for references."
+            },
+            {
+              "icon": "🔔",
+              "title": "Enable Conversion Warnings",
+              "text": "Compile with -Wall -Wextra -Wconversion (MSVC: /W4) to expose silent narrowing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between implicit and explicit type conversion?",
+              "a": "An implicit conversion is applied by the compiler automatically, for example when an int is assigned to a double. An explicit conversion is requested by the programmer with a cast, such as static_cast<int>(x).",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Name the four C++ casts and their purposes.",
+              "a": "static_cast performs ordinary conversions between related types. dynamic_cast safely downcasts within polymorphic hierarchies. const_cast adds or removes const or volatile. reinterpret_cast performs low-level reinterpretation of pointers and addresses.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. How do static_cast and dynamic_cast differ in a downcast?",
+              "a": "static_cast trusts the programmer and performs no run-time check, so a wrong downcast leads to undefined behaviour when used. dynamic_cast checks the object's real type and returns nullptr for pointers, or throws std::bad_cast for references, when the cast fails. It requires a polymorphic source type for downcasting.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why are C-style casts discouraged?",
+              "a": "One syntax can perform several very different conversions, including removing const or reinterpreting pointers. The intention is hidden, mistakes compile quietly and the casts are difficult to find in code.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. When is const_cast safe?",
+              "a": "Removing const is safe for reading, and writing is valid only if the underlying object was not originally declared const. Modifying a truly const object is undefined behaviour.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. What does the explicit keyword do?",
+              "a": "It prevents a constructor or conversion operator from being used in implicit conversions and copy initialization. The conversion remains available through direct initialization or a cast.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why is -1 < 1u false?",
+              "a": "The usual arithmetic conversions turn the signed -1 into unsigned int, producing the maximum value of that type, which is not less than 1.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is object slicing?",
+              "a": "When a derived object is copied into a base class object by value, only the base part is copied and the derived members are lost. Using a reference or pointer to the base avoids it.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed by std::cout << 9 / 4 << ' ' << 9 / 4.0;",
+              "a": "It prints 2 2.25. The first expression uses integer division. In the second, 9 is converted to double.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What value does int n = static_cast<int>(-7.9); store?",
+              "a": "It stores -7, because conversion to an integer truncates toward zero.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Why does double r = static_cast<double>(7 / 2); give 3 and not 3.5?",
+              "a": "The division 7 / 2 happens first, using integers, and produces 3. The cast only converts that result. Write static_cast<double>(7) / 2 instead.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. What is the output of std::cout << 'A' + 2 << ' ' << static_cast<char>('A' + 2); on an ASCII system?",
+              "a": "It prints 67 C. The char is promoted to int for the addition, and the second expression converts the result back to char.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. With unsigned int u = 0; u = u - 1; what does u hold?",
+              "a": "It holds the maximum value of unsigned int, which is 4294967295 where that type has 32 bits. Unsigned arithmetic wraps around modulo 2 raised to the number of bits.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A dynamic_cast from Base* to Derived* fails to compile although Derived inherits publicly from Base. Why?",
+              "a": "Base has no virtual function, so it is not polymorphic and carries no run-time type information for the check. Adding a virtual destructor to Base solves it.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Type casting is about being deliberate whenever a value crosses from one type to another. The compiler performs many <strong>implicit conversions</strong> through promotion and the usual arithmetic conversions, and some of them lose information. When a conversion must be requested, the <strong>named casts</strong> state exactly what is intended: <code>static_cast</code> for everyday work, <code>dynamic_cast</code> for checked downcasts, and <code>const_cast</code> and <code>reinterpret_cast</code> only in rare, well-understood situations."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Implicit conversion",
+              "✅ Automatic; watch integer division and signed with unsigned"
+            ],
+            [
+              "Narrowing",
+              "✅ May lose data; brace initialization rejects it"
+            ],
+            [
+              "static_cast",
+              "✅ The default choice for ordinary conversions"
+            ],
+            [
+              "dynamic_cast",
+              "✅ Run-time checked; needs a polymorphic base for downcasting"
+            ],
+            [
+              "const_cast",
+              "✅ Never modify an object that was declared const"
+            ],
+            [
+              "reinterpret_cast",
+              "✅ Low-level only; respect strict aliasing"
+            ],
+            [
+              "Strings and numbers",
+              "✅ Use std::stoi, std::stod and std::to_string"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Type in each program of this chapter, compile it with <code>-Wall -Wextra -Wconversion</code>, and study every warning. Then replace one named cast with a wrong one and read the diagnostic."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is type casting the same as type conversion?",
+        "a": "Conversion is the general idea of producing a value of another type. Casting usually means a conversion that you request explicitly in the code."
+      },
+      {
+        "q": "Which cast should I use most of the time?",
+        "a": "Use static_cast for ordinary conversions. If another cast seems necessary, check the design first."
+      },
+      {
+        "q": "Does casting a variable change its original type?",
+        "a": "No. A variable keeps its declared type for its whole lifetime. A cast produces a new value or a new way of referring to the object."
+      },
+      {
+        "q": "Does static_cast round a floating-point number?",
+        "a": "No. Converting to an integer truncates toward zero. Use std::round, std::floor or std::ceil from <cmath> to control rounding."
+      },
+      {
+        "q": "Can I cast a string to an int?",
+        "a": "Not with a cast. Use std::stoi, or std::from_chars from <charconv> in C++17 when you want error handling without exceptions."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Data Types",
+      "path": "/cpp/cpp-data-types/"
+    },
+    "next": {
+      "label": "Next: C++ Operators →",
+      "path": "/cpp/cpp-operators/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Implicit conversion",
+        "dd": "Done automatically by the compiler"
+      },
+      {
+        "dt": "Default cast",
+        "dd": "static_cast<T>(x)"
+      },
+      {
+        "dt": "Checked downcast",
+        "dd": "dynamic_cast<D*>(basePtr)"
+      },
+      {
+        "dt": "Remove const",
+        "dd": "const_cast<T&>(x)"
+      },
+      {
+        "dt": "Low-level",
+        "dd": "reinterpret_cast<T>(x)"
+      },
+      {
+        "dt": "String to number",
+        "dd": "std::stoi, std::stod"
+      }
+    ],
+    "tags": [
+      "C++ Type Casting",
+      "Type Conversion",
+      "Implicit Conversion",
+      "Explicit Conversion",
+      "static_cast",
+      "dynamic_cast",
+      "const_cast",
+      "reinterpret_cast",
+      "C-Style Cast",
+      "Integral Promotion",
+      "Narrowing",
+      "explicit Keyword",
+      "Conversion Operator",
+      "std::stoi",
+      "std::to_string"
+    ]
+  }
+}

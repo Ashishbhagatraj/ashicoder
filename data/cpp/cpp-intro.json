@@ -1,0 +1,703 @@
+{
+  "meta": {
+    "title": "C++ Setup & Compilers: GCC, Clang, MSVC, Flags, Multi-File Builds and CMake | Ashi Coder",
+    "description": "A rigorous guide to setting up C++: what a toolchain contains, how GCC, Clang and MSVC differ, installing a compiler on Windows, Linux and macOS, choosing -std and warning flags, building multi-file programs, reading compile and link errors, and a first CMake project, with verified examples.",
+    "keywords": "c++ setup, install c++ compiler, g++ installation, gcc vs clang vs msvc, c++ compiler flags, -std=c++20, -Wall -Wextra, c++ multi file project, c++ header file, undefined reference c++, cmake tutorial c++, libstdc++ libc++, c++ toolchain, c++ build process",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-intro/",
+    "ogTitle": "C++ Setup & Compilers: Toolchain, Flags and CMake | Ashi Coder",
+    "ogDescription": "Set up C++ the way professionals do: pick a compiler, fix the language standard, enable warnings, build multi-file programs and automate builds with CMake.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-intro/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2024-02-18",
+    "schemaDateModified": "2026-12-04",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Setup & Compilers" }
+  ],
+
+  "articleHeader": {
+    "badge": "🛠️ C++ Setup",
+    "title": "C++ Setup & Compilers — Building a Reliable Toolchain",
+    "subtitle": "Before writing serious C++ you must know what turns your source into a program. This chapter explains the toolchain, compares GCC, Clang and MSVC, shows how to install them, how to choose the language standard and warning flags, how to split a program across files, and how to automate builds with CMake."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-04", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "toolchain",
+      "title": "1. What Is a Toolchain?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the previous chapter we saw that a C++ program is not run from source but <strong>translated</strong>. The software that performs this translation is not a single program but a cooperating set of tools, collectively called a <strong>toolchain</strong>. A student who understands the parts of the toolchain can diagnose almost any build failure; a student who treats it as a black box can only guess."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Component", "Role", "Typical Tool"],
+          "rows": [
+            ["Compiler", "Translates each translation unit into assembly or object code, checking syntax and types", "g++, clang++, cl.exe"],
+            ["Assembler", "Converts assembly into a relocatable object file", "as (invoked automatically by the compiler driver)"],
+            ["Linker", "Combines object files and libraries into one executable, resolving every symbol", "ld, lld, link.exe"],
+            ["Standard library", "Implements std::string, std::vector, std::cout and the rest of the library", "libstdc++, libc++, MSVC STL"],
+            ["Debugger", "Runs the program under control so you can inspect variables and the call stack", "gdb, lldb, Visual Studio debugger"],
+            ["Build system", "Decides which files need rebuilding and runs the other tools in the right order", "make, CMake with Ninja, MSBuild"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When you type <code>g++ hello.cpp -o hello</code>, you are not calling a compiler in the narrow sense. You are calling a <strong>compiler driver</strong>: a coordinator that runs the preprocessor, the compiler proper, the assembler and the linker in sequence, and passes the right standard-library files to the linker. This detail matters, and Section 9 shows a common mistake that arises from forgetting it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compilers",
+      "title": "2. The Three Major Compilers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ is defined by a written standard, so several independent teams implement it. In practice you will meet three compilers, and each is usually paired with its own implementation of the standard library."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Compiler", "Maintained By", "Standard Library", "Common Platforms", "Notable Property"],
+          "rows": [
+            ["GCC (g++)", "GNU Project", "libstdc++", "Linux, Windows via MinGW-w64 or Cygwin, many embedded targets", "Mature, widely available, targets an enormous range of architectures"],
+            ["Clang (clang++)", "LLVM Project", "libc++ (default on macOS) or libstdc++ (default on most Linux)", "macOS, Linux, Windows, Android", "Readable diagnostics, modular design that powers clangd and clang-tidy"],
+            ["MSVC (cl.exe)", "Microsoft", "MSVC STL", "Windows", "Integrated with Visual Studio and the Windows SDK"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two consequences follow. First, the same source may behave differently on different compilers, not because one is wrong, but because the standard leaves some behaviour implementation-defined and because each compiler adopts new language features at its own pace. Second, the compiler and library are versioned separately from the language: a compiler that is 'new' may still lack some C++23 library features. To check what your installed version supports, consult the vendors' conformance tables (cppreference maintains a combined compiler-support page) rather than assuming."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On macOS the command <code>g++</code> is normally an alias for Apple's build of Clang, so <code>g++ --version</code> will print 'Apple clang'. This surprises many students, and it is harmless: the command-line interface of Clang is deliberately compatible with GCC for the common flags used in this chapter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "installing",
+      "title": "3. Installing a Compiler",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Install a compiler on your own machine rather than relying only on a website. A local toolchain lets you see real linker errors, run sanitizers, use a debugger and work offline. The procedure depends on the operating system; the commands below are standard at the time of writing, but package names occasionally change, so consult your distribution's documentation if one fails."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Operating System", "Recommended Route", "Verify With"],
+          "rows": [
+            ["Ubuntu / Debian", "sudo apt install build-essential (provides g++, make and libraries)", "g++ --version"],
+            ["Fedora / RHEL", "sudo dnf install gcc-c++ make", "g++ --version"],
+            ["macOS", "xcode-select --install (installs Apple Clang and command-line tools)", "clang++ --version"],
+            ["Windows, Microsoft toolchain", "Install Visual Studio or Build Tools and select the 'Desktop development with C++' workload; use the 'x64 Native Tools Command Prompt'", "cl"],
+            ["Windows, GCC toolchain", "Install MSYS2, then pacman -S mingw-w64-ucrt-x86_64-gcc, and add its bin folder to PATH", "g++ --version"],
+            ["Windows, Linux environment", "Install WSL, then follow the Ubuntu instructions inside it", "g++ --version"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For a beginner on Windows, the Linux route through WSL is often the least troublesome, because tutorials, build tools and error messages then match what you will meet on servers. Whichever route you choose, confirm the installation by asking the compiler for its version. If the shell reports that the command is not found, the compiler is either not installed or its directory is not on the <code>PATH</code> environment variable, which is the list of folders the shell searches for programs."
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ --version",
+            "g++ (Ubuntu 13.2.0-23ubuntu4) 13.2.0",
+            "..."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The exact version text on your machine will differ; what matters is that the command runs and prints a version."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "language-standard",
+      "title": "4. Choosing the Language Standard",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A compiler can accept several versions of the language, and the version it uses by default depends on the compiler release. Recent GCC and Clang releases default to a GNU dialect of C++17, but relying on a default makes your project's meaning depend on whoever builds it. Professional projects therefore <strong>always state the standard explicitly</strong>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "-std=c++17, -std=c++20, -std=c++23", "text": " — select the ISO standard in GCC and Clang. Features not in the standard are not enabled by default extensions." },
+            { "strong": "-std=gnu++20", "text": " — the same standard plus GNU extensions. Code that compiles only in this mode is not portable C++." },
+            { "strong": "/std:c++20 (MSVC)", "text": " — the Microsoft equivalent. MSVC also needs /EHsc to enable standard exception handling, and /W4 for a high warning level." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The predefined macro <code>__cplusplus</code> records which standard is in force, and the program below prints it. It is a small, reliable way to confirm what your compiler is really doing."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "version_check.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    std::cout << \"__cplusplus = \" << __cplusplus << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ -std=c++17 version_check.cpp -o v && ./v",
+            "__cplusplus = 201703",
+            "$ g++ -std=c++20 version_check.cpp -o v && ./v",
+            "__cplusplus = 202002"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The values are fixed by the standard: <code>201103</code> for C++11, <code>201402</code> for C++14, <code>201703</code> for C++17, <code>202002</code> for C++20 and <code>202302</code> for C++23. One caveat: by default MSVC reports <code>199711</code> for historical compatibility, and prints the true value only when the flag <code>/Zc:__cplusplus</code> is given."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "first-build",
+      "title": "5. Compiling and Running, Stage by Stage",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The compiler driver can stop after any stage, which lets you inspect the intermediate products. Doing so once makes the translation model concrete. Using the earlier file <code>hello.cpp</code>:"
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ -std=c++20 -E hello.cpp -o hello.ii     # preprocess only",
+            "$ g++ -std=c++20 -S hello.cpp -o hello.s      # compile to assembly",
+            "$ g++ -std=c++20 -c hello.cpp -o hello.o      # compile to an object file",
+            "$ g++ hello.o -o hello                         # link",
+            "$ ./hello",
+            "Hello, World!"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Open <code>hello.ii</code> in an editor and you will find that a six-line program has grown to tens of thousands of lines. That is the text of the <code>&lt;iostream&gt;</code> header and everything it includes, pasted in by the preprocessor. This is the source of one of C++'s well-known costs: every translation unit that includes a large header must parse it again. Later chapters on modules and precompiled headers return to this point."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Normally you do not run the stages separately. The usual command is a single line, and the flags that matter most are summarized below."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Flag", "Meaning", "When to Use"],
+          "rows": [
+            ["-o name", "Name the output file", "Always, otherwise the default is a.out"],
+            ["-std=c++20", "Select the language standard", "Always, to make the build reproducible"],
+            ["-Wall -Wextra", "Enable a large set of useful warnings", "Always; treat warnings as defects"],
+            ["-Wpedantic", "Warn about code that is not strictly standard C++", "When portability matters"],
+            ["-g", "Include debugging information", "While developing and debugging"],
+            ["-O0 / -O2", "No optimization / standard optimization", "-O0 with debugging; -O2 for release builds"],
+            ["-c", "Compile only, do not link", "For multi-file builds"],
+            ["-I dir / -L dir / -lname", "Add a header search path / library search path / link a library", "When using external libraries"],
+            ["-DNAME=value", "Define a preprocessor macro from the command line", "Configuration, for example -DNDEBUG"],
+            ["-fsanitize=address,undefined", "Add run-time checks for memory errors and undefined behaviour", "In testing, never in final release builds"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A word on <code>-Wall</code>: despite its name, it does not enable all warnings; it enables a curated set that the compiler authors consider almost always worth heeding. <code>-Wextra</code> adds more. A recommended baseline for learning is therefore:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ Shell",
+          "label": "recommended_baseline",
+          "lines": [
+            "g++ -std=c++20 -Wall -Wextra -Wpedantic -g -fsanitize=address,undefined main.cpp -o app"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "multi-file",
+      "title": "6. Splitting a Program Across Files",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Real programs consist of many files. The convention is to separate the <strong>interface</strong>, what a module offers, from the <strong>implementation</strong>, how it works. The interface goes in a <em>header file</em> (<code>.h</code> or <code>.hpp</code>) containing declarations; the implementation goes in a <em>source file</em> (<code>.cpp</code>) containing definitions. Any file that wants to use the module includes the header."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "geometry.h",
+          "lines": [
+            "#pragma once",
+            "",
+            "int square(int x);",
+            "int cube(int x);"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "geometry.cpp",
+          "lines": [
+            "#include \"geometry.h\"",
+            "",
+            "int square(int x) { return x * x; }",
+            "int cube(int x)   { return x * x * x; }"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "main.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include \"geometry.h\"",
+            "",
+            "int main() {",
+            "    std::cout << square(5) << ' ' << cube(3) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ -std=c++20 -Wall -Wextra main.cpp geometry.cpp -o app",
+            "$ ./app",
+            "25 27"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here <code>main.cpp</code> and <code>geometry.cpp</code> are two separate translation units. When <code>main.cpp</code> is compiled, the compiler sees only the <em>declarations</em> in <code>geometry.h</code>; it checks that <code>square(5)</code> matches the declared signature and leaves a reference to the symbol for the linker. The line <code>#pragma once</code> is an <strong>include guard</strong>: it prevents the header from being processed twice in one translation unit, which would redeclare its contents. (The traditional portable alternative is the <code>#ifndef</code> / <code>#define</code> / <code>#endif</code> pattern.) Note the two forms of <code>#include</code>: angle brackets for system and library headers, quotes for your own."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Now omit <code>geometry.cpp</code> from the command. Every file you named compiles, but the linker cannot find the definitions:"
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ g++ -std=c++20 main.cpp -o app",
+            "/usr/bin/ld: ...: in function `main':",
+            "main.cpp:(.text+0x..): undefined reference to `square(int)'",
+            "main.cpp:(.text+0x..): undefined reference to `cube(int)'",
+            "collect2: error: ld returned 1 exit status"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program text is correct; the build is incomplete. This is the canonical <strong>linker error</strong>, and the fix is to supply the missing translation unit. The names in the message are the declared signatures, which is how you identify exactly which functions lack a definition."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "separate-compilation",
+      "title": "7. Separate Compilation and Why Build Systems Exist",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because each translation unit is compiled independently, you can compile files one at a time and link the results. In a project with hundreds of files this is essential: after changing one <code>.cpp</code>, only that file needs to be recompiled, not the whole program."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ Shell",
+          "label": "separate_compilation",
+          "lines": [
+            "g++ -std=c++20 -Wall -Wextra -c main.cpp     -o main.o",
+            "g++ -std=c++20 -Wall -Wextra -c geometry.cpp -o geometry.o",
+            "g++ main.o geometry.o -o app"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Doing this by hand does not scale. You would have to remember which files changed, which headers each file depends on (a change in <code>geometry.h</code> must trigger recompilation of both files that include it) and the correct order of commands. A <strong>build system</strong> automates exactly this bookkeeping by recording a dependency graph and rebuilding only what is out of date. The classic tool is <code>make</code>, driven by a <code>Makefile</code>. The standard modern approach is <strong>CMake</strong>, which does not build anything itself but generates the build files for make, Ninja or Visual Studio from one platform-independent description."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cmake",
+      "title": "8. A First CMake Project",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "CMake is not part of the C++ standard, but it has become the de facto standard for portable projects, and nearly every open-source C++ library supports it. A minimal description of our project is shown below."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ CMake",
+          "label": "CMakeLists.txt",
+          "lines": [
+            "cmake_minimum_required(VERSION 3.16)",
+            "project(Geometry LANGUAGES CXX)",
+            "",
+            "set(CMAKE_CXX_STANDARD 20)",
+            "set(CMAKE_CXX_STANDARD_REQUIRED ON)",
+            "set(CMAKE_CXX_EXTENSIONS OFF)",
+            "",
+            "add_executable(app main.cpp geometry.cpp)",
+            "",
+            "if (MSVC)",
+            "    target_compile_options(app PRIVATE /W4)",
+            "else()",
+            "    target_compile_options(app PRIVATE -Wall -Wextra -Wpedantic)",
+            "endif()"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ cmake -S . -B build",
+            "$ cmake --build build",
+            "$ ./build/app",
+            "25 27"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "CMAKE_CXX_STANDARD 20", "text": " — requests C++20; CMake translates it into the correct flag for whichever compiler is in use (-std=c++20 or /std:c++20)." },
+            { "strong": "CMAKE_CXX_STANDARD_REQUIRED ON", "text": " — fail the configuration if the compiler cannot provide the standard, instead of silently falling back to an older one." },
+            { "strong": "CMAKE_CXX_EXTENSIONS OFF", "text": " — use -std=c++20 rather than -std=gnu++20, keeping the code portable." },
+            { "strong": "add_executable(app ...)", "text": " — declares a target named app built from the listed sources. CMake works out the dependencies on headers by itself." },
+            { "strong": "-S . -B build", "text": " — the source directory is the current one and generated files go in a separate build directory, so your source tree stays clean. This is called an out-of-source build." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Run <code>cmake --build build</code> a second time without changing anything and nothing is recompiled; edit only <code>geometry.cpp</code> and only that file is rebuilt. This is the practical payoff of the dependency graph described in the previous section."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-failures",
+      "title": "9. Setup Problems Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Most setup problems fall into a small number of categories. Classify the message by the stage in which it appears: shell, preprocessor, compiler or linker."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "\"g++: command not found\" or \"'g++' is not recognized\" (shell)", "text": " — the compiler is not installed, or its directory is not on PATH. Reinstall, or on Windows open the correct developer prompt, and re-check with g++ --version." },
+            { "strong": "\"fatal error: foo.h: No such file or directory\" (preprocessor)", "text": " — the header cannot be found. Check the spelling and the path; for your own headers use quotes, and add an include directory with -I if the header lives elsewhere." },
+            { "strong": "\"'cout' was not declared in this scope\" (compiler)", "text": " — missing #include <iostream>, or the name was not written as std::cout." },
+            { "strong": "\"undefined reference to `foo()'\" (linker)", "text": " — a declared function has no definition in the linked files. Add the missing .cpp file to the command or the CMake target, or link the required library with -l." },
+            { "strong": "\"multiple definition of `foo()'\" (linker)", "text": " — the same function was defined in more than one translation unit, typically because a function body was placed in a header without inline. Move the body to a .cpp file or mark it inline." },
+            { "strong": "Using gcc instead of g++", "text": " — the command gcc main.cpp will compile the file as C++, since the extension is .cpp, but it does not link the C++ standard library, so you get a long list of undefined references to std:: names. Use g++ (or clang++) for C++, because the driver then links libstdc++ or libc++ automatically." },
+            { "strong": "Old compiler, new feature", "text": " — an error such as 'concepts' or 'std::format' not found on a correct program usually means the compiler or standard library predates the feature. Check g++ --version, and pass -std=c++20 or higher." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "editors-debugging",
+      "title": "10. Editors, IDEs and the Debugger",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An editor and a compiler are separate things. Common choices are <strong>Visual Studio Code</strong> with the clangd or C/C++ extension (lightweight, cross-platform), <strong>CLion</strong> (an IDE with built-in CMake support), and <strong>Visual Studio</strong> on Windows (full debugger and MSVC integration). The choice affects comfort, not the language: the same CMake project opens in all of them. Start with whichever you can configure to show the compiler's diagnostics clearly, and learn to build from a terminal as well, since servers and continuous-integration systems have no graphical editor."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Learn a debugger early. Compile with <code>-g</code> (and normally <code>-O0</code> so variables are not optimized away), then run <code>gdb ./app</code> or <code>lldb ./app</code>. The basic commands are the same idea in both: set a breakpoint (<code>break main</code>), run, step through lines, print variables and display the call stack (<code>bt</code> in gdb). Watching a variable change line by line teaches the abstract machine of the previous chapter more effectively than any description."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>About the live editor on this page.</strong> The editor embedded in these lessons sends your program to an online judge that uses an older GCC (version 9.x). It is excellent for short experiments, but code requiring newer features, for example C++20 concepts or <code>std::format</code>, may not compile there even though it is perfectly valid. For anything beyond small exercises, use your own compiler."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "11. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below prints the sizes of several fundamental types and the language standard in force. Predict the output on a typical 64-bit Linux system, then run it and compare. (Type sizes are implementation-defined, so your result may differ on another platform; the point is to observe, not to memorize.)"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "env_report.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    std::cout << \"standard   : \" << __cplusplus << '\\n';",
+            "    std::cout << \"sizeof int : \" << sizeof(int) << '\\n';",
+            "    std::cout << \"sizeof long: \" << sizeof(long) << '\\n';",
+            "    std::cout << \"sizeof ptr : \" << sizeof(void*) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "standard   : 202002",
+            "sizeof int : 4",
+            "sizeof long: 8",
+            "sizeof ptr : 8"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The output above corresponds to compilation with <code>-std=c++20</code> on 64-bit Linux. On 64-bit Windows, <code>sizeof(long)</code> is 4, because Windows uses a different data model, a reminder that sizes are not fixed by the language. Try changing the <code>-std</code> value and observe the first line change."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nint main() {\n    std::cout << \"standard   : \" << __cplusplus << '\\n';\n    std::cout << \"sizeof int : \" << sizeof(int) << '\\n';\n    std::cout << \"sizeof long: \" << sizeof(long) << '\\n';\n    std::cout << \"sizeof ptr : \" << sizeof(void*) << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "12. Professional Habits from Day One",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📌", "title": "State the Standard", "text": "Always pass -std=c++17 or higher explicitly, or set CMAKE_CXX_STANDARD. A build that depends on a compiler's default is not reproducible." },
+            { "icon": "🔔", "title": "Enable Warnings and Read Them", "text": "Build with -Wall -Wextra (MSVC: /W4). A warning is the compiler pointing at suspicious code. Fix the cause instead of silencing it." },
+            { "icon": "🧪", "title": "Test with Sanitizers", "text": "During development add -fsanitize=address,undefined. Many memory errors and cases of undefined behaviour are then reported with the exact line." },
+            { "icon": "🗂️", "title": "Keep Declarations and Definitions Apart", "text": "Put declarations in headers with include guards and definitions in .cpp files, except for templates and inline functions." },
+            { "icon": "🏗️", "title": "Use a Build System", "text": "Move to CMake as soon as a project has more than one file. Build out of source in a separate directory." },
+            { "icon": "🔍", "title": "Read the First Error", "text": "Later messages are often consequences of the first. Fix errors from the top, and rebuild after each fix." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between a compiler and a linker?",
+              "a": "The compiler translates one translation unit at a time into an object file, checking syntax and types; references to functions or variables defined elsewhere remain unresolved symbols. The linker combines the object files and libraries into one executable and matches every symbol use with exactly one definition. Hence 'expected ;' is a compiler error and 'undefined reference' is a linker error.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why does gcc main.cpp often fail with undefined references to std:: names, while g++ main.cpp succeeds?",
+              "a": "Both commands compile a .cpp file as C++, but the gcc driver does not add the C++ standard library to the link step, whereas g++ does. Without libstdc++ the linker cannot resolve symbols such as std::cout. For C++ programs, invoke the C++ driver (g++ or clang++), or add -lstdc++ explicitly.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. What is the difference between -std=c++20 and -std=gnu++20?",
+              "a": "-std=c++20 selects the ISO C++20 standard and disables GNU extensions that conflict with it. -std=gnu++20 selects C++20 plus the compiler's GNU extensions. Code that relies on extensions compiles only in the gnu mode and is not portable to other compilers.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is a translation unit?",
+              "a": "A translation unit is a source file after preprocessing, that is, the .cpp file together with all the headers it includes, expanded textually. It is the unit that the compiler processes on its own. The linker later combines the object files produced from the translation units.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. What is the purpose of an include guard?",
+              "a": "A header may be reached through several include paths in one translation unit. Without protection, its declarations would be processed twice, causing redefinition errors. An include guard (#pragma once, or an #ifndef / #define / #endif wrapper) makes the second inclusion have no effect. #pragma once is not in the ISO standard but is supported by all major compilers.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. What does -Wall do, and does it enable all warnings?",
+              "a": "-Wall enables a curated set of warnings that the compiler developers consider nearly always worthwhile, such as unused variables and likely mistakes in conditions. Despite its name it does not enable every warning; -Wextra and -Wpedantic add more. Good practice is to build with -Wall -Wextra and resolve every warning.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why do large C++ projects use a build system such as CMake?",
+              "a": "Because translation units are compiled independently, a build system records which files depend on which headers and recompiles only what changed, in the correct order. CMake additionally describes the project once in a platform-independent way and generates native build files for make, Ninja or Visual Studio, and handles the compiler-specific flags for the requested standard.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What are the main standard library implementations, and why does it matter?",
+              "a": "libstdc++ (GCC), libc++ (LLVM) and the MSVC STL. They implement the same standard but differ in version, in which new features are available and in internal details such as the ABI. Mixing code compiled against different standard libraries in one program can cause link errors or crashes, so a project should use one consistently.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. A program compiles with g++ -c main.cpp but fails when linked with g++ main.o -o app, reporting undefined reference to `helper(int)'. What is the likely cause, and what are two fixes?",
+              "a": "The compiler accepted the call because helper(int) is declared, but no linked object file contains its definition. Fix 1: compile the .cpp file that defines helper and add its object file to the link command. Fix 2, if helper lives in a library, link the library with -l and add -L for its directory. Also check that the signature of the definition exactly matches the declaration, since a mismatch creates a different symbol.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What does g++ -std=c++20 -E hello.cpp produce, and why is the result so long for a six-line program?",
+              "a": "-E stops after preprocessing and prints the translation unit. The result is long because #include <iostream> is replaced by the full text of that header and of every header it includes, which amounts to tens of thousands of lines. No code is compiled at that stage.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Two .cpp files include a header that contains the function body int twice(int x) { return 2 * x; } without inline. What error occurs and when?",
+              "a": "Each .cpp file compiles successfully, since each translation unit contains one definition. At link time the linker finds the same non-inline function defined in two object files and reports a multiple-definition error. This violates the One Definition Rule. Fix by marking the function inline, or by declaring it in the header and defining it in one .cpp file.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Why is it better to write -std=c++20 than to rely on the compiler's default?",
+              "a": "The default standard differs between compiler versions, so a project built without an explicit setting may compile on one machine and fail on another, or silently use different language rules. Stating the standard makes the build reproducible and documents the language level that the code requires.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "5. In the CMake file of Section 8, what changes if CMAKE_CXX_EXTENSIONS is ON?",
+              "a": "CMake then passes -std=gnu++20 instead of -std=c++20 to GCC and Clang. The compiler accepts GNU extensions, so non-portable code may compile unnoticed. With OFF, the build uses strict ISO C++, which helps keep the code portable to other compilers.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A beginner compiles with g++ -O2 and finds that the debugger skips lines and shows variables as 'optimized out'. Why, and what should they change?",
+              "a": "With optimization the compiler reorders, merges and removes code, and may keep values only in registers, so the executable no longer corresponds line by line to the source, as the as-if rule allows. For debugging, compile with -g -O0, or -Og, which optimizes without destroying debuggability, and use optimized builds only for measuring performance.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C++ environment is a toolchain, not a single program. The compiler driver coordinates the preprocessor, compiler, assembler and linker; the standard library supplies the types you use daily; the debugger and sanitizers let you observe and verify behaviour; and a build system keeps the process reproducible as a project grows. A student who knows which stage produced an error message can fix it in minutes, and that skill is worth more than any single flag."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Toolchain", "✅ Compiler, assembler, linker, standard library, debugger and build system work together"],
+            ["Compilers", "✅ GCC, Clang and MSVC implement one standard, each with its own library and release schedule"],
+            ["Language standard", "✅ Always state it: -std=c++20, /std:c++20 or CMAKE_CXX_STANDARD"],
+            ["Warnings", "✅ Build with -Wall -Wextra and treat warnings as defects"],
+            ["Translation unit", "✅ A .cpp file plus its includes; compiled alone, linked later"],
+            ["Compile vs link errors", "✅ 'Expected ;' is the compiler; 'undefined reference' is the linker"],
+            ["Build system", "✅ CMake describes the project once and rebuilds only what changed"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Install a compiler, confirm it with the version command, and reproduce every example of this chapter, including the deliberate linker error. Then convert the geometry project to CMake and add a third file. In the next chapter we begin the language itself, with the syntax of C++ programs: statements, variables, types and the basic structure of a function."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Which compiler should I install first?",
+        "a": "Use GCC (g++) on Linux or inside WSL, Apple Clang on macOS, and either MSVC through Visual Studio or MSYS2 GCC on Windows. All three implement modern C++ well. What matters more than the choice is that you set the language standard explicitly and enable warnings."
+      },
+      {
+        "q": "Do I need an IDE to learn C++?",
+        "a": "No. A text editor and a terminal are sufficient, and building from the command line teaches how the toolchain works. An editor such as VS Code with clangd, or an IDE such as CLion or Visual Studio, adds convenience through completion, navigation and an integrated debugger, but the language and the build process are the same."
+      },
+      {
+        "q": "What is the difference between g++ and gcc?",
+        "a": "Both are driver programs of the GNU Compiler Collection. g++ treats input files as C++ and automatically links the C++ standard library, whereas gcc chooses the language from the file extension but does not link the C++ library. Use g++ for C++ programs."
+      },
+      {
+        "q": "Is CMake mandatory?",
+        "a": "It is not part of the language, and you can build small programs with a single command. As soon as a project has several files or dependencies, a build system becomes practically necessary, and CMake is the most widely supported choice. Alternatives such as Meson and Bazel exist and are used in some organizations."
+      },
+      {
+        "q": "Why does my program compile on my laptop but fail on a friend's machine?",
+        "a": "Typical causes are different compiler versions or default standards, a feature missing from an older standard library, a different operating system with different type sizes, and non-portable GNU extensions. Specify the standard explicitly, build with warnings, and test with more than one compiler, which is routine in continuous-integration setups."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: What is C++?", "path": "/cpp/cpp-home/" },
+    "next": { "label": "Next: C++ Syntax →", "path": "/cpp/cpp-syntax/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Compile command", "dd": "g++ -std=c++20 -Wall -Wextra main.cpp -o app" },
+      { "dt": "Main compilers", "dd": "GCC, Clang, MSVC" },
+      { "dt": "Standard libraries", "dd": "libstdc++, libc++, MSVC STL" },
+      { "dt": "Compiler error vs linker error", "dd": "Expected ';' vs undefined reference" },
+      { "dt": "Build system", "dd": "CMake (with make or Ninja)" },
+      { "dt": "Check standard in use", "dd": "__cplusplus" }
+    ],
+    "tags": ["C++ Setup","g++","Clang","MSVC","Toolchain","Compiler Flags","-std=c++20","-Wall","Translation Unit","Header Files","Include Guard","Linker Errors","CMake","libstdc++","Sanitizers","gdb"]
+  }
+}

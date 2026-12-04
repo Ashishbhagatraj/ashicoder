@@ -1,0 +1,911 @@
+{
+  "meta": {
+    "title": "C++ Strings: C-Style Arrays, std::string, string_view, Input and UTF-8 | Ashi Coder",
+    "description": "A practical, in-depth guide to strings in C++: C-style character arrays and the null terminator, std::string creation and operations, safe access with at(), reading input with getline, converting strings and numbers, small string optimization, std::string_view, and why UTF-8 text such as Hindi breaks the idea that size() counts characters.",
+    "keywords": "c++ strings, std::string, c++ string functions, c-style string, char array null terminator, strlen vs sizeof, c++ getline cin problem, stoi exception, string_view, small string optimization, c++ string find substr, c++ utf-8 string, c++ string interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-strings/",
+    "ogTitle": "C++ Strings: std::string, C-Strings, string_view and UTF-8 | Ashi Coder",
+    "ogDescription": "Learn how C++ really stores and handles text: null terminators, std::string internals, safe access, input pitfalls, conversions and UTF-8, with the exact compiler and runtime errors you will meet.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-strings/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "17 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-04",
+    "schemaDateModified": "2026-12-04",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3700
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Strings" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔤 C++ Strings",
+    "title": "C++ Strings — Handling Text Without Getting Burned",
+    "subtitle": "C++ has two ways to hold text: the inherited C character array and the modern std::string. This chapter shows how each one works in memory, which operations you will use every day, how to read and convert text safely, and where strings quietly break, from missing terminators to Hindi text in UTF-8."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-04", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "17 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "two-string-worlds",
+      "title": "1. Two String Worlds Inside One Language",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most languages give you one string type. C++ gives you two, and beginners are often unsure which one they are holding. The first is the <strong>C-style string</strong>: a plain array of <code>char</code> whose end is marked by a zero byte. It comes from the C language, it is what string literals like <code>\"Ranchi\"</code> are made of, and it has no built-in length, no bounds checking and no automatic growth. The second is <strong><code>std::string</code></strong>, a class from the standard library that owns its characters, remembers its own length, grows on demand and cleans up after itself."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My rule for new code is blunt: <strong>use <code>std::string</code> unless a C API forces a <code>char*</code> on you</strong>. The usual argument for raw arrays is speed, but a <code>std::string</code> is a thin wrapper over the same bytes, and the cost you save is almost never the cost that matters. What the array costs you is correctness."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "I learned this on a review of a legacy billing module that a logistics client near Noida had inherited. Customer names were stored in <code>char customer[24]</code> and filled with <code>strcpy</code>. It ran for years, because names were short. Then a company registered under a 31-byte name arrived, the copy ran over the neighbouring invoice-amount field, and invoices began printing 0.00 on a Friday evening. Nothing crashed, no exception was thrown, and it took most of a day to find. Replacing the array with a <code>std::string</code> took ten minutes. Every hour of that day was paid for by a language feature that did not check anything."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "c-style-strings",
+      "title": "2. C-Style Strings: An Array Plus a Hidden Zero",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C-style string is a sequence of <code>char</code> values ending with the <strong>null terminator</strong>, the character <code>'\\0'</code> (numeric value 0). Functions such as <code>std::strlen</code> and <code>std::cout</code> have no other way of knowing where the text ends; they walk forward until they meet the zero. This is why a literal of five visible letters occupies six bytes."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "cstring_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <cstring>",
+            "",
+            "int main() {",
+            "    char city[] = \"Ranchi\";          // 7 bytes: R a n c h i and a hidden '\\0'",
+            "    const char* state = \"Jharkhand\";  // a pointer to read-only literal storage",
+            "",
+            "    std::cout << sizeof(city)  << ' ' << std::strlen(city)  << '\\n';",
+            "    std::cout << sizeof(state) << ' ' << std::strlen(state) << '\\n';",
+            "",
+            "    city[0] = 'M';                    // fine: city is our own writable copy",
+            "    std::cout << city << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "7 6",
+            "8 9",
+            "Manchi"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the first two output lines carefully, because this is the most common C-string confusion. For the array, <code>sizeof</code> is 7 (the whole array, terminator included) while <code>strlen</code> is 6 (characters before the terminator). For the pointer, <code>sizeof</code> gives the size of the <em>pointer itself</em>, 8 bytes on a typical 64-bit system, and says nothing about the text. The 8 in the output assumes a 64-bit platform."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Too small an array", "text": " — char buf[4] = \"Bihar\"; is rejected by GCC with an error such as initializer-string for 'char [4]' is too long. But strcpy into a too-small buffer compiles silently and overwrites memory." },
+            { "strong": "Forgotten terminator", "text": " — an array filled character by character without a final '\\0' makes cout and strlen read past its end until they happen to hit a zero byte. The output is garbage or a crash." },
+            { "strong": "Comparing with ==", "text": " — for two char pointers, == compares addresses, not contents. Whether two identical literals share an address is unspecified. Use std::strcmp, or better, std::string." },
+            { "strong": "Modifying a literal", "text": " — a string literal lives in read-only storage. Writing to it is undefined behaviour and usually a segmentation fault. Since C++11, char* p = \"abc\"; is ill-formed; declare it const char*." },
+            { "strong": "Adding two literals", "text": " — \"Hello \" + \"World\" does not concatenate. It tries to add two pointers and fails with: invalid operands of types 'const char [7]' and 'const char [6]' to binary 'operator+'." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "creating-std-string",
+      "title": "3. std::string: Creating and Initializing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Include <code>&lt;string&gt;</code> and you get a type with several constructors. The code below shows the ones you will use, plus the <code>s</code> literal suffix (C++14) that turns a literal into a real <code>std::string</code> on the spot."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "string_create.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "using namespace std::string_literals;   // enables the \"...\"s suffix (C++14)",
+            "",
+            "int main() {",
+            "    std::string a;                          // empty string",
+            "    std::string b{\"Kolkata\"};               // from a C-string",
+            "    std::string c(5, '*');                  // five copies of '*'",
+            "    std::string d = b.substr(0, 3) + \"-\" + std::to_string(700);",
+            "    auto e = \"Pune\"s + \" IT Park\";           // std::string + const char* works",
+            "",
+            "    std::cout << '[' << a << \"] \" << b << ' ' << c << ' ' << d << ' ' << e << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[] Kolkata ***** Kol-700 Pune IT Park"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Concatenation with <code>+</code> works as long as <strong>at least one side is a <code>std::string</code></strong>, which is exactly why <code>\"Pune\"s + \" IT Park\"</code> compiles and two bare literals do not. Appending with <code>+=</code> or <code>append()</code> is cheaper than repeated <code>a = a + b</code> because it grows the existing buffer instead of building a temporary."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>A brace trap.</strong> <code>std::string c(5, '*')</code> gives five asterisks, but <code>std::string c{5, '*'}</code> gives a string of <em>two</em> characters: the character with code 5 followed by '*'. Braces prefer the <code>std::initializer_list&lt;char&gt;</code> constructor whenever it is viable. The same rule made <code>std::vector&lt;int&gt;</code> behave differently in the previous chapter; for count-and-fill constructors, use parentheses."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Escape sequences", "text": " — \\n newline, \\t tab, \\\\ backslash, \\\" double quote, \\0 null character." },
+            { "strong": "Raw string literals (C++11)", "text": " — R\"(C:\\Users\\ashish\\logs)\" keeps backslashes exactly as written, which is a relief for Windows paths and regular expressions." },
+            { "strong": "Adjacent literals", "text": " — \"Tech\" \"Sustain\" written side by side are merged by the compiler into one literal; handy for splitting a long message across source lines." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "access-and-iteration",
+      "title": "4. Reading and Changing Characters Safely",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::string</code> offers two ways to reach the character at an index. <code>operator[]</code> does <strong>no bounds check</strong>: an index beyond the end is undefined behaviour. <code>at()</code> checks the index and throws <code>std::out_of_range</code> instead. During development I use <code>at()</code> so that a mistake is loud; in a loop whose bounds I have already proven, <code>[]</code> is fine."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "string_access.cpp",
+          "lines": [
+            "#include <cctype>",
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::string s{\"Mumbai\"};",
+            "    std::cout << s[0] << s.at(5) << ' ' << s.front() << s.back() << '\\n';",
+            "",
+            "    try {",
+            "        std::cout << s.at(20);",
+            "    } catch (const std::out_of_range& ex) {",
+            "        std::cout << ex.what() << '\\n';",
+            "    }",
+            "",
+            "    std::string title{\"c++ strings\"};",
+            "    for (char& ch : title) {",
+            "        // cast to unsigned char first: passing a negative char to toupper is undefined",
+            "        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));",
+            "    }",
+            "    std::cout << title << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Mi Mi",
+            "basic_string::at: __n (which is 20) >= this->size() (which is 6)",
+            "C++ STRINGS"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The wording of the exception message belongs to GCC's libstdc++; Clang with libc++ and MSVC phrase it differently, so never parse <code>what()</code> in program logic. If the exception is <em>not</em> caught, the program dies with <code>terminate called after throwing an instance of 'std::out_of_range'</code>, followed by the same text."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Note the range-based <code>for (char&amp; ch : title)</code>: the reference lets the loop modify the characters in place. Without the <code>&amp;</code> you would be changing a copy and the string would stay as it was. The <code>unsigned char</code> cast matters for the <code>&lt;cctype&gt;</code> functions (<code>toupper</code>, <code>isdigit</code>, and so on), which are only defined for values representable as <code>unsigned char</code>, or for EOF."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "everyday-toolkit",
+      "title": "5. The Everyday Toolkit: size, find, substr, replace, erase",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Real programs mostly slice and search text. The example below extracts a severity level and a message from a log line, the kind of parsing that appears in almost every backend job at a services company. Pay attention to the type of <code>pos</code>: <code>find</code> returns <code>std::size_t</code>, an <em>unsigned</em> type, and signals 'not found' with the constant <code>std::string::npos</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "log_parse.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::string line{\"2026-12-04 ERROR payment-gateway timeout after 30s\"};",
+            "",
+            "    std::size_t pos = line.find(\"ERROR\");",
+            "    if (pos == std::string::npos) {",
+            "        std::cout << \"no error entry\\n\";",
+            "        return 0;",
+            "    }",
+            "",
+            "    std::cout << \"pos=\" << pos << '\\n';",
+            "    std::cout << \"level=\" << line.substr(pos, 5) << '\\n';",
+            "    std::cout << \"rest=\" << line.substr(pos + 6) << '\\n';",
+            "",
+            "    line.replace(pos, 5, \"WARN\");   // replace 5 chars with 4: the string shrinks by one",
+            "    std::cout << line << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "pos=11",
+            "level=ERROR",
+            "rest=payment-gateway timeout after 30s",
+            "2026-12-04 WARN payment-gateway timeout after 30s"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Operation", "Call", "What to remember"],
+          "rows": [
+            ["Length", "s.size() or s.length()", "Identical; constant time. Returns an unsigned type."],
+            ["Empty test", "s.empty()", "Clearer than s.size() == 0."],
+            ["Append", "s += x;  s.append(x);  s.push_back(c);", "Amortized constant time per character."],
+            ["Insert / erase", "s.insert(pos, x);  s.erase(pos, n);", "Shifts the tail, so cost grows with string length."],
+            ["Substring", "s.substr(pos, n)", "Makes a copy. Throws out_of_range if pos is greater than size(); pos equal to size() gives an empty string."],
+            ["Search", "s.find(x);  s.rfind(x);  s.find_first_of(set)", "Return npos when nothing matches."],
+            ["Compare", "s == t;  s < t;  s.compare(t)", "Lexicographic by character code, so uppercase sorts before lowercase."],
+            ["C interface", "s.c_str();  s.data()", "Null-terminated pointer; becomes invalid once s is modified or destroyed."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Literal suffix \"text\"s", "C++14", "Needs using namespace std::string_literals;"],
+            ["std::string_view", "C++17", "Read-only window over characters; see section 9."],
+            ["s.starts_with(x), s.ends_with(x)", "C++20", "Before C++20 people wrote s.rfind(x, 0) == 0, which is correct but obscure."],
+            ["s.contains(x)", "C++23", "Many university labs still compile with C++17; check your -std= flag before using it."],
+            ["std::format", "C++20", "Library support arrived late: GCC 13 and recent MSVC have it, older toolchains do not."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A habit worth building: store the result of <code>find</code> in a <code>std::size_t</code> (or <code>auto</code>), never in an <code>int</code>. Storing it in an <code>int</code> appears to work because <code>npos</code> converts to -1, but it triggers <code>comparison of integer expressions of different signedness</code> under <code>-Wsign-compare</code> and breaks on strings longer than 2 GB."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "comparing-strings",
+      "title": "6. Comparing Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For <code>std::string</code>, the operators <code>==</code>, <code>!=</code>, <code>&lt;</code> and friends compare <strong>contents</strong>, character by character, in the order of the character codes. That makes the comparison case-sensitive: <code>\"Zebra\" &lt; \"apple\"</code> is true in ASCII because 'Z' (90) comes before 'a' (97). The library has no case-insensitive comparison. If you need one, convert both operands with <code>std::tolower</code> (using the <code>unsigned char</code> cast from section 4) or use a locale-aware tool."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The one case that still bites is mixing worlds. If both operands are <code>const char*</code>, the comparison is between <em>addresses</em>. The moment one side is a <code>std::string</code>, the other is converted and the contents are compared. When an interviewer shows <code>if (a == b)</code> on two char pointers and asks whether it works, this is the answer they want."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "string-input",
+      "title": "7. Getting Strings In: cin, getline and the Leftover Newline",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::cin &gt;&gt; name</code> reads one whitespace-delimited word, so a full name such as 'Anita Kumari' loses everything after the space. <code>std::getline(std::cin, name)</code> reads the whole line. The trouble starts when you mix the two. After <code>cin &gt;&gt; age</code>, the Enter key you pressed is still sitting in the input buffer as a newline character; the next <code>getline</code> reads up to that newline, finds it immediately, and returns an <strong>empty string</strong> without waiting for you to type anything."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "input_mix.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <limits>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    int age{};",
+            "    std::string fullName;",
+            "",
+            "    std::cout << \"Age: \";",
+            "    std::cin >> age;",
+            "    // discard the rest of the line, including the pending newline",
+            "    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');",
+            "",
+            "    std::cout << \"Full name: \";",
+            "    std::getline(std::cin, fullName);",
+            "",
+            "    std::cout << fullName << \" is \" << age << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ ./input_mix",
+            "Age: 29",
+            "Full name: Anita Kumari",
+            "Anita Kumari is 29"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Remove the <code>ignore</code> line and the last line prints ' is 29' with an empty name. A shorter alternative is <code>std::getline(std::cin &gt;&gt; std::ws, fullName);</code>, which skips leading whitespace, but it also swallows leading spaces that were deliberate. Another robust option is to read <em>everything</em> with <code>getline</code> and convert numbers yourself, which is the approach competitive-programming judges and automated test harnesses tend to reward."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "strings-and-numbers",
+      "title": "8. Strings and Numbers: stoi, to_string and What They Throw",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::to_string(n)</code> turns a number into text and never fails. The reverse direction, <code>std::stoi</code>, <code>std::stol</code>, <code>std::stod</code> and relatives, can fail in two different ways, and a surprising number of beginner programs handle neither."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "parse_numbers.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::string inputs[] = {\"418\", \"12abc\", \"abc\", \"99999999999\"};",
+            "",
+            "    for (const std::string& t : inputs) {",
+            "        try {",
+            "            std::size_t used{};",
+            "            int v = std::stoi(t, &used);",
+            "            std::cout << t << \" -> \" << v << \" (used \" << used << \" chars)\\n\";",
+            "        } catch (const std::invalid_argument&) {",
+            "            std::cout << t << \" -> invalid_argument\\n\";",
+            "        } catch (const std::out_of_range&) {",
+            "            std::cout << t << \" -> out_of_range\\n\";",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "418 -> 418 (used 3 chars)",
+            "12abc -> 12 (used 2 chars)",
+            "abc -> invalid_argument",
+            "99999999999 -> out_of_range"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two lessons sit in that output. First, <code>\"12abc\"</code> is <em>accepted</em> and yields 12: <code>stoi</code> parses a leading number and stops at the first character it cannot use. If you want to reject trailing junk, pass the second argument and check that <code>used == t.size()</code>. Second, an uncaught failure ends the program with <code>terminate called after throwing an instance of 'std::invalid_argument'</code> and <code>what():  stoi</code>. For hot paths, such as parsing millions of records, <code>std::from_chars</code> (C++17, header <code>&lt;charconv&gt;</code>) avoids exceptions and allocation, and reports failure through a return value."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "9. Under the Hood: SSO, Capacity and the ABI Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::string</code> object is small: a pointer, a size and a capacity or a local buffer. Short strings do not touch the heap at all. This optimization, <strong>small string optimization (SSO)</strong>, stores the characters inside the object itself. The standard does not require it, but all three major implementations do it, with different limits."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Implementation", "sizeof(std::string), 64-bit", "Characters stored without heap allocation"],
+          "rows": [
+            ["GCC libstdc++ (new ABI)", "32 bytes", "15"],
+            ["Clang libc++", "24 bytes", "22"],
+            ["MSVC (Release build)", "32 bytes", "15"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "sso_peek.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::string s;",
+            "    std::cout << sizeof(s) << ' ' << s.capacity() << '\\n';",
+            "",
+            "    for (int i = 0; i < 16; ++i) {",
+            "        s.push_back('x');           // the 16th character no longer fits inline",
+            "    }",
+            "    std::cout << s.capacity() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "32 15",
+            "30"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the result with GCC on x86-64; other libraries print other numbers, which is the point of showing the table. When the 16th character arrived, libstdc++ allocated a heap buffer of twice the old capacity. If you know the final size, call <code>s.reserve(n)</code> once and avoid the repeated reallocation. Practically, SSO explains why returning short strings by value is cheap, and why copying a long string is a real cost that deserves a <code>const std::string&amp;</code> or a move."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>An ABI trap I have seen on Linux build servers.</strong> Before GCC 5, libstdc++ used a copy-on-write string with a different layout. Today's default is the 'new' ABI, selected by the macro <code>_GLIBCXX_USE_CXX11_ABI</code>. If you link your code against a prebuilt library compiled with the other setting, the build can fail with undefined reference errors that mention <code>std::__cxx11::basic_string</code> in one object file and plain <code>std::basic_string</code> in another. The fix is to make the whole project agree on one setting, not to hunt for a missing function."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "string-view",
+      "title": "10. std::string_view: A Cheap Read-Only Window (C++17)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function that only <em>reads</em> text used to have an awkward choice: take <code>const std::string&amp;</code> and force callers holding a literal to build a temporary string, or take <code>const char*</code> and lose the length. <code>std::string_view</code> solves this. It is just a pointer and a length: no allocation, no copying, and it accepts a literal, a <code>std::string</code> or a character array alike."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "pincode_check.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <cctype>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <string_view>",
+            "",
+            "// An Indian PIN code has six digits and does not start with 0.",
+            "bool isPincode(std::string_view s) {",
+            "    if (s.size() != 6 || s[0] == '0') return false;",
+            "    return std::all_of(s.begin(), s.end(),",
+            "                       [](unsigned char c) { return std::isdigit(c) != 0; });",
+            "}",
+            "",
+            "int main() {",
+            "    std::string fromUser{\"800001\"};",
+            "    std::cout << isPincode(fromUser) << ' '        // std::string, no copy",
+            "              << isPincode(\"110001\") << ' '        // literal, no temporary string",
+            "              << isPincode(\"012345\") << ' '        // leading zero",
+            "              << isPincode(\"12A456\") << '\\n';      // a letter inside",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 1 0 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The price of a view is that it <strong>does not own</strong> the characters. If the underlying string dies, the view dangles. The classic mistake is <code>std::string_view v = std::string(\"pune\");</code>: the temporary is destroyed at the end of that statement, and every later use of <code>v</code> is undefined behaviour that frequently still 'works' in a debug build. Likewise, never return a view of a local <code>std::string</code>. The rule I give juniors: <strong>use <code>string_view</code> for function parameters, and <code>std::string</code> for anything you store.</strong> One more caveat: a <code>string_view</code> is not guaranteed to be null-terminated, so do not hand its <code>data()</code> to a C function that expects a terminator."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "utf8",
+      "title": "11. Strings Are Bytes: UTF-8, Hindi Text and size()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::string</code> stores <code>char</code> values, that is, <strong>bytes</strong>. It has no idea what encoding you use. If your source file and terminal use UTF-8, as is the norm on Linux and macOS, then a Hindi word is stored as several bytes per letter, and <code>size()</code> counts bytes, not letters. For an Indian product team handling names, addresses and regional-language content, this is not an edge case; it is the first bug the QA team will file."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "utf8_length.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "// Counts code points by skipping UTF-8 continuation bytes (bit pattern 10xxxxxx).",
+            "std::size_t countCodePoints(const std::string& s) {",
+            "    std::size_t n = 0;",
+            "    for (unsigned char ch : s) {",
+            "        if ((ch & 0xC0) != 0x80) ++n;",
+            "    }",
+            "    return n;",
+            "}",
+            "",
+            "int main() {",
+            "    std::string hindi = \"नमस्ते\";",
+            "    std::string english = \"Delhi\";",
+            "",
+            "    std::cout << hindi   << \": bytes=\" << hindi.size()",
+            "              << \", code points=\" << countCodePoints(hindi) << '\\n';",
+            "    std::cout << english << \": bytes=\" << english.size()",
+            "              << \", code points=\" << countCodePoints(english) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "नमस्ते: bytes=18, code points=6",
+            "Delhi: bytes=5, code points=5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The word नमस्ते consists of six code points (न, म, स, the virama ्, त and the vowel sign े), and each of them needs three bytes in UTF-8, giving 18. Even <code>countCodePoints</code> is not the number of symbols a reader sees on screen, because the virama joins स and त into one visual unit. Correct handling of 'user-perceived characters' needs a Unicode library such as ICU; the standard library does not provide one."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Reversing or truncating by bytes", "text": " — reversing a UTF-8 std::string with std::reverse scrambles multi-byte letters into invalid sequences. Cutting with substr(0, 10) can slice a letter in half." },
+            { "strong": "MSVC source encoding", "text": " — Visual C++ may read a UTF-8 file without a BOM as the local code page, garbling the literal. Compile with /utf-8." },
+            { "strong": "C++20 and u8 literals", "text": " — in C++20 the type of u8\"...\" changed to const char8_t[], so std::string s = u8\"नमस्ते\"; no longer compiles. Plain literals in a UTF-8 source file remain the portable choice for std::string." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "12. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC wording)", "Typical cause", "Fix"],
+          "rows": [
+            ["error: 'string' was not declared in this scope; did you mean 'std::string'?", "Missing std:: prefix or missing #include <string>", "Add the include, qualify the name."],
+            ["error: invalid operands of types 'const char [7]' and 'const char [6]' to binary 'operator+'", "Adding two string literals", "Make one operand a std::string, or use the s suffix."],
+            ["what(): basic_string::at: __n (which is 20) >= this->size() (which is 6)", "at() with an index past the end", "Check the index against size() first."],
+            ["what(): basic_string::substr: __pos (which is 9) > this->size() (which is 6)", "substr starting beyond the end, often from an unchecked find()", "Test the find() result against npos."],
+            ["what(): basic_string: construction from null is not valid (older GCC: basic_string::_M_construct null not valid)", "Building a std::string from a null char*, such as the result of getenv for a missing variable", "Check the pointer before constructing."],
+            ["warning: comparison of integer expressions of different signedness: 'int' and 'std::__cxx11::basic_string<char>::size_type'", "An int loop counter compared with size()", "Use std::size_t, or a range-based for loop."],
+            ["terminate called after throwing an instance of 'std::invalid_argument'  what():  stoi", "stoi on text with no leading digits", "Catch the exception or validate first."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Many of these are runtime failures rather than compile errors, which is the lesson of the whole chapter: with strings, a program that compiles cleanly is only the first checkpoint. Build with <code>-Wall -Wextra</code> and, during testing, with <code>-fsanitize=address,undefined</code>, which turns silent buffer overruns and invalid reads into immediate, readable reports."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "13. Try It Yourself: A Palindrome Checker",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A palindrome check is a favourite warm-up question in campus placement rounds and in first-level screens at service companies. The version below ignores case, spaces and punctuation, which combines most of this chapter: iteration, <code>&lt;cctype&gt;</code> with the safe cast, <code>push_back</code>, <code>const std::string&amp;</code> parameters and an algorithm from the standard library. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "palindrome.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <cctype>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "bool isPalindrome(const std::string& text) {",
+            "    std::string cleaned;",
+            "    for (unsigned char ch : text) {",
+            "        if (std::isalnum(ch)) {",
+            "            cleaned.push_back(static_cast<char>(std::tolower(ch)));",
+            "        }",
+            "    }",
+            "    // compare the first half with the second half read backwards",
+            "    return std::equal(cleaned.begin(), cleaned.begin() + cleaned.size() / 2,",
+            "                      cleaned.rbegin());",
+            "}",
+            "",
+            "int main() {",
+            "    std::string tests[] = {\"Madam, I'm Adam\", \"Bihar\"};",
+            "    std::cout << std::boolalpha;",
+            "    for (const std::string& t : tests) {",
+            "        std::cout << '[' << t << \"] -> \" << isPalindrome(t) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[Madam, I'm Adam] -> true",
+            "[Bihar] -> false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The cleaned form of the first sentence is <code>madamimadam</code>, eleven characters, so the first five are compared with the last five read backwards and the middle letter takes care of itself. An interviewer will often follow up by asking you to do it <em>without</em> building the extra string: the answer is two indices moving towards each other, skipping non-alphanumeric characters."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <algorithm>\n#include <cctype>\n#include <iostream>\n#include <string>\n\nbool isPalindrome(const std::string& text) {\n    std::string cleaned;\n    for (unsigned char ch : text) {\n        if (std::isalnum(ch)) {\n            cleaned.push_back(static_cast<char>(std::tolower(ch)));\n        }\n    }\n    return std::equal(cleaned.begin(), cleaned.begin() + cleaned.size() / 2,\n                      cleaned.rbegin());\n}\n\nint main() {\n    std::string tests[] = {\"Madam, I'm Adam\", \"Bihar\"};\n    std::cout << std::boolalpha;\n    for (const std::string& t : tests) {\n        std::cout << '[' << t << \"] -> \" << isPalindrome(t) << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "14. Habits That Keep String Code Out of Trouble",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🧰", "title": "Default to std::string", "text": "Reach for char arrays only at the boundary of a C API. Inside your own code, a std::string removes the whole class of overflow and missing-terminator bugs." },
+            { "icon": "🔍", "title": "Use at() While Debugging", "text": "An out-of-range at() fails loudly with a message. Keep [] for loops whose bounds you have already proven." },
+            { "icon": "👓", "title": "string_view for Read-Only Parameters", "text": "It accepts literals, strings and arrays without copying. Never store one beyond the lifetime of the string it points into." },
+            { "icon": "📦", "title": "reserve() When You Know the Size", "text": "Building a 40,000-character report in a loop? One reserve call avoids a series of reallocations and copies." },
+            { "icon": "🔡", "title": "Cast Before cctype", "text": "Pass static_cast<unsigned char>(ch) to toupper, tolower, isdigit and isalpha. A negative char value is undefined behaviour." },
+            { "icon": "🚫", "title": "Retire strcpy and sprintf", "text": "They cannot see the destination size. Use std::string, snprintf with the buffer size, or std::format where your toolchain supports C++20." },
+            { "icon": "⚡", "title": "from_chars on Hot Paths", "text": "For parsing numbers in bulk, std::from_chars avoids exceptions and allocation. stoi is still the right choice for simple, infrequent input." },
+            { "icon": "🌏", "title": "Plan for UTF-8 Early", "text": "If names, addresses or messages can contain Hindi, Tamil or Bengali text, never assume one byte per letter. Use a Unicode library for anything beyond storing and printing." },
+            { "icon": "🧪", "title": "Test with Sanitizers", "text": "Run test builds with -fsanitize=address,undefined. Buffer overruns that print 0.00 on an invoice become immediate, readable failures." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "15. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In Indian hiring, string questions come up at every level, from the written aptitude-plus-coding round of the large service companies to the first technical screen at product companies. Reversing a string, checking palindromes and anagrams, and counting character frequency are routine. What distinguishes a strong answer in the C++ rounds is explaining the <em>memory</em> behind the code, which is exactly what the questions below test."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between a C-style string and std::string?",
+              "a": "A C-style string is a char array terminated by '\\0'; it has no stored length, no bounds checking and does not grow. std::string is a class that owns its buffer, stores its size and capacity, grows automatically, supports operators like + and ==, and releases its memory in its destructor. Prefer std::string in application code and use C-strings only where an external C interface demands them.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. For char s[] = \"Gaya\"; what are sizeof(s) and strlen(s)? What if s is declared as const char* s?",
+              "a": "For the array, sizeof(s) is 5 (four letters plus the terminator) and strlen(s) is 4. For a const char* pointer, strlen is still 4, but sizeof(s) is the size of the pointer, typically 8 on a 64-bit platform, because sizeof does not know what the pointer points to.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why does \"Hello \" + \"World\" not compile, and how do you fix it?",
+              "a": "Both operands are const char arrays that decay to pointers, and there is no operator+ for two pointers. GCC reports invalid operands of types 'const char [7]' and 'const char [6]' to binary 'operator+'. Make at least one operand a std::string: std::string(\"Hello \") + \"World\", or use the s suffix in C++14.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is the difference between operator[] and at()?",
+              "a": "operator[] performs no bounds check, so an invalid index is undefined behaviour. at() checks the index and throws std::out_of_range. Use at() where input is untrusted or while debugging, and [] in tight loops whose indices are already guaranteed.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. After cin >> age, why does getline return an empty string, and how do you fix it?",
+              "a": "The extraction operator stops at whitespace and leaves the newline from the Enter key in the buffer. The following getline reads up to that newline and returns at once with an empty string. Discard the leftover with std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n') before calling getline, or read every input with getline and convert afterwards.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is small string optimization?",
+              "a": "SSO stores short strings inside the std::string object itself instead of allocating heap memory. It is not mandated by the standard but is used by all major implementations; the inline capacity is 15 characters in libstdc++ and MSVC and 22 in libc++. It makes short strings cheap to create and copy, and it is one reason pointers and references into a string become invalid when it is moved or modified.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. When should a function take std::string_view instead of const std::string&?",
+              "a": "When the function only reads the text. string_view accepts literals, std::string objects and char arrays without creating a temporary std::string or copying. The cost is that it does not own the data, so it must not outlive the underlying string, and it is not guaranteed to be null-terminated. Store std::string; pass string_view.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. Why can s.size() differ from the number of letters a user sees?",
+              "a": "std::string stores bytes. In UTF-8, characters outside ASCII take two to four bytes; each Devanagari letter, for example, takes three. So size() counts bytes, code points need decoding, and what a user perceives as one character may be several code points. Correct length, reversing and slicing of such text need a Unicode-aware library.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. What is the lifetime of the pointer returned by c_str()?",
+              "a": "It points into the string's own buffer and stays valid only until the string is modified or destroyed. Storing the pointer and then appending to the string can leave it dangling, since the buffer may be reallocated. Since C++11, c_str() and data() both return a null-terminated sequence.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "16. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? std::string s{\"abc\"}; s += 'd'; s.insert(1, \"XY\"); std::cout << s;",
+              "a": "It prints aXYbcd. The += makes the string abcd, and insert(1, \"XY\") places XY before the character at index 1, shifting 'b', 'c' and 'd' to the right.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Why does this fail to compile, and how would you repair it? std::string greeting = \"Hi \" + \"there\";",
+              "a": "Both operands are string literals, which decay to const char pointers, and two pointers cannot be added. Make one of them a std::string, for example std::string greeting = std::string(\"Hi \") + \"there\"; or use \"Hi \"s + \"there\" with the s suffix.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is the difference in length between std::string p(3, 'a'); and std::string q{3, 'a'};?",
+              "a": "p has three characters: aaa. q has two: the character whose code is 3, followed by 'a', because braces prefer the initializer_list<char> constructor. The parentheses form calls the count-and-fill constructor.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. What is printed? std::string s{\"Kolkata\"}; std::cout << s.substr(3, 100) << ' ' << (s.find('z') == std::string::npos);",
+              "a": "It prints kata 1. substr(3, 100) starts at index 3 and takes at most 100 characters, so it stops at the end of the string without an error. find('z') finds nothing and returns npos, so the comparison is true, which prints as 1.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Write a function that reverses a std::string in place without creating a second string, and explain what it does to a UTF-8 Hindi word.",
+              "a": "Use two indices: swap s[i] and s[j] while i < j, moving i forward and j backward; or call std::reverse(s.begin(), s.end()). It runs in linear time with constant extra space. On UTF-8 text it reverses bytes, not letters, so each multi-byte character is reordered internally and the result is invalid UTF-8. Correct reversal needs decoding into code points, or a Unicode library for grapheme clusters.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A program reads 'Rahul Verma' with std::cin >> name. What does name contain, and what is left in the input?",
+              "a": "name contains Rahul. The extraction stops at the first whitespace, so ' Verma' and the newline remain in the input buffer, and the next read operation will consume them. Use std::getline(std::cin, name) to read the whole line.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "7. Find the bug: std::string_view v = std::string(\"pune\"); std::cout << v; Explain why it can appear to work and how to fix it.",
+              "a": "The temporary std::string is destroyed at the end of the first statement, so v refers to freed memory and printing it is undefined behaviour. With SSO the characters may physically remain in the stack slot for a while, which is why it often seems to work, especially in debug builds. Fix it by keeping the owner alive: std::string owner{\"pune\"}; std::string_view v = owner; or simply initialize the view from a literal.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "17. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ strings reward a clear mental model. A C-style string is an array that ends with a zero byte and trusts you completely. A <code>std::string</code> is an owning object that tracks its size, grows when needed and, for short text, avoids the heap altogether. A <code>std::string_view</code> is a borrowed window that is cheap precisely because it owns nothing. Underneath all three, text is bytes, which is why Hindi, and any non-ASCII text, needs deliberate handling. Know which of the three you are holding, and most string bugs stop being mysterious."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["C-style string", "✅ char array ending in '\\0'; sizeof and strlen differ; no bounds checks; compare with strcmp, not =="],
+            ["std::string", "✅ Owns its characters, knows its size, grows automatically; the default choice for text"],
+            ["Access", "✅ at() throws out_of_range; [] does not check; cast to unsigned char before cctype functions"],
+            ["Searching", "✅ find returns size_t; always compare with std::string::npos"],
+            ["Input", "✅ cin >> stops at whitespace; mixing with getline needs cin.ignore"],
+            ["Conversion", "✅ stoi throws invalid_argument and out_of_range, and accepts a numeric prefix"],
+            ["string_view", "✅ Non-owning, read-only; great for parameters, dangerous when stored"],
+            ["Encoding", "✅ size() counts bytes; UTF-8 letters outside ASCII take several"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small program that reads a full name and a PIN code with <code>getline</code>, validates the PIN with a <code>string_view</code> function, converts the age with <code>stoi</code> inside a <code>try</code> block, and prints the name in upper case. Then feed it hostile input: an empty line, a 40-character name, letters where digits belong, and a Hindi name. Every failure you provoke here is one you will not meet for the first time in production. In the next chapter we move to numbers, <code>&lt;cmath&gt;</code> and the quirks of floating-point arithmetic."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is std::string null-terminated?",
+        "a": "Yes, in practice and, since C++11, by guarantee: c_str() and data() return a pointer to a null-terminated sequence. But the string can also contain embedded '\\0' characters as ordinary data, in which case C functions that stop at the first zero will see only a prefix. A std::string_view, in contrast, carries no such guarantee."
+      },
+      {
+        "q": "What is the difference between size() and length()?",
+        "a": "None. They return the same value, the number of char elements. size() exists so that std::string offers the same interface as other containers, and length() is the older, more natural name for text. Pick one and use it consistently."
+      },
+      {
+        "q": "How do I split a string on a delimiter?",
+        "a": "The classic approach is std::istringstream with std::getline(stream, part, ','), which reads one piece at a time up to the delimiter. Alternatively, loop with find and substr, advancing the start position after each hit. C++20 adds std::views::split for the same job in a range pipeline. In every approach, decide in advance what you want for empty pieces such as the one between two commas."
+      },
+      {
+        "q": "Is string comparison in C++ case-sensitive?",
+        "a": "Yes. == and < compare character codes, so \"Delhi\" and \"delhi\" are different, and uppercase letters sort before lowercase in ASCII. For case-insensitive comparison, convert both strings with std::tolower (applied to unsigned char values) before comparing, or use a Unicode-aware library for non-English text."
+      },
+      {
+        "q": "How do I convert a std::string to upper case?",
+        "a": "Loop over the characters with a reference and apply std::toupper to each, casting to unsigned char first, or use std::transform with a lambda that does the same. This works for ASCII. For letters outside ASCII, such as accented Latin or Devanagari, toupper on single bytes is not the right tool and a Unicode library is required."
+      },
+      {
+        "q": "Does std::string work with Hindi or other Indian-language text?",
+        "a": "It can store and print it, provided the source file, compiler and terminal all use UTF-8. What it cannot do is treat each letter as one element: size() and indexing operate on bytes, so length, reversal and slicing give wrong results. For real text processing, use a library such as ICU or Boost.Locale on top of std::string."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Operators", "path": "/cpp/cpp-user-input/" },
+    "next": { "label": "Next: C++ Math →", "path": "/cpp/cpp-booleans/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header", "dd": "#include <string>" },
+      { "dt": "Create", "dd": "std::string s{\"text\"};" },
+      { "dt": "Length", "dd": "s.size()  (bytes, not letters)" },
+      { "dt": "Safe access", "dd": "s.at(i) throws out_of_range" },
+      { "dt": "Read a line", "dd": "std::getline(std::cin, s);" },
+      { "dt": "Number to text", "dd": "std::to_string(n)" },
+      { "dt": "Text to number", "dd": "std::stoi(s)  (may throw)" },
+      { "dt": "Not found", "dd": "std::string::npos" }
+    ],
+    "tags": ["C++ Strings","std::string","C-Style Strings","Null Terminator","string_view","getline","find and substr","stoi","Small String Optimization","UTF-8","Hindi Text","Palindrome","at() vs []","cin and getline","String Interview Questions"]
+  }
+}

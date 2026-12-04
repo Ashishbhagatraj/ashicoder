@@ -1,0 +1,1039 @@
+{
+  "meta": {
+    "title": "C Conditional Compilation | #if, #ifdef, #ifndef, #elif & Include Guards Explained | Ashi Coder",
+    "description": "Complete guide to conditional compilation in C. Learn #if, #ifdef, #ifndef, #elif, #else, #endif, defined(), include guards, platform and compiler detection, -D flags, __has_include, #error and #warning, the #define DEBUG 0 trap, preprocessor error messages, and interview questions with examples.",
+    "keywords": "conditional compilation in c, c preprocessor directives, ifdef ifndef in c, #if #elif #else #endif c, include guard c, pragma once vs include guard, defined operator c, platform detection c, _WIN32 __linux__ c, -D flag gcc, #error directive c, __has_include c, ndebug assert c, c preprocessor interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/c/c-conditional-compilation/",
+    "ogTitle": "C Conditional Compilation | #if, #ifdef, #ifndef, #elif & Include Guards Explained | Ashi Coder",
+    "ogDescription": "A practical, example-driven guide to conditional compilation in C: how the preprocessor keeps or discards code, include guards, platform detection, build flags, and the traps that cause silent bugs.",
+    "ogUrl": "https://ashicoder.com/c/c-conditional-compilation/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "22 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2024-08-03",
+    "schemaDateModified": "2026-12-04",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 6400
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home",       "path": "/" },
+    { "position": 2, "name": "C Tutorial", "path": "/c/c-home/" },
+    { "position": 3, "name": "C Conditional Compilation" }
+  ],
+
+  "articleHeader": {
+    "badge": "⚙️ C Preprocessor",
+    "title": "Conditional Compilation in C — #if, #ifdef, #ifndef and Include Guards",
+    "subtitle": "Learn how one C source tree becomes many different programs: how the preprocessor keeps or discards code before the compiler sees it, how include guards work, how to detect platforms and compilers, and why #define DEBUG 0 does not do what you think."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-04", "value": "-----" },
+    { "icon": "⏱️", "label": "Read Time",    "value": "22 min" },
+    { "icon": "🎯", "label": "Level",         "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-conditional-compilation",
+      "title": "Why Compile Code Conditionally?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One C code base often has to become several different programs. The same billing tool must build on a Windows laptop and on a Linux server. The same module needs a chatty <strong>debug</strong> build and a silent <strong>release</strong> build. A bank's UAT environment must never send real SMS alerts, while production must. Copying files and editing them by hand for each case is a maintenance nightmare, because every bug fix has to be repeated everywhere."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Conditional compilation</strong> solves this by letting the preprocessor <strong>keep or throw away pieces of source code before the compiler ever sees them</strong>. The decision is made at <em>build time</em>, not at run time. Code that is thrown away produces no machine instructions, takes no space in the binary, and cannot be executed by accident."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In embedded and automotive teams in Pune and Bengaluru, a single driver file commonly carries <code>#if</code> blocks for three or four microcontroller variants, so fluency with these directives is assumed from day one. In campus placements for product and embedded roles, include guards and <code>#ifdef</code> questions appear far more often than the topic's modest size would suggest."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "preprocessor-stage",
+      "title": "Where the Decision Happens: The Preprocessor Runs First",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before the compiler proper parses your program, a separate stage called the <strong>preprocessor</strong> processes every line that begins with <code>#</code>. It expands macros, pastes in <code>#include</code> files, and evaluates conditional directives. It works on <strong>text and tokens only</strong>: it has no idea what an <code>int</code>, a variable or a function is. That limitation explains most of the surprises later in this guide."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "region.c",
+          "lines": [
+            "#define REGION_IN",
+            "",
+            "#ifdef REGION_IN",
+            "const char *tax_name = \"GST\";",
+            "#else",
+            "const char *tax_name = \"VAT\";",
+            "#endif"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "gcc -E -P region.c   (what the compiler actually receives)",
+          "lines": [
+            "const char *tax_name = \"GST\";"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>-E</code> flag stops GCC after preprocessing and prints the result, and <code>-P</code> removes the line-marker noise. The <code>VAT</code> line is simply gone. Whenever you are unsure which branch survived, run <code>gcc -E -P file.c</code> and read the answer instead of guessing."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One subtle point: a <em>skipped</em> group is not compiled, but it is still split into preprocessing tokens. An unmatched apostrophe or quote inside a skipped block (for example in an English comment-like note such as <code>don't</code> placed outside a real comment) can still trigger a <em>missing terminating ' character</em> warning. Keep prose inside proper <code>/* */</code> comments, even in disabled code."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "directives-at-a-glance",
+      "title": "The Conditional Directives at a Glance",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Directive", "What It Does", "Notes"],
+          "rows": [
+            ["#if expression", "Keeps the group when the constant expression is non-zero", "Integer expressions only; an undefined name counts as 0"],
+            ["#ifdef NAME", "Keeps the group when NAME is defined", "The value is irrelevant: #define NAME 0 still counts as defined"],
+            ["#ifndef NAME", "Keeps the group when NAME is not defined", "The classic include-guard directive"],
+            ["#elif expression", "Else-if branch after #if or #ifdef", "Tested only if no earlier group was kept"],
+            ["#else", "Fallback group", "At most one per conditional block, always last"],
+            ["#endif", "Closes the conditional block", "Mandatory; every #if needs exactly one"],
+            ["#elifdef / #elifndef", "Shorthand for #elif defined(X) and #elif !defined(X)", "Added in C23; roughly GCC 12 and Clang 13 onwards"],
+            ["defined(NAME)", "Operator usable inside #if and #elif", "Lets you combine several tests with && and ||"],
+            ["#error \"message\"", "Stops compilation with your message", "Use it to reject unsupported configurations"],
+            ["#warning \"message\"", "Prints a warning and continues", "Standard only from C23; a common extension before that, and not accepted by older MSVC"],
+            ["#undef NAME", "Removes a macro definition", "Harmless if NAME was never defined"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "ifdef-ifndef",
+      "title": "#ifdef and #ifndef — Is the Name Defined?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The simplest form asks a yes-or-no question: <em>has this macro been defined?</em> The block between <code>#ifdef</code> and <code>#endif</code> survives only if the answer is yes. <code>#ifndef</code> reverses the test."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "audit_switch.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define ENABLE_AUDIT",
+            "",
+            "int main(void) {",
+            "#ifdef ENABLE_AUDIT",
+            "    printf(\"Audit trail: ON\\n\");",
+            "#else",
+            "    printf(\"Audit trail: OFF\\n\");",
+            "#endif",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "Audit trail: ON"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Delete the <code>#define</code> line (or build with <code>-UENABLE_AUDIT</code>) and the output flips to <code>Audit trail: OFF</code>. Notice that <code>#ifdef</code> blocks can sit <strong>inside a function body</strong>; the preprocessor does not care where in the file it is, only that every <code>#if</code> is closed by an <code>#endif</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "hash-if-expressions",
+      "title": "#if — Conditions the Preprocessor Can Evaluate",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>#if</code> takes a <strong>constant integer expression</strong>. You may use integer and character literals, macros, arithmetic, comparison, logical and bitwise operators, the ternary operator and the special <code>defined</code> operator. You may <strong>not</strong> use <code>sizeof</code>, casts, <code>enum</code> constants, floating-point numbers, strings or variables, because those are concepts that exist only after the preprocessor has finished. Any identifier the preprocessor does not recognise as a macro is silently replaced by <code>0</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Written After #if", "What Happens", "Why"],
+          "rows": [
+            ["sizeof(int) == 4", "Error: missing binary operator before token \"(\"", "sizeof is not known to the preprocessor, so it is read as the identifier sizeof, which becomes 0"],
+            ["1.5 > 1", "Error: floating constant in preprocessor expression", "Only integer arithmetic is allowed"],
+            ["RED == 1  (RED is an enum constant)", "Evaluates to false, with no error", "Enums are invisible to the preprocessor, so RED becomes 0"],
+            ["MAX_USERS > 100  (never defined)", "Evaluates to false, with no error", "An undefined name silently becomes 0"],
+            ["defined(A) && defined(B)", "Works as expected", "defined is understood by the preprocessor"],
+            ["'A' == 65", "True on ASCII systems", "Character constants are allowed; their value depends on the execution character set"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The silent <code>0</code> is the most dangerous row in that table, because a typo in a macro name never produces an error. Turn on <code>-Wundef</code> to make GCC and Clang report it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "config.c   (built with gcc -Wall -Wextra -Wundef -c config.c)",
+          "lines": [
+            "/* pool sizing for the connection layer */",
+            "#if MAX_CONNECTIONS > 100",
+            "#define POOL_SIZE 64",
+            "#else",
+            "#define POOL_SIZE 16",
+            "#endif"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Compiler output",
+          "lines": [
+            "config.c:2:5: warning: \"MAX_CONNECTIONS\" is not defined, evaluates to 0 [-Wundef]"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "ifdef-zero-trap",
+      "title": "The #define DEBUG 0 Trap — My 2:40 AM Lesson",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "While integrating a payment gateway for an NBFC client, I added SMS alerts behind <code>#ifdef SMS_ALERTS</code>. For the staging build I passed <code>-DSMS_ALERTS=0</code>, confident that the <code>0</code> meant 'off'. The staging server then sent 1,247 test messages to real phone numbers overnight, and I found out from an angry client email at 2:40 AM. The bug was not in the SMS code. It was in my understanding of <code>#ifdef</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "ifdef_zero.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#define SMS_ALERTS 0",
+            "",
+            "int main(void) {",
+            "#ifdef SMS_ALERTS",
+            "    puts(\"#ifdef  : SMS block is ACTIVE\");",
+            "#endif",
+            "",
+            "#if SMS_ALERTS",
+            "    puts(\"#if     : SMS block is ACTIVE\");",
+            "#endif",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "#ifdef  : SMS block is ACTIVE"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>#ifdef</code> asks only whether the name <strong>exists</strong>; <code>SMS_ALERTS</code> exists, so the block stays. <code>#if SMS_ALERTS</code> asks whether the <strong>value is non-zero</strong>; it is not, so that block is removed. My opinion, formed the expensive way: for on/off feature switches, <strong>always define the flag to 0 or 1 and test it with <code>#if</code></strong>. Reserve <code>#ifdef</code> for questions that genuinely mean 'is this name present?', such as include guards and optional platform macros."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "elif-else-chain",
+      "title": "#elif, #else and the C23 Shortcuts",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When there are more than two variants, chain them with <code>#elif</code>. Exactly one group of the whole block is kept: the first whose condition is true, or the <code>#else</code> group if none is. The example below picks the tax label for a regional build and refuses to compile if no region was chosen."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "tax.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#if defined(REGION_IN)",
+            "#define TAX_NAME \"GST\"",
+            "#define TAX_RATE 18",
+            "#elif defined(REGION_UK)",
+            "#define TAX_NAME \"VAT\"",
+            "#define TAX_RATE 20",
+            "#elif defined(REGION_US)",
+            "#define TAX_NAME \"Sales tax\"",
+            "#define TAX_RATE 7",
+            "#else",
+            "#error \"Define REGION_IN, REGION_UK or REGION_US\"",
+            "#endif",
+            "",
+            "int main(void) {",
+            "    printf(\"%s @ %d%%\\n\", TAX_NAME, TAX_RATE);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "gcc -DREGION_IN tax.c && ./a.out",
+          "lines": [
+            "GST @ 18%"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C23 added <code>#elifdef</code> and <code>#elifndef</code> as shortcuts. <code>#elifdef REGION_UK</code> means exactly <code>#elif defined(REGION_UK)</code>. They are convenient, but they fail on older compilers, so if your project still builds with an older toolchain (many Indian service-company client environments are frozen on GCC 7 to 9), keep the long form."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "include-guards",
+      "title": "Include Guards — Conditional Compilation You Already Rely On",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most common use of <code>#ifndef</code> is the <strong>include guard</strong>. If two headers both include <code>invoice.h</code>, a source file can end up pulling it in twice, and the second copy re-declares everything. A guard makes the second inclusion expand to nothing."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "invoice.h",
+          "lines": [
+            "#ifndef ASHICODER_BILLING_INVOICE_H",
+            "#define ASHICODER_BILLING_INVOICE_H",
+            "",
+            "struct Invoice {",
+            "    int    id;",
+            "    double amount;",
+            "};",
+            "",
+            "#endif /* ASHICODER_BILLING_INVOICE_H */"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "What you see if the guard is missing and the header is included twice",
+          "lines": [
+            "invoice.h:2:8: error: redefinition of 'struct Invoice'"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "First inclusion", "text": " — the macro is not defined, so the body is kept and the macro gets defined." },
+            { "strong": "Every later inclusion", "text": " — the macro already exists, so the preprocessor skips the whole file body." },
+            { "strong": "Name the macro with the project and file", "text": " — ASHICODER_BILLING_INVOICE_H, not just INVOICE_H. Two unrelated libraries that both guard with UTILS_H will silently hide each other's declarations." },
+            { "strong": "Avoid a leading underscore", "text": " — names that begin with an underscore followed by a capital letter are reserved for the implementation." },
+            { "strong": "#pragma once is the shorter alternative", "text": " — every major compiler supports it, but it is not part of the C standard. I use classic guards in libraries that must be portable and accept #pragma once in an application whose toolchain is fixed." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "platform-compiler-detection",
+      "title": "Detecting the Platform, Compiler and C Standard",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compilers predefine macros that describe the environment. Testing them lets one file adapt itself without any <code>-D</code> flags from you."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Macro", "Meaning", "Gotcha"],
+          "rows": [
+            ["_WIN32", "Building for Windows", "Also defined on 64-bit Windows; use _WIN64 to detect 64-bit specifically"],
+            ["__linux__", "Building for Linux", "Android compilers define it too; also check __ANDROID__ if that matters"],
+            ["__APPLE__", "Building for an Apple platform", "Include TargetConditionals.h to separate macOS from iOS"],
+            ["__clang__", "Compiler is Clang", "Test this before __GNUC__"],
+            ["__GNUC__", "GCC or a GCC-compatible compiler", "Clang defines it as well, so it does not prove the compiler is GCC"],
+            ["_MSC_VER", "Compiler is Microsoft Visual C++", "Values are in the 1930s for Visual Studio 2022"],
+            ["__STDC_VERSION__", "199901L (C99), 201112L (C11), 201710L (C17), 202311L (C23)", "Not defined at all in strict C89 mode"],
+            ["__x86_64__ / __aarch64__", "CPU architecture (GCC and Clang)", "MSVC uses _M_X64 and _M_ARM64 instead"],
+            ["__cplusplus", "The file is being compiled as C++", "Used to wrap C headers in extern \"C\""]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A header that must work from both C and C++ is the textbook example. Every vendor SDK for a microcontroller or a banking HSM ships with this pattern at the top and bottom of its headers."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "driver.h",
+          "lines": [
+            "#ifndef SENSOR_DRIVER_H",
+            "#define SENSOR_DRIVER_H",
+            "",
+            "#ifdef __cplusplus",
+            "extern \"C\" {              /* stop C++ from mangling these names */",
+            "#endif",
+            "",
+            "void sensor_init(void);",
+            "int  sensor_read(void);",
+            "",
+            "#ifdef __cplusplus",
+            "}",
+            "#endif",
+            "",
+            "#endif /* SENSOR_DRIVER_H */"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "command-line-defines",
+      "title": "Switching Code from the Build Command with -D",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Editing a <code>#define</code> in the source for every build is error-prone. The better approach is to define macros on the compiler command line, so the <strong>same unchanged source</strong> produces different binaries. GCC and Clang use <code>-D</code> and <code>-U</code>; MSVC uses <code>/D</code> and <code>/U</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Build commands",
+          "lines": [
+            "gcc -DFAST_MODE app.c            # same as  #define FAST_MODE 1",
+            "gcc -DLOG_LEVEL=3 app.c          # same as  #define LOG_LEVEL 3",
+            "gcc -DFAST_MODE -UFAST_MODE app.c  # later option wins: FAST_MODE is undefined",
+            "gcc -dM -E - < /dev/null         # list every macro the compiler predefines"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Note that <code>-DFAST_MODE</code> with no value defines it as <code>1</code>, which makes both <code>#ifdef FAST_MODE</code> and <code>#if FAST_MODE</code> true. The standard library itself relies on this mechanism: <code>assert()</code> from <code>&lt;assert.h&gt;</code> is compiled away entirely when <code>NDEBUG</code> is defined."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "Makefile fragment",
+          "lines": [
+            "CFLAGS_DEBUG   = -g -O0 -DDEBUG_BUILD=1 -DLOG_LEVEL=3",
+            "CFLAGS_RELEASE = -O2 -DNDEBUG -DDEBUG_BUILD=0 -DLOG_LEVEL=1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A classic interview-and-production gotcha follows from this: asserts are <strong>not</strong> executed in a release build compiled with <code>-DNDEBUG</code>, so an <code>assert(init_device() == 0);</code> that hides a real function call will silently never run. Never put side effects inside an <code>assert</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "feature-detection-has-include",
+      "title": "Feature Detection with __has_include",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Sometimes you care less about the platform name than about whether a particular header exists. The <code>__has_include</code> operator, standardised in C23 and available as an extension in GCC 5 and later and in Clang, answers that inside an <code>#if</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "threads_probe.c",
+          "lines": [
+            "/* The two-step nesting is deliberate. On a compiler that lacks __has_include,",
+            "   writing  #if defined(__has_include) && __has_include(<threads.h>)",
+            "   in one line is a syntax error, because the second half is still parsed. */",
+            "#if defined(__has_include)",
+            "#  if __has_include(<threads.h>)",
+            "#    define HAVE_C11_THREADS 1",
+            "#  endif",
+            "#endif",
+            "",
+            "#ifndef HAVE_C11_THREADS",
+            "#define HAVE_C11_THREADS 0",
+            "#endif",
+            "",
+            "#if HAVE_C11_THREADS",
+            "#  include <threads.h>",
+            "#else",
+            "#  include <pthread.h>",
+            "#endif"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Indentation after the <code>#</code> (as in <code>#  include</code>) is legal and a good way to show nesting depth, which matters once a block grows past a screenful."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "error-and-warning",
+      "title": "#error and #warning — Fail Loudly on Bad Configurations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most valuable line in any <code>#if</code> chain is often the last <code>#else</code>. Instead of quietly falling back to some default that may be wrong, stop the build and say why. Compile the earlier <code>tax.c</code> without a <code>-DREGION_...</code> flag and the preprocessor refuses:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "gcc tax.c   (no region flag)",
+          "lines": [
+            "tax.c:13:2: error: #error \"Define REGION_IN, REGION_UK or REGION_US\""
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Fix the first error before reading anything below it; because <code>TAX_NAME</code> was never defined, the compiler may add follow-up errors that are only consequences. <code>#warning</code> works the same way but lets the build continue, which suits a deprecation notice such as <code>#warning \"legacy_sms_api is deprecated, migrate before March\"</code>. If you must support MSVC before its recent releases, use <code>#pragma message(\"...\")</code> for the same effect."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "flow-of-a-conditional-block",
+      "title": "How the Preprocessor Walks Through an #if / #elif / #else Block",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every conditional block, however long, is processed by the same simple routine. The preprocessor keeps at most one group and discards the rest before compilation begins."
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            { "id": "1", "label": "▶️ Reach the #if Line",           "sublabel": "Preprocessor starts the conditional block",              "type": "start" },
+            { "id": "2", "label": "❓ #if Expression Non-Zero?",     "sublabel": "Undefined names count as 0",                              "type": "decision" },
+            { "id": "3", "label": "✅ Keep the #if Group",           "sublabel": "All #elif and #else groups are discarded",               "type": "process" },
+            { "id": "4", "label": "❓ A Later #elif Non-Zero?",      "sublabel": "Checked in order, top to bottom",                         "type": "decision" },
+            { "id": "5", "label": "✅ Keep That #elif Group",        "sublabel": "Remaining groups are discarded",                          "type": "process" },
+            { "id": "6", "label": "🛟 Keep the #else Group",         "sublabel": "If there is no #else, nothing at all is kept",            "type": "process" },
+            { "id": "7", "label": "🏁 Pass Result to the Compiler",  "sublabel": "Discarded code never reaches parsing or code generation", "type": "end" }
+          ],
+          "edges": [
+            { "from": "1", "to": "2", "label": "evaluate" },
+            { "from": "2", "to": "3", "label": "non-zero" },
+            { "from": "2", "to": "4", "label": "zero" },
+            { "from": "4", "to": "5", "label": "yes" },
+            { "from": "4", "to": "6", "label": "no" },
+            { "from": "3", "to": "7", "label": "#endif" },
+            { "from": "5", "to": "7", "label": "#endif" },
+            { "from": "6", "to": "7", "label": "#endif" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "preprocessor-if-vs-runtime-if",
+      "title": "#if vs an Ordinary if — Which One Should Decide?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both can switch a feature off, but they are not interchangeable. The table shows what each one costs and what it protects you from."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Aspect", "#if (Preprocessor)", "if (Compiler)"],
+          "rows": [
+            ["Decided when", "While preprocessing, before compilation", "While the program runs (or folded away by the optimiser)"],
+            ["Disabled branch", "Removed completely; never compiled", "Still compiled and type-checked, even if never executed"],
+            ["Can use variables, sizeof, enums", "No", "Yes"],
+            ["Can hide code that is invalid on this platform", "Yes, for example a Windows-only API call", "No, the code must compile everywhere"],
+            ["Effect on binary size", "Disabled code is absent", "Absent only if the compiler can prove the condition constant and optimises"],
+            ["Typo risk", "Misspelled macro silently becomes 0", "Misspelled variable is a compile error"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My rule: <strong>if both branches are valid C on every platform you target, use a normal <code>if</code> with a constant</strong>. The compiler still checks the 'disabled' branch, so it cannot rot unnoticed, and at <code>-O1</code> and above it deletes the dead code anyway. Use <code>#if</code> only when the code cannot compile everywhere."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "constant_if.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#ifndef VERBOSE",
+            "#define VERBOSE 0",
+            "#endif",
+            "",
+            "int main(void) {",
+            "    int records = 4821;",
+            "",
+            "    if (VERBOSE) {                       /* still type-checked when VERBOSE is 0 */",
+            "        fprintf(stderr, \"processing %d records\\n\", records);",
+            "    }",
+            "",
+            "    printf(\"done\\n\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Output",
+          "lines": [
+            "done"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "ifdef-hell-tradeoffs",
+      "title": "The Cost of #ifdef Everywhere",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Conditional compilation is powerful, and teams that overuse it end up with files where every third line sits inside some <code>#if</code>. Developers call this <strong>#ifdef hell</strong>. Here is the honest balance sheet."
+        },
+        {
+          "type": "prosConsTable",
+          "pros": [
+            { "title": "One Source Tree, Many Targets", "text": "Bug fixes in shared logic reach every platform build at once, instead of being copied between forks." },
+            { "title": "Zero Runtime Cost", "text": "Disabled code leaves no instructions, no data and no branch, which matters on a microcontroller with 32 KB of flash." },
+            { "title": "Hides Unportable Code", "text": "Windows-only or vendor-only API calls can live in one branch without breaking the build on other systems." }
+          ],
+          "cons": [
+            { "title": "Untested Code Paths", "text": "Seven independent switches create 128 possible build variants. Most teams test two or three, so the others can be broken for months without anyone noticing." },
+            { "title": "Hard to Read", "text": "A function whose lines are interleaved with #if blocks forces the reader to simulate the preprocessor in their head." },
+            { "title": "Silent Typos", "text": "A misspelled macro in #if quietly evaluates to 0, so the wrong branch is chosen without any error." },
+            { "title": "Debugger and Tool Confusion", "text": "Static analysers, IDE navigation and coverage tools only see the variant currently selected, so code in other branches is effectively invisible." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "preprocessor-error-messages",
+      "title": "Real Preprocessor Error Messages and What They Mean",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Preprocessor errors look unfamiliar at first because they come from a stage before normal compilation. These are the ones you will meet in real projects (wording shown for GCC; Clang's differs slightly)."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Message", "Cause", "Fix"],
+          "rows": [
+            ["error: unterminated #ifdef", "A conditional block was opened but never closed", "Add the missing #endif; indent nested blocks to see which one is open"],
+            ["error: #endif without #if", "An extra #endif, often from a bad merge", "Count opening and closing directives in the region"],
+            ["error: #else after #else", "Two #else lines in one block", "Turn the first one into #elif or remove it"],
+            ["error: #elif after #else", "An #elif was written below the #else", "Move #else to the very end of the block"],
+            ["error: #if with no expression", "A macro in the condition expanded to nothing, or the expression is missing", "Give the macro a value, or write defined(NAME)"],
+            ["error: missing binary operator before token \"(\"", "sizeof, a cast or a function call used inside #if", "Use a compile-time check such as _Static_assert instead"],
+            ["error: floating constant in preprocessor expression", "A decimal number such as 1.5 in an #if", "Scale to integers, for example 15 instead of 1.5"],
+            ["warning: extra tokens at end of #endif directive", "Text after #endif that is not a comment, such as #endif DEBUG", "Write it as #endif /* DEBUG */"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "best-practices",
+      "title": "Professional Habits for Conditional Compilation",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔢", "title": "Define Switches as 0 or 1", "text": "Give every feature flag an explicit value and test it with #if. That avoids the #ifdef-with-zero trap and makes the intent obvious in a code review." },
+            { "icon": "🛡️", "title": "Guard Every Header", "text": "Put an include guard in each header, with a macro name that includes the project and file name to prevent clashes between libraries." },
+            { "icon": "🏷️", "title": "Label the #endif", "text": "Write #endif /* FEATURE_NAME */ on every block longer than a few lines. Matching the right #if by eye becomes impossible without it." },
+            { "icon": "📦", "title": "Isolate Platform Code", "text": "Keep platform-specific blocks in one small wrapper file or layer, and let the rest of the program call a clean interface. Do not scatter _WIN32 checks through business logic." },
+            { "icon": "🚫", "title": "End Chains with #error", "text": "When a configuration is unsupported, stop the build with a clear message instead of falling back to a default that may be wrong." },
+            { "icon": "🔔", "title": "Compile with -Wundef", "text": "It turns a misspelled macro in #if from a silent zero into a visible warning. Add it to the project's standard flags." },
+            { "icon": "🧪", "title": "Build Every Variant in CI", "text": "A configuration that is never compiled is a configuration that is broken. Put debug, release and each platform in your pipeline's build matrix." },
+            { "icon": "🔀", "title": "Order Compiler Checks Carefully", "text": "Test __clang__ before __GNUC__, because Clang defines both. Otherwise your GCC-specific branch will run on Clang." },
+            { "icon": "🔁", "title": "Prefer Constant if When Possible", "text": "If every branch is valid C everywhere, use if (CONSTANT). The disabled code stays type-checked and the optimiser still removes it." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "common-mistakes",
+      "title": "Common Mistakes with Conditional Compilation",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Using #ifdef with a macro defined as 0", "text": " — #define FLAG 0 still counts as defined, so #ifdef FLAG is true. Use #if FLAG." },
+            { "strong": "Forgetting the #endif", "text": " — the build fails with unterminated #if, often reported at the end of the file, far from the real mistake." },
+            { "strong": "Using sizeof or an enum inside #if", "text": " — the preprocessor does not know them. An enum constant silently becomes 0; sizeof gives a syntax error." },
+            { "strong": "Misspelling a macro name", "text": " — an undefined name in #if is replaced by 0, so the wrong branch is chosen without any message." },
+            { "strong": "Testing __GNUC__ before __clang__", "text": " — Clang defines __GNUC__ too, so GCC-only code runs on Clang." },
+            { "strong": "Putting side effects inside assert()", "text": " — with -DNDEBUG the whole expression disappears, together with the function call hidden inside it." },
+            { "strong": "Reusing a generic guard name like UTILS_H", "text": " — two libraries with the same guard make one of them vanish silently." },
+            { "strong": "Writing text after #endif", "text": " — #endif DEBUG triggers 'extra tokens' warnings. Put the name in a comment." },
+            { "strong": "Combining __has_include with && in one line", "text": " — compilers without the operator reject the line. Nest two #if directives instead." },
+            { "strong": "Never testing the disabled variants", "text": " — a branch that is never compiled collects errors silently until the day someone enables it." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-code-heading",
+      "title": "Putting It All Together — A Build-Aware Logger",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program combines most of the chapter: a default for a build flag, log macros that compile to nothing below a chosen level, and functions that report the platform, compiler and C standard using predefined macros. Predict the output on your system first, then run it. Add <code>-DLOG_LEVEL=3</code> to see the trace line appear, and <code>-DLOG_LEVEL=0</code> to silence every log line."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🖥️ C",
+          "label": "build_info.c",
+          "lines": [
+            "#include <stdio.h>",
+            "",
+            "#ifndef LOG_LEVEL",
+            "#define LOG_LEVEL 2          /* 0 = off, 1 = errors, 2 = info, 3 = trace */",
+            "#endif",
+            "",
+            "#if LOG_LEVEL >= 3",
+            "#define LOG_TRACE(msg) printf(\"[TRACE] %s:%d %s\\n\", __FILE__, __LINE__, msg)",
+            "#else",
+            "#define LOG_TRACE(msg) ((void)0)",
+            "#endif",
+            "",
+            "#if LOG_LEVEL >= 2",
+            "#define LOG_INFO(msg)  printf(\"[INFO ] %s\\n\", msg)",
+            "#else",
+            "#define LOG_INFO(msg)  ((void)0)",
+            "#endif",
+            "",
+            "static const char *platform_name(void) {",
+            "#if defined(_WIN32)",
+            "    return \"Windows\";",
+            "#elif defined(__APPLE__)",
+            "    return \"Apple (macOS/iOS)\";",
+            "#elif defined(__linux__)",
+            "    return \"Linux\";",
+            "#else",
+            "    return \"Unknown platform\";",
+            "#endif",
+            "}",
+            "",
+            "static const char *compiler_name(void) {",
+            "#if defined(__clang__)",
+            "    return \"Clang\";                 /* must come before the __GNUC__ test */",
+            "#elif defined(__GNUC__)",
+            "    return \"GCC\";",
+            "#elif defined(_MSC_VER)",
+            "    return \"MSVC\";",
+            "#else",
+            "    return \"Unknown compiler\";",
+            "#endif",
+            "}",
+            "",
+            "static const char *standard_name(void) {",
+            "#if !defined(__STDC_VERSION__)",
+            "    return \"C89/C90\";",
+            "#elif __STDC_VERSION__ >= 202311L",
+            "    return \"C23\";",
+            "#elif __STDC_VERSION__ >= 201710L",
+            "    return \"C17\";",
+            "#elif __STDC_VERSION__ >= 201112L",
+            "    return \"C11\";",
+            "#else",
+            "    return \"C99\";",
+            "#endif",
+            "}",
+            "",
+            "int main(void) {",
+            "    printf(\"Platform : %s\\n\", platform_name());",
+            "    printf(\"Compiler : %s\\n\", compiler_name());",
+            "    printf(\"Standard : %s\\n\", standard_name());",
+            "    printf(\"Log level: %d\\n\", LOG_LEVEL);",
+            "",
+            "    LOG_INFO(\"Application started\");",
+            "    LOG_TRACE(\"Entering main loop\");",
+            "    LOG_INFO(\"Shutdown complete\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "📤 Output",
+          "label": "Sample output (Linux, GCC, default C17 mode)",
+          "lines": [
+            "Platform : Linux",
+            "Compiler : GCC",
+            "Standard : C17",
+            "Log level: 2",
+            "[INFO ] Application started",
+            "[INFO ] Shutdown complete"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <stdio.h>\n\n#ifndef LOG_LEVEL\n#define LOG_LEVEL 2          /* 0 = off, 1 = errors, 2 = info, 3 = trace */\n#endif\n\n#if LOG_LEVEL >= 3\n#define LOG_TRACE(msg) printf(\"[TRACE] %s:%d %s\\n\", __FILE__, __LINE__, msg)\n#else\n#define LOG_TRACE(msg) ((void)0)\n#endif\n\n#if LOG_LEVEL >= 2\n#define LOG_INFO(msg)  printf(\"[INFO ] %s\\n\", msg)\n#else\n#define LOG_INFO(msg)  ((void)0)\n#endif\n\nstatic const char *platform_name(void) {\n#if defined(_WIN32)\n    return \"Windows\";\n#elif defined(__APPLE__)\n    return \"Apple (macOS/iOS)\";\n#elif defined(__linux__)\n    return \"Linux\";\n#else\n    return \"Unknown platform\";\n#endif\n}\n\nstatic const char *compiler_name(void) {\n#if defined(__clang__)\n    return \"Clang\";\n#elif defined(__GNUC__)\n    return \"GCC\";\n#elif defined(_MSC_VER)\n    return \"MSVC\";\n#else\n    return \"Unknown compiler\";\n#endif\n}\n\nstatic const char *standard_name(void) {\n#if !defined(__STDC_VERSION__)\n    return \"C89/C90\";\n#elif __STDC_VERSION__ >= 202311L\n    return \"C23\";\n#elif __STDC_VERSION__ >= 201710L\n    return \"C17\";\n#elif __STDC_VERSION__ >= 201112L\n    return \"C11\";\n#else\n    return \"C99\";\n#endif\n}\n\nint main(void) {\n    printf(\"Platform : %s\\n\", platform_name());\n    printf(\"Compiler : %s\\n\", compiler_name());\n    printf(\"Standard : %s\\n\", standard_name());\n    printf(\"Log level: %d\\n\", LOG_LEVEL);\n\n    LOG_INFO(\"Application started\");\n    LOG_TRACE(\"Entering main loop\");\n    LOG_INFO(\"Shutdown complete\");\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "verifying-understanding",
+      "title": "Self-Check Before You Move On",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "☑️ I know the preprocessor runs first", "text": " — and I can use gcc -E -P to see exactly which code survived." },
+            { "strong": "☑️ I can explain #ifdef versus #if", "text": " — #ifdef tests existence, #if tests a non-zero value, and #define X 0 is still 'defined'." },
+            { "strong": "☑️ I know what #if can and cannot evaluate", "text": " — integers and defined(), but never sizeof, enums, floats or variables." },
+            { "strong": "☑️ I can write a correct include guard", "text": " — with a project-specific macro name and a commented #endif." },
+            { "strong": "☑️ I can detect platform, compiler and standard", "text": " — and I test __clang__ before __GNUC__." },
+            { "strong": "☑️ I can control a build from the command line", "text": " — with -D, -U and NDEBUG, and I never put side effects in assert." },
+            { "strong": "☑️ I fail loudly on unsupported setups", "text": " — with #error, and I compile with -Wundef so typos do not silently become 0." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "C Conditional Compilation — Interview & Viva Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Preprocessor questions are favourites in <strong>embedded, automotive and systems interviews</strong> at product companies and engineering-services firms in Bengaluru, Pune and Hyderabad, and appear as output-prediction items in service-company campus drives. Freshers targeting embedded C roles typically see packages in the ₹4–7 LPA range, and interviewers use #ifdef and include-guard questions as a quick filter for whether you have actually worked with a multi-file C project."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is conditional compilation, and why is it used?",
+              "a": "Conditional compilation is the preprocessor feature that includes or excludes portions of source code before compilation, based on directives such as #if, #ifdef, #ifndef, #elif, #else and #endif. It is used to build several variants from one source tree: debug versus release builds, different operating systems or hardware targets, optional features, and to prevent a header from being processed twice. Excluded code produces no object code at all.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between #ifdef and #if?",
+              "a": "#ifdef NAME is true when the macro NAME has been defined, whatever its value, so #define NAME 0 still satisfies it. #if expression is true when a constant integer expression evaluates to non-zero, so #if NAME is false when NAME is 0. #if is more powerful: it supports comparisons, logical operators and defined(), for example #if defined(A) && VERSION >= 3.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. With #define DEBUG 0, does the code under #ifdef DEBUG compile?",
+              "a": "Yes. #ifdef checks only that DEBUG is defined, not what it is defined as, so the block is kept even though the value is 0. To switch the block off with a 0 value, test with #if DEBUG instead. This is one of the most common preprocessor output-prediction questions.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. What is an include guard and what happens without one?",
+              "a": "An include guard wraps a header in #ifndef NAME, #define NAME and #endif. The first time the header is included, NAME is not defined, so the contents are processed and NAME gets defined; later inclusions skip the contents. Without a guard, a header included twice, directly or through other headers, re-declares its contents, producing errors such as redefinition of 'struct Invoice' or conflicting types.",
+              "tag": "Placement Favourite"
+            },
+            {
+              "q": "Q5. Include guards or #pragma once — which should you use?",
+              "a": "Classic include guards are part of the C standard and work on every compiler. #pragma once is shorter and cannot suffer from guard-name collisions, and every major compiler supports it, but it is non-standard and can misbehave on unusual file systems with duplicated or linked files. For portable libraries, use include guards with a project-specific name; in a single-toolchain application, #pragma once is an acceptable choice.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Can you use sizeof or an enum constant in an #if expression?",
+              "a": "No. The preprocessor runs before the compiler and knows nothing about types, sizeof or enums. In #if, an unknown identifier is replaced by 0, so an enum constant silently evaluates to 0, and sizeof(int) produces an error such as missing binary operator before token \"(\". For compile-time checks that need types, use _Static_assert, which is evaluated by the compiler.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. How does conditional compilation differ from an ordinary if statement?",
+              "a": "Conditional compilation is decided during preprocessing, so the discarded code never reaches the compiler and leaves nothing in the binary; it may even be code that would not compile on this platform. An ordinary if is decided at run time (or optimised away), and both branches must be valid, type-checked C. Use #if when code cannot compile everywhere, and a constant if when both branches are valid, so that the disabled branch is still checked.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q8. What happens in #if FEATURE when FEATURE was never defined, and how can you detect it?",
+              "a": "The undefined identifier is replaced by 0, so the condition is false and no error is raised. A misspelled macro name therefore silently selects the wrong branch. You can detect it by compiling with -Wundef, which produces a warning such as \"FEATURE\" is not defined, evaluates to 0, or by guarding the test explicitly with #if defined(FEATURE) && FEATURE.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. Why should __clang__ be tested before __GNUC__?",
+              "a": "Clang defines __GNUC__ (with a compatibility version number) so that code written for GCC compiles with it. A test for __GNUC__ alone therefore also matches Clang. If you need to separate them, test __clang__ first in the #if chain and put the GCC-only branch after it.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "Practice Questions — Test Your Preprocessor Skills",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed by: #define MODE 2  then  #if MODE == 1 puts(\"A\"); #elif MODE == 2 puts(\"B\"); #else puts(\"C\"); #endif (each directive on its own line)?",
+              "a": "It prints B. MODE == 1 is false, the #elif condition MODE == 2 is true, so that group is kept and the #else group is discarded.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed by: #define FLAG 0  then  #ifdef FLAG puts(\"X\"); #endif ?",
+              "a": "It prints X. #ifdef tests only whether FLAG is defined, and it is, even though its value is 0. #if FLAG would have removed the block.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. A file has #if defined(LIMIT) && LIMIT > 10 and LIMIT is never defined. Is the group kept, and does -Wundef warn?",
+              "a": "The group is discarded, because defined(LIMIT) is 0 and the && short-circuits to false. -Wundef does not warn, since LIMIT is only used after defined() has guarded it. Without the defined() guard, #if LIMIT > 10 would also be false but would produce the 'evaluates to 0' warning.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Write an include guard for a header named my_utils.h in a project called Billing.",
+              "a": "#ifndef BILLING_MY_UTILS_H\n#define BILLING_MY_UTILS_H\n/* declarations */\n#endif /* BILLING_MY_UTILS_H */ . The project name in the macro avoids clashes with another library that also has a utils header, and the commented #endif makes the pairing clear.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. You build with gcc -DLEVEL app.c, and the source has #if LEVEL >= 1. Is the group kept?",
+              "a": "Yes. -DLEVEL with no value defines LEVEL as 1, so LEVEL >= 1 is true. To pass a different value, write -DLEVEL=3.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Given enum Color { RED = 1 };  and  #if RED == 1 puts(\"red\"); #endif, what is printed and why?",
+              "a": "Nothing is printed. The preprocessor does not know enum constants, so RED is treated as an undefined identifier and replaced by 0, making RED == 1 false. Use a #define RED 1 macro if the preprocessor needs to see the value.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "7. A function contains assert(connect_db() == 0); and the release build uses -DNDEBUG. What goes wrong?",
+              "a": "With NDEBUG defined, assert expands to nothing, so connect_db() is never called in the release build, and the program runs without a database connection while appearing fine in debug builds. The fix is to call the function outside the assert: int rc = connect_db(); assert(rc == 0); (and still handle the failure properly instead of relying on assert).",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "Conclusion — Let the Preprocessor Decide, but Make It Visible",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Conditional compilation lets one C code base serve many builds, and it does so before a single instruction is generated. The directives themselves are few. The real skill is knowing their traps: <code>#ifdef</code> ignores values, <code>#if</code> turns every unknown name into <code>0</code>, the preprocessor cannot see <code>sizeof</code> or enums, and Clang pretends to be GCC."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You now know how to select code with <code>#if</code>, <code>#ifdef</code>, <code>#elif</code> and <code>#else</code>; how to protect headers with include guards; how to detect the platform, compiler and language standard; how to drive builds with <code>-D</code>; how to reject bad configurations with <code>#error</code>; and when an ordinary <code>if</code> is the better tool."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Where it happens", "✅ The preprocessor runs before compilation; check the result with gcc -E -P"],
+            ["#ifdef vs #if", "✅ #ifdef tests existence; #if tests a non-zero value"],
+            ["Undefined names in #if", "✅ They silently become 0; compile with -Wundef"],
+            ["Include guards", "✅ #ifndef, #define, #endif with a project-specific name"],
+            ["Compiler detection", "✅ Test __clang__ before __GNUC__"],
+            ["Build flags", "✅ -DNAME defines it as 1; -DNAME=value sets a value"],
+            ["Bad configurations", "✅ End the chain with #error instead of a silent default"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Next, you will learn <strong>C Header Files</strong>, where these directives work together with declarations, definitions and the linker to turn separate source files into one program."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Remember:</strong> define switches as 0 or 1, test them with <code>#if</code>, guard every header, and build every variant at least once. ⚙️"
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can I put #if directives inside a function or a struct?",
+        "a": "Yes. The preprocessor works on lines of text, not on C syntax, so a conditional block can appear anywhere: inside a function body, between struct members, or in the middle of an initialiser list. The only requirement is that the code remaining after the preprocessor has finished is valid C."
+      },
+      {
+        "q": "How can I see which code the preprocessor kept?",
+        "a": "Run gcc -E -P file.c (or clang -E -P file.c) to print the preprocessed output. To see every macro the compiler predefines for your system, run gcc -dM -E - < /dev/null on Linux or macOS. These two commands settle most 'why is this branch not compiled?' questions in under a minute."
+      },
+      {
+        "q": "Is #pragma once part of the C standard?",
+        "a": "No. It is a widely supported compiler extension, accepted by GCC, Clang and MSVC, but it is not defined by the C standard. Classic #ifndef include guards are fully standard and portable, which is why many libraries and style guides still prefer them."
+      },
+      {
+        "q": "Does the # of a directive have to be in the first column?",
+        "a": "No. The # must be the first non-whitespace character on its line, and spaces or tabs may appear before it and between the # and the directive name. Indenting as in #  include is a common way to show nesting depth inside large conditional blocks."
+      },
+      {
+        "q": "Why does my #if block with a misspelled macro still compile without any error?",
+        "a": "Because the preprocessor replaces every identifier it does not recognise as a macro with 0 inside #if and #elif. A typo therefore just makes the condition false. Compile with -Wundef so the compiler warns that the name is not defined and evaluates to 0."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← C Header Files",     "path": "/c/c-header-files/" },
+    "next": { "label": "Next: C Number System →",     "path": "/c/c-number-system/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Runs when",         "dd": "Before compilation, during preprocessing" },
+      { "dt": "#ifdef tests",      "dd": "Whether a macro exists, not its value" },
+      { "dt": "#if tests",         "dd": "A constant integer expression is non-zero" },
+      { "dt": "Undefined in #if",  "dd": "Silently becomes 0; use -Wundef" },
+      { "dt": "Inspect output",    "dd": "gcc -E -P file.c" },
+      { "dt": "Define a flag",     "dd": "gcc -DNAME=value" }
+    ],
+    "tags": ["Conditional Compilation","C Preprocessor","#ifdef","#ifndef","#if #elif #else","Include Guard","pragma once","defined()","Platform Detection","-D Flag","NDEBUG","#error","__has_include","Build Flags"]
+  }
+}
