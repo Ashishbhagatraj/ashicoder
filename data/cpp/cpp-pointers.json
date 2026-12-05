@@ -1,0 +1,860 @@
+{
+  "meta": {
+    "title": "C++ Pointers: Address-of, Dereference, nullptr, const, new/delete and Smart Pointers | Ashi Coder",
+    "description": "A rigorous, practical guide to pointers in C++: addresses and dereferencing, nullptr and null checks, pointer arithmetic and arrays, the four const forms, passing pointers to functions, dynamic memory with new and delete, smart pointers (unique_ptr and shared_ptr), function pointers, and the compiler and sanitizer messages that expose pointer bugs.",
+    "keywords": "c++ pointers, c++ pointer tutorial, nullptr c++, pointer arithmetic c++, const pointer vs pointer to const, new and delete c++, delete[] vs delete, dangling pointer, memory leak c++, unique_ptr shared_ptr, make_unique, function pointer c++, segmentation fault c++, c++ pointer interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-pointers/",
+    "ogTitle": "C++ Pointers: nullptr, Arithmetic, const, new/delete and Smart Pointers | Ashi Coder",
+    "ogDescription": "Learn what a pointer really is, how to use it safely, and how to avoid null dereferences, dangling pointers and leaks, with the exact warnings, errors and sanitizer reports you will meet.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-pointers/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "20 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4200
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Pointers" }
+  ],
+
+  "articleHeader": {
+    "badge": "📍 C++ Pointers",
+    "title": "C++ Pointers — Variables That Hold Addresses",
+    "subtitle": "A pointer stores the memory address of another object. That single idea gives C++ its reach into dynamic memory, arrays, hardware and C libraries, and it is also the source of its most feared bugs. This chapter builds the model step by step: addresses, null, arithmetic, const, heap memory, smart pointers, and the diagnostics that tell you when a pointer has gone wrong."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "20 min" },
+    { "icon": "🎯", "label": "Level", "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-pointers",
+      "title": "1. Why C++ Still Needs Pointers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every variable lives at an <strong>address</strong>, a number that says where in memory its bytes begin. A <strong>pointer</strong> is a variable whose value is such an address. That sounds like a minor technicality, but it is what lets a program create objects whose lifetime is not tied to a function, build linked structures, walk through arrays without indices, talk to C libraries and operating-system interfaces, and choose at run time which function to call."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Modern C++ has softened the sharp edges: references and containers cover most everyday needs, and smart pointers manage ownership automatically. You still must understand raw pointers, because every one of those tools is built on them, because you will read code that uses them, and because the bugs they cause (null dereference, dangling pointers, leaks) look identical whichever layer you are standing on."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My own introduction to the cost of a careless pointer was a 2:10 a.m. page from a telecom billing module for a client in Bengaluru. A lookup function returned a <code>Customer*</code>, and the caller wrote <code>c-&gt;name</code> without checking the result. For subscriber ID 70417, a number that had been ported to another operator, the lookup found nothing and returned a null pointer. The process died with <code>Segmentation fault (core dumped)</code>, taking the whole nightly batch with it. A single <code>gdb</code> backtrace pointed at the line within a minute; the fix was one <code>if</code>. The hours I lost were spent not on the fix but on the fact that the compiler had been completely satisfied with the code. Pointers move the burden of checking from the compiler to you."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "address-and-dereference",
+      "title": "2. Address-of, Dereference and the Pointer Declaration",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two operators do all the basic work. The <strong>address-of</strong> operator <code>&amp;x</code> yields the address of <code>x</code>. The <strong>dereference</strong> operator <code>*p</code> follows a pointer to the object it designates, and the result can be read or assigned. A pointer to an <code>int</code> is declared <code>int* p</code>; the type matters because it tells the compiler how many bytes to read and how to interpret them."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "pointer_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int marks = 82;",
+            "    int* p = &marks;                    // p holds the address of marks",
+            "",
+            "    std::cout << marks << ' ' << *p << '\\n';",
+            "    *p = 90;                            // writes through the pointer",
+            "    std::cout << marks << '\\n';",
+            "",
+            "    std::cout << (p == &marks) << ' ' << sizeof(p) << ' ' << sizeof(*p) << '\\n';",
+            "",
+            "    const char* city = \"Nagpur\";",
+            "    std::cout << city << ' ' << (static_cast<const void*>(city) != nullptr) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "82 82",
+            "90",
+            "1 8 4",
+            "Nagpur 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The third line separates two sizes that beginners often confuse: <code>sizeof(p)</code> is 8, the size of the pointer itself on a 64-bit system (4 on a 32-bit one), while <code>sizeof(*p)</code> is 4, the size of the <code>int</code> it points to. The last line shows a quirk: <code>std::cout &lt;&lt; city</code> does <em>not</em> print an address, because <code>cout</code> treats a <code>const char*</code> as a C string and prints the characters up to the terminator. To see an address, cast to <code>const void*</code>. Printing an ordinary pointer such as <code>p</code> shows a hexadecimal address that changes from run to run on modern systems."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "The star binds to the name", "text": " — int* a, b; declares a as a pointer but b as a plain int. Write one declaration per line, or int *a, *b; if you really want two pointers." },
+            { "strong": "One symbol, several jobs", "text": " — * after a type in a declaration means pointer; before an expression it means dereference; between two values it means multiplication. & behaves similarly: reference, address-of or bitwise AND, depending on position." },
+            { "strong": "Types must match", "text": " — double* d = &marks; fails with: cannot convert 'int*' to 'double*' in initialization. A pointer's type tells the compiler how to interpret the bytes, so the compiler refuses to guess." },
+            { "strong": "Uninitialized pointers", "text": " — int* p; *p = 1; writes to a random address. It is undefined behaviour; GCC with -Wall warns: 'p' is used uninitialized [-Wuninitialized]. Initialize every pointer, to a real address or to nullptr." },
+            { "strong": "Not an integer", "text": " — int* p = 5; fails with: invalid conversion from 'int' to 'int*' [-fpermissive]. Dereferencing a non-pointer, as in *marks, fails with: invalid type argument of unary '*' (have 'int')." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "nullptr-and-checks",
+      "title": "3. nullptr: The Pointer That Points Nowhere",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A pointer that deliberately refers to no object holds the <strong>null pointer</strong> value, written <code>nullptr</code> since C++11. It is the standard way to say 'not found', 'not set' or 'end of list', and it is why functions that may fail to produce an object often return a pointer. Dereferencing it is undefined behaviour; in practice the program usually terminates with <code>Segmentation fault (core dumped)</code> on Linux or <code>Access violation reading location 0x0000000000000000</code> on Windows. A null pointer converts to <code>false</code> in a condition, so <code>if (p)</code> means 'p points to something'."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "nullptr_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void show(int)   { std::cout << \"int\\n\"; }",
+            "void show(char*) { std::cout << \"pointer\\n\"; }",
+            "",
+            "const int* findFirstEven(const int* first, const int* last) {",
+            "    for (const int* p = first; p != last; ++p) {",
+            "        if (*p % 2 == 0) return p;",
+            "    }",
+            "    return nullptr;                     // nothing found",
+            "}",
+            "",
+            "int main() {",
+            "    show(0);                            // 0 is an int",
+            "    show(nullptr);                      // nullptr is a pointer",
+            "",
+            "    int odd[]   = {7, 9, 11};",
+            "    int mixed[] = {7, 9, 14, 11};",
+            "",
+            "    const int* hit = findFirstEven(mixed, mixed + 4);",
+            "    if (hit) {",
+            "        std::cout << *hit << \" at index \" << (hit - mixed) << '\\n';",
+            "    }",
+            "    if (!findFirstEven(odd, odd + 3)) {",
+            "        std::cout << \"none\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "int",
+            "pointer",
+            "14 at index 2",
+            "none"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Prefer <code>nullptr</code> to the older spellings <code>NULL</code> and <code>0</code>. Both of those are integers, so overloads such as the two <code>show</code> functions above cannot tell them apart from a number: a call like <code>show(NULL)</code> is typically reported as ambiguous or silently picks the <code>int</code> version. <code>nullptr</code> has its own type, <code>std::nullptr_t</code>, and converts only to pointer types. In <code>findFirstEven</code> note the pattern: it returns a pointer into the caller's array, or <code>nullptr</code>, and <em>the caller must test the result</em> before using it. That unchecked step caused the 2:10 a.m. crash."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-arithmetic",
+      "title": "4. Pointer Arithmetic and the Link to Arrays",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Adding an integer to a pointer moves it by that many <em>elements</em>, not bytes: <code>p + 1</code> on an <code>int*</code> advances by <code>sizeof(int)</code> bytes, so it lands on the next integer. This is why an array name, which converts to a pointer to its first element, can be used as <code>*(a + i)</code>, and why <code>a[i]</code> means exactly that. Subtracting two pointers into the same array gives the number of elements between them, with the type <code>std::ptrdiff_t</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "pointer_arithmetic.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a[5] = {10, 20, 30, 40, 50};",
+            "    int* p = a;                          // points at a[0]",
+            "",
+            "    std::cout << *p << ' ' << *(p + 3) << ' ' << p[4] << '\\n';",
+            "",
+            "    p += 2;                              // now points at a[2]",
+            "    std::cout << *p << ' ' << (p - a) << '\\n';",
+            "",
+            "    std::cout << reinterpret_cast<char*>(p + 1) - reinterpret_cast<char*>(p) << '\\n';",
+            "",
+            "    long total = 0;",
+            "    for (const int* q = a; q != a + 5; ++q) {   // [begin, end) walk, no index",
+            "        total += *q;",
+            "    }",
+            "    std::cout << total << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "10 40 50",
+            "30 2",
+            "4",
+            "150"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The third line proves that one step of <code>p + 1</code> is 4 bytes here. The final loop uses the idiom that underlies every standard algorithm: a <em>half-open range</em> from <code>a</code> to <code>a + 5</code>, where the end pointer points <strong>one past the last element</strong>. Forming that one-past-the-end pointer is legal, and comparing against it is legal, but dereferencing it is not."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Stay inside the array", "text": " — arithmetic that takes a pointer before the first element or beyond one-past-the-end is undefined behaviour, even if you never dereference the result." },
+            { "strong": "Same array only", "text": " — subtracting or comparing pointers into two different arrays has no defined meaning." },
+            { "strong": "An array is not a pointer", "text": " — sizeof(a) is 20 while sizeof(p) is 8; a = p is illegal because an array cannot be assigned; and &a has the type int(*)[5], not int**. The array name only converts to a pointer in most expressions." },
+            { "strong": "No arithmetic on void*", "text": " — the standard gives void* no element size. GCC allows it as an extension (stepping by one byte), which is one more reason to cast to a real type first." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointers-and-const",
+      "title": "5. Pointers and const: Which Thing Is Constant?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With a pointer, <code>const</code> can protect two different things: the <em>object being pointed at</em>, or the <em>pointer itself</em>. The reliable way to read a declaration is <strong>right to left</strong>: in <code>const int* p</code>, 'p is a pointer to an int that is const'; in <code>int* const p</code>, 'p is a const pointer to an int'."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Declaration", "Read as", "May change *p?", "May reseat p?"],
+          "rows": [
+            ["int* p", "pointer to int", "Yes", "Yes"],
+            ["const int* p  (or int const* p)", "pointer to const int", "No", "Yes"],
+            ["int* const p", "const pointer to int", "Yes", "No"],
+            ["const int* const p", "const pointer to const int", "No", "No"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "pointer_const.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a = 1, b = 2;",
+            "",
+            "    const int* pc = &a;     // pointer to const int",
+            "    int* const cp = &a;     // const pointer to int",
+            "",
+            "    pc = &b;                // ok: pc may point somewhere else",
+            "    *cp = 10;               // ok: the int itself may change",
+            "    // *pc = 5;            // error: assignment of read-only location '* pc'",
+            "    // cp = &b;             // error: assignment of read-only variable 'cp'",
+            "",
+            "    std::cout << *pc << ' ' << a << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2 10"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Adding <code>const</code> is always allowed (a <code>int*</code> converts to a <code>const int*</code>), while removing it is not: <code>int* q = pc;</code> fails with <code>invalid conversion from 'const int*' to 'int*' [-fpermissive]</code>. This is why functions that only read through a pointer should take <code>const T*</code>: callers can then pass both const and non-const data, and the compiler enforces the promise inside the function."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointers-and-functions",
+      "title": "6. Passing Pointers to Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passing a pointer gives a function access to the caller's object, much as a reference does. Pointers are the right choice when the argument may legitimately be <em>absent</em>, because a reference cannot be null. With a pointer to a struct, the arrow operator <code>-&gt;</code> combines dereference and member access: <code>c-&gt;balance</code> means <code>(*c).balance</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "pointer_params.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Customer {",
+            "    int    id;",
+            "    double balance;",
+            "};",
+            "",
+            "void credit(Customer* c, double amount) {",
+            "    if (c == nullptr) return;           // the argument is optional: guard first",
+            "    c->balance += amount;               // same as (*c).balance += amount",
+            "}",
+            "",
+            "int main() {",
+            "    Customer acc{1042, 5300.50};",
+            "",
+            "    credit(&acc, 1200.25);",
+            "    credit(nullptr, 99.0);              // safely ignored",
+            "",
+            "    std::cout << acc.id << ' ' << acc.balance << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1042 6500.75"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There is one subtlety that traps almost everyone once. A pointer parameter is itself passed <strong>by value</strong>: the function receives a <em>copy</em> of the address. Writing through it (<code>*p = 5</code>) changes the caller's object, but assigning to the pointer (<code>p = other</code>) changes only the local copy. A function that needs to change which object the caller's pointer refers to must take a reference to the pointer, <code>void reseat(int*&amp; p, int* target)</code>, or a pointer to the pointer, <code>int**</code>. Prefer the reference form in C++."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "dynamic-memory",
+      "title": "7. Dynamic Memory: new, delete and Everything That Goes Wrong",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Local variables live on the <em>stack</em> and disappear when their function ends. When an object must outlive its creator, or its size is only known at run time, you create it on the <em>heap</em> with <code>new</code>, which returns a pointer, and you give the memory back with <code>delete</code>. An array is allocated with <code>new[]</code> and released with <code>delete[]</code>. The two pairs must match."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "heap_array.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int count = 4;",
+            "    int* scores = new int[count]{88, 92, 75, 60};   // heap array, brace-initialized (C++11)",
+            "",
+            "    int sum = 0;",
+            "    for (int i = 0; i < count; ++i) {",
+            "        sum += scores[i];",
+            "    }",
+            "    std::cout << sum << ' ' << static_cast<double>(sum) / count << '\\n';",
+            "",
+            "    delete[] scores;        // matches new[]; plain delete here would be undefined",
+            "    scores = nullptr;       // a deleted pointer is a dangling pointer: reset it",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "315 78.75"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Setting the pointer to <code>nullptr</code> after <code>delete</code> is not decoration: <code>delete</code> on a null pointer is defined to do nothing, so an accidental second delete becomes harmless, and a later check <code>if (scores)</code> correctly sees that the memory is gone. The table lists the ways heap memory fails and what each one looks like, with the diagnostics from a GCC build using <code>-fsanitize=address</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Fault", "What happens", "How it shows up"],
+          "rows": [
+            ["Memory leak (missing delete)", "Memory is never returned; a long-running process slowly grows", "ERROR: LeakSanitizer: detected memory leaks, with a 'Direct leak of N byte(s)' entry and the allocation site"],
+            ["Double delete", "The same block is freed twice and the allocator's bookkeeping is corrupted", "AddressSanitizer: attempting double-free; without it, glibc prints free(): double free detected in tcache 2 and the program aborts"],
+            ["Use after delete", "The pointer still holds the old address; reading or writing hits freed memory", "AddressSanitizer: heap-use-after-free; without it, silent corruption or a crash far from the cause"],
+            ["Mismatched new[] / delete", "Undefined behaviour: destructors skipped, allocator confused", "AddressSanitizer: alloc-dealloc-mismatch (operator new [] vs operator delete)"],
+            ["Allocation failure", "new throws instead of returning null", "terminate called after throwing an instance of 'std::bad_alloc' what(): std::bad_alloc"],
+            ["Writing past the block", "Heap buffer overflow, often corrupting neighbouring allocations", "AddressSanitizer: heap-buffer-overflow ... WRITE of size 4"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every row in that table is a bug that a <em>manual</em> pairing of <code>new</code> and <code>delete</code> invites. The next section removes most of them by making the compiler do the pairing."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "smart-pointers",
+      "title": "8. Smart Pointers: Ownership Without delete",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>smart pointer</strong> (header <code>&lt;memory&gt;</code>) is a small class that holds a raw pointer and calls <code>delete</code> in its destructor, so the memory is released when the owner goes out of scope, on every path, including exceptions. <code>std::unique_ptr</code> expresses <em>sole</em> ownership; <code>std::shared_ptr</code> counts owners and frees the object when the last one disappears. The program below uses a class whose constructor and destructor print messages, so you can watch the lifetimes."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "smart_pointers.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "",
+            "struct Account {",
+            "    int id;",
+            "    explicit Account(int i) : id(i) { std::cout << \"open \"  << id << '\\n'; }",
+            "    ~Account()                     { std::cout << \"close \" << id << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    auto a = std::make_unique<Account>(101);        // sole owner (C++14)",
+            "",
+            "    {",
+            "        auto s1 = std::make_shared<Account>(202);   // shared ownership",
+            "        std::shared_ptr<Account> s2 = s1;           // a second owner",
+            "        std::cout << \"owners \" << s1.use_count() << '\\n';",
+            "    }                                               // last owner gone: 202 is destroyed",
+            "",
+            "    std::cout << \"leaving main\\n\";",
+            "    return 0;                                       // a goes out of scope: 101 is destroyed",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "open 101",
+            "open 202",
+            "owners 2",
+            "close 202",
+            "leaving main",
+            "close 101"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "unique_ptr cannot be copied", "text": " — auto b = a; fails with: use of deleted function 'std::unique_ptr<_Tp, _Dp>::unique_ptr(const std::unique_ptr<_Tp, _Dp>&)'. Ownership moves explicitly: auto b = std::move(a); leaves a null and b owning the object." },
+            { "strong": "Prefer make_unique and make_shared", "text": " — they allocate and construct in one step, are exception-safe, and avoid writing new at all. make_unique arrived in C++14; make_shared in C++11." },
+            { "strong": "Arrays", "text": " — std::unique_ptr<int[]> p(new int[4]); calls delete[] correctly. In most code a std::vector is simpler still." },
+            { "strong": "Cycles leak", "text": " — two shared_ptr objects that point at each other never reach a count of zero. Make one of the links a std::weak_ptr, which observes without owning." },
+            { "strong": "Raw pointers are still fine for observing", "text": " — a plain T* or a reference is the right parameter type for a function that only uses an object. The modern rule is: owning pointers are smart, non-owning pointers can be raw." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>My opinion:</strong> a bare <code>new</code> or <code>delete</code> in application code is a review comment. Default to <code>std::vector</code> and plain objects; use <code>unique_ptr</code> when an object truly needs heap allocation or polymorphism; use <code>shared_ptr</code> only when ownership is genuinely shared. The overuse of <code>shared_ptr</code> is a design smell that hides unclear lifetimes behind an atomic counter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "function-pointers",
+      "title": "9. Function Pointers: A Short Tour",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A pointer can also hold the address of a <em>function</em>, which lets a program choose behaviour at run time: callbacks, handler tables, plug-in points, and the comparison function passed to a sort routine. The declaration looks awkward because the name sits in the middle: <code>int (*op)(int, int)</code> reads 'op is a pointer to a function taking two ints and returning an int'. The parentheses around <code>*op</code> are essential; without them it declares a function returning <code>int*</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "function_pointer.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int add(int a, int b) { return a + b; }",
+            "int mul(int a, int b) { return a * b; }",
+            "",
+            "int main() {",
+            "    int (*op)(int, int) = add;          // point at add",
+            "    std::cout << op(6, 7) << ' ';",
+            "",
+            "    op = mul;                           // reseat: now point at mul",
+            "    std::cout << op(6, 7) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "13 42"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A type alias makes this readable: <code>using BinaryOp = int (*)(int, int);</code>. In new C++ code, <code>std::function</code> or a template parameter combined with a <em>lambda</em> is usually more flexible, because it can also carry captured state, which a plain function pointer cannot. Raw function pointers remain essential for C callbacks, such as the comparison function that <code>qsort</code> expects, and for interrupt-handler tables in embedded work."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "diagnostics",
+      "title": "10. Messages That Point to a Pointer Problem",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC wording)", "Cause", "Fix"],
+          "rows": [
+            ["error: invalid conversion from 'int' to 'int*' [-fpermissive]", "int* p = 5; an integer used as an address", "Use &variable, new, or nullptr."],
+            ["error: cannot convert 'int*' to 'double*' in initialization", "Pointer types do not mix", "Use the matching type, or a deliberate cast with a reason."],
+            ["error: invalid type argument of unary '*' (have 'int')", "Dereferencing something that is not a pointer", "Remove the *, or declare a pointer."],
+            ["error: 'void*' is not a pointer-to-object type", "Dereferencing a void*", "static_cast to the real pointer type first."],
+            ["error: assignment of read-only location '* pc'", "Writing through a pointer to const", "Remove const only if the data really may change."],
+            ["error: assignment of read-only variable 'cp'", "Reseating an int* const", "Use a non-const pointer if it must move."],
+            ["error: invalid conversion from 'const int*' to 'int*' [-fpermissive]", "Discarding const", "Keep const int* on the receiving side."],
+            ["warning: address of local variable 'x' returned [-Wreturn-local-addr]", "return &x; where x is a local", "Return by value, or allocate with a smart pointer."],
+            ["warning: 'p' is used uninitialized [-Wuninitialized]", "A wild pointer", "Initialize to an address or nullptr at declaration."],
+            ["error: use of deleted function ... unique_ptr(const unique_ptr&)", "Copying a unique_ptr", "Move it with std::move, or pass a raw pointer or reference to observe."],
+            ["Segmentation fault (core dumped)  /  Access violation reading location 0x0000000000000000", "Null, wild or dangling dereference at run time", "Run under gdb (bt) or -fsanitize=address to find the exact line."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Which Standard Gives You What"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["nullptr and std::nullptr_t", "C++11", "Replaces NULL and 0 as the null pointer."],
+            ["unique_ptr, shared_ptr, weak_ptr", "C++11", "Header <memory>; auto_ptr was removed in C++17 and must not be used."],
+            ["new int[n]{...} brace-initialized arrays", "C++11", "Elements beyond the list are zero-initialized."],
+            ["std::make_shared", "C++11", "One allocation for object and counter."],
+            ["std::make_unique", "C++14", "Use instead of unique_ptr<T>(new T(...))."],
+            ["std::shared_ptr<T[]>", "C++17", "Array support for shared_ptr; unique_ptr<T[]> has had it since C++11."],
+            ["std::span", "C++20", "Pointer plus length in one object; a safer replacement for (T*, size_t) pairs."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compile-time diagnostics catch only the type-level mistakes. The lifetime bugs, which are the dangerous ones, appear at run time, so make sanitizers part of your routine: build tests with <code>-g -fsanitize=address,undefined</code>, and use <code>-fsanitize=leak</code> or the default LeakSanitizer in ASan builds to find forgotten deletes."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "11. Try It Yourself: Reverse and Search With Two Pointers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below treats an array purely through a half-open pointer range <code>[first, last)</code>. <code>reverseInPlace</code> walks two pointers towards each other and swaps what they point at; <code>maxElement</code> returns a <em>pointer</em> to the largest element, so the caller can obtain both the value and the index. Predict the output, and note why <code>maxElement</code> must never be called on an empty range."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "two_pointers.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void reverseInPlace(int* first, int* last) {      // range [first, last)",
+            "    if (first == last) return;",
+            "    --last;                                       // now points at the final element",
+            "    while (first < last) {",
+            "        int t = *first;",
+            "        *first = *last;",
+            "        *last = t;",
+            "        ++first;",
+            "        --last;",
+            "    }",
+            "}",
+            "",
+            "const int* maxElement(const int* first, const int* last) {   // range must be non-empty",
+            "    const int* best = first;",
+            "    for (const int* p = first + 1; p != last; ++p) {",
+            "        if (*p > *best) best = p;",
+            "    }",
+            "    return best;",
+            "}",
+            "",
+            "int main() {",
+            "    int data[] = {5, 12, 7, 20, 3};",
+            "    int* end = data + 5;",
+            "",
+            "    reverseInPlace(data, end);",
+            "    for (const int* p = data; p != end; ++p) {",
+            "        std::cout << *p << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    const int* m = maxElement(data, end);",
+            "    std::cout << \"max \" << *m << \" at index \" << (m - data) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "3 20 7 12 5",
+            "max 20 at index 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After reversal the array is 3, 20, 7, 12, 5, and the largest value, 20, sits at index 1. The function takes <code>const int*</code> because it only reads, so it can accept either a const or a non-const array. <code>maxElement</code> begins with <code>*first</code>, so on an empty range it would read an element that does not exist; real library code states that precondition, or returns <code>last</code> when the range is empty. Try modifying it to do exactly that."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nvoid reverseInPlace(int* first, int* last) {\n    if (first == last) return;\n    --last;\n    while (first < last) {\n        int t = *first;\n        *first = *last;\n        *last = t;\n        ++first;\n        --last;\n    }\n}\n\nconst int* maxElement(const int* first, const int* last) {\n    const int* best = first;\n    for (const int* p = first + 1; p != last; ++p) {\n        if (*p > *best) best = p;\n    }\n    return best;\n}\n\nint main() {\n    int data[] = {5, 12, 7, 20, 3};\n    int* end = data + 5;\n\n    reverseInPlace(data, end);\n    for (const int* p = data; p != end; ++p) {\n        std::cout << *p << ' ';\n    }\n    std::cout << '\\n';\n\n    const int* m = maxElement(data, end);\n    std::cout << \"max \" << *m << \" at index \" << (m - data) << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pointer-habits",
+      "title": "12. Eight Habits That Prevent Pointer Disasters",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "0️⃣", "title": "Initialize Every Pointer", "text": "Write int* p = nullptr; or give it a real address at once. An uninitialized pointer is a random address that your program may happily write to." },
+            { "icon": "🔎", "title": "Check Before You Dereference", "text": "Any pointer that can be null needs an if before -> or *. The lookup that crashed the Bengaluru batch lacked exactly one line." },
+            { "icon": "🔒", "title": "Use const T* for Read-Only Access", "text": "A pointer parameter that is only read should be const. The compiler then guards the function body, and callers can pass anything." },
+            { "icon": "🧠", "title": "Let Smart Pointers Own", "text": "Use make_unique and containers for ownership. A raw pointer is acceptable as a non-owning observer, never as the only handle to heap memory you must free." },
+            { "icon": "🗑️", "title": "Match new/delete and new[]/delete[]", "text": "If you must use them directly, pair them strictly, and set the pointer to nullptr after delete so a repeat is harmless and a check can see it." },
+            { "icon": "📍", "title": "Never Return the Address of a Local", "text": "A local dies at the closing brace. Treat -Wreturn-local-addr as an error and return by value or use a smart pointer." },
+            { "icon": "📐", "title": "Respect the Range", "text": "Think in half-open ranges [begin, end), never dereference end, and keep arithmetic inside the array. Off-by-one is the classic pointer bug." },
+            { "icon": "🧪", "title": "Run Sanitizers on Your Tests", "text": "-fsanitize=address,undefined finds leaks, use-after-free and overflows with source lines. It is the cheapest way to see a pointer bug before your users do." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Pointers are a fixture of Indian technical hiring. Campus written tests love expressions such as <code>*p++</code> versus <code>++*p</code>, and embedded, automotive and networking teams in Pune and Bengaluru, which work with memory-mapped hardware and C interfaces every day, will probe pointers and const in the first technical round. Experienced systems-C++ roles in those teams are commonly advertised at packages well above the campus-hiring bands, and the candidates who clear them are usually the ones who can explain <em>lifetimes</em>, not just syntax. The questions below go from the basics to that level."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a pointer, and what do sizeof(p) and sizeof(*p) return for int* p?",
+              "a": "A pointer is a variable that stores the address of another object. sizeof(p) is the size of the pointer itself, 8 bytes on a typical 64-bit system (4 on 32-bit), regardless of what it points to. sizeof(*p) is the size of the object it points to, here the size of an int, normally 4.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. In int* a, b; what are the types of a and b?",
+              "a": "a is an int* (pointer to int) and b is an int. The * belongs to the declarator a, not to the type name, so it applies only to the name it touches. To declare two pointers write int *a, *b; or, better, use two separate declarations.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q3. Why is nullptr better than NULL or 0?",
+              "a": "NULL and 0 are integer constants, so they take part in integer overload resolution and a call such as f(NULL) can pick the int overload or be ambiguous. nullptr has its own type, std::nullptr_t, which converts to any pointer type but not to an integer, so overload resolution and template deduction behave as intended.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. Explain the difference between const int* p, int* const p and const int* const p.",
+              "a": "Read right to left. const int* p is a pointer to a const int: the pointed-to value cannot be changed through p, but p can be reseated. int* const p is a const pointer to an int: the int can be modified but p cannot point elsewhere. const int* const p forbids both. The first form is the usual choice for read-only function parameters.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. What do p + 1 and p++ do on an int* p, and how is p2 - p1 computed?",
+              "a": "p + 1 yields a pointer one element further along, which is sizeof(int) bytes ahead, not one byte. p++ advances p itself by the same amount. Subtracting two pointers into the same array gives the number of elements between them, as std::ptrdiff_t. Arithmetic outside the array, apart from the one-past-the-end position, is undefined behaviour.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is a dangling pointer, and how does it differ from a wild pointer and a null pointer?",
+              "a": "A dangling pointer holds an address of an object that no longer exists, for example after delete or after the function that owned a local returned. A wild pointer was never initialized and holds an arbitrary value. A null pointer holds nullptr deliberately, which can be tested safely. Dereferencing a dangling or wild pointer is undefined behaviour; dereferencing a null pointer is undefined too, but at least it can be detected beforehand.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What is the difference between a memory leak and a dangling pointer?",
+              "a": "They are opposite lifetime errors. A leak means memory was allocated and never released, so it is still in use but no pointer reaches it; the process grows. A dangling pointer means memory was released but a pointer still refers to it. A leak wastes memory; a dangling pointer corrupts or crashes the program. Smart pointers and RAII prevent both by tying release to scope.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What happens if memory allocated with new[] is released with delete?",
+              "a": "The behaviour is undefined. For types with destructors, only one destructor may run instead of one per element, and the allocator may be given the wrong block information, corrupting the heap. AddressSanitizer reports it as alloc-dealloc-mismatch (operator new [] vs operator delete). Always match new with delete and new[] with delete[], or avoid both by using std::vector or smart pointers.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. How do unique_ptr and shared_ptr differ, and how does weak_ptr help?",
+              "a": "unique_ptr is the sole owner: it cannot be copied, only moved, and frees the object when it is destroyed, with no overhead over a raw pointer. shared_ptr keeps a reference count so several owners can share an object, and the last one frees it. If two shared_ptr objects refer to each other the count never reaches zero and the memory leaks; making one link a weak_ptr, which observes without owning, breaks the cycle.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q10. Why can't a function change the caller's pointer by assigning to its pointer parameter?",
+              "a": "The pointer is passed by value, so the function holds a copy of the address. Assigning to the copy leaves the caller's pointer unchanged, although writing through it affects the caller's object. To change the caller's pointer, take it by reference (int*& p) or take a pointer to the pointer (int** p).",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q11. What is the difference between an array name and a pointer?",
+              "a": "An array is a block of elements and its type includes the length, so sizeof(a) is the whole block, a cannot be assigned or reseated, and &a has type pointer-to-array. A pointer is a separate variable that holds an address, with sizeof equal to the pointer size, and it can be reassigned. An array name converts implicitly to a pointer to its first element in most expressions, which is why the two look interchangeable in code.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed? int x = 5; int* p = &x; *p = *p * 2; ++*p; std::cout << x;",
+              "a": "It prints 11. *p = *p * 2 stores 10 in x. Then ++*p increments the object p points to, because ++ applies to *p, making x equal to 11.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Given int a[] = {10, 20, 30}; int* p = a; int v1 = *p++; int v2 = *p; int v3 = ++*p; give v1, v2, v3 and a[1].",
+              "a": "v1 is 10, v2 is 20, v3 is 21 and a[1] is 21. In *p++ the postfix ++ moves p to a[1] but the expression yields the old target, 10. Then *p reads 20. Finally ++*p increments the element itself, so a[1] becomes 21 and that new value is v3.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "3. For int y = 0; const int* p = &y; int* const q = &y; const int* const r = &y; which of these statements compile: *p = 1; p = nullptr; *q = 1; q = nullptr; *r = 1; r = nullptr;?",
+              "a": "p = nullptr; and *q = 1; are the only two that compile. p points to const int, so *p = 1 fails but reseating p works. q is a const pointer, so writing through it is fine but q = nullptr fails. r is const in both senses, so both *r = 1 and r = nullptr fail.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Find every bug: int* make() { int x = 5; return &x; }   and   int* p = new int[3]; /* use p */ delete p;",
+              "a": "make returns the address of a local variable that is destroyed on return, so the caller receives a dangling pointer; GCC warns: address of local variable 'x' returned. Return an int by value, or allocate on the heap and return a smart pointer. The second fragment frees array memory with delete instead of delete[], which is undefined behaviour; use delete[] p, or better std::vector<int> or std::make_unique<int[]>(3).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why does void reseat(int* p, int* target) { p = target; } leave the caller's pointer unchanged, and how do you fix it?",
+              "a": "The parameter p is a copy of the caller's pointer, so assigning to it changes only the local copy. To change the caller's pointer, take it by reference: void reseat(int*& p, int* target) { p = target; }, or by pointer to pointer, int** p with *p = target. Writing through the pointer, as in *p = 7, does affect the caller's object, which is why the distinction is easy to miss.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "6. What happens here? auto a = std::make_unique<int>(7); auto b = a; Then fix it so that b owns the integer, and say what a contains afterwards.",
+              "a": "The copy fails to compile with: use of deleted function ... unique_ptr(const unique_ptr&), because a unique_ptr must remain the only owner. Write auto b = std::move(a); to transfer ownership. Afterwards b owns the integer 7 and a is a null pointer, so it must not be dereferenced; testing if (a) would be false.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A pointer is an address with a type attached. Everything else is a consequence. The type decides how many bytes <code>*p</code> reads and how far <code>p + 1</code> moves. The address may be null, so you test it. It may point into an array, so arithmetic works but only within the array. It may be a copy of the caller's pointer, so assigning to it does nothing outside the function. And because it only names an object, it says nothing about whether that object is still alive, which is why <code>new</code> and <code>delete</code> invite leaks and dangling pointers and why smart pointers, containers and sanitizers exist. Know what each pointer is for: observing, owning or iterating, and choose the type that says so."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Basics", "✅ &x gives an address; *p follows it; sizeof(p) is the pointer, sizeof(*p) the target"],
+            ["Declarations", "✅ int* a, b; makes only a a pointer; initialize every pointer"],
+            ["nullptr", "✅ Use it for 'no object'; check before dereferencing; never use NULL or 0"],
+            ["Arithmetic", "✅ Moves in whole elements; stay inside [begin, end]; never dereference end"],
+            ["const", "✅ Read right to left: const int* protects the data, int* const protects the pointer"],
+            ["Functions", "✅ The pointer is passed by value; use int*& or int** to change the caller's pointer"],
+            ["Heap memory", "✅ Match new/delete and new[]/delete[]; reset to nullptr; prefer smart pointers"],
+            ["Ownership", "✅ unique_ptr for sole ownership, shared_ptr for shared, raw pointers only to observe"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a tiny program that commits each pointer sin on purpose: a null dereference, a returned local address, a <code>delete</code> followed by a read, a double delete and a <code>new[]</code>/<code>delete</code> mismatch. Build it with <code>-g -fsanitize=address</code> and read each report, noting the line numbers and the allocation and free stacks. Then rewrite the program with <code>std::vector</code> and <code>std::unique_ptr</code> and confirm that every report disappears. In the next chapter we look at functions in depth, including how pointers and references move data in and out of them."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What do * and & mean in C++ pointer code?",
+        "a": "In a declaration, * after a type means 'pointer to' and & means 'reference to'. In an expression, the unary * dereferences a pointer to reach the object, and the unary & takes the address of an object. Between two operands, * is multiplication and & is bitwise AND. Position in the statement tells you which meaning applies."
+      },
+      {
+        "q": "Is nullptr the same as 0?",
+        "a": "They compare equal as null pointer values, but they are different things. 0 is an integer that happens to convert to a null pointer, while nullptr is a distinct keyword of type std::nullptr_t that converts only to pointer types. Because of this, nullptr works correctly in overload resolution and templates, where 0 and NULL do not."
+      },
+      {
+        "q": "What is the size of a pointer?",
+        "a": "It depends on the platform, not on the pointed-to type: typically 8 bytes on a 64-bit system and 4 bytes on a 32-bit system. Ordinary object pointers such as int*, double* and char* have the same size on mainstream platforms. Function pointers and pointers to members may differ in size on some compilers."
+      },
+      {
+        "q": "Do I still need to call delete if I use smart pointers?",
+        "a": "No. A unique_ptr or shared_ptr releases its object automatically, when the owner goes out of scope or the last owner disappears. Calling delete on a pointer that a smart pointer also owns would cause a double free. Create the object with std::make_unique or std::make_shared and never write delete for it."
+      },
+      {
+        "q": "Should I use a pointer or a reference?",
+        "a": "Use a reference when the object must exist and the binding never changes, which describes most function parameters. Use a pointer when the object may be absent, when the target must change during its lifetime, when you need pointer arithmetic, or when you interface with C. For ownership, use a smart pointer or a container rather than a raw pointer."
+      },
+      {
+        "q": "Why does my program crash with Segmentation fault?",
+        "a": "A segmentation fault means the program touched memory it was not allowed to use. With pointers the usual causes are dereferencing nullptr, using a pointer that was never initialized, using memory after it was freed or after its local owner returned, and writing outside an array. Compile with -g and -fsanitize=address, or run under gdb and type bt, to get the exact line and the history of the memory involved."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ References", "path": "/cpp/cpp-references/" },
+    "next": { "label": "Next: C++ Memory Management →", "path": "/cpp/cpp-memory-management/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Declare", "dd": "int* p = &x;" },
+      { "dt": "Dereference", "dd": "*p = 5;  p->member" },
+      { "dt": "No object", "dd": "int* p = nullptr;" },
+      { "dt": "Read-only target", "dd": "const int* p" },
+      { "dt": "Fixed pointer", "dd": "int* const p" },
+      { "dt": "Heap pair", "dd": "new T / delete,  new T[n] / delete[]" },
+      { "dt": "Owning pointer", "dd": "std::make_unique<T>(...)" },
+      { "dt": "Find the bugs", "dd": "-g -fsanitize=address,undefined" }
+    ],
+    "tags": ["C++ Pointers","Address-of and Dereference","nullptr","Pointer Arithmetic","const Pointer","Pointer to const","new and delete","Dangling Pointer","Memory Leak","unique_ptr","shared_ptr","make_unique","Function Pointers","Segmentation Fault","Pointers Interview Questions"]
+  }
+}

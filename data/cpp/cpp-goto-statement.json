@@ -1,0 +1,780 @@
+{
+  "meta": {
+    "title": "C++ goto Statement: Labels, Rules, Destructors and When It Is Acceptable | Ashi Coder",
+    "description": "A practical guide to the C++ goto statement: label syntax and scope, forward and backward jumps, which jumps the compiler rejects (crossing initialization, entering try blocks), how destructors behave when goto leaves a scope, the single-cleanup-exit pattern, the goto fail bug, better alternatives, and the exact compiler messages you will meet.",
+    "keywords": "c++ goto statement, goto in c++, c++ goto label, goto crosses initialization, jump to case label crosses initialization, goto fail bug, c++ goto vs break, c++ goto cleanup pattern, is goto bad practice, c++ computed goto, c++ goto and destructors, c++ core guidelines ES.76, c++ interview questions goto",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-goto/",
+    "ogTitle": "C++ goto Statement: The Jump Everyone Warns You About | Ashi Coder",
+    "ogDescription": "Learn exactly what goto can and cannot jump over in C++, what happens to destructors, the one pattern where it is still defended, and the better tools that replace it in modern code.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-goto/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3800
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ goto Statement" }
+  ],
+
+  "articleHeader": {
+    "badge": "🦘 C++ goto",
+    "title": "C++ goto — The Jump Everyone Warns You About, Explained Honestly",
+    "subtitle": "goto transfers control to a label anywhere in the same function. It is legal, it is rarely needed, and it has caused real security bugs. This chapter explains how labels work, which jumps the compiler refuses, what happens to your objects when you jump out of a scope, the one pattern where goto is still defended, and the structured tools that should replace it in new C++ code."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-goto-matters",
+      "title": "1. Why goto Has Such a Reputation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every loop and every <code>if</code> you have written so far is a <em>structured</em> jump: control goes to a place the syntax makes obvious. <code>goto label;</code> is the unstructured one. It jumps to a named label anywhere in the same function, forward or backward, with no regard for the blocks in between. In 1968 Edsger Dijkstra wrote a famous letter arguing that such jumps make programs hard to reason about, and the argument won so completely that most style guides now say <em>avoid goto</em>. The C++ Core Guidelines have a rule with exactly that title (ES.76)."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Yet <code>goto</code> is still part of the language, still common in C code that C++ programs link against, and still asked about in every viva. So the useful question is not 'is goto evil?' but <strong>'what exactly does it do, and what does it cost?'</strong>"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The best-known cautionary tale is a publicly documented 2014 flaw in Apple's TLS certificate checking (CVE-2014-1266). The verification function used a chain of checks, each ending in <code>goto fail;</code> on error. A duplicated <code>goto fail;</code> line, sitting outside the braces-less <code>if</code> above it, became an <strong>unconditional</strong> jump that skipped the final signature check while the error variable still said 'success'. The program below is a simplified model of that mistake, not Apple's code."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "goto_fail_model.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "// Returns 0 on success, a negative code on failure.",
+            "int verify(bool hashOk, bool signatureOk) {",
+            "    int err = 0;",
+            "",
+            "    if ((err = hashOk ? 0 : -1) != 0)",
+            "        goto fail;",
+            "        goto fail;                       // duplicated line: ALWAYS executes",
+            "",
+            "    if ((err = signatureOk ? 0 : -2) != 0)   // never reached",
+            "        goto fail;",
+            "",
+            "fail:",
+            "    return err;",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << verify(true, false) << ' ' << verify(false, true) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 -1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first call has a good hash and a <em>bad</em> signature, yet the result is 0, which means 'accepted'. The signature check is dead code. Two lessons follow. First, <strong>always use braces</strong>, so a duplicated line cannot escape its <code>if</code>. Second, compiler warnings can catch this pattern: GCC's <code>-Wmisleading-indentation</code> (GCC 6 and later) and Clang's <code>-Wunreachable-code</code> are the kind of diagnostics that point at it. Build with warnings on, every time."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax-and-labels",
+      "title": "2. Syntax and Rules: Labels, Forward and Backward Jumps",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>label</strong> is an identifier followed by a colon, placed in front of a statement: <code>retry: ++attempt;</code>. The jump is <code>goto retry;</code>. Three rules define how labels behave. A label has <strong>function scope</strong>: it is visible in the whole function, even before the line where it is written, which is what makes forward jumps possible. Label names live in their <strong>own namespace</strong>, so a label may share its name with a variable, though you should not do that. And each label name must be unique inside one function, while two different functions may reuse the same name."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "goto_basic.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int stock = 0;",
+            "",
+            "    if (stock == 0) goto sold_out;          // forward jump: the label comes later",
+            "    std::cout << \"Selling item\\n\";           // skipped when stock is 0",
+            "",
+            "sold_out:",
+            "    std::cout << \"Checked stock: \" << stock << '\\n';",
+            "",
+            "    int attempt = 0;",
+            "retry:                                      // target of a backward jump",
+            "    ++attempt;",
+            "    std::cout << \"attempt \" << attempt << '\\n';",
+            "    if (attempt < 3) goto retry;",
+            "",
+            "    std::cout << \"finished after \" << attempt << \" attempts\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Checked stock: 0",
+            "attempt 1",
+            "attempt 2",
+            "attempt 3",
+            "finished after 3 attempts"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second half is worth a second look: a backward <code>goto</code> with a condition is <strong>a loop written by hand</strong>. It has an initial value, a test and an update, exactly like <code>while (attempt &lt; 3)</code>, but the structure is invisible until you find the label. That is the heart of the objection to <code>goto</code>: the reader has to hunt for every label and every jump to learn what the code does."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "A label needs a statement", "text": " — a label may not be the last thing in a block. Write done: ; with an empty statement, or put a real statement after it. Some newer compilers accept the bare form in C++23 mode." },
+            { "strong": "Only inside one function", "text": " — a goto cannot jump to a label in another function, and it cannot cross the boundary of a lambda. The compiler reports: label 'x' used but not defined." },
+            { "strong": "Unused labels", "text": " — a label that no goto uses gives: warning: label 'x' defined but not used [-Wunused-label]." },
+            { "strong": "case and default are labels too", "text": " — the jump rules in the next section apply to switch statements as well." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "jump-rules",
+      "title": "3. What goto May and May Not Jump Over",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ is stricter than C here, and this is the rule you will meet in practice. A jump may <strong>not bypass the initialization of a variable</strong> that is still in scope at the label, unless that variable is a simple type declared without an initializer. The reason is safety: after such a jump the variable would exist without having been constructed. The program below does not compile."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (does not compile)",
+          "label": "jump_crosses_init.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int n = 5;",
+            "    if (n > 3) goto skip;",
+            "    int value = n * 2;               // initialised here...",
+            "    std::cout << value << '\\n';",
+            "skip:                                // ...but the jump lands after it",
+            "    std::cout << \"end\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "GCC reports <code>error: jump to label 'skip'</code> followed by the note <code>crosses initialization of 'int value'</code>. Clang says <code>cannot jump from this goto statement to its label</code> with the note <code>jump bypasses variable initialization</code>. The fix is to <strong>end the variable's scope before the label</strong> by giving it its own braces, or to declare it before the goto."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "jump_fixed.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    for (int n : {5, 2}) {",
+            "        if (n > 3) goto skip;",
+            "        {                                    // value lives only inside this block",
+            "            int value = n * 2;",
+            "            std::cout << \"value=\" << value << '\\n';",
+            "        }",
+            "    skip:",
+            "        std::cout << \"end of \" << n << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "end of 5",
+            "value=4",
+            "end of 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For n = 5 the jump skips the whole block, so no value is computed. For n = 2 the block runs, then the label is reached by normal flow. The table summarises what the language allows."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Jump", "Allowed?", "Detail"],
+          "rows": [
+            ["Forward past a declaration with an initializer, into its scope", "No (error)", "int x = 5; or std::string s; in the skipped region and still in scope at the label."],
+            ["Forward past int x; (simple type, no initializer)", "Yes", "Legal, but x holds an indeterminate value; reading it is undefined behaviour."],
+            ["Backward past a declaration", "Yes", "Objects initialised after the label are destroyed when control jumps back (section 4)."],
+            ["Out of a block, loop or switch", "Yes", "Destructors of the left scopes run, in reverse order."],
+            ["Into a block", "Yes, if no initialization is bypassed", "Legal but confusing; avoid."],
+            ["Into a try block or a catch handler", "No (error)", "The compiler rejects it. Jumping out of a try block is fine."],
+            ["To a label in another function or out of a lambda", "No (error)", "Labels have function scope."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same rule explains a very common <code>switch</code> error. Declaring a variable with an initializer directly inside a case and then falling to the next <code>case</code> label gives <code>jump to case label ... crosses initialization of 'int x'</code>. The cure is identical: give the case its own braces."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "destructors",
+      "title": "4. Destructors Still Run When goto Leaves a Scope",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the break-and-continue chapter you saw that leaving a block with <code>break</code> destroys its local objects. <code>goto</code> follows the same rule. Whenever a jump leaves a scope, every object constructed in that scope is destroyed first, in reverse order. That includes a <strong>backward</strong> jump: objects created after the label are destroyed, and the code after the label constructs them afresh."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "goto_destructors.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Guard {",
+            "    int id;",
+            "    explicit Guard(int i) : id(i) { std::cout << \"acquire \" << id << '\\n'; }",
+            "    ~Guard() { std::cout << \"release \" << id << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    int round = 0;",
+            "again:",
+            "    {",
+            "        Guard g(++round);",
+            "        if (round < 3) goto again;     // leaves the block: g is destroyed first",
+            "        std::cout << \"last round \" << round << '\\n';",
+            "    }",
+            "    std::cout << \"done\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "acquire 1",
+            "release 1",
+            "acquire 2",
+            "release 2",
+            "acquire 3",
+            "last round 3",
+            "release 3",
+            "done"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every <code>acquire</code> has its <code>release</code>, whether the block ended by the jump or by falling off its closing brace. This is the reason <code>goto</code> is much less dangerous in C++ than in C, <em>provided the cleanup lives in destructors</em>. It is also the reason the next section's pattern looks different in C++ code."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cleanup-pattern",
+      "title": "5. The One Pattern Still Defended: Single Cleanup Exit",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C has no destructors. A function that acquires several resources must release each of them on every failure path, and copying the release code into every <code>return</code> is error-prone. The traditional answer is one cleanup block at the end, with every failure jumping to it. Large C codebases, including operating-system kernels, use this pattern widely. You will meet it in C++ code that wraps C libraries."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "goto_cleanup.cpp",
+          "lines": [
+            "#include <cstdlib>",
+            "#include <iostream>",
+            "",
+            "// C-style resource handling: every failure jumps to one cleanup block.",
+            "int process(std::size_t size, bool failAtParse) {",
+            "    int status = -1;",
+            "    char* a = nullptr;                    // declare everything BEFORE the first goto",
+            "    char* b = nullptr;",
+            "",
+            "    a = static_cast<char*>(std::malloc(size));",
+            "    if (!a) goto cleanup;",
+            "    std::cout << \"step 1 ok\\n\";",
+            "",
+            "    b = static_cast<char*>(std::malloc(size));",
+            "    if (!b) goto cleanup;",
+            "    std::cout << \"step 2 ok\\n\";",
+            "",
+            "    if (failAtParse) {",
+            "        std::cout << \"parse failed\\n\";",
+            "        goto cleanup;",
+            "    }",
+            "    status = 0;",
+            "",
+            "cleanup:",
+            "    std::free(b);                         // free(nullptr) is safe",
+            "    std::free(a);",
+            "    std::cout << \"cleanup done, status=\" << status << '\\n';",
+            "    return status;",
+            "}",
+            "",
+            "int main() {",
+            "    int r = process(16, false);",
+            "    std::cout << \"result=\" << r << '\\n';",
+            "    r = process(16, true);",
+            "    std::cout << \"result=\" << r << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "step 1 ok",
+            "step 2 ok",
+            "cleanup done, status=0",
+            "result=0",
+            "step 1 ok",
+            "step 2 ok",
+            "parse failed",
+            "cleanup done, status=-1",
+            "result=-1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Study the discipline that makes this safe. All pointers are declared and set to <code>nullptr</code> <strong>before</strong> the first <code>goto</code>, so no jump crosses an initialization, and the cleanup block can free everything without asking which steps ran. In modern C++ you should not write this at all. Replace the two <code>malloc</code> calls with <code>std::vector&lt;char&gt; a(size);</code> and <code>std::vector&lt;char&gt; b(size);</code> and every early <code>return</code> is automatically leak-free, because the destructors do the work. Keep the goto-cleanup pattern for code that must stay C-compatible, and use RAII everywhere else."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "6. Traps: How goto Code Goes Wrong",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Duplicated or misplaced goto", "text": " — the goto fail bug from section 1. A goto after an unbraced if is a line anyone can accidentally copy. Always use braces." },
+            { "strong": "Skipped manual cleanup", "text": " — a goto that jumps over delete p; or fclose(f); skips it, and the resource leaks. Destructors are safe, plain statements are not." },
+            { "strong": "Crossing an initialization", "text": " — the compile error from section 3. In a switch it appears as jump to case label ... crosses initialization. Add braces around the case body." },
+            { "strong": "Jumping backward without a limit", "text": " — a backward goto with a condition that never becomes false is an infinite loop with no for or while keyword to warn the reader. Always bound a retry with a maximum count." },
+            { "strong": "Jumping into the middle of a loop", "text": " — legal when no initialization is bypassed, but it creates control flow that has no structured equivalent. It confuses readers, static analysers and some optimisers." },
+            { "strong": "Reading a variable that a jump bypassed", "text": " — jumping past int x; (no initializer) is allowed, and reading x afterwards is undefined behaviour. GCC may report it with -Wmaybe-uninitialized." },
+            { "strong": "Spaghetti labels", "text": " — three or more labels in one function, with jumps in both directions, is a state machine that nobody documented. Draw the diagram, or restructure." },
+            { "strong": "Label at the end of a block", "text": " — done: } is rejected by many compilers in older C++ modes with: label at end of compound statement. Write done: ; instead." },
+            { "strong": "Using goto where a keyword exists", "text": " — skipping to the end of a loop body is continue, leaving a loop is break, leaving a function is return. goto for these only hides the intent." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Several of these are <em>semantic</em> bugs that no compiler can see, which is why many coding standards restrict or forbid <code>goto</code> outright, while the rest permit it only for forward jumps to a single cleanup label. If your team has a rule, follow the rule."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "alternatives",
+      "title": "7. goto and Its Structured Replacements",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Situation", "goto version", "Better tool"],
+          "rows": [
+            ["Leave several nested loops", "goto done;", "Put the loops in a function and return; or an immediately invoked lambda. See the break and continue chapter."],
+            ["Release resources on every error path", "goto cleanup;", "RAII: std::vector, std::string, std::unique_ptr, std::ifstream, std::lock_guard."],
+            ["Retry an operation", "retry: ... goto retry;", "A for or do-while loop with a maximum attempt count."],
+            ["Skip the rest of a loop body", "goto next;", "continue;"],
+            ["Stop a loop early", "goto after_loop;", "break;"],
+            ["State machine", "One label per state", "An enum plus a switch inside a loop, or a table of transitions; std::variant with std::visit for typed states."],
+            ["Parser or interpreter generated by a tool", "Many labels", "Acceptable: generated code is not read by humans. Some interpreters even use GCC's non-standard computed goto (goto *ptr; with &&label) for speed. It is a compiler extension, not C++."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["goto, labels, the init-crossing rule", "C++98", "Unchanged in all later standards."],
+            ["[[fallthrough]];", "C++17", "Not a goto, but it replaces the old habit of jumping between case labels to document fall-through."],
+            ["goto and labels in constexpr functions", "C++23", "Not allowed before C++23, so older toolchains reject them in constexpr code. Check your compiler."],
+            ["Label at the end of a compound statement", "C++23", "Adopted for C compatibility. Compiler support varies, so write label: ; for portable code."],
+            ["Computed goto: goto *ptr;", "Not standard", "GCC and Clang extension. Do not use it in portable code."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "8. Under the Hood: Everything Is a Jump Anyway",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "At machine level, <code>goto</code> is an unconditional jump instruction, the same instruction a <code>while</code> loop uses to go back to its test and a <code>break</code> uses to leave. <code>for</code>, <code>while</code>, <code>if</code> and <code>switch</code> are all translated into conditional and unconditional jumps by the compiler. In that sense, <strong>structured statements are just goto with rules attached</strong>, and the rules are what make code readable and checkable."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three consequences are worth knowing. First, <code>goto</code> is not faster than a well-written loop; the compiler produces essentially the same code, so never use it for speed. Second, the compiler inserts destructor calls on <em>every</em> edge that leaves a scope, including <code>goto</code> edges, which is why the destructor behaviour in section 4 costs nothing extra on paths that do not jump. Third, jumping into the middle of a loop produces control flow that compilers call <em>irreducible</em>, and optimisers and analysers often handle it less well than structured loops. If you care about speed, structured code is usually the safer bet."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "9. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom (GCC wording)", "Typical cause", "Fix"],
+          "rows": [
+            ["error: jump to label 'skip' ... note: crosses initialization of 'int value'", "goto skips a variable with an initializer that is still in scope at the label", "Declare the variable before the goto, or wrap the code between goto and label in its own braces."],
+            ["error: jump to case label ... crosses initialization of 'int x'", "A switch case declares and initialises a variable, and a later case label is in the same scope", "Put braces around the case body."],
+            ["error: label 'done' used but not defined", "A typo in the label name, or the label is in a different function", "Fix the spelling; labels are visible only inside one function."],
+            ["warning: label 'done' defined but not used [-Wunused-label]", "No goto refers to the label", "Remove the label."],
+            ["error: duplicate label 'again'", "Two labels with the same name in one function", "Rename one of them."],
+            ["error: label at end of compound statement", "A label directly before a closing brace (older standards)", "Write done: ; or add a real statement."],
+            ["error: jump to label ... enters try block (wording varies)", "goto jumps into a try block or a catch handler", "Restructure: jump to a label before the try, or use return or an exception."],
+            ["warning: this 'if' clause does not guard... [-Wmisleading-indentation]", "A duplicated or wrongly indented goto, as in goto fail", "Use braces and fix the indentation."],
+            ["Resource leak found by AddressSanitizer or Valgrind", "A goto jumped over a manual delete, free or fclose", "Put the release after the target label, or use RAII."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning and error wording differs between GCC, Clang and MSVC, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code>, and run tests with <code>-fsanitize=address,undefined</code> so that leaks and reads of uninitialised data surface as readable reports."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "10. Try It Yourself: A Decimal Number Validator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is a case where labels make a small state machine visible. The function accepts strings such as <code>42</code>, <code>-3.50</code> and <code>+0.5</code>, and rejects <code>7.</code>, <code>12a</code> and <code>3.1.4</code>. It has two looping states, <code>int_part</code> and <code>frac_part</code>, and every jump is backward and stays inside one function, so no initialization is ever crossed. Predict the output before you run it, then try the exercise after this block."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "goto_validator.cpp",
+          "lines": [
+            "#include <cctype>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "bool isDecimal(const std::string& s) {",
+            "    std::size_t i = 0;",
+            "    const std::size_t n = s.size();",
+            "    auto digit = [&](std::size_t k) {",
+            "        return k < n && std::isdigit(static_cast<unsigned char>(s[k])) != 0;",
+            "    };",
+            "",
+            "    if (i < n && (s[i] == '+' || s[i] == '-')) ++i;   // optional sign",
+            "    if (!digit(i)) return false;                       // an integer part is required",
+            "",
+            "int_part:",
+            "    ++i;",
+            "    if (digit(i)) goto int_part;                       // more digits: stay in this state",
+            "    if (i == n) return true;                           // \"42\"",
+            "    if (s[i] != '.') return false;                     // junk after the digits",
+            "    ++i;",
+            "    if (!digit(i)) return false;                       // \"42.\" is rejected",
+            "",
+            "frac_part:",
+            "    ++i;",
+            "    if (digit(i)) goto frac_part;",
+            "    return i == n;                                     // nothing may follow the fraction",
+            "}",
+            "",
+            "int main() {",
+            "    const std::string tests[] = {\"42\", \"-3.50\", \"7.\", \"+\", \"12a\", \"3.1.4\", \"\"};",
+            "    std::cout << std::boolalpha;",
+            "    for (const std::string& t : tests) {",
+            "        std::cout << '[' << t << \"] -> \" << isDecimal(t) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[42] -> true",
+            "[-3.50] -> true",
+            "[7.] -> false",
+            "[+] -> false",
+            "[12a] -> false",
+            "[3.1.4] -> false",
+            "[] -> false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace <code>-3.50</code>: the sign moves <code>i</code> to 1, the digit 3 passes the first test, <code>int_part</code> moves to index 2 where '.' is not a digit, the dot is accepted, <code>frac_part</code> consumes 5 and 0, and the final test <code>i == n</code> is true. Now the honest part: each label is simply a loop. Rewrite both states as <code>while (digit(i)) ++i;</code> and the function becomes shorter and needs no labels at all. The goto version only shows how the state diagram maps to code. In your own programs, prefer the <code>while</code> version."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cctype>\n#include <iostream>\n#include <string>\n\nbool isDecimal(const std::string& s) {\n    std::size_t i = 0;\n    const std::size_t n = s.size();\n    auto digit = [&](std::size_t k) {\n        return k < n && std::isdigit(static_cast<unsigned char>(s[k])) != 0;\n    };\n\n    if (i < n && (s[i] == '+' || s[i] == '-')) ++i;   // optional sign\n    if (!digit(i)) return false;                       // an integer part is required\n\nint_part:\n    ++i;\n    if (digit(i)) goto int_part;                       // more digits: stay in this state\n    if (i == n) return true;                           // \"42\"\n    if (s[i] != '.') return false;                     // junk after the digits\n    ++i;\n    if (!digit(i)) return false;                       // \"42.\" is rejected\n\nfrac_part:\n    ++i;\n    if (digit(i)) goto frac_part;\n    return i == n;                                     // nothing may follow the fraction\n}\n\nint main() {\n    const std::string tests[] = {\"42\", \"-3.50\", \"7.\", \"+\", \"12a\", \"3.1.4\", \"\"};\n    std::cout << std::boolalpha;\n    for (const std::string& t : tests) {\n        std::cout << '[' << t << \"] -> \" << isDecimal(t) << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "11. Habits That Keep Jumps Under Control",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🧭", "title": "Try the Structured Tool First", "text": "Before writing goto, ask whether break, continue, return, a loop or an algorithm says the same thing. In new C++ code the answer is almost always yes." },
+            { "icon": "🧱", "title": "Always Use Braces", "text": "Even for a one-line if. The goto fail bug was a single duplicated line that escaped an unbraced if." },
+            { "icon": "➡️", "title": "Jump Forward Only", "text": "If you must use goto, jump forward to a single cleanup or exit label. A backward goto is a loop, so write the loop." },
+            { "icon": "🧰", "title": "Let Destructors Do the Cleanup", "text": "Use std::vector, std::string, smart pointers and stream objects. With RAII, early exits are safe and the goto cleanup pattern is unnecessary." },
+            { "icon": "📍", "title": "Declare Before the First goto", "text": "In a cleanup function, declare and initialise every resource variable at the top, so no jump crosses an initialization and the cleanup block can test them safely." },
+            { "icon": "🏷️", "title": "Use Descriptive Labels", "text": "cleanup:, done: and retry: say what happens there. L1: and again2: send the reader on a treasure hunt." },
+            { "icon": "📏", "title": "One Label per Function, Ideally", "text": "A single cleanup label is easy to follow. Three or more labels with jumps in both directions means the function needs restructuring." },
+            { "icon": "⚠️", "title": "Build with Warnings and Sanitizers", "text": "-Wall -Wextra catches misleading indentation, unused labels and uninitialised reads. -fsanitize=address finds the leaks a skipped cleanup causes." },
+            { "icon": "📘", "title": "Follow the Team Rule", "text": "Many coding standards forbid or restrict goto, and the C++ Core Guidelines say to avoid it (ES.76). If your project has a rule, the rule wins." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In Indian college vivas and first-round written tests, goto questions usually test three things: whether you know the syntax and the function scope of labels, whether you know why C++ rejects some jumps, and whether you can argue both sides sensibly. A one-sided 'goto is evil' answer is weaker than one that explains the cleanup pattern and the better alternatives."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the goto statement and what is its syntax?",
+              "a": "goto transfers control unconditionally to a labelled statement in the same function. A label is an identifier followed by a colon in front of a statement, for example done: std::cout << x; and the jump is goto done;. The jump can go forward or backward, and the label can be defined after the goto that uses it.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the scope of a label?",
+              "a": "A label has function scope: it is visible throughout the function in which it is defined, even before its definition. Label names are in their own namespace and must be unique within one function. A goto cannot jump to a label in a different function, and a lambda is a separate function.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why does goto skip; over int value = 5; give a compile error in C++?",
+              "a": "A jump may not bypass the initialization of a variable that is still in scope at the label, because the variable would exist without having been constructed. GCC reports jump to label ... crosses initialization of 'int value'. Declare the variable before the goto, or enclose it in its own block so that its scope ends before the label. The restriction does not apply to simple types declared without an initializer.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. Does goto run destructors of local objects?",
+              "a": "Yes, when the jump leaves a scope. Objects of that scope are destroyed in reverse order of construction before control reaches the label. For a backward jump, objects constructed after the label are destroyed and are constructed again when execution flows forward. Manual cleanup statements that the jump skips are not executed.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why is goto considered harmful, and when is it acceptable?",
+              "a": "Unrestricted jumps hide the structure of a program: the reader has to find every label and every jump to understand the flow, and analysis and testing become harder. It is sometimes accepted for a forward jump to a single cleanup label in C-style code without RAII, and in generated code such as parsers. In modern C++, break, continue, return, loops, algorithms and RAII cover the usual reasons for using it.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What was the goto fail bug?",
+              "a": "A publicly documented 2014 flaw in Apple's SSL/TLS verification code. A duplicated goto fail; line, not enclosed in braces, became an unconditional jump after an if statement, which skipped the final signature check while the error variable still held a success value. Using braces for every if body, and compiler warnings about misleading indentation or unreachable code, help to prevent this kind of mistake.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Can goto jump into a block or into a try block?",
+              "a": "A jump into an ordinary block is legal as long as it does not bypass a variable initialization that is still in scope at the label, although it is confusing and best avoided. A jump into a try block or into a catch handler is ill-formed and the compiler rejects it. Jumping out of a try block is allowed.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. How would you leave two nested loops without goto?",
+              "a": "Move the loops into a function and use return, which leaves both loops at once and needs no flag. Alternatively set a flag that the outer loop's condition also checks, or use an immediately invoked lambda. C++ has no labelled break. goto done; works, but a function with an early return is clearer and easier to test.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What is a computed goto?",
+              "a": "A GCC and Clang extension in which the address of a label is taken with &&label and stored in a pointer, and then goto *ptr; jumps to it. Some interpreters use it to dispatch instructions quickly. It is not part of standard C++, so portable code must not use it; a switch inside a loop is the standard alternative.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? int i = 0; loop: if (i < 3) { std::cout << i; ++i; goto loop; }",
+              "a": "It prints 012. The label loop is at the if statement, so each time the body runs it prints i, increments it and jumps back to the test. When i reaches 3 the condition is false and control falls out. It is a while loop in disguise.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Why does this not compile, and how do you fix it? goto end; int x = 5; end: std::cout << x;",
+              "a": "The jump to end bypasses the initialization of x, which is still in scope at the label, so the compiler reports jump to label 'end' ... crosses initialization of 'int x'. Fix it by declaring and initialising x before the goto, or by moving the use of x into a block that closes before the label. Better still, restructure so that no goto is needed.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? goto b; a: std::cout << 'A'; goto c; b: std::cout << 'B'; goto a; c: std::cout << 'C';",
+              "a": "It prints BAC. The first goto skips to label b, which prints B. Then goto a prints A. Then goto c prints C. The labels are executed in the order b, a, c, even though they appear in the order a, b, c in the source. This kind of reordering is exactly why unstructured jumps are hard to read.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Rewrite this without goto: int n = 0; retry: ++n; std::cout << n << ' '; if (n < 3) goto retry;",
+              "a": "int n = 0; do { ++n; std::cout << n << ' '; } while (n < 3); Both print 1 2 3. The body must run once before the decision, so do-while is the matching structure. A for loop with an explicit bound is equally good. The goto version gives the reader no hint that a loop exists.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is printed? Guard prints \"acquire i\" in its constructor and \"release i\" in its destructor. for (int i = 0; i < 3; ++i) { Guard g(i); if (i == 1) goto out; } out: std::cout << \"out\";",
+              "a": "It prints acquire 0, release 0, acquire 1, release 1 (each on its own line) and then out. For i = 0 the guard is created and destroyed at the end of the iteration. For i = 1 the goto leaves the loop body, so g is destroyed before control reaches the label, and i = 2 is never reached.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Find the bug: int* p = new int(5); if (bad) goto end; std::cout << *p; delete p; end: return 0;",
+              "a": "When bad is true the goto skips delete p, so the allocated int leaks. Destructors would have saved it, but a raw delete statement is plain code that the jump bypasses. Use std::unique_ptr<int> p = std::make_unique<int>(5); or place the delete after the label so every path runs it. In a function with several resources, prefer RAII.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Rewrite the process() function from section 5 so that it needs no goto and no manual free. What changes, and what stays the same?",
+              "a": "int process(std::size_t size, bool failAtParse) { std::vector<char> a(size); std::cout << \"step 1 ok\\n\"; std::vector<char> b(size); std::cout << \"step 2 ok\\n\"; if (failAtParse) { std::cout << \"parse failed\\n\"; return -1; } return 0; } The cleanup label, the nullptr initialisation and the free calls disappear, because the vector destructors release the memory on every return path. The step messages and return values stay the same. Note that std::vector throws std::bad_alloc on failure instead of returning null, so error handling changes from checking a pointer to catching an exception.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "goto rests on a simple mechanism and a few strict rules. A label has function scope, a jump may go forward or backward, a jump may not bypass the initialization of a variable still in scope at the label, and destructors run whenever a jump leaves a scope. Everything else is judgement. The structured tools, <code>break</code>, <code>continue</code>, <code>return</code>, loops, algorithms and RAII, express the same intent in a form that readers and compilers can check, so they should be your first choice. Keep <code>goto</code> for the rare case: a single forward jump to a cleanup label in C-compatible code, or generated code that no human reads. When a goto-heavy function misbehaves, ask three questions: where does each label lead, what did each jump skip, and is there a loop or a return hiding in this code?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Syntax", "✅ label: statement; and goto label; the label is visible in the whole function"],
+            ["Direction", "✅ Forward jumps skip code; backward jumps are loops written by hand"],
+            ["Init-crossing rule", "✅ A jump may not bypass an initialized variable still in scope at the label; add braces or declare earlier"],
+            ["Destructors", "✅ Run when a jump leaves a scope; skipped manual cleanup statements do not"],
+            ["Not allowed", "✅ Into a try block, into a catch handler, or to a label in another function"],
+            ["Cleanup pattern", "✅ One forward jump target for C-style resources; use RAII in modern C++"],
+            ["Typical bugs", "✅ Duplicated goto, leaked resources, infinite backward jumps, crossed initialization"],
+            ["Alternatives", "✅ break, continue, return, loops, algorithms, enum plus switch for state machines"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Take the <code>isDecimal</code> function from section 10 and rewrite it with <code>while</code> loops, then check that all seven test strings give the same results. Next, write a function with two resources using the goto-cleanup pattern and then convert it to RAII with <code>std::vector</code>. Finally, reproduce the goto fail model from section 1, compile it with <code>-Wall -Wextra</code> and see which warning your compiler gives. In the next chapter we move on to arrays, the data that all these loops were built to walk through."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is goto bad practice in C++?",
+        "a": "In new code it is usually the wrong tool, because break, continue, return, loops, algorithms and RAII express the same intent in a way readers and compilers can check. It is not forbidden, and a forward jump to a single cleanup label is still seen in C-style code. The C++ Core Guidelines advise avoiding it (ES.76), and many coding standards restrict or ban it, so follow your team's rule."
+      },
+      {
+        "q": "Does C++ have a labelled break to leave nested loops?",
+        "a": "No. A plain break leaves only the innermost loop. To leave several loops, move them into a function and return, set a flag that the outer condition checks, use an immediately invoked lambda, or jump forward with goto. A function with an early return is normally the clearest option."
+      },
+      {
+        "q": "Can goto jump out of a function?",
+        "a": "No. A label has function scope, so goto can only jump within the function that contains it. A lambda counts as a separate function. To leave a function early, use return, and to leave across several functions use an exception. The C library's setjmp and longjmp do cross functions, but they skip destructors and should not be used in C++ code with non-trivial objects."
+      },
+      {
+        "q": "Does goto call destructors?",
+        "a": "Yes, when the jump leaves a scope, the destructors of the objects in that scope run in reverse order of construction, exactly as for break, continue and return. What a goto can skip is plain code such as a manual delete or fclose, so keep cleanup inside objects with destructors."
+      },
+      {
+        "q": "Why does the compiler say the jump crosses initialization?",
+        "a": "Because the goto would land at a label where a variable with an initializer is still in scope, but the jump bypassed the line that initialises it. C++ forbids this so that no object is used without being constructed. Put braces around the variable's scope so it ends before the label, or declare the variable before the goto. The same error appears for case labels in a switch."
+      },
+      {
+        "q": "Is goto faster than a loop?",
+        "a": "No. The compiler turns loops, conditions and goto into the same kind of jump instructions, so there is no speed advantage. Jumping into the middle of a loop can even make optimisation harder. Choose by readability and safety, not by performance."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Break and Continue", "path": "/cpp/cpp-break-continue/" },
+    "next": { "label": "Next: C++ Functions →", "path": "/cpp/cpp-functions/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Syntax", "dd": "label: statement;   goto label;" },
+      { "dt": "Label scope", "dd": "The whole function, nothing outside it" },
+      { "dt": "Direction", "dd": "Forward or backward" },
+      { "dt": "Not allowed", "dd": "Bypassing an initializer; into try; across functions" },
+      { "dt": "Destructors", "dd": "Run when the jump leaves a scope" },
+      { "dt": "Still defended", "dd": "Single forward jump to a cleanup label (C-style)" },
+      { "dt": "Prefer instead", "dd": "break, continue, return, RAII" },
+      { "dt": "Core Guidelines", "dd": "ES.76: avoid goto" }
+    ],
+    "tags": ["C++ goto","goto statement","Labels","goto fail","Jump Crosses Initialization","goto Cleanup Pattern","RAII vs goto","Nested Loop Exit","State Machine","Computed goto","Unstructured Jump","Core Guidelines ES.76","Early Exit","Control Flow","Goto Interview Questions"]
+  }
+}

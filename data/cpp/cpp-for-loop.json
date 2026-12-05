@@ -1,0 +1,800 @@
+{
+  "meta": {
+    "title": "C++ For Loop: Syntax, Range-Based For, Nested Loops and Common Traps | Ashi Coder",
+    "description": "A practical guide to the C++ for loop: the init-test-update order, counting up, down and in steps, range-based for with auto, auto& and const auto&, safe index loops over vectors, the unsigned reverse-loop bug, nested loops, continue and break, floating-point and narrow-type traps, and the exact compiler warnings you will meet.",
+    "keywords": "c++ for loop, for loop in c++, range based for loop c++, c++ for loop syntax, for(;;) infinite loop, nested for loop c++, c++ loop vector size_t, unsigned reverse loop bug, c++ continue in for loop, auto& vs auto in range for, c++ prime numbers for loop, c++ loop interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-for-loop/",
+    "ogTitle": "C++ For Loop: Counted Repetition Done Right | Ashi Coder",
+    "ogDescription": "Learn how the C++ for loop really executes: init, test, body, update; range-based for and its copy trap; safe loops over vectors; nested loops; and the bugs that cause infinite loops.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-for-loop/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "17 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3900
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ For Loop" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔄 C++ For Loop",
+    "title": "C++ For Loop — Counted Repetition with Everything in One Line",
+    "subtitle": "The for loop gathers the starting value, the stopping test and the step of a counter into a single header. This chapter explains exactly how it executes, how to use it for counting, vectors and nested patterns, how the range-based form works, and where it quietly goes wrong: off-by-one errors, unsigned reverse loops, floating-point counters and accidental copies."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "17 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-for",
+      "title": "1. Why the for Loop Exists",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>while</code> loop in the previous chapters puts the condition in one place, the starting value above the loop and the update somewhere in the body. For a counter that is three separate places to keep in sync, and forgetting one of them is the classic infinite loop. The <code>for</code> loop moves all three into <strong>one header line</strong>: <code>for (init; condition; update)</code>. A reader sees at a glance where the counter starts, when it stops and how it moves."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Use <code>for</code> when the repetition is <strong>counted</strong>: process items 0 to n-1, print a table, visit every cell of a grid. Use <code>while</code> when the stopping point depends on data you only discover along the way, and <code>do-while</code> when the body must run once first. C++11 also added a second form, the <em>range-based</em> for, which hides the counter entirely and is now the default way to walk through a container."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A payroll export I reviewed at a staffing firm in Pune shows how small the mistake can be. The loop was written as <code>for (size_t i = 0; i &lt;= rows.size(); ++i)</code>, with <code>&lt;=</code> instead of <code>&lt;</code>. It read one element past the end of the vector. In the test environment that memory happened to hold zeros, so nobody noticed. In production it held leftover bytes, and one employee row in the monthly file showed a salary of several crore rupees. The compiler said nothing, because the program was legal. The fix was one character, and finding it took a day. In a for loop, <strong>the condition is the single most important character sequence on the line</strong>, so always ask whether the last value should be included."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax-and-flow",
+      "title": "2. Syntax and Execution Order",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Execution follows four steps. <strong>Init</strong> runs exactly once, before anything else. Then the <strong>condition</strong> is tested; if it is false, the loop ends. If it is true, the <strong>body</strong> runs, then the <strong>update</strong> runs, and control returns to the condition test. Like <code>while</code>, a for loop tests first, so the body can run zero times."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "for_basic.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    for (int i = 1; i <= 5; ++i) {",
+            "        std::cout << \"7 x \" << i << \" = \" << 7 * i << '\\n';",
+            "    }",
+            "",
+            "    int runs = 0;",
+            "    for (int k = 10; k < 5; ++k) {   // false on the very first test",
+            "        ++runs;",
+            "    }",
+            "    std::cout << \"Body ran \" << runs << \" times\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "7 x 1 = 7",
+            "7 x 2 = 14",
+            "7 x 3 = 21",
+            "7 x 4 = 28",
+            "7 x 5 = 35",
+            "Body ran 0 times"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two details matter. A variable declared in the init part, such as <code>int i</code>, exists <strong>only inside the loop</strong>; using it after the closing brace gives <code>error: 'i' was not declared in this scope</code>. And all three parts are optional. <code>for (;;)</code> has an empty condition, which counts as true, so it is an infinite loop and the idiomatic alternative to <code>while (true)</code>. It needs a <code>break</code> or <code>return</code> inside to ever finish."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Init", "text": " — runs once. It may declare variables (int i = 0) or be empty if the variable already exists." },
+            { "strong": "Condition", "text": " — tested before every iteration, including the first. Converted to bool." },
+            { "strong": "Update", "text": " — runs after every body execution, before the next test. This is where ++i or i += 2 lives." },
+            { "strong": "Equivalent while form", "text": " — { init; while (condition) { body; update; } }. The only difference is what continue does, covered in section 7." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "counting-patterns",
+      "title": "3. Counting Up, Down, in Steps and with Two Variables",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The update part is an ordinary expression, so the counter can move in any way you like. The program below counts in steps of two, counts down, runs two variables at once with the comma operator, and shows the value of a counter that was declared <em>outside</em> the loop."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "for_patterns.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    for (int i = 0; i <= 10; i += 2) {          // step of 2",
+            "        std::cout << i << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    for (int i = 5; i >= 1; --i) {              // counting down",
+            "        std::cout << i << ' ';",
+            "    }",
+            "    std::cout << \"liftoff\\n\";",
+            "",
+            "    for (int lo = 0, hi = 9; lo < hi; ++lo, --hi) {   // two variables, one type",
+            "        std::cout << '(' << lo << ',' << hi << \") \";",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    int j = 0;",
+            "    for (; j < 4; ++j) {                        // init left empty on purpose",
+            "        // body intentionally empty",
+            "    }",
+            "    std::cout << \"j after loop = \" << j << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 2 4 6 8 10",
+            "5 4 3 2 1 liftoff",
+            "(0,9) (1,8) (2,7) (3,6) (4,5)",
+            "j after loop = 4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Look at the last line. As with <code>while</code>, the counter ends one step <em>past</em> the last value that passed the test, so <code>j</code> is 4 and not 3. This is also why the two-variable loop stops at (4,5): the next pair would be (5,4), where <code>lo &lt; hi</code> is false. In <code>int lo = 0, hi = 9</code> both variables must have the same type; you cannot declare an <code>int</code> and a <code>double</code> in one init part."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "range-for",
+      "title": "4. Range-Based for (C++11): No Counter Needed",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When you want every element of a container, an array or a string, the counter is just noise. <code>for (declaration : range)</code> visits each element in order. The important decision is the declaration: <code>auto</code> makes a <strong>copy</strong>, <code>auto&amp;</code> gives a <strong>reference</strong> you can modify, and <code>const auto&amp;</code> gives a read-only reference without copying."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "range_for.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> marks{72, 85, 90};",
+            "",
+            "    for (int& m : marks) {              // reference: changes the vector itself",
+            "        m += 5;",
+            "    }",
+            "    for (int m : marks) {               // copy is fine for small types, read-only use",
+            "        std::cout << m << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    std::vector<std::string> cities{\"Patna\", \"Gaya\", \"Ranchi\"};",
+            "    for (const std::string& c : cities) {   // no copy of each string",
+            "        std::cout << c << '(' << c.size() << \") \";",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    for (auto m : marks) {              // auto = COPY: the assignment is lost",
+            "        m = 0;",
+            "        std::cout << m;",
+            "    }",
+            "    std::cout << \" | marks[0]=\" << marks[0] << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "77 90 95",
+            "Patna(5) Gaya(4) Ranchi(6)",
+            "000 | marks[0]=77"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last loop is the lesson. Each <code>m</code> is a copy, so setting it to 0 prints 0 three times but leaves the vector untouched, and <code>marks[0]</code> is still 77. My rule: <strong>start with <code>const auto&amp;</code></strong>; drop the <code>const</code> only when you need to modify the elements; use plain <code>auto</code> only for cheap types such as <code>int</code> and <code>char</code>. A range-for also works on built-in arrays and braced lists, but not on a pointer: an array passed to a function decays to a pointer and loses its size, so the loop cannot compile there. Pass a <code>std::vector</code>, a <code>std::array</code> or a <code>std::span</code> instead."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "index-loops",
+      "title": "5. Index Loops Over Vectors and the Unsigned Reverse Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Sometimes you need the position as well: to compare neighbours, to loop two containers together, or to go backwards. Then an index loop is right, and the index type should be <code>std::size_t</code>, the same type <code>size()</code> returns. Using <code>int</code> compiles but triggers <code>-Wsign-compare</code>. Counting <em>down</em> with an unsigned index is the dangerous part."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "index_loops.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> v{10, 20, 30};",
+            "",
+            "    for (std::size_t i = 0; i < v.size(); ++i) {",
+            "        std::cout << \"v[\" << i << \"]=\" << v[i] << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    // Backwards with an unsigned index: test first, decrement inside the test.",
+            "    for (std::size_t i = v.size(); i-- > 0; ) {",
+            "        std::cout << v[i] << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    // Same job with reverse iterators: no index arithmetic at all.",
+            "    for (auto it = v.rbegin(); it != v.rend(); ++it) {",
+            "        std::cout << *it << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "v[0]=10 v[1]=20 v[2]=30",
+            "30 20 10",
+            "30 20 10"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace the middle loop. The test <code>i-- &gt; 0</code> compares the <em>old</em> value with 0 and then decrements, so with <code>i</code> starting at 3 the body sees 2, 1 and 0, and the loop ends when the old value is 0. The tempting version, <code>for (std::size_t i = v.size() - 1; i &gt;= 0; --i)</code>, is broken twice: <code>i &gt;= 0</code> is <strong>always true</strong> for an unsigned type, so after index 0 the counter wraps to a huge number and the loop reads far outside the vector; and for an <em>empty</em> vector <code>size() - 1</code> already wraps before the first test. GCC with <code>-Wextra</code> warns <code>comparison of unsigned expression in '&gt;= 0' is always true</code>. In C++20 the cleanest form is <code>for (int x : v | std::views::reverse)</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "nested-loops",
+      "title": "6. Nested Loops: A Loop Inside a Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Put a loop inside the body of another and the inner loop runs <strong>completely</strong> for every single iteration of the outer one. That is how you walk a grid, print patterns and compare every pair of items. The total work is the product of the two counts: 1000 x 1000 is a million body executions, which is why nested loops are where slow programs are born."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "nested_loops.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    for (int row = 1; row <= 4; ++row) {",
+            "        for (int col = 1; col <= row; ++col) {   // inner limit depends on the outer counter",
+            "            std::cout << '*';",
+            "        }",
+            "        std::cout << '\\n';",
+            "    }",
+            "",
+            "    int pairs = 0;",
+            "    for (int a = 1; a <= 3; ++a) {",
+            "        for (int b = 1; b <= 3; ++b) {",
+            "            if (b == 2) break;                   // leaves ONLY the inner loop",
+            "            ++pairs;",
+            "        }",
+            "    }",
+            "    std::cout << \"pairs=\" << pairs << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "*",
+            "**",
+            "***",
+            "****",
+            "pairs=3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The triangle works because the inner limit is <code>row</code>, not a fixed number. In the second part, <code>break</code> fires at <code>b == 2</code> on every pass, so each value of <code>a</code> counts only <code>b = 1</code>: three pairs, not nine. <strong>C++ has no labelled break.</strong> To leave both loops at once you have three honest options: set a flag that the outer condition also checks, move the loops into a function and <code>return</code>, or, in rare cases, use <code>goto</code>. The function with an early <code>return</code> is usually the clearest."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "break-continue",
+      "title": "7. continue and break: What Is Different in a for Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>break</code> leaves the loop immediately. <code>continue</code> skips the rest of the current body, and here is the key difference from <code>while</code>: in a for loop it jumps to the <strong>update expression</strong>, which still runs, and then to the condition test. That makes <code>continue</code> safe in a for loop in a way it is not in a while loop, where a skipped update can freeze the counter."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "for_continue.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int i = 1;                          // declared outside so we can read it afterwards",
+            "    for (; i <= 10; ++i) {",
+            "        if (i % 2 == 0) continue;       // ++i STILL runs",
+            "        if (i > 7) break;               // stop once we pass 7",
+            "        std::cout << i << ' ';",
+            "    }",
+            "    std::cout << \"| stopped at i=\" << i << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 3 5 7 | stopped at i=9"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Walk through the end of it: at <code>i = 8</code> the <code>continue</code> jumps to <code>++i</code>, giving 9; at 9 the number is odd and greater than 7, so <code>break</code> fires and <code>i</code> stays 9. If a <code>break</code> ends the loop, the counter keeps the value it had at that moment, which is useful for 'search' loops that must report the position of a match. The next chapter goes deeper into <code>break</code> and <code>continue</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "8. Traps: Semicolons, Narrow Types, Doubles and Copies",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most for-loop bugs are decided by one character or one type. The first example shows a floating-point counter next to an integer one. Both loops are meant to run ten times."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "for_traps.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int withDouble = 0;",
+            "    for (double x = 0.0; x < 1.0; x += 0.1) {   // 0.1 is not exact in binary",
+            "        ++withDouble;",
+            "    }",
+            "",
+            "    int withInt = 0;",
+            "    for (int k = 0; k < 10; ++k) {              // exact: the counter is an integer",
+            "        ++withInt;",
+            "    }",
+            "",
+            "    std::cout << \"double counter: \" << withDouble << \" iterations\\n\";",
+            "    std::cout << \"int counter:    \" << withInt << \" iterations\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "double counter: 11 iterations",
+            "int counter:    10 iterations"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After ten additions <code>x</code> is 0.9999999999999999, still below 1.0, so an eleventh iteration runs. <strong>Drive the loop with an integer and compute the double from it</strong>: <code>x = k / 10.0</code>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Stray semicolon", "text": " — for (int i = 0; i < 3; ++i); has an empty body, and the braces after it are a plain block that runs once. GCC with -Wall can flag it through -Wmisleading-indentation. Any use of i inside that block then fails, because i is out of scope." },
+            { "strong": "Narrow counter type", "text": " — for (unsigned char i = 0; i < 256; ++i) never ends: an unsigned char wraps from 255 back to 0, and i < 256 is always true. GCC warns: comparison is always true due to limited range of data type [-Wtype-limits]." },
+            { "strong": "Off by one with <=", "text": " — i <= v.size() reads one element past the end. In a debug run the AddressSanitizer reports heap-buffer-overflow ... READ of size 4; without it the program may just print garbage." },
+            { "strong": "Changing the counter in the body", "text": " — an extra ++i inside the body skips elements, and the header no longer tells the whole story. If you must jump ahead, put a comment on the line." },
+            { "strong": "Modifying the container while iterating", "text": " — push_back or erase inside a range-for can invalidate the hidden iterators, which is undefined behaviour. Build a new container, or use the erase-remove idiom or std::erase_if (C++20)." },
+            { "strong": "Dangling temporary in range-for", "text": " — for (auto& x : makeObject().items()) can use a reference into an object that was already destroyed. The language rule that fixes this was adopted for C++23; until your compiler supports it, store the object in a named variable first." },
+            { "strong": "Needless copies", "text": " — for (auto row : bigTable) copies every row on every iteration. Use const auto&. Some compilers can warn about it with -Wrange-loop-construct." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "loop-choice",
+      "title": "9. for, while and do-while: Choosing the Right Loop",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Loop", "Condition tested", "Minimum runs", "Choose it when"],
+          "rows": [
+            ["for (init; cond; update)", "Before every iteration", "Zero", "A counter with a known range: indices, tables, grids, fixed repetitions."],
+            ["range-based for", "Implicit: until the range ends", "Zero", "Every element of a container, array or string, with no index needed."],
+            ["while", "Before every iteration", "Zero", "The stopping point depends on data: read until end of input, shrink a number, search until no match."],
+            ["do-while", "After every iteration", "One", "The body must run once before deciding: menus, prompts, retries."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["for (init; cond; update)", "C++98", "Variables declared in init are scoped to the loop."],
+            ["Range-based for: for (auto& x : range)", "C++11", "Works on containers, arrays with known size, strings and braced lists."],
+            ["Structured bindings: for (auto& [key, value] : map)", "C++17", "Unpacks pairs and tuples directly in the loop header."],
+            ["Init-statement in range-for: for (init; auto& x : range)", "C++20", "Keeps a helper variable (such as a counter) inside the loop's scope."],
+            ["for (int i : std::views::iota(0, 5)) and views::reverse", "C++20", "Counter and reverse loops as range pipelines; needs library support."],
+            ["Temporary lifetime fix in range-for", "C++23", "Adopted for C++23. Compiler support is recent, so check yours before relying on it."],
+            ["std::views::enumerate", "C++23", "Index plus element in a range-for. Support arrived late; check your toolchain."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "10. Under the Hood: Same Jumps, Smarter Compilers",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "At machine level a for loop is a while loop with the setup and the step spelled out: init once, compare, conditional jump out, body, update, jump back. The compiler treats <code>for</code> and <code>while</code> identically, so choose by meaning, not by speed. A range-based for over a vector is translated into an iterator loop, <code>begin()</code> to <code>end()</code>, and is just as fast as a hand-written index loop."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three consequences are worth knowing. <strong>The condition runs on every iteration</strong>, so an expensive call in it is paid again and again: <code>i &lt; v.size()</code> is cheap because it is inlined, but <code>i &lt; std::strlen(s)</code> walks the whole string each time and turns a linear loop into a quadratic one. Compute it once: <code>for (std::size_t i = 0, n = std::strlen(s); i &lt; n; ++i)</code>. <strong>Signed overflow is undefined behaviour</strong>, which lets the compiler assume that an <code>int</code> counter never wraps, and that assumption enables aggressive optimisations such as unrolling and vectorisation. A loop like <code>for (int i = 0; i &lt;= n; ++i)</code> with <code>n == INT_MAX</code> is therefore not merely slow but undefined. Finally, the forward-progress rule from the while-loop chapter applies here too: a loop without observable effects may be assumed to terminate."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "11. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom", "Typical cause", "Fix"],
+          "rows": [
+            ["error: 'i' was not declared in this scope", "The counter was declared in the for header and used after the loop, or after a stray semicolon", "Declare it before the loop if you need it afterwards; remove the semicolon."],
+            ["error: expected ';' before ')' token", "A for header with only two parts, or commas instead of semicolons", "Write all separators: for (init; cond; update). Empty parts are allowed, the semicolons are not."],
+            ["warning: comparison of integer expressions of different signedness: 'int' and 'std::vector<int>::size_type' [-Wsign-compare]", "An int counter compared with size()", "Use std::size_t, or a range-based for."],
+            ["warning: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]", "Counting down to 0 with an unsigned counter", "Use the i-- > 0 pattern, reverse iterators, or a signed counter."],
+            ["warning: comparison is always true due to limited range of data type [-Wtype-limits]", "A narrow counter such as unsigned char compared with 256", "Use a wider counter type."],
+            ["warning: this 'for' clause does not guard... [-Wmisleading-indentation]", "A semicolon after the for header, or an indented line that is not inside the loop", "Remove the semicolon and add braces."],
+            ["warning: loop variable ... creates a copy [-Wrange-loop-construct]", "for (auto x : container) with a large element type", "Use const auto& (or auto& to modify)."],
+            ["ERROR: AddressSanitizer: heap-buffer-overflow ... READ of size 4", "i <= v.size() or a similar off-by-one", "Use i < v.size(); build tests with -fsanitize=address,undefined."],
+            ["Program prints nothing and never finishes", "Stray semicolon, narrow or unsigned counter, a counter that is changed back inside the body", "Stop with Ctrl+C and print the counter inside the body."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning wording differs between GCC, Clang and MSVC, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code> and, during testing, <code>-fsanitize=address,undefined</code>. The off-by-one that cost the Pune team a day is reported by the sanitizer in one run."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "12. Try It Yourself: Prime Numbers up to 50",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A number is prime if it is at least 2 and has no divisor other than 1 and itself. The loop below tests the divisors <code>d</code> from 2 upwards and stops as soon as <code>d * d</code> exceeds <code>n</code>, because any factor pair has one member no larger than the square root. An outer for loop collects the primes. It uses a counted loop, an early <code>return</code> that works like a <code>break</code>, and a nested structure, so it combines most of this chapter. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "primes.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "bool isPrime(int n) {",
+            "    if (n < 2) return false;",
+            "    for (int d = 2; d * d <= n; ++d) {",
+            "        if (n % d == 0) return false;   // found a divisor: stop at once",
+            "    }",
+            "    return true;",
+            "}",
+            "",
+            "int main() {",
+            "    int count = 0;",
+            "    for (int n = 1; n <= 50; ++n) {",
+            "        if (isPrime(n)) {",
+            "            std::cout << n << ' ';",
+            "            ++count;",
+            "        }",
+            "    }",
+            "    std::cout << \"\\ncount=\" << count << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47",
+            "count=15"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Check a few by hand: for 49 the loop tries d = 2, 3, 4, 5, 6 and finally 7, and since 49 % 7 is 0 it correctly rejects it. For 47 the loop stops after d = 6, because 7 * 7 = 49 is already greater than 47, so only five divisions were needed instead of 45. One honest limit: for values close to the top of the <code>int</code> range, <code>d * d</code> itself overflows, which is undefined behaviour. For large inputs use <code>unsigned long long</code> or write the test as <code>d &lt;= n / d</code>. Without the square-root bound the loop is far slower, and the difference is a typical follow-up question in interviews."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nbool isPrime(int n) {\n    if (n < 2) return false;\n    for (int d = 2; d * d <= n; ++d) {\n        if (n % d == 0) return false;   // found a divisor: stop at once\n    }\n    return true;\n}\n\nint main() {\n    int count = 0;\n    for (int n = 1; n <= 50; ++n) {\n        if (isPrime(n)) {\n            std::cout << n << ' ';\n            ++count;\n        }\n    }\n    std::cout << \"\\ncount=\" << count << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "13. Habits That Keep for Loops Out of Trouble",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔍", "title": "Say the Range Out Loud", "text": "Before you finish the header, state it: 'from 0 up to but not including size'. If you cannot say whether the last value belongs, the < versus <= is a guess." },
+            { "icon": "🧭", "title": "Prefer Range-Based for", "text": "If you do not need the position, for (const auto& x : items) removes the counter and the whole class of off-by-one bugs that comes with it." },
+            { "icon": "📎", "title": "const auto& by Default", "text": "Use plain auto only for cheap types. Use auto& when you intend to modify. A silent copy per iteration is a hidden cost." },
+            { "icon": "🔢", "title": "Use size_t for Indexes", "text": "Match the type of size(). For backwards loops use i-- > 0, reverse iterators or views::reverse, never i >= 0 on an unsigned counter." },
+            { "icon": "🎯", "title": "Count with Integers, Not Doubles", "text": "Drive the loop with an int and compute the floating-point value from it. A double counter drifts and gives an extra or missing iteration." },
+            { "icon": "🧱", "title": "Always Use Braces", "text": "Even for a one-line body. A stray semicolon or a second indented statement becomes much harder to introduce." },
+            { "icon": "🚪", "title": "Exit Nested Loops with a Function", "text": "C++ has no labelled break. Moving the loops into a function and using return is clearer than flags or goto." },
+            { "icon": "📐", "title": "Keep the Condition Cheap", "text": "It runs on every iteration. Compute strlen or other costly values once in the init part, e.g. i = 0, n = strlen(s)." },
+            { "icon": "🧪", "title": "Test 0, 1 and n Items", "text": "Run each loop on an empty input, on a single item and on the full range. Zero and one iteration are where most loop bugs hide. Add -fsanitize=address,undefined." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For loops are the backbone of nearly every written coding round and first technical screen in Indian hiring: print a pattern, find primes, reverse an array, count frequencies. The programs are short, so interviewers look at the details instead: whether you know the execution order, whether you spot the semicolon trap, and whether you understand the copy in <code>auto</code>. The questions below test exactly those."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. In what order do the three parts of a for loop execute?",
+              "a": "The init part runs once. Then the condition is tested; if it is false the loop ends. If it is true, the body runs, then the update part runs, and control goes back to the condition test. The init part never runs again, and the update runs after the body, never before the first iteration.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does for (;;) mean?",
+              "a": "All three parts are empty. An empty condition counts as true, so it is an infinite loop, equivalent to while (true). It only ends through break, return, goto or an exception, so there must be a guaranteed exit in the body.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is printed by int i; for (i = 0; i < 3; i++); std::cout << i; ?",
+              "a": "It prints 3. The semicolon after the header is an empty body, so the loop only increments i from 0 to 3 and stops when i < 3 is false. The output statement is not part of the loop. If i had been declared in the header, the last line would not compile, because i would be out of scope.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. What happens to continue in a for loop compared with a while loop?",
+              "a": "In a for loop, continue jumps to the update expression and then to the condition test, so the counter still advances. In a while loop there is no update expression, so continue jumps straight to the condition and any update placed after it in the body is skipped, which can cause an infinite loop.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the difference between for (auto x : v), for (auto& x : v) and for (const auto& x : v)?",
+              "a": "auto x makes a copy of each element, so changes do not reach the container and large elements are copied needlessly. auto& binds a reference, so modifications change the container. const auto& binds a read-only reference without copying. Prefer const auto& for reading and auto& for modifying; use plain auto for cheap types like int.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Why is for (size_t i = v.size() - 1; i >= 0; --i) wrong?",
+              "a": "i is unsigned, so i >= 0 is always true and the counter wraps to a huge value after 0, reading outside the vector. If the vector is empty, size() - 1 already wraps to the largest value. Use for (size_t i = v.size(); i-- > 0; ), reverse iterators, or std::views::reverse in C++20.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. How do you exit two nested loops at once?",
+              "a": "C++ has no labelled break, and a plain break leaves only the innermost loop. The usual options are: put both loops in a function and return; set a flag that the outer condition also checks; or use goto to a label after the loops. The function with an early return is normally the clearest and the easiest to test.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Can you declare variables of different types in the init part?",
+              "a": "No. A declaration in the init part can declare several variables only if they share one type, as in for (int i = 0, j = 9; ...). For different types, declare one before the loop, or wrap the loop in an extra block, or use a struct or std::pair. In the update part the comma operator can combine several expressions, such as ++i, --j.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. Is ++i faster than i++ in the update part?",
+              "a": "For int there is no measurable difference, because the compiler removes the unused old value. For iterators and other class types, i++ may have to build a copy of the old value, so ++it is the habit to keep. Since the result is unused in a for header, always write ++i.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? for (int i = 0; i < 5; i += 2) { std::cout << i << ' '; }",
+              "a": "It prints 0 2 4. The counter goes 0, 2, 4 and then becomes 6, which fails the test i < 5, so the loop ends.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is the output? for (int i = 0; i < 3; i++); { std::cout << \"hi\\n\"; }",
+              "a": "It prints hi exactly once. The semicolon after the header is an empty body, so the loop does nothing three times. The braces form a separate block that runs once. Remove the semicolon so that the block becomes the loop body.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? int s = 0; for (int i = 1; i <= 10; ++i) { if (i % 3 == 0) continue; s += i; } std::cout << s;",
+              "a": "It prints 37. The numbers 1 to 10 add up to 55, and the multiples of 3 that are skipped (3, 6 and 9) add up to 18, so 55 - 18 = 37. The update ++i still runs after every continue.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What does this print? for (int i = 0, j = 5; i < j; ++i, --j) { std::cout << i + j << ' '; }",
+              "a": "It prints 5 5 5. The pairs are (0,5), (1,4) and (2,3), and i + j is 5 each time, because one variable rises as the other falls. After the third pass the pair is (3,2), where i < j is false.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Compute n! with a for loop using unsigned long long. What is the largest n that works, and why?",
+              "a": "unsigned long long f = 1; for (int i = 2; i <= n; ++i) f *= i; The largest n is 20, because 20! is 2432902008176640000 and fits in 64 bits, while 21! is about 5.1e19, larger than the maximum of roughly 1.8e19, and wraps around silently. For larger n use a big-integer library or a floating-point approximation, and check the limit before the loop.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Rewrite as a while loop with the same output: for (int i = 0; i < 3; ++i) { if (i == 1) continue; std::cout << i; }",
+              "a": "int i = 0; while (i < 3) { if (i == 1) { ++i; continue; } std::cout << i; ++i; } Both print 02. The update must be repeated before the continue, because in a while loop continue does not run it. That duplication is exactly why a for loop is safer here.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Write a loop that prints a std::vector<int> backwards and works for an empty vector. Why does the obvious unsigned version fail?",
+              "a": "for (std::size_t i = v.size(); i-- > 0; ) std::cout << v[i] << ' '; For an empty vector, i starts at 0, the test 0 > 0 is false and the body never runs. The obvious version, size() - 1 with i >= 0, fails because an unsigned i is always >= 0 and size() - 1 wraps to the maximum value for an empty vector. Reverse iterators (rbegin/rend) or v | std::views::reverse in C++20 avoid index arithmetic.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The for loop rests on one order of events: <strong>init once, then test, body, update, test again</strong>. Everything else follows from it. The body can run zero times, a counter declared in the header is gone after the loop, <code>continue</code> still runs the update, and the counter ends one step past the last accepted value. When a for loop misbehaves, ask: what is the first value, which value is the last one that passes the test, and could the counter's type (unsigned, narrow or floating-point) stop it from ever failing the test? Answer those and most for-loop bugs explain themselves."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Execution order", "✅ Init once, then condition, body, update, condition again; the body may run zero times"],
+            ["Scope", "✅ A variable declared in the header lives only inside the loop"],
+            ["Range-based for", "✅ const auto& to read, auto& to modify, plain auto makes a copy"],
+            ["Index loops", "✅ Use size_t; count down with i-- > 0, never with i >= 0 on an unsigned counter"],
+            ["Nested loops", "✅ Inner loop runs fully per outer iteration; break leaves only the inner loop"],
+            ["continue", "✅ Jumps to the update expression, so the counter still advances"],
+            ["Typical bugs", "✅ Stray semicolon, <= instead of <, double counters, narrow types, silent copies"],
+            ["Choosing a loop", "✅ for for counted ranges, while for data-driven stops, do-while when the body must run once"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write one program that prints the multiplication table of a number read with validation, a right-angled star triangle with nested loops, the primes up to 100, and a <code>std::vector</code> in reverse using the <code>i-- &gt; 0</code> pattern. Then break it on purpose: use <code>&lt;=</code> instead of <code>&lt;</code> and run with <code>-fsanitize=address</code>, add a stray semicolon, and try an empty vector. In the next chapter we look closer at <code>break</code> and <code>continue</code>, including how to leave nested loops cleanly."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between a for loop and a while loop in C++?",
+        "a": "They are equal in power. A for loop puts the initialisation, the condition and the update in one header line, so it is the natural choice when you know the range to count over. A while loop has only the condition in its header, which suits situations where the stopping point depends on data, such as input ending or a number reaching zero. One practical difference: continue in a for loop still runs the update expression."
+      },
+      {
+        "q": "Can parts of the for loop header be left empty?",
+        "a": "Yes. Init, condition and update are each optional, but both semicolons must stay. An empty condition means true, so for (;;) is an infinite loop that needs a break or return inside. Leaving out init is useful when the counter already exists, for example when you need its value after the loop."
+      },
+      {
+        "q": "Should I use a range-based for or an index loop?",
+        "a": "Use the range-based form whenever you simply need every element: it has no counter to get wrong and works on vectors, arrays, strings and braced lists. Use an index loop when the position matters, such as comparing neighbours, walking two containers together, skipping elements or going backwards. In C++23, std::views::enumerate gives index and element in a range-based for where it is supported."
+      },
+      {
+        "q": "Why does my for loop with an unsigned counter never end?",
+        "a": "An unsigned value is never negative, so a test such as i >= 0 is always true, and decrementing from 0 wraps around to the largest value. Use the pattern for (size_t i = n; i-- > 0; ), reverse iterators, std::views::reverse, or a signed counter. GCC reports this with -Wextra as comparison of unsigned expression in '>= 0' is always true."
+      },
+      {
+        "q": "Can I change the loop variable inside the body?",
+        "a": "It is legal for an index loop, but it is usually a bad idea. The header no longer describes how the counter moves, so the reader has to scan the body to understand the loop. In a range-based loop with auto or const auto&, changing the variable either modifies a copy or does not compile. If you need to skip ahead, consider a while loop, which states that the stepping is irregular."
+      },
+      {
+        "q": "Is ++i faster than i++ in a for loop?",
+        "a": "For built-in types like int the compiler produces identical code, so there is no difference. For iterators and other class types, i++ may need to create a copy of the old value, so ++i can be cheaper. Because the value is unused in the update part, writing ++i is a good habit everywhere."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Do-While Loop", "path": "/cpp/cpp-do-while-loop/" },
+    "next": { "label": "Next: C++ Break and Continue →", "path": "/cpp/cpp-break-continue/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Syntax", "dd": "for (init; condition; update) { body }" },
+      { "dt": "Order", "dd": "init, test, body, update, test..." },
+      { "dt": "Minimum runs", "dd": "Zero times" },
+      { "dt": "Range-based", "dd": "for (const auto& x : items)" },
+      { "dt": "Infinite loop", "dd": "for (;;) { ... }" },
+      { "dt": "continue", "dd": "Jumps to the update, then the test" },
+      { "dt": "Backwards, unsigned", "dd": "for (size_t i = n; i-- > 0; )" },
+      { "dt": "Counter scope", "dd": "Only inside the loop if declared in init" }
+    ],
+    "tags": ["C++ For Loop","for loop","Range-Based For","auto and const auto&","Nested Loops","for(;;)","Unsigned Loop Bug","size_t Index","break and continue","Off-by-One","Floating Point Counter","Prime Numbers","Star Patterns","Loop Interview Questions","Loop Optimisation"]
+  }
+}

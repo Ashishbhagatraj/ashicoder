@@ -1,0 +1,775 @@
+{
+  "meta": {
+    "title": "C++ Booleans: bool, Truth Conversions, Logical Operators and Short-Circuit | Ashi Coder",
+    "description": "A precise guide to booleans in C++: the bool type, true and false, implicit conversions to and from bool, comparison and logical operators, short-circuit evaluation, operator precedence, explicit operator bool on streams and smart pointers, predicate functions, and the std::vector<bool> trap, with the exact warnings and errors compilers print.",
+    "keywords": "c++ boolean, c++ bool, true false c++, c++ logical operators, short circuit evaluation c++, c++ boolean conversion, boolalpha, c++ comparison operators, c++ vector bool, explicit operator bool, c++ if condition, c++ boolean interview questions, c++ narrowing bool",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-booleans/",
+    "ogTitle": "C++ Booleans: bool, Conversions, Logical Operators and Short-Circuit | Ashi Coder",
+    "ogDescription": "Understand what C++ really does with true and false: implicit conversions, comparison traps, short-circuit evaluation, explicit operator bool and the vector<bool> surprise.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-booleans/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3500
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Booleans" }
+  ],
+
+  "articleHeader": {
+    "badge": "✅ C++ Booleans",
+    "title": "C++ Booleans — Two Values, Many Ways to Go Wrong",
+    "subtitle": "The bool type has exactly two values, yet it is behind some of the most common C++ bugs: integers that are 'true but not equal to true', floating-point comparisons that fail, chained comparisons that always pass, and a container called vector<bool> that is not what it seems. This chapter explains how bool really behaves."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "two-values-many-surprises",
+      "title": "1. A Type With Two Values and Plenty of Surprises",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>boolean</strong> answers a yes-or-no question: is the user logged in, is the file open, is the number even. C++ represents it with the type <code>bool</code>, whose only values are the keywords <code>true</code> and <code>false</code>. That sounds too simple to deserve a chapter. The difficulty is not the type itself but everything <em>around</em> it: C++ inherited a world in which any number can act as a condition, so the language converts freely between <code>bool</code>, integers, floating-point numbers and pointers, and each of those conversions has a rule you need to know."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is the bug that made me take this seriously. In a KYC-verification module for a Chennai-based NBFC client, a legacy function returned an <code>int</code>: 0 for failed, 1 for verified, and 2 for 'pending manual review'. A newer developer, thinking in terms of yes and no, wrote <code>if (kycStatus == true) approve(); else reject();</code>. The comparison converts <code>true</code> to the integer 1, so a status of 2 is not equal to it, and every pending case was rejected instead of being sent to the review queue. Over one weekend 311 applications were auto-rejected, and the only symptom was an unusually quiet review team on Monday. Nothing crashed and the compiler said nothing. The code was syntactically perfect and logically wrong, the exact category of error we met in the syntax chapter."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My opinion, stated plainly: <strong>never compare anything to <code>true</code> or <code>false</code> with <code>==</code></strong>. Write <code>if (flag)</code> or <code>if (!flag)</code>. The reasons will be clear by the end of section 3."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "bool-basics",
+      "title": "2. The bool Type: Declaring, Printing and Reading",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "bool_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    bool isLoggedIn = true;",
+            "    bool hasCoupon{false};",
+            "    bool fromInt = 42;                 // any nonzero value converts to true",
+            "",
+            "    std::cout << isLoggedIn << hasCoupon << fromInt << '\\n';",
+            "",
+            "    std::cout << std::boolalpha;       // switch to the words true / false",
+            "    std::cout << isLoggedIn << ' ' << hasCoupon << ' ' << fromInt << '\\n';",
+            "",
+            "    std::cout << sizeof(bool) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "101",
+            "true false true",
+            "1"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Printing", "text": " — by default cout prints a bool as 1 or 0. The manipulator std::boolalpha switches the stream to true and false, and the setting stays on until you apply std::noboolalpha." },
+            { "strong": "Size", "text": " — sizeof(bool) is implementation-defined; it is 1 on every mainstream compiler. A bool takes a whole byte because every object needs its own address, and bits do not have addresses." },
+            { "strong": "Reading", "text": " — cin >> flag accepts only 0 or 1. Typing true makes the extraction fail, and typing 2 sets the stream's failbit too. Apply std::boolalpha to the input stream if you want users to type the words true and false." },
+            { "strong": "Keywords, not macros", "text": " — in C++ true and false are keywords. The macros from stdbool.h that C programmers know are unnecessary here." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conversions",
+      "title": "3. Conversions: What Counts as True",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The rule for converting <em>to</em> <code>bool</code> is short: a value that equals zero (or a null pointer) becomes <code>false</code>, and everything else becomes <code>true</code>. The conversion <em>from</em> <code>bool</code> is equally short: <code>false</code> becomes 0 and <code>true</code> becomes 1. The asymmetry between those two directions is the whole reason for the KYC bug above."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Value", "As a bool", "Why"],
+          "rows": [
+            ["0", "false", "Zero is the one false integer"],
+            ["-3", "true", "Any nonzero integer, negative included"],
+            ["0.0 and -0.0", "false", "Both compare equal to zero"],
+            ["0.001", "true", "Nonzero, however small"],
+            ["NaN (not a number)", "true", "It is not equal to zero, so it counts as true"],
+            ["'\\0' (null character)", "false", "Its code is 0"],
+            ["'0' (the digit)", "true", "Its code is 48, not 0"],
+            ["nullptr", "false", "The null pointer"],
+            ["any non-null pointer", "true", "A valid address, whatever it points to"],
+            ["\"\" (empty string literal)", "true", "It is a non-null pointer to an array that holds one '\\0'"],
+            ["std::string{}", "no implicit conversion", "std::string has no conversion to bool; write s.empty() instead"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "truth_vs_equality.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int status = 2;      // legacy meaning: 0 failed, 1 verified, 2 pending review",
+            "",
+            "    std::cout << (status == true) << ' '        // true becomes 1, and 2 != 1",
+            "              << (status != 0) << ' '           // the honest test for 'nonzero'",
+            "              << bool(status) << ' '            // explicit conversion: nonzero -> true",
+            "              << int(true) + int(true) << '\\n';  // true converts to 1",
+            "",
+            "    if (status) {",
+            "        std::cout << \"status is truthy\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 1 1 2",
+            "status is truthy"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first output value is the bug in one character: <code>status == true</code> is <strong>false</strong> for a status of 2, even though <code>if (status)</code> is true. The two tests mean different things. <code>if (status)</code> asks 'is it nonzero?'; <code>status == true</code> asks 'is it exactly 1?'. When a variable really is a boolean, neither problem exists. When it is an integer carrying a code, say what you mean: <code>status == VERIFIED</code>, with a named constant or an <code>enum class</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "comparisons",
+      "title": "4. Comparison Operators Produce Booleans",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The operators <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code> each yield a <code>bool</code>. They are the main source of booleans in real programs, and two of their traps appear in almost every beginner's code."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "comparison_traps.cpp",
+          "lines": [
+            "#include <cmath>",
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    // Trap 1: floating-point equality",
+            "    double sum = 0.1 + 0.2;                  // stored as 0.30000000000000004...",
+            "    std::cout << (sum == 0.3) << ' '",
+            "              << (std::fabs(sum - 0.3) < 1e-9) << '\\n';",
+            "",
+            "    // Trap 2: chained comparison",
+            "    int marks = 15;",
+            "    std::cout << (1 < marks < 10) << ' '     // parsed as (1 < marks) < 10",
+            "              << (1 < marks && marks < 10) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 1",
+            "1 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Trap 1.</strong> Most decimal fractions, 0.1 and 0.2 among them, have no exact binary representation, so <code>0.1 + 0.2 == 0.3</code> is false. Compare floating-point values by checking whether their difference is smaller than a tolerance suited to the problem. A fixed <code>1e-9</code> works for numbers near 1; for very large or very small values a relative tolerance is the correct tool."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Trap 2.</strong> C++ has no chained comparison like the mathematical <code>1 &lt; x &lt; 10</code>. It is read left to right as <code>(1 &lt; x) &lt; 10</code>. The inner comparison gives 0 or 1, and both are less than 10, so the whole expression is <em>always true</em>, for every value of <code>marks</code>. Write the two tests joined by <code>&amp;&amp;</code>. GCC with <code>-Wall</code> warns: <code>comparisons like 'X&lt;=Y&lt;=Z' do not have their mathematical meaning</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "logical-operators",
+      "title": "5. Logical Operators, Short-Circuiting and Precedence",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three operators combine booleans: <code>&amp;&amp;</code> (and), <code>||</code> (or) and <code>!</code> (not). Their behaviour on every input combination fits in a small table, and it is worth being able to reproduce it without looking."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["A", "B", "A && B", "A || B", "A != B (exclusive or)", "!A"],
+          "rows": [
+            ["false", "false", "false", "false", "false", "true"],
+            ["false", "true", "false", "true", "true", "true"],
+            ["true", "false", "false", "true", "true", "false"],
+            ["true", "true", "true", "true", "false", "false"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ has no logical-XOR operator, but on two proper booleans <code>a != b</code> does the job. The more important property of <code>&amp;&amp;</code> and <code>||</code> is <strong>short-circuit evaluation</strong>: the right operand is evaluated only if the left one has not already decided the result. For <code>&amp;&amp;</code>, a false left side ends the evaluation; for <code>||</code>, a true left side does. The next program makes that visible by printing a letter each time a function actually runs."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "short_circuit.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "bool checkA() { std::cout << \"A \"; return false; }",
+            "bool checkB() { std::cout << \"B \"; return true;  }",
+            "",
+            "int main() {",
+            "    bool r1 = checkA() && checkB();   // left is false: B never runs",
+            "    std::cout << \"-> \" << r1 << '\\n';",
+            "",
+            "    bool r2 = checkB() || checkA();   // left is true: A never runs",
+            "    std::cout << \"-> \" << r2 << '\\n';",
+            "",
+            "    bool r3 = checkB() && checkA();   // left is true: both must run",
+            "    std::cout << \"-> \" << r3 << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "A -> 0",
+            "B -> 1",
+            "B A -> 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Short-circuiting is not just an optimization; it is a <em>guard</em>. These idioms are correct only because the right side is skipped when the left side fails: <code>if (p != nullptr &amp;&amp; p-&gt;isValid())</code>, <code>if (i &lt; v.size() &amp;&amp; v[i] == target)</code> and <code>if (d != 0 &amp;&amp; total / d &gt; 2)</code>. Swap the operands and each one can crash. Consequently, never put a side effect that must happen into the right operand of <code>&amp;&amp;</code> or <code>||</code>. The bitwise operators <code>&amp;</code> and <code>|</code> look similar, but they always evaluate both sides and give no such guarantee."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Precedence", "text": " — ! binds tightest, then &&, then ||. So a || b && c means a || (b && c). GCC warns with: suggest parentheses around '&&' within '||'. Add the parentheses whenever you mix the two." },
+            { "strong": "De Morgan's laws", "text": " — !(a && b) equals !a || !b, and !(a || b) equals !a && !b. They let you simplify a negated condition that has become hard to read." },
+            { "strong": "Alternative tokens", "text": " — C++ also accepts and, or and not as spellings of &&, || and !. They read well, but older MSVC setups need /permissive- or #include <iso646.h> before they work, so check your team's compiler before adopting them." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conditions-and-explicit-bool",
+      "title": "6. Booleans in Conditions, and the Types That Convert Explicitly",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every <code>if</code>, <code>while</code>, <code>for</code> condition and <code>?:</code> operator needs a boolean, and C++ applies the conversion from section 3 automatically. This is convenient and dangerous in equal measure. The famous mistake is <code>if (paid = true)</code>: it <em>assigns</em> true and then tests the assigned value, so it is always true. GCC with <code>-Wall</code> reports <code>suggest parentheses around assignment used as truth value</code>. Writing <code>if (paid)</code> removes both the bug and the temptation."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Some library types, such as streams, <code>std::unique_ptr</code>, <code>std::shared_ptr</code> and <code>std::optional</code>, can be tested directly in a condition. They do this through an <strong><code>explicit operator bool</code></strong>. The word <code>explicit</code> means the conversion happens only in a <em>contextual</em> boolean position (an <code>if</code> condition, <code>!</code>, <code>&amp;&amp;</code>, <code>||</code>, <code>?:</code>), and never by accident in an ordinary assignment or an arithmetic expression. When you want the value as a variable, ask for it with a cast."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "explicit_bool.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <sstream>",
+            "",
+            "int main() {",
+            "    std::istringstream in{\"42 abc\"};",
+            "    int a{}, b{};",
+            "",
+            "    bool first  = static_cast<bool>(in >> a);   // reads 42: succeeds",
+            "    bool second = static_cast<bool>(in >> b);   // 'abc' is not a number: fails",
+            "    // bool oops = in;                         // ERROR: the conversion is explicit",
+            "",
+            "    std::unique_ptr<int> p;                     // holds nothing",
+            "",
+            "    std::cout << std::boolalpha",
+            "              << first << ' ' << second << ' ' << static_cast<bool>(p) << ' '",
+            "              << a << ' ' << b << '\\n';",
+            "",
+            "    if (!p && first) {                          // contextual conversion: allowed",
+            "        std::cout << \"empty pointer, first read ok\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "true false false 42 0",
+            "empty pointer, first read ok"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Uncomment the <code>bool oops = in;</code> line and GCC stops with <code>cannot convert 'std::istream' {aka 'std::basic_istream&lt;char&gt;'} to 'bool' in initialization</code>. That is the language protecting you. Notice also that the failed extraction stored <code>0</code> in <code>b</code>: since C++11 a failed read writes zero, which is why testing the stream matters more than inspecting the variable. Since C++17 you can also declare a variable inside the condition, as in <code>if (auto it = m.find(key); it != m.end())</code>, which keeps the name from leaking into the enclosing scope."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "predicates",
+      "title": "7. Functions That Return bool",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function that answers a yes-or-no question is called a <strong>predicate</strong>. Two habits make predicates pleasant to read. First, name them as questions: <code>isEmpty</code>, <code>hasPermission</code>, <code>canRetry</code>. A call such as <code>if (hasPermission(user))</code> reads almost like English. Second, <strong>return the condition itself</strong>. The pattern <code>if (n % 2 == 0) return true; else return false;</code> is five lines for what <code>return n % 2 == 0;</code> says in one."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "leap_year.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "",
+            "// Divisible by 4, except centuries, unless the century is divisible by 400.",
+            "bool isLeapYear(int year) {",
+            "    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << std::boolalpha;",
+            "    for (int y : {1900, 2000, 2024, 2100}) {",
+            "        std::cout << y << ' ' << isLeapYear(y) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1900 false",
+            "2000 true",
+            "2024 true",
+            "2100 false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The explicit parentheses inside <code>isLeapYear</code> are not required by precedence, since <code>&amp;&amp;</code> already binds tighter than <code>||</code>. They are there for the reader. This is also the classic programming-exercise problem where the three-way rule trips people up: a test written as <code>year % 4 == 0 || year % 100 != 0</code> declares 1900 a leap year, which it is not."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A related design opinion: <strong>avoid <code>bool</code> parameters that switch behaviour</strong>. A call like <code>exportReport(data, true, false)</code> tells the reader nothing, and the day someone swaps the two arguments the compiler stays silent. Replace each flag with a small <code>enum class</code> (for example <code>Format::Pdf</code> and <code>Include::Totals</code>) and the call documents itself."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "vector-bool",
+      "title": "8. The std::vector<bool> Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::vector&lt;bool&gt;</code> is a special case in the standard library. To save memory, it packs its elements <strong>one bit each</strong> instead of one byte, so a vector of 1,000 booleans needs about 125 bytes of storage rather than 1,000. The price is that it is not really a container of <code>bool</code>: its <code>operator[]</code> returns a small proxy object instead of a reference, because C++ cannot form a reference to a single bit."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "sieve.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    // Sieve of Eratosthenes: primes below 100",
+            "    std::vector<bool> isPrime(100, true);",
+            "    isPrime[0] = isPrime[1] = false;",
+            "",
+            "    for (std::size_t i = 2; i * i < isPrime.size(); ++i) {",
+            "        if (!isPrime[i]) continue;",
+            "        for (std::size_t j = i * i; j < isPrime.size(); j += i) {",
+            "            isPrime[j] = false;",
+            "        }",
+            "    }",
+            "",
+            "    int count = 0, last = 0;",
+            "    for (std::size_t i = 0; i < isPrime.size(); ++i) {",
+            "        if (isPrime[i]) { ++count; last = static_cast<int>(i); }",
+            "    }",
+            "    std::cout << count << ' ' << last << '\\n';",
+            "    // bool& r = isPrime[2];   // ERROR: operator[] returns a proxy, not a bool&",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "25 97"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For a sieve, a bit-packed vector is exactly right: it is compact and the code reads naturally. The surprises come when you try to treat it like any other vector. Taking a reference, as in the commented line, fails with an error that GCC typically words as <code>cannot bind non-const lvalue reference of type 'bool&amp;' to an rvalue of type 'bool'</code>. Passing its elements to a function that expects <code>bool&amp;</code> or <code>bool*</code>, and using it in generic code written for <code>std::vector&lt;T&gt;</code>, fail for the same reason. If you need real references, or concurrent writes to neighbouring elements, switch to <code>std::vector&lt;char&gt;</code>, <code>std::vector&lt;std::uint8_t&gt;</code> or <code>std::deque&lt;bool&gt;</code>. If the size is fixed at compile time, <code>std::bitset&lt;N&gt;</code> is the purpose-built choice."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "gotchas-and-messages",
+      "title": "9. Compiler Messages, Version Notes and Undefined Values",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC wording)", "Cause", "Fix"],
+          "rows": [
+            ["warning: suggest parentheses around assignment used as truth value [-Wparentheses]", "if (x = 5) written instead of if (x == 5)", "Use == for comparison; for flags, write if (flag)."],
+            ["warning: suggest parentheses around '&&' within '||' [-Wparentheses]", "Mixed && and || without grouping", "Add parentheses to show the intended grouping."],
+            ["warning: comparisons like 'X<=Y<=Z' do not have their mathematical meaning", "Chained comparison such as 1 < x < 10", "Write 1 < x && x < 10."],
+            ["error: narrowing conversion of '5' from 'int' to 'bool' [-Wnarrowing]", "bool b{5}; brace initialization with a value other than 0 or 1", "Use bool b{true}; or bool b = (n != 0);"],
+            ["error: cannot convert 'std::nullptr_t' to 'bool' in initialization", "bool b = nullptr;", "Write bool b{false}; or the direct form bool b(nullptr);"],
+            ["error: cannot convert 'std::istream' ... to 'bool' in initialization", "Copying a stream into a bool through an explicit conversion", "Use static_cast<bool>(in), or test the stream in an if."],
+            ["warning: 'flag' is used uninitialized [-Wuninitialized]", "Reading a bool that was never given a value", "Initialize at declaration: bool flag{false};"]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Version and Platform Notes"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Topic", "Applies from", "Note"],
+          "rows": [
+            ["bool b = nullptr; is rejected", "C++11", "Only direct-initialization from nullptr is allowed; copy-initialization is not."],
+            ["bool b{ptr}; treated as narrowing", "Recent compilers (C++20 defect fix)", "Older toolchains accept it silently; write ptr != nullptr instead."],
+            ["if (init; condition)", "C++17", "A declaration can sit inside the condition and stays scoped to the if."],
+            ["sizeof(bool)", "Implementation-defined", "1 on GCC, Clang and MSVC, but the standard does not promise it."],
+            ["_Bool and stdbool.h", "C only", "In C++, bool, true and false are keywords; the C header adds nothing."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One last hazard deserves a name: <strong>an uninitialized <code>bool</code></strong>. A local <code>bool flag;</code> has an indeterminate value, and reading it is undefined behaviour, as for every fundamental type. With a bool the damage can be stranger than 'a random value': the compiler is entitled to assume the byte holds 0 or 1 only, so after a stray write of, say, the byte value 2 into a bool's storage, both <code>if (b)</code> and <code>if (!b)</code> can behave as if they were true. This is why uninitialized flags produce bugs that vanish in a debug build and reappear with <code>-O2</code>. Initialize every bool where it is declared."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "10. Try It Yourself: A Loan Eligibility Check",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below combines comparisons, logical operators, a predicate and <code>boolalpha</code>. A bank in India typically looks at the applicant's age, the CIBIL score (which runs from 300 to 900) and any default history. The rule here is deliberately simple: age from 21 to 60 inclusive, a score of at least 750, and no default. Predict all four lines before running it, and note which condition rejects each applicant."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "loan_check.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "",
+            "struct Applicant {",
+            "    int  age;",
+            "    int  cibil;",
+            "    bool hasDefault;",
+            "};",
+            "",
+            "bool loanEligible(const Applicant& a) {",
+            "    bool ageOk   = a.age >= 21 && a.age <= 60;",
+            "    bool scoreOk = a.cibil >= 750;",
+            "    return ageOk && scoreOk && !a.hasDefault;",
+            "}",
+            "",
+            "int main() {",
+            "    Applicant list[] = {",
+            "        {34, 781, false},",
+            "        {19, 802, false},",
+            "        {45, 731, false},",
+            "        {52, 764, true}",
+            "    };",
+            "",
+            "    std::cout << std::boolalpha;",
+            "    for (std::size_t i = 0; i < 4; ++i) {",
+            "        std::cout << '#' << i + 1 << ' ' << loanEligible(list[i]) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "#1 true",
+            "#2 false",
+            "#3 false",
+            "#4 false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Applicant 1 passes everything. Applicant 2 has an excellent score but is 19, so the age condition fails. Applicant 3 is within the age range but 731 is below 750. Applicant 4 has a good score and a valid age, but the default history rejects the application. Splitting the rule into the named booleans <code>ageOk</code> and <code>scoreOk</code> is deliberate: it turns one dense expression into three readable ideas, and each part can be tested separately. Try changing the first applicant's score to 749 and the age of the second to 21."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cstddef>\n#include <iostream>\n\nstruct Applicant {\n    int  age;\n    int  cibil;\n    bool hasDefault;\n};\n\nbool loanEligible(const Applicant& a) {\n    bool ageOk   = a.age >= 21 && a.age <= 60;\n    bool scoreOk = a.cibil >= 750;\n    return ageOk && scoreOk && !a.hasDefault;\n}\n\nint main() {\n    Applicant list[] = {\n        {34, 781, false},\n        {19, 802, false},\n        {45, 731, false},\n        {52, 764, true}\n    };\n\n    std::cout << std::boolalpha;\n    for (std::size_t i = 0; i < 4; ++i) {\n        std::cout << '#' << i + 1 << ' ' << loanEligible(list[i]) << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "habits",
+      "title": "11. Boolean Habits Worth Building",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "❓", "title": "Name Booleans as Questions", "text": "isEmpty, hasAccess, canRetry. A name that reads as a question makes conditions read like sentences and discourages double negatives such as isNotDisabled." },
+            { "icon": "↩️", "title": "Return the Condition", "text": "Write return n % 2 == 0; and not an if/else that returns true or false. It is shorter, and there is nothing left to get wrong." },
+            { "icon": "🚫", "title": "Never Compare to true or false", "text": "if (flag == true) adds noise, and with integer codes it is outright wrong, as the KYC story showed. Say if (flag) or if (!flag)." },
+            { "icon": "🧮", "title": "Parenthesize Mixed Logic", "text": "Whenever && and || share an expression, group them explicitly. The compiler knows the precedence; the next reader may not, and -Wparentheses will remind you." },
+            { "icon": "🎛️", "title": "Replace Flag Arguments", "text": "A bool parameter that changes what a function does is a hidden mode. Use an enum class so the call site states its intent." },
+            { "icon": "📐", "title": "Use a Tolerance for Floating Point", "text": "Compare doubles with std::fabs(a - b) < epsilon, never with ==. Choose epsilon from the scale of the problem and not from habit." },
+            { "icon": "🌱", "title": "Initialize Every bool", "text": "bool done{false}; costs nothing and prevents indeterminate values that behave differently between debug and optimized builds." },
+            { "icon": "📦", "title": "Choose the Right Bit Container", "text": "vector<bool> for compact bulk flags such as sieves, vector<char> when you need real references, bitset for a size fixed at compile time." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Output-prediction questions on booleans are staples of the written round at large Indian service companies, where fresher offers commonly sit in the 3.5 to 4.5 LPA band, and they reappear in the first screening call at product companies, where C++ roles are often paid several times that. The distinguishing factor is usually not knowledge of exotic features but precision about conversions and evaluation order, which is what the questions below probe."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What does std::cout << (5 > 3) << (3 > 5); print, and what changes with std::boolalpha?",
+              "a": "It prints 10. A comparison yields a bool, and a bool is printed as 1 or 0 by default. With std::boolalpha set on the stream, the same statement prints truefalse.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is sizeof(bool), and why is it not one bit?",
+              "a": "It is implementation-defined and is 1 on mainstream compilers. Every object in C++ must have a unique address, and addresses refer to bytes, so the smallest object is one byte. That is why std::vector<bool>, which packs bits, has to return proxy objects instead of references.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. If int x = 2;, why is x == true false while if (x) is true?",
+              "a": "In x == true, the bool is promoted to int and becomes 1, so the test compares 2 with 1. In if (x), the integer is converted to bool, and every nonzero value becomes true. The two operations convert in opposite directions with different rules. Compare to the actual meaning (x != 0 or a named constant) instead of true.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What is short-circuit evaluation, and how do && and & differ?",
+              "a": "With && and ||, the right operand is evaluated only if the left operand has not already determined the result. That is why p != nullptr && p->valid() is safe. The bitwise & and | always evaluate both operands and do not guarantee an order. Never rely on side effects in the right-hand side of && or ||.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. What happens with int a = 5; if (a = 0) { ... } else { ... }?",
+              "a": "The condition assigns 0 to a and then tests the assigned value, which is 0 and therefore false, so the else branch runs and a is now 0. The code compiles, and GCC warns with -Wall about an assignment used as a truth value. The fix is ==, or for flags, plain if (flag).",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Why can't you take a reference to an element of std::vector<bool>?",
+              "a": "The container stores one bit per element, and a reference cannot point to a single bit. Its operator[] returns a proxy object, a temporary that converts to bool, so binding it to bool& fails to compile. Use std::vector<char>, std::deque<bool> or a bitset when you need real references.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Is bool b = \"hello\"; valid?",
+              "a": "It compiles, because a non-null pointer converts to true. A string literal is never null, so such a condition is always true, which is why a stray literal in an if is a classic bug. The brace form bool b{ptr}; is treated as narrowing by recent compilers.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Why is bool b = nullptr; an error but bool b(nullptr); accepted?",
+              "a": "Since C++11, the conversion from std::nullptr_t to bool is allowed only in direct-initialization, to avoid hiding pointer-to-bool mistakes in copy-initialization. The direct form compiles and yields false. In practice, write bool b{false}; and avoid the question entirely.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does std::cout << (10 > 9 > 8); print?",
+              "a": "It prints 0. The expression is read as (10 > 9) > 8. The inner comparison is true, which converts to 1, and 1 > 8 is false.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. With bool b = 7;, what are the value of b and the output of std::cout << b + b;?",
+              "a": "b holds true, because any nonzero value converts to true. In b + b both operands are promoted to int, each equal to 1, so the output is 2.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? int a = 5; if (a = 0) std::cout << \"yes\"; else std::cout << \"no\"; std::cout << a;",
+              "a": "It prints no0. The condition assigns 0 to a, the value of the assignment is 0 which is false, so the else branch runs, and a is left as 0.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. int i = 0; bool r = (i++ > 0) && (i++ > 0); What are r and i afterwards?",
+              "a": "r is false and i is 1. The first i++ yields 0, 0 > 0 is false, and i becomes 1. Because the left operand of && is false, the right operand is never evaluated, so the second increment does not happen.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Rewrite if (n % 2 == 0) { return true; } else { return false; } in one line, and explain why the shorter form is preferred.",
+              "a": "return n % 2 == 0; The comparison already yields a bool, so the branches only repeat it. The short form is easier to read, cannot get the true and false cases swapped, and leaves less code to maintain. Remember that for negative n, n % 2 is -1 or 0, so the test for evenness is still correct.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "6. Simplify !(a && b) using De Morgan's law and verify with a = true, b = false.",
+              "a": "!(a && b) equals !a || !b. With a = true and b = false, a && b is false, so the original is true. On the right, !a is false and !b is true, so false || true is true. Both forms agree.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Why does std::vector<bool> flags(3); bool& f = flags[0]; fail to compile, and what are two ways to fix the program?",
+              "a": "vector<bool> stores bits, so operator[] returns a proxy object rather than a bool&, and a non-const reference cannot bind to the temporary. Use auto f = flags[0]; (which keeps the proxy and still writes through it), or change the container to std::vector<char> or std::deque<bool> so that real references exist.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "8. A function contains bool b; with no initializer, then writes if (b) A(); if (!b) B(); Explain why both A and B might run, and how to prevent it.",
+              "a": "Reading an uninitialized bool is undefined behaviour. The compiler may assume the byte holds only 0 or 1 and optimize the two tests independently, so a leftover value such as 2 can make both conditions appear true. The cure is to initialize at declaration (bool b{false};) and to compile with -Wall -Wextra, which warns about uninitialized use in simple cases.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>bool</code> has two values, but the language around it has many rules. Comparisons produce booleans. Any number or pointer can be <em>read</em> as a boolean, with zero and null meaning false, and a boolean turns back into the integers 0 and 1. The operators <code>&amp;&amp;</code> and <code>||</code> evaluate left to right and stop as soon as the answer is known, which is what makes guard conditions work. Library types such as streams and smart pointers convert only explicitly, in conditions. And <code>vector&lt;bool&gt;</code> is a compact bit array in disguise. Hold those facts and the surprising behaviour in this chapter turns into predictable behaviour."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["bool values", "✅ true and false are keywords; cout prints 1 and 0 unless boolalpha is set"],
+            ["To bool", "✅ Zero and null become false; everything else, including NaN and negatives, becomes true"],
+            ["From bool", "✅ false is 0 and true is 1, so x == true tests for exactly 1, not for nonzero"],
+            ["Comparisons", "✅ Never use == on doubles, and 1 < x < 10 does not mean what it says"],
+            ["Logic", "✅ && and || short-circuit; ! binds tightest, then &&, then ||; group mixed expressions"],
+            ["Conditions", "✅ if (x = 5) assigns; streams and smart pointers convert only explicitly"],
+            ["Predicates", "✅ Name them as questions and return the condition directly"],
+            ["vector<bool>", "✅ Bit-packed proxy container; no references; switch to vector<char> or bitset when needed"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Take the loan-eligibility program and add two more rules: a minimum monthly income and a maximum number of active loans. Write each as a named boolean and combine them with explicit parentheses. Then compile with <code>-Wall -Wextra</code>, deliberately introduce each bug from the error table, one at a time (an assignment in a condition, a chained comparison, an unparenthesized mix of <code>&amp;&amp;</code> and <code>||</code>), and confirm that you can predict the warning before the compiler prints it. In the next chapter we use these booleans to control the flow of a program with <code>if</code> and <code>else</code>."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What are the values of a bool in C++?",
+        "a": "Exactly two: true and false, both keywords. When converted to an integer they become 1 and 0. Any other value assigned to a bool is converted first: zero and null pointers become false, and everything else becomes true."
+      },
+      {
+        "q": "Why does cout print 1 instead of true?",
+        "a": "By default, streams print a bool as a number. Apply std::boolalpha to the stream (std::cout << std::boolalpha;) to print the words true and false. The setting stays active until you turn it off with std::noboolalpha."
+      },
+      {
+        "q": "Is it a problem to write if (flag == true)?",
+        "a": "For a real bool it is merely redundant. For an integer that carries a code, it is a bug, because true becomes 1 and a value such as 2 compares unequal to it even though if (value) is true. The idiomatic forms are if (flag) and if (!flag)."
+      },
+      {
+        "q": "What is the difference between && and & when both sides are bool?",
+        "a": "&& is the logical operator and short-circuits: the right side is skipped when the left side is false. & is the bitwise operator, which always evaluates both operands, and applied to bools it yields an int. Use && for conditions and keep & for bit manipulation."
+      },
+      {
+        "q": "Should I use std::vector<bool> in my programs?",
+        "a": "Use it when you need a large, compact array of flags and only index it, for example in a sieve or a visited table. Avoid it when you need references or pointers to elements, when you share it across threads, or when you write generic code for std::vector<T>. In those cases std::vector<char> or std::bitset is the safer choice."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Strings", "path": "/cpp/cpp-strings/" },
+    "next": { "label": "Next: C++ Arrays →", "path": "/cpp/cpp-arrays/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Type", "dd": "bool  (true or false)" },
+      { "dt": "To bool", "dd": "0 and null are false; all else is true" },
+      { "dt": "From bool", "dd": "false is 0, true is 1" },
+      { "dt": "Print words", "dd": "std::cout << std::boolalpha;" },
+      { "dt": "Logical operators", "dd": "&&  ||  !  (short-circuit)" },
+      { "dt": "Float equality", "dd": "std::fabs(a - b) < epsilon" },
+      { "dt": "Bit container", "dd": "std::vector<bool> or std::bitset<N>" }
+    ],
+    "tags": ["C++ Booleans","bool","true and false","Boolean Conversion","Logical Operators","Short-Circuit Evaluation","Comparison Operators","boolalpha","Operator Precedence","explicit operator bool","Predicate Functions","vector<bool>","De Morgan's Laws","Narrowing","Boolean Interview Questions"]
+  }
+}

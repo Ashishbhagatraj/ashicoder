@@ -119,10 +119,10 @@ export const cppTopicsData = [
   {
     heading: "C++ Programs",
     topics: [
-      { label: "C++ Number Programs", path: "/cpp/cpp-number-programs/" },
-      { label: "C++ Patterns",        path: "/cpp/cpp-patterns/" },
-      { label: "C++ Array Programs",  path: "/cpp/cpp-array-programs/" },
-      { label: "C++ String Programs", path: "/cpp/cpp-string-programs/" },
+      { label: "C++ Programs", path: "/cpp/cpp-programs/" },
+      // { label: "C++ Patterns",        path: "/cpp/cpp-patterns/" },
+      // { label: "C++ Array Programs",  path: "/cpp/cpp-array-programs/" },
+      // { label: "C++ String Programs", path: "/cpp/cpp-string-programs/" },
     ],
   },
 

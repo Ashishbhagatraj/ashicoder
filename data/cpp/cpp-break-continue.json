@@ -1,0 +1,846 @@
+{
+  "meta": {
+    "title": "C++ break and continue: Leaving Loops, Skipping Iterations and Nested Exits | Ashi Coder",
+    "description": "A practical guide to break and continue in C++: how each statement behaves in for, while, do-while and range-based loops, the break-inside-switch trap, three clean ways to leave nested loops, what happens to destructors on early exit, lambda and for_each pitfalls, and the exact compiler messages you will meet.",
+    "keywords": "c++ break and continue, break statement in c++, continue statement in c++, break inside switch in loop, exit nested loops c++, c++ goto nested loop, c++ no labeled break, continue in do while, break in lambda error, c++ early exit raii destructor, c++ find_if vs break, c++ loop interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-break-continue/",
+    "ogTitle": "C++ break and continue: Control Loops Without Surprises | Ashi Coder",
+    "ogDescription": "Learn exactly where break and continue jump to in every kind of C++ loop, why break inside a switch does not stop the loop, how to leave nested loops cleanly, and which early-exit habits keep code readable.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-break-continue/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "16 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3900
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Break and Continue" }
+  ],
+
+  "articleHeader": {
+    "badge": "⏭️ C++ Break and Continue",
+    "title": "C++ break and continue — Taking Control of a Loop From the Inside",
+    "subtitle": "Every loop has a normal way to stop, but real programs need exceptions: stop now because the answer is found, skip this one because the data is bad. This chapter shows exactly where break and continue jump to in each loop type, why break inside a switch does not stop the loop, how to leave nested loops without labels, and what early exits do to your cleanup code."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "16 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-exits",
+      "title": "1. Why Loops Need Emergency Exits",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A loop condition describes the <em>normal</em> end of repetition. But the interesting moments happen in the middle of the body: the record you were searching for just turned up, the next input line is garbage, a safety limit was crossed. Waiting for the condition to notice would waste work or process bad data. C++ gives you two small statements for these moments. <code>break</code> says <strong>stop this loop now</strong>. <code>continue</code> says <strong>abandon this iteration and move on to the next one</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both statements are simple, and both are misread often, because what they jump <em>to</em> depends on the construct around them. The previous three chapters introduced them one loop at a time. This chapter puts the whole picture together: the rules, the nested-loop problem, and the traps."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A warehouse scanning module I reviewed for a distributor in Kolkata shows the most common trap. A loop read commands from a handheld scanner and used a <code>switch</code> to handle them. The case for the 'quit' command ended with <code>break;</code>, and the developer assumed that stopped the loop. It stopped only the <code>switch</code>. The loop went on reading, so after the operator pressed Quit the scanner kept accepting items for the next shift's batch, and counts were attributed to the wrong day. Nothing crashed and the compiler said nothing, because the code was legal. We fix exactly this bug in section 4. The lesson: <strong>always ask what the innermost enclosing construct is</strong>, because that is the one <code>break</code> leaves."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "break-basics",
+      "title": "2. break: Stop Now, Continue After the Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>break</code> leaves the <strong>innermost enclosing loop or switch</strong> immediately. Execution resumes at the first statement after that loop. In a <code>for</code> loop the update expression does <strong>not</strong> run when you break, so the counter keeps the value it had at that moment. That is exactly what a search loop wants: the position of the match is still in the variable."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "break_search.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "// Returns the index of the first failing mark, or marks.size() if there is none.",
+            "std::size_t firstFail(const std::vector<int>& marks) {",
+            "    std::size_t pos = marks.size();",
+            "    for (std::size_t i = 0; i < marks.size(); ++i) {",
+            "        if (marks[i] < 40) {",
+            "            pos = i;",
+            "            break;                     // no reason to look at the remaining marks",
+            "        }",
+            "    }",
+            "    return pos;",
+            "}",
+            "",
+            "void report(const std::vector<int>& marks) {",
+            "    std::size_t p = firstFail(marks);",
+            "    if (p == marks.size()) {",
+            "        std::cout << \"No failing mark\\n\";",
+            "    } else {",
+            "        std::cout << \"First failure at index \" << p << \" (mark \" << marks[p] << \")\\n\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    report({72, 85, 38, 90, 33});      // 33 also fails, but we stop at 38",
+            "    report({80, 90});",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "First failure at index 2 (mark 38)",
+            "No failing mark"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice the 'not found' marker: <code>marks.size()</code> is never a valid index, so it safely means 'no match'. For a vector of 5 million records, a <code>break</code> at the first hit can turn a full scan into a few comparisons. A <code>break</code> that fires every time, however, is a sign that the loop is really an <code>if</code>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Only the innermost", "text": " — in nested loops, break leaves the loop that directly contains it, never the outer ones." },
+            { "strong": "Loops and switch only", "text": " — break outside any loop or switch is a compile error: break statement not within loop or switch." },
+            { "strong": "No update on break", "text": " — in a for loop the counter is not advanced, so it holds the value at which you left." },
+            { "strong": "Cleanup still happens", "text": " — local objects declared inside the loop body are destroyed on break, as section 6 shows." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "continue-basics",
+      "title": "3. continue: Skip This Iteration, Not the Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>continue</code> skips the rest of the current body. <strong>Where it lands depends on the loop.</strong> In a <code>while</code> or <code>do-while</code> loop it jumps to the condition test. In a <code>for</code> loop it jumps to the update expression, which runs, and then to the test. In a range-based <code>for</code> it moves on to the next element. The program below prints the odd numbers below 7 with all three classic loops."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "continue_loops.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    std::cout << \"for:      \";",
+            "    for (int i = 0; i < 6; ++i) {",
+            "        if (i % 2 == 0) continue;      // jumps to ++i, then the test",
+            "        std::cout << i << ' ';",
+            "    }",
+            "",
+            "    std::cout << \"\\nwhile:    \";",
+            "    int j = 0;",
+            "    while (j < 6) {",
+            "        ++j;                           // update BEFORE continue, or it is skipped",
+            "        if (j % 2 == 0) continue;      // jumps to the test",
+            "        std::cout << j << ' ';",
+            "    }",
+            "",
+            "    std::cout << \"\\ndo-while: \";",
+            "    int k = 0;",
+            "    do {",
+            "        ++k;",
+            "        if (k % 2 == 0) continue;      // jumps to the test at the bottom",
+            "        std::cout << k << ' ';",
+            "    } while (k < 6);",
+            "",
+            "    std::cout << \"\\nafter: j=\" << j << \" k=\" << k << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "for:      1 3 5 ",
+            "while:    1 3 5 ",
+            "do-while: 1 3 5 ",
+            "after: j=6 k=6"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Construct", "break goes to", "continue goes to"],
+          "rows": [
+            ["for", "The statement after the loop (update is not run)", "The update expression, then the condition test"],
+            ["while", "The statement after the loop", "The condition test"],
+            ["do-while", "The statement after the loop", "The condition test at the bottom"],
+            ["range-based for", "The statement after the loop", "The next element of the range"],
+            ["switch", "The statement after the switch", "Not allowed on its own; applies to an enclosing loop"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two hand-written loops put <code>++j</code> and <code>++k</code> at the top of the body for a reason. If the update came <em>after</em> the <code>continue</code>, the first even value would send control back to the test with an unchanged counter, and the loop would repeat the same value forever. A <code>for</code> loop cannot have this bug, which is one more reason to prefer it for counted repetition."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "switch-trap",
+      "title": "4. The switch Trap: Which break Is It?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Inside a <code>switch</code>, <code>break</code> ends the case and leaves the <em>switch</em>. If that switch sits inside a loop, the loop is untouched. <code>continue</code> behaves the opposite way: a switch has no 'next iteration', so <code>continue</code> inside a switch always refers to the enclosing loop. The first loop below reproduces the Kolkata bug. The second fixes it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "switch_in_loop.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    const char commands[] = {'a', 'q', 'b', 'x'};",
+            "",
+            "    // Buggy: break leaves only the switch, so the loop reads every command.",
+            "    int processed = 0;",
+            "    for (char c : commands) {",
+            "        switch (c) {",
+            "            case 'q':",
+            "                std::cout << \"quit requested\\n\";",
+            "                break;                 // leaves the switch, NOT the loop",
+            "            case 'a':",
+            "            case 'b':",
+            "                std::cout << \"item \" << c << '\\n';",
+            "                break;",
+            "            default:",
+            "                std::cout << \"unknown \" << c << '\\n';",
+            "        }",
+            "        ++processed;",
+            "    }",
+            "    std::cout << \"processed=\" << processed << '\\n';",
+            "",
+            "    // Fixed: record the decision, then break from the loop level.",
+            "    processed = 0;",
+            "    bool quit = false;",
+            "    for (char c : commands) {",
+            "        switch (c) {",
+            "            case 'q':",
+            "                quit = true;",
+            "                break;",
+            "            default:",
+            "                std::cout << \"item \" << c << '\\n';",
+            "        }",
+            "        if (quit) break;               // this break belongs to the for loop",
+            "        ++processed;",
+            "    }",
+            "    std::cout << \"processed=\" << processed << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "item a",
+            "quit requested",
+            "item b",
+            "unknown x",
+            "processed=4",
+            "item a",
+            "processed=1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the buggy version, 'b' and 'x' were still processed after the quit request. In the fixed version the quit is only <em>recorded</em> inside the switch, and the loop-level <code>if (quit) break;</code> does the actual leaving. If the loop lives in its own function, a <code>return</code> inside the case is even simpler, and it needs no flag."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Missing break in a case", "text": " — control falls through into the next case. GCC with -Wextra warns: this statement may fall through [-Wimplicit-fallthrough]." },
+            { "strong": "Deliberate fall-through", "text": " — since C++17, write [[fallthrough]]; as the last statement of the case to say so, and the warning disappears." },
+            { "strong": "Several labels, one body", "text": " — stacked labels such as case 'a': case 'b': share one body without any warning, as in the example above." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "nested-exit",
+      "title": "5. Leaving Nested Loops: Three Honest Options",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A plain <code>break</code> leaves only one level, and <strong>C++ has no labelled break</strong>. When a match found in the inner loop means that both loops are finished, you choose between three techniques. The program below finds the first pair of numbers from 1 to 9, with the first no larger than the second, whose product is 24, once with each technique."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "nested_exit.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "// 1) Function + return: the loops end together with the function.",
+            "bool findPair(int target, int& x, int& y) {",
+            "    for (int a = 1; a <= 9; ++a) {",
+            "        for (int b = a; b <= 9; ++b) {",
+            "            if (a * b == target) {",
+            "                x = a;",
+            "                y = b;",
+            "                return true;",
+            "            }",
+            "        }",
+            "    }",
+            "    return false;",
+            "}",
+            "",
+            "int main() {",
+            "    int x{}, y{};",
+            "    if (findPair(24, x, y)) {",
+            "        std::cout << \"function: \" << x << \" x \" << y << \" = 24\\n\";",
+            "    }",
+            "    if (!findPair(100, x, y)) {",
+            "        std::cout << \"function: no pair for 100\\n\";",
+            "    }",
+            "",
+            "    // 2) Flag: the outer condition also checks it.",
+            "    bool found = false;",
+            "    int fa = 0, fb = 0;",
+            "    int a = 1;",
+            "    for (; a <= 9 && !found; ++a) {",
+            "        for (int b = a; b <= 9; ++b) {",
+            "            if (a * b == 24) {",
+            "                fa = a;",
+            "                fb = b;",
+            "                found = true;",
+            "                break;                 // leaves the inner loop only",
+            "            }",
+            "        }",
+            "    }",
+            "    std::cout << \"flag:     \" << fa << \" x \" << fb << \" = 24 (a moved on to \" << a << \")\\n\";",
+            "",
+            "    // 3) goto: jump to a label after both loops.",
+            "    int ga = 0, gb = 0;",
+            "    for (int p = 1; p <= 9; ++p) {",
+            "        for (int q = p; q <= 9; ++q) {",
+            "            if (p * q == 24) {",
+            "                ga = p;",
+            "                gb = q;",
+            "                goto done;",
+            "            }",
+            "        }",
+            "    }",
+            "done:",
+            "    std::cout << \"goto:     \" << ga << \" x \" << gb << \" = 24\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "function: 3 x 8 = 24",
+            "function: no pair for 100",
+            "flag:     3 x 8 = 24 (a moved on to 4)",
+            "goto:     3 x 8 = 24"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Look at the flag version's last number. After the inner <code>break</code>, the outer loop still runs its update, so <code>a</code> is 4, not 3. That is why the result was copied into <code>fa</code> and <code>fb</code> before leaving. The function version has no such subtlety, can be tested on its own, and gives the search a name. My order of preference: <strong>function with return first, flag second, goto last</strong>. If you cannot move the loops into a named function, an immediately invoked lambda does the same job: <code>auto r = [&amp;] { for (...) for (...) if (...) return result; return none; }();</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>goto</code> is not forbidden, and 'jump forward out of nested loops to cleanup code' is one of the few uses most style guides tolerate. The language has one hard rule: a jump may not skip over the initialisation of a variable that is still in scope at the label. GCC reports this as an error that mentions <code>crosses initialization</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "cleanup",
+      "title": "6. Early Exits and Cleanup: Destructors Still Run",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A common fear is that <code>break</code> or <code>continue</code> will skip cleanup. In C++ it does not, as long as the cleanup lives in a <strong>destructor</strong>. Leaving a block by <code>break</code>, <code>continue</code>, <code>return</code>, <code>goto</code> or an exception destroys every local object of that block, in reverse order of construction. This is the idea behind RAII (resource acquisition is initialisation), and it is why file handles, locks and buffers belong inside objects."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "early_exit_raii.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Guard {",
+            "    int id;",
+            "    explicit Guard(int i) : id(i) { std::cout << \"acquire \" << id << '\\n'; }",
+            "    ~Guard() { std::cout << \"release \" << id << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    for (int i = 1; i <= 5; ++i) {",
+            "        Guard g(i);",
+            "        if (i == 2) {",
+            "            std::cout << \"skip \" << i << '\\n';",
+            "            continue;                  // g is destroyed before the next iteration",
+            "        }",
+            "        if (i == 3) {",
+            "            std::cout << \"stop \" << i << '\\n';",
+            "            break;                     // g is destroyed before leaving the loop",
+            "        }",
+            "        std::cout << \"work \" << i << '\\n';",
+            "    }",
+            "    std::cout << \"done\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "acquire 1",
+            "work 1",
+            "release 1",
+            "acquire 2",
+            "skip 2",
+            "release 2",
+            "acquire 3",
+            "stop 3",
+            "release 3",
+            "done"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every <code>acquire</code> has its <code>release</code>, even for the iterations that ended early. The picture changes for <em>manual</em> cleanup. If you write <code>fclose(f);</code> at the bottom of the body and a <code>continue</code> or <code>break</code> sits above it, the file is never closed. C code has this problem all the time, which is why the <code>goto cleanup;</code> pattern exists in C. In C++, wrap the resource in an object (<code>std::ifstream</code>, <code>std::unique_ptr</code>, <code>std::lock_guard</code>) and early exits become safe by construction."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "7. Traps: Lambdas, Hidden Updates and Stale Counters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most break and continue bugs come from misreading what the statement is attached to, or from skipping code that you needed. These are the ones I see most in reviews."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "break or continue inside a lambda", "text": " — a lambda is a separate function. Writing break inside one, even when the lambda sits in a loop body, gives: error: break statement not within loop or switch. The same applies to continue. Inside a lambda, return is your only early exit." },
+            { "strong": "std::for_each has no break", "text": " — in a lambda passed to for_each, return behaves like continue for that element, and nothing stops the traversal. If you need to stop early, use a range-based for, find_if, any_of or all_of." },
+            { "strong": "continue skips the update in while", "text": " — an update placed after continue never runs, and the loop spins on one value. Put the update first, or switch to for." },
+            { "strong": "Skipped cleanup in manual code", "text": " — a continue or break above a closing, unlocking or logging statement skips it. Use RAII objects, or move the statement to the top of the body." },
+            { "strong": "break inside do { } while (0)", "text": " — a macro written with the do-while(0) idiom is itself a loop. A break inside the macro leaves only that fake loop, and a continue jumps to its while (0) test and ends it. Neither reaches your real loop around the macro call." },
+            { "strong": "Stale counter after the loop", "text": " — after a break the counter holds the matching index, but after a normal end it holds one step past the range. Always test which way the loop ended (for example with found or pos == size()) before using the counter." },
+            { "strong": "A break buried in a long body", "text": " — an exit hidden 80 lines down is easy to miss. If a loop has more than two exits, extract a function and use return." },
+            { "strong": "Using break as the main logic", "text": " — for (;;) with five different breaks is hard to reason about. Put the primary stopping rule in the condition and keep break for the exceptional case." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "choose-exit",
+      "title": "8. Choosing the Right Way Out",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Tool", "What it leaves", "Choose it when"],
+          "rows": [
+            ["break", "The innermost loop or switch", "You found what you wanted, or a limit was reached, and one loop level is enough."],
+            ["continue", "Only the current iteration", "The current item should be ignored but the rest still matter: invalid record, comment line, filtered-out value."],
+            ["return", "The whole function, however deeply nested", "A search or validation loop has its answer. The best exit for nested loops."],
+            ["flag variable", "Each level, if each level checks it", "The loops cannot be moved into a function and goto is unwelcome. Remember the counter still moves on."],
+            ["goto label", "Any depth, forward", "Jumping out of deep nesting to shared cleanup in code that cannot use RAII. Rare in C++."],
+            ["exception", "Everything up to a matching catch", "A genuine error, not a normal result. Never use exceptions to end an ordinary search."],
+            ["std::find_if, any_of, all_of", "Hidden inside the algorithm", "The loop is only a search or a test. The name states the intent and there is no break to misread."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["break, continue, goto", "C++98", "No labelled break exists; goto may not jump over a variable initialisation that is still in scope."],
+            ["std::find_if, std::find", "C++98", "Returns an iterator, equal to end() when nothing matches."],
+            ["Lambdas", "C++11", "break and continue do not cross the lambda boundary; return exits the lambda only."],
+            ["std::any_of, all_of, none_of", "C++11", "Stop at the first decisive element, which is the same work saving as a break."],
+            ["[[fallthrough]];", "C++17", "Marks a deliberate fall-through in a switch and silences the warning."],
+            ["if and switch with initialiser", "C++17", "Keeps a helper variable local to one statement; it does not add a way to leave loops."],
+            ["std::ranges::find_if, views::take_while", "C++20", "Stop-on-condition as a range pipeline. Needs library support; check your toolchain."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "9. Under the Hood: Just Jumps",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "At machine level, <code>break</code> is an unconditional jump to the instruction after the loop, and <code>continue</code> is an unconditional jump to the update or the condition test. There is no runtime bookkeeping, and no measurable cost beyond the jump itself. The cost is in what the jump <em>prevents</em>: work that is not done. A search that breaks after 3 of 5 million elements has saved nearly all of its time."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two practical points. First, early exits can make a loop harder for the optimiser to vectorise, because the number of iterations is no longer known in advance, so a branch-free loop over a plain array may be faster than a clever one with an exit. You should only care in hot code, and only after measuring. Second, the destructor calls from section 6 are not extra magic: the compiler inserts them on every path that leaves the scope, <code>break</code> and <code>continue</code> paths included. That is why RAII costs nothing when no early exit happens, and why it is safe when one does."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "10. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom", "Typical cause", "Fix"],
+          "rows": [
+            ["error: break statement not within loop or switch (GCC)  /  'break' statement not in loop or switch statement (Clang)", "break used in an if block with no loop around it, or inside a lambda", "Move it inside a loop or switch, or use return inside a lambda."],
+            ["error: continue statement not within a loop (GCC)  /  'continue' statement not in loop statement (Clang)", "continue used in a lone switch, an if, or a lambda", "Use it only inside for, while, do-while or range-for in the same function."],
+            ["warning: this statement may fall through [-Wimplicit-fallthrough]", "A case without break that runs on into the next case", "Add break, or write [[fallthrough]]; if it is intended (C++17)."],
+            ["error: jump to label 'done' ... crosses initialization of 'int n'", "goto skips over a variable with an initialiser that is still in scope at the label", "Declare the variable before the goto, or put the code between in its own block."],
+            ["warning: label 'done' defined but not used [-Wunused-label]", "A goto was removed or never written", "Remove the label."],
+            ["warning: this 'for' clause does not guard... [-Wmisleading-indentation]", "A line after break or continue indented as if it were inside the loop", "Use braces and fix the indentation."],
+            ["Program prints the same value forever after a continue", "while loop whose update comes after continue", "Move the update above continue, or use for."],
+            ["Quit command handled but the loop keeps reading", "break inside a switch only leaves the switch", "Set a flag and break at loop level, or return from the function."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning wording differs between GCC, Clang and MSVC, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code> every time. The fall-through warning in particular catches real bugs, and the two semantic traps in this chapter, the switch break and the skipped update, have no warning at all, so only a careful read or a test will find them."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "11. Try It Yourself: A Daily Deposit Processor",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function below summarises a day of deposit amounts with three rules. A negative amount is invalid: count it and <code>continue</code>. A zero means end of day: <code>break</code>. If the running total passes 2000, stop at once and <code>break</code> with a different reason. If the data simply runs out, the loop ends normally. One loop, three different exits, each with its own story. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "deposit_processor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "struct Summary {",
+            "    int accepted = 0;",
+            "    int invalid = 0;",
+            "    long total = 0;",
+            "    const char* reason = \"no more data\";",
+            "};",
+            "",
+            "Summary process(const std::vector<int>& amounts) {",
+            "    Summary s;",
+            "    for (int amount : amounts) {",
+            "        if (amount < 0) {              // bad record: count it, move on",
+            "            ++s.invalid;",
+            "            continue;",
+            "        }",
+            "        if (amount == 0) {             // sentinel: the day is over",
+            "            s.reason = \"end of day\";",
+            "            break;",
+            "        }",
+            "        s.total += amount;",
+            "        ++s.accepted;",
+            "        if (s.total > 2000) {          // safety limit",
+            "            s.reason = \"limit reached\";",
+            "            break;",
+            "        }",
+            "    }",
+            "    return s;",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<std::vector<int>> days{",
+            "        {500, -30, 1500, 250, 0, 900},",
+            "        {100, 0, 999},",
+            "        {50, -1, -2}",
+            "    };",
+            "",
+            "    for (const auto& day : days) {",
+            "        Summary s = process(day);",
+            "        std::cout << \"accepted=\" << s.accepted << \" invalid=\" << s.invalid",
+            "                  << \" total=\" << s.total << \" reason=\" << s.reason << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "accepted=3 invalid=1 total=2250 reason=limit reached",
+            "accepted=1 invalid=0 total=100 reason=end of day",
+            "accepted=1 invalid=2 total=50 reason=no more data"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace the first day: 500 is accepted (total 500); -30 is counted as invalid and skipped; 1500 brings the total to exactly 2000, which does not pass the limit because the test is <code>&gt; 2000</code>; 250 makes it 2250, so the limit triggers and the loop stops. The 0 and the 900 are never looked at. The third day never hits a <code>break</code>, so <code>reason</code> keeps the default value it was given. Giving every exit its own reason makes the function easy to test and easy to debug, and it avoids a trap: a reader should never have to guess <em>why</em> a loop stopped."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <vector>\n\nstruct Summary {\n    int accepted = 0;\n    int invalid = 0;\n    long total = 0;\n    const char* reason = \"no more data\";\n};\n\nSummary process(const std::vector<int>& amounts) {\n    Summary s;\n    for (int amount : amounts) {\n        if (amount < 0) {              // bad record: count it, move on\n            ++s.invalid;\n            continue;\n        }\n        if (amount == 0) {             // sentinel: the day is over\n            s.reason = \"end of day\";\n            break;\n        }\n        s.total += amount;\n        ++s.accepted;\n        if (s.total > 2000) {          // safety limit\n            s.reason = \"limit reached\";\n            break;\n        }\n    }\n    return s;\n}\n\nint main() {\n    std::vector<std::vector<int>> days{\n        {500, -30, 1500, 250, 0, 900},\n        {100, 0, 999},\n        {50, -1, -2}\n    };\n\n    for (const auto& day : days) {\n        Summary s = process(day);\n        std::cout << \"accepted=\" << s.accepted << \" invalid=\" << s.invalid\n                  << \" total=\" << s.total << \" reason=\" << s.reason << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "12. Habits That Keep Early Exits Readable",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🎯", "title": "Name What You Are Leaving", "text": "Before you type break, say which construct it leaves: the innermost loop or switch. If that is not the one you mean, you need a flag or a return." },
+            { "icon": "🚪", "title": "Return From Nested Searches", "text": "Put nested loops in a function and use return. It is the clearest exit, it needs no flag and no goto, and it is easy to unit-test." },
+            { "icon": "🛑", "title": "Never Trust break Inside switch", "text": "Inside a loop, a switch case that should stop the loop must set a flag or return. A bare break only ends the case." },
+            { "icon": "⬆️", "title": "Update First in while Loops", "text": "If the body contains a continue, change the loop variable before it, or use a for loop, where the update always runs." },
+            { "icon": "🧰", "title": "Let Destructors Clean Up", "text": "Wrap files, locks and buffers in objects so break, continue, return and exceptions all release them. Avoid manual cleanup at the bottom of the body." },
+            { "icon": "🔎", "title": "Use Algorithms for Pure Searches", "text": "If the whole loop only asks 'is there one?' or 'where is it?', find_if, any_of or all_of states the intent and removes the break." },
+            { "icon": "📏", "title": "Limit the Exits per Loop", "text": "One normal condition plus one or two exceptional exits is readable. More than that: extract a function with early returns." },
+            { "icon": "🏷️", "title": "Record Why the Loop Stopped", "text": "A found flag, a reason string or an index compared with size() tells the code after the loop which exit was taken. Do not guess from the counter." },
+            { "icon": "🧪", "title": "Test Every Exit Path", "text": "Run the loop on empty input, on a match in the first element, on a match in the last one and on no match. Each exit should have its own test." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Break and continue questions appear in viva exams and in the first round of Indian campus and service-company interviews, often as 'predict the output' snippets. The wrong answers come from three places: forgetting which construct a <code>break</code> leaves, forgetting that <code>continue</code> in a <code>while</code> loop skips an update that sits after it, and forgetting that C++ has no labelled break. The questions below target those."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between break and continue?",
+              "a": "break terminates the innermost enclosing loop or switch and continues execution after it. continue terminates only the current iteration of the enclosing loop and jumps to the next one: to the update expression in a for loop, or to the condition test in while and do-while. break can be used in a switch, while continue is meaningful only inside a loop.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. In nested loops, which loop does break leave?",
+              "a": "Only the innermost loop that directly contains it. The outer loop continues with its next iteration. To leave several levels at once, move the loops into a function and use return, set a flag that the outer condition checks, or use goto. C++ has no labelled break.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. A switch is inside a for loop and one case ends with break. Does the loop stop?",
+              "a": "No. The break leaves only the switch, and the loop moves on to the statements after the switch and then to the next iteration. To stop the loop from a case, set a flag and break at loop level after the switch, or return from the function. A continue inside the switch, in contrast, applies to the loop.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. How does continue differ in a for loop and in a while loop?",
+              "a": "In a for loop, continue jumps to the update expression, so the counter still advances before the next test. In a while loop there is no update expression, so continue jumps straight to the condition, and an update written after the continue is skipped. That can leave the loop stuck on the same value forever.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Where does continue jump in a do-while loop?",
+              "a": "To the condition test at the bottom. If the condition is false, the loop ends, even though the rest of the body was skipped. That is why a continue inside a do { } while (0) macro body behaves like 'leave the block'.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q6. Does break skip the destructors of local objects?",
+              "a": "No. Leaving a block by break, continue, return, goto or an exception destroys the block's local objects in reverse order of construction. Cleanup written inside a destructor therefore always runs. Cleanup written as a plain statement at the bottom of the body is skipped, which is why resources should be owned by objects (RAII).",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Is goto ever acceptable in C++?",
+              "a": "It is rarely needed. A forward jump out of deeply nested loops to a shared cleanup label is the case most style guides tolerate, and even there a function with return is usually cleaner. The language forbids a jump that skips the initialisation of a variable still in scope at the label, and a goto makes code harder to follow, so avoid it in new C++ code.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. Can you use break inside a lambda to stop the surrounding loop?",
+              "a": "No. A lambda is a separate function, so break and continue cannot cross its boundary, and the compiler reports break statement not within loop or switch. In a lambda passed to std::for_each, return only ends the call for the current element, which acts like continue. To stop early, use a range-based for, or an algorithm like find_if or any_of.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. When would you replace a loop with break by an algorithm?",
+              "a": "When the loop only searches or tests: 'find the first element with a property', 'does any element match', 'do all elements match'. std::find_if, any_of and all_of express that intent in one line, stop at the first decisive element like a break would, and leave no loop counter or exit flag to misuse. Keep an explicit loop when the body does more than test, such as accumulating several results.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? for (int i = 1; i <= 10; ++i) { if (i == 4) continue; if (i == 7) break; std::cout << i << ' '; }",
+              "a": "It prints 1 2 3 5 6. The value 4 is skipped by continue, so nothing is printed for it. At 7 the break ends the loop before the output statement, so 7 and everything after it are never printed.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Find the bug: int i = 0; while (i < 5) { if (i == 2) continue; ++i; }",
+              "a": "When i reaches 2, continue jumps to the condition test and skips ++i, so i stays 2 and the loop never ends. Put ++i before the continue, restructure the body, or use a for loop, where the update always runs after continue.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does this print? for (int i = 0; i < 3; ++i) { switch (i) { case 1: continue; default: std::cout << i; } std::cout << '-'; }",
+              "a": "It prints 0-2-. For i = 0, the default case prints 0 and then the '-' after the switch prints. For i = 1, the continue applies to the loop, so it skips the '-' and goes straight to i = 2. For i = 2, the output is 2-.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. What is the value of c? int c = 0; for (int i = 0; i < 3; ++i) { for (int j = 0; j < 3; ++j) { if (j == i) continue; if (j == 2) break; ++c; } }",
+              "a": "c is 4. For i = 0: j = 0 is skipped, j = 1 counts (c = 1), j = 2 breaks the inner loop. For i = 1: j = 0 counts (c = 2), j = 1 is skipped, j = 2 breaks. For i = 2: j = 0 counts (c = 3), j = 1 counts (c = 4), and j = 2 equals i, so it is skipped by continue before the break test.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What does s hold at the end? int n = 0, s = 0; do { ++n; if (n % 2) continue; s += n; } while (n < 6);",
+              "a": "s is 12. Odd values of n jump to the condition test. The even values 2, 4 and 6 are added: 2 + 4 + 6 = 12. When n is 6, the continue is not taken, s is updated and the test 6 < 6 ends the loop.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Write a function that returns the index of the first negative number in a std::vector<int>, or -1 if there is none. Use return instead of break and explain the advantage.",
+              "a": "int firstNegative(const std::vector<int>& v) { for (std::size_t i = 0; i < v.size(); ++i) { if (v[i] < 0) return static_cast<int>(i); } return -1; } The return leaves the loop and the function in one step, so no result variable is needed, and the 'not found' value is returned only if the loop finishes. This also avoids the stale-counter question of what i means after the loop.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Write a function that finds the first zero in a std::vector<std::vector<int>> grid, scanning row by row, and reports its position. Use no flag and no goto. What happens to local objects when you return from inside the loops?",
+              "a": "std::optional<std::pair<std::size_t, std::size_t>> firstZero(const std::vector<std::vector<int>>& g) { for (std::size_t r = 0; r < g.size(); ++r) { for (std::size_t c = 0; c < g[r].size(); ++c) { if (g[r][c] == 0) return std::make_pair(r, c); } } return std::nullopt; } This needs C++17 and <optional> and <utility>. The return leaves both loops at once. All local objects in the scopes that are left are destroyed in reverse order of construction, so any RAII objects are cleaned up properly.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Break and continue are two small jumps with one rule each: <strong>break leaves the innermost loop or switch, continue abandons the current iteration</strong>. Everything else follows from asking what is around the statement. In a for loop, continue still runs the update; in while and do-while it goes to the test, so updates must come first. In a switch, break ends only the case. In nested loops, a function with return is the cleanest way to leave several levels, and in a lambda neither statement works at all. Destructors run on every exit, so put cleanup in objects. When a loop with early exits misbehaves, ask three questions: which construct does this statement leave, what did it skip, and how do I know afterwards which exit was taken?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["break", "✅ Leaves the innermost loop or switch; the for update does not run, so the counter keeps its value"],
+            ["continue", "✅ Skips the rest of the iteration: to the update in for, to the test in while and do-while"],
+            ["switch inside a loop", "✅ break leaves only the switch; continue applies to the loop. Use a flag or return to stop the loop"],
+            ["Nested loops", "✅ No labelled break in C++; prefer a function with return, then a flag, then goto"],
+            ["Cleanup", "✅ Destructors run on break, continue, return and goto; manual cleanup at the bottom of the body may be skipped"],
+            ["Lambdas", "✅ break and continue cannot cross the lambda boundary; return exits only the lambda"],
+            ["Typical bugs", "✅ Switch break, update after continue in while, stale counter after the loop, break inside a do-while(0) macro"],
+            ["Alternatives", "✅ find_if, any_of and all_of for pure searches; keep break for exceptional exits"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small command-line menu loop with a switch in which 'quit' must really stop the program, first with the bug and then fixed with a flag and with <code>return</code>. Then write a nested-loop search for a value in a grid with all three exit techniques, and give each exit its own reason string like the deposit processor. Finally, make a <code>Guard</code> object like the one in section 6 and watch the destructor messages when you break, continue and return. In the next chapter we move on to arrays, where all these loops get their favourite data to walk through."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between break and continue in C++?",
+        "a": "break ends the innermost enclosing loop or switch and execution resumes after it. continue ends only the current iteration of the enclosing loop and jumps to the next one: to the update expression in a for loop, to the condition test in while and do-while, and to the next element in a range-based for. continue is valid only inside a loop."
+      },
+      {
+        "q": "How do I break out of two nested loops in C++?",
+        "a": "C++ has no labelled break, and a plain break leaves only the inner loop. The usual choices are to put the loops in a function and return, to set a flag that the outer loop's condition also checks, or to jump forward with goto. Returning from a function is the clearest and the easiest to test. An immediately invoked lambda can do the same without a separate named function."
+      },
+      {
+        "q": "Why does break inside a switch not stop my loop?",
+        "a": "Because break always leaves the innermost enclosing loop or switch, and here the innermost construct is the switch. The loop carries on with the next iteration. Set a flag in the case and break at loop level after the switch, or return from the function. By contrast, continue inside a switch does refer to the enclosing loop."
+      },
+      {
+        "q": "Does break or continue skip destructors?",
+        "a": "No. Leaving a block through break, continue, return, goto or an exception destroys the block's local objects in reverse order of construction. What can be skipped is plain cleanup code at the end of the body, such as a manual fclose. Keep resources inside objects with destructors and early exits are safe."
+      },
+      {
+        "q": "Can I use break or continue inside a lambda or std::for_each?",
+        "a": "Not to control a loop outside the lambda. A lambda is its own function, so the compiler reports break statement not within loop or switch. Inside a for_each lambda, return ends the call for the current element and so behaves like continue, with no way to stop the traversal. For early exit, use a range-based for loop or an algorithm such as find_if, any_of or all_of."
+      },
+      {
+        "q": "Is using break and continue bad style?",
+        "a": "No, used with care they make loops shorter and flatter. Problems arise when a loop has many exits, when the exits are buried deep in a long body, or when the normal stopping rule is hidden in a break instead of the condition. Keep one clear primary condition, allow one or two exceptional exits, and extract a function with return when it gets complicated."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ For Loop", "path": "/cpp/cpp-for-loop/" },
+    "next": { "label": "Next: C++ Goto Statement →", "path": "/cpp/cpp-goto-statement/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "break", "dd": "Leaves the innermost loop or switch" },
+      { "dt": "continue", "dd": "Skips to the next iteration" },
+      { "dt": "continue in for", "dd": "Runs the update, then the test" },
+      { "dt": "continue in while", "dd": "Jumps to the test; update must come first" },
+      { "dt": "break in switch", "dd": "Ends the case, not the loop" },
+      { "dt": "Leave nested loops", "dd": "Function + return (no labelled break)" },
+      { "dt": "Destructors", "dd": "Run on break, continue, return, goto" },
+      { "dt": "Inside a lambda", "dd": "break and continue do not compile" }
+    ],
+    "tags": ["C++ break","C++ continue","break and continue","switch in loop","Exit Nested Loops","goto","Early Return","RAII","Lambda and break","for_each","find_if","Fall Through","Loop Control","Search Loop","Loop Interview Questions"]
+  }
+}

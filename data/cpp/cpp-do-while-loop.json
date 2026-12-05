@@ -1,0 +1,829 @@
+{
+  "meta": {
+    "title": "C++ Do-While Loop: Syntax, Menus, Input Validation and Common Traps | Ashi Coder",
+    "description": "A practical guide to the C++ do-while loop: why the body always runs once, menu-driven programs, input validation without duplicated prompts, continue and break, counting digits of zero, the do { } while (0) macro idiom, the scope and semicolon traps, and the exact compiler messages you will meet.",
+    "keywords": "c++ do while loop, do while loop in c++, do while vs while, c++ menu driven program, c++ input validation do while, do while semicolon, do { } while (0) macro, c++ continue in do while, c++ count digits of zero, c++ newton sqrt do while, c++ loop interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-do-while-loop/",
+    "ogTitle": "C++ Do-While Loop: Run Once, Then Decide | Ashi Coder",
+    "ogDescription": "Learn how the C++ do-while loop really executes: the body-first rule, menu and validation loops, the scope trap, the macro idiom, and the mistakes that cause silent bugs.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-do-while-loop/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3700
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Do-While Loop" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔂 C++ Do-While Loop",
+    "title": "C++ Do-While Loop — Act First, Then Decide Whether to Repeat",
+    "subtitle": "The do-while loop is the while loop turned upside down: the body runs once before the condition is ever looked at. This chapter shows where that single difference makes code shorter and safer, in menus, input validation and number conversion, and where it quietly bites: the missing semicolon, the invisible loop variable and the forgotten do."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "15 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-do-while",
+      "title": "1. Why a Second Kind of while Exists",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the previous chapter the <code>while</code> loop tested its condition <em>before</em> every iteration, so the body could run zero times. That is the right behaviour when there may be nothing to do. But some tasks are the opposite: you must <strong>do the thing first</strong> and only then find out whether to do it again. Show a menu, then see what the user chose. Ask for a PIN, then see whether it was valid. Convert a number to text, then see whether digits remain. For these, C++ offers <code>do { body } while (condition);</code>, a loop that tests <strong>after</strong> the body and therefore always runs at least once."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With a plain <code>while</code>, an 'act first' task forces you to write the first action twice: once before the loop to produce the first value, and once at the bottom of the body to produce the next one. That duplication is where bugs breed."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A billing terminal I reviewed for a pharmacy chain with outlets around Ranchi showed it clearly. The menu was a <code>while</code> loop, so the menu text and the 'read choice' line existed twice, once above the loop and once at the end of the body. Months later someone added option 5, <em>Print duplicate bill</em>, to the copy inside the loop and forgot the copy above it. After every start-up the first screen showed the old menu, and cashiers only discovered option 5 after making one unrelated choice. Merging the two copies into a single <code>do-while</code> removed the bug by removing the duplicate. Code that exists once cannot drift out of sync with itself."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax-and-flow",
+      "title": "2. Syntax and Execution Order: The Body Comes First",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The form is <code>do { body } while (condition);</code>. Execution runs the body, then evaluates the condition; if it is true, control goes back to the top of the body, and if it is false, the loop ends. Note the <strong>semicolon after the closing parenthesis</strong>. It is part of the syntax, and it is the only loop in C++ that needs one there."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "do_while_basic.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int tickets = 0;",
+            "    int runs = 0;",
+            "",
+            "    do {",
+            "        ++runs;",
+            "        std::cout << \"Body ran, tickets=\" << tickets << '\\n';",
+            "    } while (tickets > 0);          // false immediately, but the body already ran once",
+            "    std::cout << \"runs=\" << runs << '\\n';",
+            "",
+            "    int n = 3;",
+            "    do {",
+            "        std::cout << \"n=\" << n << '\\n';",
+            "        --n;",
+            "    } while (n > 0);                // note the semicolon",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Body ran, tickets=0",
+            "runs=1",
+            "n=3",
+            "n=2",
+            "n=1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first loop is the one to study. Its condition <code>tickets &gt; 0</code> is false from the very start, and the body still ran exactly once. The second loop behaves like a normal counting loop, because there the condition happens to be true for the first rounds. The difference only shows when the condition is false on entry."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Initialise", "text": " — every variable the condition reads must have a value by the time the body ends. It may be set inside the body, which is the main reason to choose do-while." },
+            { "strong": "Test", "text": " — the condition is evaluated after the body, so it already sees the updated values from that iteration." },
+            { "strong": "Update", "text": " — as in every loop, something in the body must move the condition towards false, or the loop never ends." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "menu-loops",
+      "title": "3. The Classic Use: Menu-Driven Programs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A menu has to be shown at least once, and the user's choice decides whether it is shown again. That is the do-while shape exactly. The program below is a tiny ATM simulator. Pay attention to the two different <code>break</code> statements: the one inside the <code>switch</code> leaves only the switch, while the one in the failed-input branch sits outside the switch and therefore leaves the loop."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "menu_bank.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    double balance = 1000.0;",
+            "    int choice{};",
+            "",
+            "    do {",
+            "        std::cout << \"Choice [1 Balance, 2 Deposit 500, 3 Withdraw 200, 0 Exit]: \";",
+            "        if (!(std::cin >> choice)) {           // letters or end of input: stop cleanly",
+            "            std::cout << \"\\nInput closed or invalid\\n\";",
+            "            break;                             // this break leaves the do-while",
+            "        }",
+            "",
+            "        switch (choice) {",
+            "            case 1:",
+            "                std::cout << \"Balance: \" << balance << '\\n';",
+            "                break;                         // this break only leaves the switch",
+            "            case 2:",
+            "                balance += 500;",
+            "                std::cout << \"Deposited. Balance: \" << balance << '\\n';",
+            "                break;",
+            "            case 3:",
+            "                if (balance >= 200) {",
+            "                    balance -= 200;",
+            "                    std::cout << \"Withdrawn. Balance: \" << balance << '\\n';",
+            "                } else {",
+            "                    std::cout << \"Insufficient funds\\n\";",
+            "                }",
+            "                break;",
+            "            case 0:",
+            "                std::cout << \"Goodbye\\n\";",
+            "                break;",
+            "            default:",
+            "                std::cout << \"Invalid choice\\n\";",
+            "        }",
+            "    } while (choice != 0);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ ./menu_bank",
+            "Choice [1 Balance, 2 Deposit 500, 3 Withdraw 200, 0 Exit]: 1",
+            "Balance: 1000",
+            "Choice [1 Balance, 2 Deposit 500, 3 Withdraw 200, 0 Exit]: 2",
+            "Deposited. Balance: 1500",
+            "Choice [1 Balance, 2 Deposit 500, 3 Withdraw 200, 0 Exit]: 3",
+            "Withdrawn. Balance: 1300",
+            "Choice [1 Balance, 2 Deposit 500, 3 Withdraw 200, 0 Exit]: 9",
+            "Invalid choice",
+            "Choice [1 Balance, 2 Deposit 500, 3 Withdraw 200, 0 Exit]: 0",
+            "Goodbye"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The prompt and the read exist once. The exit value 0 is handled like any other choice (it prints Goodbye), and the condition <code>choice != 0</code> is checked only after that has happened. Notice also that the failed-read branch is not optional: without it, typing a letter would leave <code>cin</code> in a failed state and the menu would repeat endlessly, exactly the input trap from the while-loop chapter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "validation",
+      "title": "4. Input Validation Without Duplicating the Prompt",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "'Ask until the answer is acceptable' is the second natural fit. In the while-loop chapter the validation loop had to put the condition on the read itself. With do-while you can write the steps in the order a human describes them: prompt, read, check, repeat if bad. The version below also shows the most important rule of this loop: <strong>a variable that the condition uses must be declared before the loop</strong>, because the body's braces end before the condition is evaluated."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "validate_pin.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <limits>",
+            "",
+            "int main() {",
+            "    int pin{};",
+            "    bool ok{};                       // declared OUTSIDE: the condition cannot see body variables",
+            "",
+            "    do {",
+            "        std::cout << \"Enter 4-digit PIN: \";",
+            "        if (!(std::cin >> pin)) {",
+            "            if (std::cin.eof()) {     // input closed: stop instead of looping forever",
+            "                std::cout << \"\\nInput closed\\n\";",
+            "                return 1;",
+            "            }",
+            "            std::cin.clear();         // reset the error flags",
+            "            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');",
+            "            ok = false;",
+            "        } else {",
+            "            ok = (pin >= 1000 && pin <= 9999);",
+            "        }",
+            "        if (!ok) {",
+            "            std::cout << \"Invalid PIN. \";",
+            "        }",
+            "    } while (!ok);",
+            "",
+            "    std::cout << \"PIN accepted\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ ./validate_pin",
+            "Enter 4-digit PIN: abc",
+            "Invalid PIN. Enter 4-digit PIN: 12",
+            "Invalid PIN. Enter 4-digit PIN: 4821",
+            "PIN accepted"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One honest limitation: reading the PIN into an <code>int</code> cannot accept a real PIN such as 0123, because the leading zero disappears. Real PINs, OTPs and Indian PIN codes are identifiers, not quantities. Read them as a <code>std::string</code> and check the characters, as the <code>isPincode</code> function in the strings chapter did. The loop structure stays identical; only the read and the check change."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "break-continue",
+      "title": "5. continue and break Inside a do-while",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>break</code> leaves the loop at once. <code>continue</code> skips the rest of the body and jumps to the <strong>condition test at the bottom</strong>, not to the top of the body. That detail decides what is safe to place after a <code>continue</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "do_continue.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int n = 0;",
+            "    do {",
+            "        ++n;                          // update FIRST, so continue cannot skip it",
+            "        if (n % 2 == 0) continue;     // jumps to the test: n < 7",
+            "        std::cout << n << ' ';",
+            "    } while (n < 7);",
+            "    std::cout << \"| n=\" << n << '\\n';",
+            "",
+            "    int attempts = 0;",
+            "    bool connected = false;",
+            "    do {",
+            "        ++attempts;",
+            "        connected = (attempts == 3);  // pretend the server answers on the 3rd try",
+            "        std::cout << \"attempt \" << attempts << (connected ? \" ok\\n\" : \" failed\\n\");",
+            "    } while (!connected && attempts < 5);   // two exits: success or give up",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 3 5 7 | n=7",
+            "attempt 1 failed",
+            "attempt 2 failed",
+            "attempt 3 ok"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The retry loop is a natural do-while: you must try once before you can know whether it worked, and the condition holds both exits, success and a maximum number of attempts, in one visible place. Compare that with the <code>while (true)</code> plus <code>break</code> version from the previous chapter. Both are correct; this one keeps the stopping rule in the header where a reader looks first."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "number-algorithms",
+      "title": "6. Algorithms Where the Zero Case Disappears",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the while-loop chapter, counting digits with <code>while (n &gt; 0)</code> needed a special case, because for 0 the loop never ran and the answer came out as 0 digits instead of 1. The do-while form removes the special case: the body always runs once, so the number 0 is counted as one digit. The same applies to converting a number to binary, where 0 must still produce the text <code>0</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "digits_binary.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int countDigits(unsigned long long n) {",
+            "    int count = 0;",
+            "    do {",
+            "        ++count;",
+            "        n /= 10;",
+            "    } while (n != 0);",
+            "    return count;",
+            "}",
+            "",
+            "std::string toBinary(unsigned int n) {",
+            "    std::string bits;",
+            "    do {",
+            "        bits.push_back(static_cast<char>('0' + n % 2));   // lowest bit first",
+            "        n /= 2;",
+            "    } while (n != 0);",
+            "    std::reverse(bits.begin(), bits.end());",
+            "    return bits;",
+            "}",
+            "",
+            "int main() {",
+            "    unsigned long long tests[] = {0, 7, 1200, 9876543210ULL};",
+            "    for (unsigned long long t : tests) {",
+            "        std::cout << t << \" has \" << countDigits(t) << \" digit(s)\\n\";",
+            "    }",
+            "",
+            "    unsigned int values[] = {0, 5, 10, 255};",
+            "    for (unsigned int v : values) {",
+            "        std::cout << v << \" = \" << toBinary(v) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 has 1 digit(s)",
+            "7 has 1 digit(s)",
+            "1200 has 4 digit(s)",
+            "9876543210 has 10 digit(s)",
+            "0 = 0",
+            "5 = 101",
+            "10 = 1010",
+            "255 = 11111111"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace <code>toBinary(5)</code>: the bits come out lowest first (1, then 0, then 1), giving the string <code>101</code> before the reverse, which here happens to be a palindrome. For 10 the raw order is <code>0101</code> and the reverse turns it into <code>1010</code>. The pattern 'peel off the last piece, then check whether anything is left' is the signature of a do-while whenever the empty case still deserves an answer."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "macro-idiom",
+      "title": "7. The do { } while (0) Idiom in Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Older C and C++ code, including many Linux and embedded codebases, wraps multi-statement macros in <code>do { ... } while (0)</code>. It is a loop that runs exactly once, and it exists for one reason: it turns several statements into <strong>one statement that requires a trailing semicolon</strong>, so the macro behaves like a function call, even inside an unbraced <code>if</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "macro_idiom.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "// Two statements, wrapped so the macro acts like ONE statement.",
+            "#define LOG_TWICE(msg) do { std::cout << (msg) << '\\n'; std::cout << (msg) << '\\n'; } while (0)",
+            "",
+            "int main() {",
+            "    bool verbose = false;",
+            "",
+            "    if (verbose)",
+            "        LOG_TWICE(\"verbose on\");     // expands to a single do-while statement",
+            "    else",
+            "        std::cout << \"verbose off\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "verbose off"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Now imagine the macro were written with plain braces, <code>{ ...; ...; }</code>. The call <code>LOG_TWICE(\"verbose on\");</code> would expand to a block followed by a stray semicolon, which ends the <code>if</code> statement early, and the <code>else</code> that follows no longer has an <code>if</code> to belong to. GCC reports <code>error: 'else' without a previous 'if'</code>. The do-while wrapper avoids that.",
+          "note": ""
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In new C++ code you rarely need this: an <code>inline</code> function or a template does the same job with type checking and without macro surprises. Learn the idiom so that you can read old code and answer the interview question, not so that you write new macros."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "8. Traps: The Semicolon, the Scope and the Forgotten do",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Do-while has fewer ways to loop forever than <code>while</code>, but it has its own three signature mistakes, and two of them are decided by one character or one brace."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Missing semicolon after while (...)", "text": " — do { ... } while (x < 3) followed by another statement does not compile. GCC says: error: expected ';' before 'return' (the token that follows). Clang says: expected ';' after do/while statement. Add the semicolon." },
+            { "strong": "Variable declared inside the body", "text": " — do { int x; std::cin >> x; } while (x != 0); fails with: error: 'x' was not declared in this scope. The body's braces close before the condition runs, so x is already gone. Declare x before the do." },
+            { "strong": "Forgotten do", "text": " — write { ++n; } while (n < 3); without the do keyword and it still compiles, usually without any diagnostic. It is a plain block that runs once, followed by an empty while loop whose body is just the semicolon. If n < 3 is true at that point, the program spins forever. Always type do first." },
+            { "strong": "Missing while", "text": " — do { ... } with nothing after it gives: error: expected 'while' before 'return' on GCC." },
+            { "strong": "Declaration in the condition", "text": " — unlike while and for, do-while cannot declare a variable in its condition. while (int c = next()) is legal, but do { } while (int c = next()); is not." },
+            { "strong": "Condition reads an uninitialised variable", "text": " — if the body is supposed to set the variable but a branch skips that, the condition reads garbage. Initialise with {} and build with -Wall -Wextra, which can report -Wmaybe-uninitialized." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A small habit helps with most of these: when you write the word <code>do</code>, immediately type the closing <code>} while ();</code> and then go back and fill in the body. The braces and the semicolon are then never forgotten."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "loop-choice",
+      "title": "9. do-while, while and for: Choosing the Right Loop",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Loop", "Condition tested", "Minimum runs", "Choose it when"],
+          "rows": [
+            ["do-while", "After every iteration", "One", "The body must run once before the decision is possible: menus, prompts, retries, converting a value that may be 0."],
+            ["while", "Before every iteration", "Zero", "There may be nothing to do: read until end of input, shrink a number, search until no match."],
+            ["for", "Before every iteration", "Zero", "A counter with a known range, where initialise, test and update belong together."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Do-while is the least used of the three, and that is fine. A reasonable rule: start with <code>while</code> or <code>for</code>; switch to <code>do-while</code> when you notice that you are copying the first iteration above the loop. If the 'first iteration' is a prompt or a read, the loop <code>while (std::cin &gt;&gt; x)</code> is often even cleaner than a do-while, so check whether the read itself can serve as the condition before reaching for do."
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["do { } while (cond);", "C++98", "Semicolon after the closing parenthesis is mandatory."],
+            ["Variable declared in the condition", "Not allowed", "Valid for while and for, never for do-while. Declare before the loop."],
+            ["if and switch with initialiser: if (init; cond)", "C++17", "Not available for do-while. Wrap the loop in an extra { } block if you need a narrower scope."],
+            ["Forward-progress guarantee", "C++11", "A loop with no I/O, volatile or atomic access may be assumed to terminate, which applies to do-while as well."],
+            ["Trivial infinite loops made well-defined", "C++26", "Adopted for C++26. Compiler support varies, so do not rely on it in portable code yet."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "10. Under the Hood: The Loop the Compiler Likes Best",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "At machine level a do-while is the most direct loop there is: the body, then a comparison, then one conditional jump back to the start. A <code>while</code> loop needs an extra test at the entry. Optimisers know this, and a common transformation called <strong>loop inversion</strong> rewrites <code>while (c) { body }</code> as <code>if (c) { do { body } while (c); }</code>, so that each iteration costs a single jump. Observable behaviour is unchanged."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The practical conclusion is a negative one: <strong>do-while is not faster than while in any way you will measure</strong>. Choose between them by meaning, not by speed. As in every loop, the condition runs on each iteration, so keep it cheap, and the forward-progress rule applies too: a do-while whose body has no observable effect may be assumed by the compiler to finish. If you want a program to wait forever, give the body a blocking call, an atomic read or some I/O."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "11. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom", "Typical cause", "Fix"],
+          "rows": [
+            ["error: expected ';' before 'return' (GCC)  /  expected ';' after do/while statement (Clang)", "No semicolon after while (...)", "Add the semicolon."],
+            ["error: expected 'while' before 'return'", "A do { } block with no while clause", "Add while (condition); after the closing brace."],
+            ["error: 'ok' was not declared in this scope", "Variable declared inside the body is used in the condition", "Declare it before the do."],
+            ["error: 'else' without a previous 'if'", "A multi-statement macro written with plain braces and used before else", "Wrap the macro body in do { } while (0), or use an inline function."],
+            ["warning: suggest parentheses around assignment used as truth value [-Wparentheses]", "while (x = 5) instead of while (x == 5)", "Use ==, or double parentheses if the assignment is intentional."],
+            ["warning: 'x' may be used uninitialized [-Wmaybe-uninitialized]", "The condition reads a variable that a branch of the body can leave unset", "Initialise it with {} before the loop."],
+            ["Body runs once, then the program hangs with no error message", "The do keyword was forgotten: { } while (cond); is a block plus an empty loop", "Add do before the opening brace."],
+            ["Loop spins forever after bad input", "cin in a failed state and the bad text still in the buffer", "Call cin.clear() and cin.ignore(...) and handle eof()."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning wording differs between GCC, Clang and MSVC, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code> and, while testing, <code>-fsanitize=address,undefined</code>. The forgotten-<code>do</code> bug in particular is silent, and only a careful read or a test that hangs will find it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "12. Try It Yourself: Square Root by Newton's Method",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Newton's method improves a guess for the square root of a by repeating <code>x = (x + a / x) / 2</code>. You cannot decide whether to stop before you have computed at least one improved guess, so the do-while fits: improve, compare the new guess with the previous one, and repeat while they still differ by more than 1e-10. The function also returns -1 for non-positive input, because a negative <code>a</code> would never converge, and it has a step cap as a safety net. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "newton_sqrt.cpp",
+          "lines": [
+            "#include <cmath>",
+            "#include <iomanip>",
+            "#include <iostream>",
+            "",
+            "// Returns the number of steps used, or -1 when a root cannot be found.",
+            "int newtonSqrt(double a, double& result) {",
+            "    if (a <= 0.0) return -1;          // negative input would never converge",
+            "",
+            "    double x = 1.0;                   // starting guess",
+            "    double previous{};",
+            "    int steps = 0;",
+            "",
+            "    do {",
+            "        previous = x;",
+            "        x = (x + a / x) / 2.0;        // one improvement, always needed",
+            "        ++steps;",
+            "    } while (std::fabs(x - previous) > 1e-10 && steps < 100);",
+            "",
+            "    result = x;",
+            "    return steps;",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << std::fixed << std::setprecision(10);",
+            "",
+            "    int inputs[] = {2, 9};",
+            "    for (int v : inputs) {",
+            "        double root{};",
+            "        int steps = newtonSqrt(v, root);",
+            "        std::cout << \"sqrt(\" << v << \") = \" << root << \" after \" << steps << \" steps\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "sqrt(2) = 1.4142135624 after 5 steps",
+            "sqrt(9) = 3.0000000000 after 7 steps"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The guesses for 2 run 1.5, 1.41667, 1.414216, 1.41421356237469 and then the final digits settle. Each step roughly <em>doubles</em> the number of correct digits, which is why so few steps are needed; for 9 the stopping test is satisfied one step later because the first guess 1.0 is farther away. The loop never compares <code>x</code> to the exact root with <code>==</code>, only the <em>difference between successive guesses</em> with a tolerance, which is the safe way to end a loop on floating-point values, as the while-loop chapter warned."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cmath>\n#include <iomanip>\n#include <iostream>\n\n// Returns the number of steps used, or -1 when a root cannot be found.\nint newtonSqrt(double a, double& result) {\n    if (a <= 0.0) return -1;          // negative input would never converge\n\n    double x = 1.0;                   // starting guess\n    double previous{};\n    int steps = 0;\n\n    do {\n        previous = x;\n        x = (x + a / x) / 2.0;        // one improvement, always needed\n        ++steps;\n    } while (std::fabs(x - previous) > 1e-10 && steps < 100);\n\n    result = x;\n    return steps;\n}\n\nint main() {\n    std::cout << std::fixed << std::setprecision(10);\n\n    int inputs[] = {2, 9};\n    for (int v : inputs) {\n        double root{};\n        int steps = newtonSqrt(v, root);\n        std::cout << \"sqrt(\" << v << \") = \" << root << \" after \" << steps << \" steps\\n\";\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "13. Habits That Keep do-while Code Out of Trouble",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🧩", "title": "Use It to Remove Duplicates", "text": "If you copy the first iteration above a while loop, a do-while probably expresses the same logic once. Code that exists once cannot drift out of sync with itself." },
+            { "icon": "🔚", "title": "Type do and } while (); Together", "text": "Write the frame first and fill in the body afterwards. The braces and the final semicolon are then never forgotten." },
+            { "icon": "📍", "title": "Declare Condition Variables Before the do", "text": "Anything the condition reads must live outside the body's braces, or the compiler reports 'was not declared in this scope'." },
+            { "icon": "🛑", "title": "Put the Stopping Rules in the Condition", "text": "A retry loop reads best as while (!ok && attempts < max). Success and give-up are both visible in one place." },
+            { "icon": "⬆️", "title": "Update Before continue", "text": "continue jumps to the condition test. Keep the counter change above it so it is never skipped." },
+            { "icon": "📥", "title": "Treat cin as Something That Fails", "text": "Check every read, clear the flags and discard bad input after a failure, and stop if eof() is true. Otherwise a menu or prompt loop can spin forever." },
+            { "icon": "🔤", "title": "Read Identifiers as Strings", "text": "PINs, OTPs and PIN codes can start with zero. Read them as std::string and validate the characters instead of using int." },
+            { "icon": "🚫", "title": "Do Not Write New do-while Macros", "text": "Know the do { } while (0) idiom for reading old code. In new C++ an inline function or template is safer and type-checked." },
+            { "icon": "⚠️", "title": "Build with -Wall -Wextra", "text": "Warnings catch assignments in conditions and uninitialised variables, two real do-while bugs. Read them instead of silencing them." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The do-while loop is a favourite of viva examiners and written aptitude papers in Indian colleges and service-company hiring, because it is short and the trap is easy to hide: one question about the first iteration, one about the semicolon, one about scope. The answers below are written the way an examiner wants to hear them: the rule first, then the reason."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between a while loop and a do-while loop?",
+              "a": "A while loop evaluates its condition before each iteration, so its body can run zero times. A do-while loop evaluates the condition after the body, so the body always runs at least once. Use do-while when you must act before you can decide, for example showing a menu, and while when there might be nothing to do.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Is the semicolon after while (condition) in a do-while mandatory? What happens if it is missing?",
+              "a": "Yes, it is part of the do-while statement syntax. Without it the next token is read as a continuation of the statement and the compiler reports an error such as expected ';' before 'return' in GCC, or expected ';' after do/while statement in Clang. It is the only loop in C++ that ends with a semicolon.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What does int i = 10; do { std::cout << i << ' '; ++i; } while (i < 5); print, and what is i afterwards?",
+              "a": "It prints 10 once, and i is 11 afterwards. The body runs before the condition is checked, then 11 < 5 is false and the loop ends. A while loop with the same condition would have printed nothing.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why does do { int x; std::cin >> x; } while (x != 0); not compile?",
+              "a": "A variable declared inside the braces of the body goes out of scope at the closing brace, before the condition is evaluated. The condition therefore cannot see x, and GCC reports 'x' was not declared in this scope. Declare x before the do statement.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q5. What does continue do inside a do-while loop?",
+              "a": "It skips the remaining statements of the current iteration and jumps to the condition test at the bottom, not to the top of the body. If the statement that updates the loop variable sits after the continue, it is skipped too, and the loop may repeat the same value forever. Put the update before the continue.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q6. Why do C macros often use do { ... } while (0)?",
+              "a": "A macro with several statements, when written as a plain { ... } block, breaks when used before an else: the semicolon at the call site ends the if statement and the else becomes an error. Wrapping the statements in do { } while (0) makes the macro one statement that needs a trailing semicolon, so it behaves like a function call. Since the condition is the constant 0, the body runs exactly once.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Write a function that returns the number of digits of an unsigned integer. Why is do-while a good fit?",
+              "a": "int count = 0; do { ++count; n /= 10; } while (n != 0); return count; Because the body always runs once, the number 0 correctly has one digit. The same function with while (n > 0) would return 0 for the input 0 and needs a special case.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q8. Is a do-while loop faster than a while loop?",
+              "a": "No measurable difference. Optimising compilers transform while loops into the do-while shape (loop inversion: an initial test followed by a body-first loop), so the generated code is practically the same. Choose between them by meaning, whether the body must run at least once, not by speed.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What happens if you write { ++n; } while (n < 3); and forget the do keyword?",
+              "a": "It compiles, usually without a diagnostic. The braces are an ordinary block that runs once, and then while (n < 3); is a separate loop with an empty body. Since n is 1 at that point and never changes inside the empty body, the condition stays true and the program hangs. Always write do before the opening brace.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? int i = 5; do { std::cout << i << ' '; --i; } while (i > 5);",
+              "a": "It prints 5 and nothing else. The body runs once and prints 5, then i becomes 4. The condition 4 > 5 is false, so the loop stops after one iteration.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Why does this fail to compile, and how do you repair it? do { int x; std::cin >> x; } while (x != 0);",
+              "a": "x is declared inside the body, so it is out of scope in the condition, and the compiler says 'x' was not declared in this scope. Move the declaration above the loop: int x{}; do { std::cin >> x; } while (x != 0); Add a check on the stream state if the input may fail.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? int i = 0, s = 0; do { ++i; if (i % 2) continue; s += i; } while (i < 6); std::cout << s;",
+              "a": "It prints 12. Odd values of i hit continue and jump to the test. Even values reach s += i: 2, 4 and 6, which sum to 12. After i = 6 the test 6 < 6 is false and the loop ends. The increment sits before the continue, so it is never skipped.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Write a do-while that reads integers until the user types 0 and counts how many non-zero numbers were entered. Is do-while the best choice?",
+              "a": "int x{}, count{0}; do { std::cin >> x; if (x != 0) ++count; } while (std::cin && x != 0); The condition includes std::cin so the loop also stops on failed input or end of input. Honestly, while (std::cin >> x && x != 0) ++count; is shorter, because the read can serve as the condition. Do-while is mostly useful when a prompt or other action must come first.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Rewrite as a do-while: int x; std::cout << \"Enter: \"; std::cin >> x; while (x < 0) { std::cout << \"Enter: \"; std::cin >> x; }",
+              "a": "int x{}; do { std::cout << \"Enter: \"; std::cin >> x; } while (x < 0); The prompt and the read now exist once instead of twice. In real code also test the stream state, for example while (std::cin && x < 0), and call clear() and ignore() after a failed read.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What does this do? int n = 0; { ++n; } while (n < 3); std::cout << n;",
+              "a": "It never reaches the output line. The do keyword is missing, so { ++n; } is an ordinary block that runs once and sets n to 1. Then while (n < 3); is a separate loop with an empty body. Since n is 1 and nothing changes it, the condition stays true forever and the program hangs. The fix is do { ++n; } while (n < 3);, which would print 3.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Write std::string toBase(unsigned int n, unsigned int base) for base 2 to 16 using a do-while. Which input would a while version get wrong?",
+              "a": "const char* digits = \"0123456789ABCDEF\"; std::string s; do { s.push_back(digits[n % base]); n /= base; } while (n != 0); std::reverse(s.begin(), s.end()); return s; The digits come out last-first, hence the reverse. A while (n > 0) version returns an empty string for n = 0, whereas the do-while correctly returns \"0\". Validate that base lies between 2 and 16 before the loop.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The do-while loop rests on one rule: <strong>run the body, then test, then repeat if true</strong>. That single change moves the decision to after the first action, which is why it suits menus, prompts, retries and any conversion where the empty or zero case still needs an answer. It also moves the condition outside the body's braces, which explains its signature traps: variables declared in the body are invisible to the test, and the statement needs a semicolon that no other loop asks for. When a do-while misbehaves, ask: what runs before the first test, what does the condition see, and did I really type do?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Execution order", "✅ Body first, condition after: the body runs at least once"],
+            ["Syntax", "✅ do { ... } while (condition);  The semicolon is mandatory"],
+            ["Best uses", "✅ Menus, prompt-and-validate, retries, number conversion where 0 must still print"],
+            ["Scope rule", "✅ Variables used in the condition must be declared before the do, never in the body"],
+            ["continue", "✅ Jumps to the condition test at the bottom, so update before it"],
+            ["Macro idiom", "✅ do { } while (0) makes a multi-statement macro behave like one statement"],
+            ["Typical bugs", "✅ Missing semicolon (compile error), forgotten do (silent hang), failed cin (endless loop)"],
+            ["Choosing a loop", "✅ do-while when the action must come first, while when there may be nothing to do, for for known counts"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write one program that shows a menu with a do-while, asks for a number between 1 and 100 with a second do-while validation loop, prints its digit count with a third, and converts it to binary with a fourth. Then break it on purpose: type letters, press Ctrl+D, enter 0 and 100 and 101. In the next chapter we move on to the <code>for</code> loop, which packs the initialisation, test and update of a counter into a single line."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the main difference between while and do-while in C++?",
+        "a": "A while loop checks its condition before running the body, so the body may run zero times. A do-while loop checks the condition after the body, so the body always runs at least once. Everything else, including break, continue and the way the condition is converted to bool, works the same."
+      },
+      {
+        "q": "Why is there a semicolon after while in a do-while loop?",
+        "a": "Because do { ... } while (condition); is a single statement, and statements of this kind end with a semicolon. The while (condition) part is not a new loop header but the closing part of the do statement. Leaving it out is a compile error: GCC reports expected ';' before the next token."
+      },
+      {
+        "q": "Can I declare a variable inside the do-while condition?",
+        "a": "No. Unlike while and for, the do-while condition cannot contain a declaration. A variable declared inside the body is also not visible to the condition, because the body's braces end before the condition is evaluated. Declare the variable before the do statement."
+      },
+      {
+        "q": "When should I use do-while instead of while?",
+        "a": "When the body must run once before you can decide whether to repeat it: showing a menu, asking for input that must be validated, retrying an operation, or converting a number whose value 0 still needs one digit of output. If you find yourself copying the first iteration above a while loop, a do-while is probably the better form."
+      },
+      {
+        "q": "Is do-while slower or faster than while?",
+        "a": "There is no practical difference. Compilers commonly rewrite while loops into an initial test followed by a do-while form, so the machine code is essentially the same. Choose the loop by what the code means, not by how fast it is expected to run."
+      },
+      {
+        "q": "Why do C and C++ macros use do { } while (0)?",
+        "a": "It makes a macro with several statements behave like a single statement that needs a semicolon, so it works safely inside an unbraced if/else. The loop runs exactly once because its condition is the constant 0. In modern C++ an inline function or a template is usually the better tool and avoids macro pitfalls altogether."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ While Loop", "path": "/cpp/cpp-while-loop/" },
+    "next": { "label": "Next: C++ For Loop →", "path": "/cpp/cpp-for-loop/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Syntax", "dd": "do { body } while (condition);" },
+      { "dt": "Condition checked", "dd": "After every iteration" },
+      { "dt": "Minimum runs", "dd": "One time" },
+      { "dt": "Semicolon", "dd": "Required after while (...)" },
+      { "dt": "Leave early", "dd": "break;" },
+      { "dt": "Skip to the test", "dd": "continue;" },
+      { "dt": "Scope rule", "dd": "Declare condition variables before do" },
+      { "dt": "Macro idiom", "dd": "do { ... } while (0)" }
+    ],
+    "tags": ["C++ Do-While Loop","do while","Loop at Least Once","Menu Driven Program","Input Validation","cin Failure","break and continue","Scope Trap","Missing Semicolon","do while 0 Macro","Count Digits","Decimal to Binary","Newton Method","while vs do-while","Loop Interview Questions"]
+  }
+}

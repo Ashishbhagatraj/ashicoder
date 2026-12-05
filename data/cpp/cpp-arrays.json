@@ -1,0 +1,817 @@
+{
+  "meta": {
+    "title": "C++ Arrays: Declaration, Indexing, Decay, 2D Arrays and std::array | Ashi Coder",
+    "description": "A thorough guide to arrays in C++: declaring and initializing fixed-size arrays, zero-based indexing and memory layout, why there is no bounds checking, looping with range-based for, array-to-pointer decay in functions, multi-dimensional arrays, std::array and std::vector, standard algorithms on arrays, and the exact warnings, errors and sanitizer reports you will see.",
+    "keywords": "c++ arrays, c++ array declaration, array initialization c++, c++ array index out of bounds, array decay c++, sizeof array parameter, c++ 2d array, std::array, std::array vs vector, c++ array size, std::size, c++ array interview questions, c++ array functions, c++ range based for array",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-arrays/",
+    "ogTitle": "C++ Arrays: Indexing, Decay, 2D Arrays and std::array | Ashi Coder",
+    "ogDescription": "Learn how C++ arrays really work in memory: zero-based indexing, no bounds checking, array decay in functions, multi-dimensional layout and when to use std::array or std::vector instead.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-arrays/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "18 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3900
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Arrays" }
+  ],
+
+  "articleHeader": {
+    "badge": "🧮 C++ Arrays",
+    "title": "C++ Arrays — Fixed-Size Sequences and Their Sharp Edges",
+    "subtitle": "An array stores a fixed number of values of one type side by side in memory. It is the simplest and fastest container in C++, and also one of the least forgiving: no bounds checking, no size once it reaches a function, no copying with =. This chapter explains how arrays work, how to use them correctly, and when std::array or std::vector is the better tool."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "18 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-arrays",
+      "title": "1. Why Arrays Come First, and Why They Bite",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "So far every variable has held one value. Real problems hold many: the marks of forty students, twelve monthly sales figures, a week of temperatures. An <strong>array</strong> is a block of memory holding a fixed number of elements of the <em>same type</em>, one after another with no gaps, each reachable by its position. Because the elements sit side by side, access is as fast as the hardware allows, and that is why arrays still sit underneath almost every higher-level container."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The speed has a price: a built-in array is deliberately <em>thin</em>. It does not know its own size once it is passed to a function, it does not check indices, and it cannot be assigned or returned like an <code>int</code>. Those omissions are the source of most array bugs, and this chapter is organized around them."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My own memory of this is a monthly sales summary for a retail client in Pune. The report kept <code>int sales[12]</code> and indexed it with the calendar month number, 1 to 12. The code for January to November worked. December used <code>sales[12]</code>, one slot beyond the end, and the value landed in the variable declared next, <code>yearTotal</code>. The report showed December missing from the list and a yearly total of 418,350, which was simply one month's sales. There was no crash and no error message. I found it by building the program with a sanitizer, which pointed at the exact line in seconds. The fix was two characters, <code>month - 1</code>, but the lesson is the real fix: <strong>an array of N elements has valid indices 0 to N-1, and nothing in the language will stop you at N</strong>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "declaring-initializing",
+      "title": "2. Declaring and Initializing an Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A declaration gives the element type, a name and a size in square brackets: <code>int marks[5];</code>. The size must be a <strong>constant expression</strong>, a value the compiler knows at compile time. A braced list supplies the initial values. If the list is shorter than the array, the remaining elements are set to zero; if you leave the size out, the compiler counts the values for you."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "array_init.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int marks[5] = {78, 91, 64, 85, 70};     // all five values given",
+            "    int partial[5] = {1, 2};                  // remaining three become 0",
+            "    int inferred[] = {4, 8, 15, 16, 23, 42};  // size deduced from the list: 6",
+            "",
+            "    std::cout << marks[0] << ' ' << marks[4] << '\\n';",
+            "",
+            "    for (int v : partial) {",
+            "        std::cout << v << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    std::cout << sizeof(inferred) / sizeof(inferred[0]) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "78 70",
+            "1 2 0 0 0",
+            "6"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last line uses the classic size idiom: <code>sizeof(inferred)</code> is the total bytes of the array (24 with a 4-byte <code>int</code>), <code>sizeof(inferred[0])</code> is the bytes of one element (4), and the quotient is the element count. The idiom works only on an actual array, not on a pointer; section 5 shows why. From C++17 you can write <code>std::size(inferred)</code> from <code>&lt;iterator&gt;</code>, which does the same job and refuses to compile if given a pointer."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Uninitialized local arrays", "text": " — int a[5]; inside a function holds indeterminate values, so reading an element before writing it is undefined behaviour. Write int a[5] = {}; to zero everything." },
+            { "strong": "Static storage", "text": " — an array declared outside every function, or marked static, is zero-initialized automatically. This is why competitive-programming code habitually declares large arrays globally." },
+            { "strong": "Too many initializers", "text": " — int a[3] = {1, 2, 3, 4}; stops with: error: too many initializers for 'int [3]'." },
+            { "strong": "Size must be constant", "text": " — int n = 5; int a[n]; is not standard C++. GCC and Clang accept it as a variable-length-array extension (-Wpedantic warns: ISO C++ forbids variable length array), and MSVC rejects it with error C2131. Use a constexpr size, or std::vector when the size is only known at run time." },
+            { "strong": "Zero or negative size", "text": " — not allowed; an array must have at least one element." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "indexing-and-layout",
+      "title": "3. Indexing, Memory Layout and the Missing Bounds Check",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Arrays are <strong>zero-based</strong>: the first element is <code>a[0]</code> and the last of N is <code>a[N-1]</code>. The reason is mechanical, not conventional. The index is an <em>offset</em> from the start of the array, so the first element is zero elements away. The elements are <strong>contiguous</strong>, and the program below proves it by measuring the distance between two neighbours, first in elements and then in bytes."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "array_layout.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int a[5] = {10, 20, 30, 40, 50};",
+            "",
+            "    std::ptrdiff_t elems = &a[1] - &a[0];",
+            "    std::ptrdiff_t bytes = reinterpret_cast<char*>(&a[1]) - reinterpret_cast<char*>(&a[0]);",
+            "    std::cout << elems << ' ' << bytes << '\\n';",
+            "",
+            "    std::cout << a[2] << ' ' << *(a + 2) << ' ' << 2[a] << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 4",
+            "30 30 30"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Neighbours are one element, or 4 bytes with a typical <code>int</code>, apart. The second line shows what indexing really is: <code>a[2]</code> is defined as <code>*(a + 2)</code>, 'the value two elements past the start'. Because addition is commutative, <code>2[a]</code> means the same thing. It is legal, it is a favourite interview curiosity, and you should never write it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since an index is only an offset, nothing checks that the offset stays inside the array. Reading <code>a[5]</code> or writing <code>a[-1]</code> is <strong>undefined behaviour</strong>: it may read a neighbouring variable, corrupt it, crash, or appear to work today and fail after the next compiler upgrade. When the compiler can see the mistake, GCC warns with <code>array subscript 5 is above array bounds of 'int [5]' [-Warray-bounds]</code>. When it cannot, build with <code>-fsanitize=address,undefined</code> and the program stops at the faulty access with a report that begins <code>ERROR: AddressSanitizer: stack-buffer-overflow</code> and names the source line."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "looping",
+      "title": "4. Walking Through an Array",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There are two ways to visit every element. The classic indexed loop gives you the position; the <strong>range-based for</strong> (C++11) gives you each element and cannot run off the end. Use the range-based form whenever you do not need the index. To <em>modify</em> elements in place, take each one by reference, <code>for (int&amp; m : marks)</code>; without the <code>&amp;</code> the loop variable is a copy and the array stays unchanged."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "array_stats.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <iterator>",
+            "",
+            "int main() {",
+            "    int marks[] = {78, 91, 64, 85, 70};",
+            "",
+            "    int total = 0;",
+            "    int best = marks[0];",
+            "    for (int m : marks) {",
+            "        total += m;",
+            "        if (m > best) best = m;",
+            "    }",
+            "",
+            "    double average = static_cast<double>(total) / std::size(marks);",
+            "    std::cout << total << ' ' << best << ' ' << average << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "388 91 77.6"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two details matter. First, the cast: <code>total / 5</code> with both operands <code>int</code> would be integer division and give 77, so one side is converted to <code>double</code> <em>before</em> dividing. Second, when you do need the index, write the loop as <code>for (std::size_t i = 0; i &lt; n; ++i)</code>. The condition <code>i &lt; n</code> is the safe one; <code>i &lt;= n</code> is the off-by-one that produced the Pune bug. A good habit is to think of every range as <em>half-open</em>, from 0 up to but not including n."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "arrays-and-functions",
+      "title": "5. Arrays and Functions: Decay and the Lost Size",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is the single most important fact about built-in arrays. When you pass an array to a function, <strong>the array is not copied; only the address of its first element is passed</strong>. The language calls this <em>array-to-pointer decay</em>. The parameter written as <code>int values[]</code> is silently rewritten by the compiler to <code>int* values</code>, so inside the function the size is gone."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "array_decay.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "",
+            "void report(int values[], std::size_t n) {    // 'int values[]' means 'int* values'",
+            "    std::cout << \"inside: \" << sizeof(values) << ' ' << n << '\\n';",
+            "}",
+            "",
+            "template <std::size_t N>",
+            "int sumOf(const int (&arr)[N]) {              // a reference to an array keeps N",
+            "    int s = 0;",
+            "    for (std::size_t i = 0; i < N; ++i) s += arr[i];",
+            "    return s;",
+            "}",
+            "",
+            "int main() {",
+            "    int data[10] = {};",
+            "    int small[] = {3, 5, 7};",
+            "",
+            "    std::cout << \"outside: \" << sizeof(data) << '\\n';",
+            "    report(data, std::size(data));",
+            "    std::cout << sumOf(small) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "outside: 40",
+            "inside: 8 10",
+            "15"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Outside, <code>sizeof(data)</code> is 40 (ten 4-byte integers). Inside, <code>sizeof(values)</code> is 8, the size of a pointer on a 64-bit system, which is why the <code>sizeof(a) / sizeof(a[0])</code> idiom gives wrong answers there. GCC warns about it directly: <code>'sizeof' on array function parameter 'values' will return size of 'int*' [-Wsizeof-array-argument]</code>. There are three reliable ways to keep the length: pass it as a second parameter (what <code>report</code> does), take the array by reference in a template (what <code>sumOf</code> does), or use a type that carries its own size, such as <code>std::array</code>, <code>std::vector</code> or, from C++20, <code>std::span</code>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Changes are visible to the caller", "text": " — the function works on the original elements, not a copy. If a function only reads, declare the parameter const int* (or const int[]) to make that a promise the compiler enforces." },
+            { "strong": "No assignment", "text": " — int b[3]; b = a; fails with: invalid array assignment. Copy element by element, with std::copy, or use std::array." },
+            { "strong": "No copy-initialization", "text": " — int b[3] = a; fails with: array must be initialized with a brace-enclosed initializer." },
+            { "strong": "No comparison with ==", "text": " — a == b compares the two start addresses, not the contents, and recent GCC warns: comparison between two arrays is deprecated. Use std::equal, or std::array." },
+            { "strong": "Cannot be returned", "text": " — a function cannot return a built-in array. Return a std::array or a std::vector, or fill a caller-supplied array." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "two-dimensional",
+      "title": "6. Two-Dimensional Arrays: Rows, Columns and Row-Major Order",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A two-dimensional array is an array whose elements are themselves arrays: <code>int scores[3][4]</code> is three rows of four columns. In memory there is no grid, only one continuous run of 12 integers laid out <strong>row by row</strong> (<em>row-major order</em>): all of row 0, then all of row 1, then row 2. This matters for speed, because walking along a row touches neighbouring memory while walking down a column jumps by a whole row each step. Make the row index the outer loop and the column index the inner loop."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "scores_2d.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "",
+            "int main() {",
+            "    int scores[3][4] = {",
+            "        {72, 65, 88, 91},     // student 0",
+            "        {55, 70, 62, 48},     // student 1",
+            "        {90, 84, 79, 95}      // student 2",
+            "    };",
+            "",
+            "    std::size_t rows = std::size(scores);       // 3 arrays of 4",
+            "    std::size_t cols = std::size(scores[0]);    // 4 ints in one row",
+            "    std::cout << rows << ' ' << cols << ' ' << sizeof(scores) << '\\n';",
+            "",
+            "    for (std::size_t r = 0; r < rows; ++r) {",
+            "        int total = 0;",
+            "        for (std::size_t c = 0; c < cols; ++c) {",
+            "            total += scores[r][c];",
+            "        }",
+            "        std::cout << total << (r + 1 < rows ? ' ' : '\\n');",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "3 4 48",
+            "316 235 348"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When such an array is passed to a function, only the <em>first</em> dimension may be left out: <code>void print(int a[][4], int rows)</code> is correct because the compiler needs the row length to compute where row 1 starts. Writing <code>int a[][]</code> fails with <code>declaration of 'a' as multidimensional array must have bounds for all dimensions except the first</code>. Where the column count is not fixed, the usual answer is a <code>std::vector&lt;std::vector&lt;int&gt;&gt;</code> or one flat vector indexed as <code>r * cols + c</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "std-array-and-choosing",
+      "title": "7. std::array, std::vector and Choosing a Container",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::array</code> (header <code>&lt;array&gt;</code>, C++11) is a thin wrapper around a built-in array that restores everything the raw array took away. It has exactly the same memory layout and the same speed, but it knows its size, can be copied and compared, and offers a checked <code>at()</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "std_array_demo.cpp",
+          "lines": [
+            "#include <array>",
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "int main() {",
+            "    std::array<int, 4> a{10, 20, 30, 40};",
+            "    std::array<int, 4> b = a;        // a real copy: impossible with a raw array",
+            "    b[0] = 99;",
+            "",
+            "    std::cout << a[0] << ' ' << b[0] << ' ' << (a == b) << ' ' << a.size() << '\\n';",
+            "",
+            "    try {",
+            "        std::cout << a.at(4);",
+            "    } catch (const std::out_of_range& ex) {",
+            "        std::cout << ex.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "10 99 0 4",
+            "array::at: __n (which is 4) >= _Nm (which is 4)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The copy <code>b</code> is independent of <code>a</code>, so changing <code>b[0]</code> leaves <code>a[0]</code> alone, and <code>a == b</code> compares contents (false here). The exception text is libstdc++'s; other libraries word it differently. Since C++17 the element type and count can be deduced, <code>std::array nums{3, 5, 7};</code>, and C++20 adds <code>std::to_array</code> for turning a raw array into a <code>std::array</code>. Too many initializers is rejected at compile time: <code>too many initializers for 'std::array&lt;int, 3&gt;'</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Property", "int a[N]", "std::array<int, N>", "std::vector<int>"],
+          "rows": [
+            ["Size fixed at compile time", "Yes", "Yes", "No, can grow and shrink"],
+            ["Knows its own size", "No, lost when passed to a function", "Yes, .size()", "Yes, .size()"],
+            ["Where the elements live", "Stack, or static storage if global", "Same as the object itself", "Heap (the vector object itself is small)"],
+            ["Copy with =", "Not allowed", "Yes", "Yes"],
+            ["Bounds-checked access", "No", "at() only", "at() only"],
+            ["Decays to a pointer", "Yes, in nearly every use", "No", "No"],
+            ["Best for", "Constant lookup tables; C interfaces", "Small, fixed-size data", "Everything whose size is not known at compile time"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My working rule: <strong>start with <code>std::vector</code>; use <code>std::array</code> when the size is a genuine constant; keep a raw array only for a constant table or when a C API demands a pointer</strong>. One practical limit explains a lot of mysterious crashes: a large local array lives on the stack, which is typically 8 MB on Linux and 1 MB on Windows. A local <code>int big[3'000'000];</code> needs 12,000,000 bytes and fails immediately with a segmentation fault on Linux; on MSVC the compiler even warns beforehand, <code>C6262: Function uses '12000000' bytes of stack</code>. Declare such arrays globally or <code>static</code>, or use a <code>std::vector</code>, which keeps its elements on the heap."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "everyday-patterns",
+      "title": "8. Everyday Patterns: Sort, Search, Sum and Count",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard algorithms work on built-in arrays because <code>std::begin(a)</code> and <code>std::end(a)</code> turn an array into a pair of iterators. That means you rarely need to write a sorting or searching loop by hand. The example uses monthly salaries in rupees: sort them, find one, and total them."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "array_algorithms.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <numeric>",
+            "",
+            "int main() {",
+            "    int salaries[] = {42000, 18500, 66000, 31250, 54800};   // rupees per month",
+            "",
+            "    std::sort(std::begin(salaries), std::end(salaries));",
+            "    for (int s : salaries) std::cout << s << ' ';",
+            "    std::cout << '\\n';",
+            "",
+            "    auto it = std::find(std::begin(salaries), std::end(salaries), 54800);",
+            "    std::cout << (it - std::begin(salaries)) << '\\n';        // index in the sorted array",
+            "",
+            "    std::cout << std::accumulate(std::begin(salaries), std::end(salaries), 0) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "18500 31250 42000 54800 66000",
+            "3",
+            "212550"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>find</code> returns an iterator, and subtracting <code>begin</code> from it converts the iterator to an index. If the value were absent, <code>find</code> would return <code>end</code>, which is <em>not</em> a valid element, so always compare against <code>std::end</code> before dereferencing. On a sorted array, <code>std::binary_search</code> and <code>std::lower_bound</code> locate a value in logarithmic time instead of scanning."
+        },
+        {
+          "type": "subHeading",
+          "text": "Counting With an Array as a Table"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <em>frequency array</em> uses the value itself as the index. It is the standard trick for counting letters, digits or small scores, and it appears constantly in coding rounds. Here a 26-element array counts the letters of a word, with <code>ch - 'a'</code> converting a letter to a position from 0 to 25."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "letter_frequency.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::string word{\"banana\"};",
+            "    int freq[26] = {};                      // 26 counters, all zero",
+            "",
+            "    for (char ch : word) {",
+            "        if (ch >= 'a' && ch <= 'z') {       // guard: any other char would index outside the array",
+            "            ++freq[ch - 'a'];",
+            "        }",
+            "    }",
+            "",
+            "    for (int i = 0; i < 26; ++i) {",
+            "        if (freq[i] > 0) {",
+            "            std::cout << char('a' + i) << '=' << freq[i] << ' ';",
+            "        }",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "a=3 b=1 n=2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The guard in the first loop is the point of the example. Without it, a capital letter, a digit or a space would compute an index outside 0 to 25 and write into memory that does not belong to the array, which is the Pune bug in a different disguise. Whenever a <em>computed</em> value is used as an index, check its range first."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "errors-and-versions",
+      "title": "9. Messages You Will See, and Which Standard You Need",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC, unless noted)", "Cause", "Fix"],
+          "rows": [
+            ["warning: array subscript 5 is above array bounds of 'int [5]' [-Warray-bounds]", "A constant index outside the array", "Use indices 0 to N-1; check loop conditions for <= mistakes."],
+            ["ERROR: AddressSanitizer: stack-buffer-overflow on address ... READ of size 4", "A runtime out-of-bounds access, found with -fsanitize=address", "Follow the reported source line and fix the index."],
+            ["error: too many initializers for 'int [3]'", "More values in the braces than the array holds", "Enlarge the array, or omit the size and let the compiler count."],
+            ["error: invalid array assignment", "b = a; with built-in arrays", "Use std::copy, a loop, or std::array."],
+            ["error: array must be initialized with a brace-enclosed initializer", "int b[3] = a;", "Same fix; arrays cannot be copied by initialization."],
+            ["warning: 'sizeof' on array function parameter 'values' will return size of 'int*' [-Wsizeof-array-argument]", "sizeof used on a parameter that has decayed", "Pass the size, use a template reference, or std::span."],
+            ["error: declaration of 'a' as multidimensional array must have bounds for all dimensions except the first", "void f(int a[][]);", "Write void f(int a[][4]); or use a vector of vectors."],
+            ["warning: ISO C++ forbids variable length array 'a' [-Wvla] (MSVC: error C2131)", "A non-constant size such as int a[n];", "Use a constexpr size or std::vector<int> a(n);"],
+            ["warning C6262: Function uses '12000000' bytes of stack (MSVC)", "A very large local array", "Move it to static storage or use std::vector."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Which Standard Gives You What"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Range-based for over an array", "C++11", "Works with built-in arrays and every standard container."],
+            ["std::array", "C++11", "Header <array>; the size is part of the type."],
+            ["std::size(arr)", "C++17", "Header <iterator>; refuses to compile for a pointer, unlike the sizeof idiom."],
+            ["std::array nums{3, 5, 7};", "C++17", "Template arguments deduced from the initializer."],
+            ["std::ssize(arr)", "C++20", "Returns a signed count, which avoids sign-compare warnings in index loops."],
+            ["std::to_array", "C++20", "Builds a std::array from a built-in array or braced list."],
+            ["std::span<int>", "C++20", "A pointer-and-length view; the modern replacement for (int*, size_t) parameters."],
+            ["Variable-length arrays", "Not standard C++", "GCC and Clang accept them as an extension; MSVC does not. Avoid for portability."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most of the dangerous entries in the first table are <em>runtime</em> faults that the compiler cannot see, which is why <code>-Wall -Wextra</code> is necessary but not sufficient. Run your tests at least once under <code>-fsanitize=address,undefined</code>; it costs a flag and routinely finds off-by-one errors that months of normal testing miss."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "10. Try It Yourself: A Week of Temperatures",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below stores seven daily maximum temperatures in degrees Celsius and computes four statistics with standard algorithms and no hand-written loops. Predict the single output line before you run it: the lowest value, the highest value, the average (note how many digits <code>cout</code> prints for a <code>double</code> by default) and the number of days above 35 degrees."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "weekly_temps.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <numeric>",
+            "",
+            "int main() {",
+            "    double temps[] = {31.5, 34.0, 36.5, 38.0, 35.5, 33.0, 37.5};",
+            "    const std::size_t n = std::size(temps);",
+            "",
+            "    double lo  = *std::min_element(std::begin(temps), std::end(temps));",
+            "    double hi  = *std::max_element(std::begin(temps), std::end(temps));",
+            "    double avg = std::accumulate(std::begin(temps), std::end(temps), 0.0) / n;",
+            "    auto hot   = std::count_if(std::begin(temps), std::end(temps),",
+            "                               [](double t) { return t > 35.0; });",
+            "",
+            "    std::cout << lo << ' ' << hi << ' ' << avg << ' ' << hot << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "31.5 38 35.1429 4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The seven values add up to 246, and 246 / 7 is 35.142857..., printed with six significant digits as 35.1429. The value 38.0 prints as <code>38</code> because <code>cout</code> drops trailing zeros by default. The four hot days are 36.5, 38.0, 35.5 and 37.5; note that 35.5 counts because the test is strictly greater than 35. One detail worth noticing: the sum starts from <code>0.0</code>, not <code>0</code>. With an <code>int</code> initial value, <code>accumulate</code> would add the doubles into an <code>int</code> and truncate at every step."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <algorithm>\n#include <iostream>\n#include <iterator>\n#include <numeric>\n\nint main() {\n    double temps[] = {31.5, 34.0, 36.5, 38.0, 35.5, 33.0, 37.5};\n    const std::size_t n = std::size(temps);\n\n    double lo  = *std::min_element(std::begin(temps), std::end(temps));\n    double hi  = *std::max_element(std::begin(temps), std::end(temps));\n    double avg = std::accumulate(std::begin(temps), std::end(temps), 0.0) / n;\n    auto hot   = std::count_if(std::begin(temps), std::end(temps),\n                               [](double t) { return t > 35.0; });\n\n    std::cout << lo << ' ' << hi << ' ' << avg << ' ' << hot << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "array-habits",
+      "title": "11. Habits That Keep Array Code Safe",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📦", "title": "Default to std::vector", "text": "Use std::vector unless the size is a true compile-time constant. Reach for a raw array only for constant tables or C interfaces." },
+            { "icon": "🔢", "title": "Let the Compiler Count", "text": "Write int a[] = {...}; and use std::size(a). A hand-typed size and a hand-counted list eventually disagree." },
+            { "icon": "🔁", "title": "Prefer Range-Based for", "text": "It cannot run past the end. When you need the index, loop with std::size_t i = 0; i < n and read every range as half-open." },
+            { "icon": "📏", "title": "Pass the Size With the Pointer", "text": "A function taking int* needs a length beside it. In C++20 take std::span and the problem disappears." },
+            { "icon": "0️⃣", "title": "Initialize Everything", "text": "Write int a[5] = {}; so every element starts at zero. Local arrays are otherwise full of leftover bytes." },
+            { "icon": "🏷️", "title": "Name the Size", "text": "constexpr std::size_t kMonths = 12; beats a bare 12 repeated in six places, and a change in one place cannot leave the others behind." },
+            { "icon": "🚫", "title": "Do Not Return or Assign Raw Arrays", "text": "Return std::array or std::vector, and copy with std::copy. Fighting the array's rules produces the strangest compile errors." },
+            { "icon": "🧱", "title": "Keep Big Arrays Off the Stack", "text": "Anything near a megabyte belongs in static storage or on the heap. A stack overflow looks like a random segmentation fault." },
+            { "icon": "🛡️", "title": "Validate Computed Indices", "text": "If the index comes from input, arithmetic or ch - 'a', check it against the bounds before using it. Nothing else will." },
+            { "icon": "🧪", "title": "Test With Sanitizers", "text": "Run the test suite with -fsanitize=address,undefined and compile with -Warray-bounds enabled by -Wall. Off-by-one bugs rarely survive both." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Arrays carry more weight in Indian hiring than almost any other topic. They are the base of the data-structures-and-algorithms rounds in campus drives, they dominate competitive-programming practice, and the first coding question at a product company is very often an array problem. At large service companies, where fresher packages commonly sit around 3.5 to 4.5 LPA, a candidate who can explain <em>why</em> an array behaves as it does stands out from one who has only memorized loops; product-company C++ roles, which often pay several times that, test exactly this kind of understanding of memory. The questions below are the ones that probe it."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is array-to-pointer decay, and what does sizeof return inside a function that receives an array?",
+              "a": "When an array is used in most expressions, or passed to a function, its name is converted to a pointer to its first element. A parameter written int a[] is really int* a, so sizeof(a) inside the function is the size of a pointer (typically 8 bytes on 64-bit systems), not the size of the array. The remedies are to pass the length separately, take the array by reference in a template, or use std::array, std::vector or std::span.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What happens if you access a[5] on an array int a[5]?",
+              "a": "The behaviour is undefined. Nothing checks the index, so the access may read or overwrite a neighbouring variable, crash, or seem to work. GCC can warn at compile time with -Warray-bounds when the index is constant, and AddressSanitizer reports stack-buffer-overflow at run time. Valid indices are 0 to 4.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between int a[5]; and int* p = new int[5];?",
+              "a": "The first is an automatic array whose storage is released at the end of its scope and whose size is part of its type. The second allocates five integers on the heap, gives you only a pointer, and makes you responsible for releasing them with delete[] (not plain delete, which is undefined behaviour for arrays). In modern code, prefer std::vector or std::unique_ptr<int[]> so the release cannot be forgotten.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why can't you assign one array to another with =, and how do you copy it?",
+              "a": "The array name converts to a pointer, and a built-in array is not a modifiable lvalue, so b = a is rejected with invalid array assignment. Copy with a loop, std::copy, or std::memcpy for trivially copyable element types. A std::array can be copied with = directly, because it is a class that contains the array.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Is 2[a] valid, and what does it mean?",
+              "a": "Yes. The expression a[i] is defined as *(a + i), and pointer addition is commutative, so i[a] is *(i + a), the same element. It is only a curiosity that shows what indexing really is; it should never appear in real code.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. How do you find the number of elements of an array, and when does it fail?",
+              "a": "For a real array, use sizeof(a) / sizeof(a[0]) or, from C++17, std::size(a). Both fail to give the right answer when the 'array' is actually a pointer, for instance a function parameter, where the sizeof idiom silently returns the pointer size divided by the element size. std::size refuses to compile for a pointer, which makes it the safer choice.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What are the initial contents of int a[5] when declared as a local, as a global, and with = {1}?",
+              "a": "A local int a[5]; has indeterminate values, and reading them is undefined behaviour. A global or static array is zero-initialized. With = {1} the first element is 1 and the remaining four are value-initialized to 0, whatever the storage duration.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. int a[5] = {1, 2}; What is the sum of all five elements?",
+              "a": "3. The first two elements are 1 and 2, and the other three are initialized to zero, so the sum is 1 + 2 + 0 + 0 + 0.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is wrong with for (int i = 0; i <= 5; ++i) sum += a[i]; when a is declared int a[5]?",
+              "a": "The condition i <= 5 lets the loop reach i == 5, so the last iteration reads a[5], one element past the end, which is undefined behaviour. The correct condition is i < 5, or better, a range-based for loop that cannot overrun.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Given int a[10]; what are sizeof(a) and sizeof(a + 0) on a 64-bit system with 4-byte int?",
+              "a": "sizeof(a) is 40, because a is still an array in that expression. In a + 0 the array decays to a pointer to its first element before the addition, so sizeof(a + 0) is 8, the size of a pointer.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. What is printed? int a[] = {5, 10, 15}; int* p = a; std::cout << *(p + 2) << ' ' << p[1] << ' ' << *a + 1;",
+              "a": "It prints 15 10 6. *(p + 2) is the third element, 15. p[1] is the second element, 10. In *a + 1 the dereference happens first, giving 5, and then 1 is added, giving 6. Writing *(a + 1) would have given 10 instead.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Reverse an array of n integers in place without a second array, and state its time and extra space.",
+              "a": "Use two indices, i = 0 and j = n - 1, and while i < j swap a[i] and a[j], then increment i and decrement j. Each pair is swapped once, so it takes O(n) time and O(1) extra space. The library equivalent is std::reverse(std::begin(a), std::end(a)).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Find the second largest value of an array in a single pass, without sorting. What edge cases must you handle?",
+              "a": "Keep two variables, first and second, both starting at the smallest possible value (or tracking whether they are set). For each element x: if x > first, set second = first and first = x; otherwise if x > second and x != first, set second = x. It runs in O(n) time. Edge cases: fewer than two elements, and arrays where all elements are equal, in which case no distinct second largest exists and your function should say so.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Rotate an array left by k positions in O(n) time and O(1) extra space.",
+              "a": "Reduce k with k %= n, then reverse the first k elements, reverse the remaining n - k elements, and reverse the whole array. For {1, 2, 3, 4, 5} with k = 2 the steps give 2 1 3 4 5, then 2 1 5 4 3, then 3 4 5 1 2, which is the array rotated left by two. std::rotate performs the same operation.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. This function is meant to add up an array but returns the wrong total on a 64-bit platform. Find the bug: int sumAll(int a[]) { int s = 0; for (std::size_t i = 0; i < sizeof(a) / sizeof(a[0]); ++i) s += a[i]; return s; }",
+              "a": "Inside the function a is a pointer, so sizeof(a) is 8 and sizeof(a[0]) is 4. The loop therefore runs only 2 times and adds just the first two elements, however long the array is. GCC warns with -Wsizeof-array-argument. Fix it by adding a size parameter, int sumAll(const int* a, std::size_t n), or by taking a std::span<const int> in C++20.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "9. int m[2][3] = {{1, 2, 3}, {4, 5, 6}}; What do m[1][2], *(*(m + 1) + 2) and sizeof(m) / sizeof(m[0]) evaluate to?",
+              "a": "6, 6 and 2. m[1][2] is the last element, 6. The pointer form *(*(m + 1) + 2) is the same element: m + 1 is the second row, dereferencing gives that row, adding 2 moves to the third column, and the final dereference reads 6. sizeof(m) is 24 and sizeof(m[0]) is 12, so the quotient is the number of rows, 2.",
+              "difficulty": "Medium"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C++ array is a fixed run of same-typed elements, addressed by a zero-based offset from the first one. That one idea explains its strengths and its dangers. Because the elements are contiguous, access is fast and loops over them are cache-friendly. Because an index is only an offset, nothing checks it, and a mistake silently touches another variable. Because the name decays to a pointer, the size vanishes when the array crosses a function boundary, and arrays can neither be assigned nor returned. Everything else in this chapter follows from those facts, including the reason <code>std::array</code> and <code>std::vector</code> exist."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Declaration", "✅ Type, name and a constant size; a shorter initializer list zero-fills the rest"],
+            ["Indexing", "✅ Valid indices are 0 to N-1; a[i] means *(a + i); there is no bounds check"],
+            ["Size", "✅ std::size(a) on a real array; the size is lost once the array decays in a function"],
+            ["Functions", "✅ Arrays are passed by address, never copied; pass the length too, or use a template reference or std::span"],
+            ["Copying", "✅ No =, no ==, no returning; use std::copy, std::equal, or std::array"],
+            ["2D arrays", "✅ Row-major layout; only the first dimension may be omitted in a parameter"],
+            ["Containers", "✅ vector by default, std::array for fixed sizes, raw arrays for constant tables"],
+            ["Safety", "✅ Validate computed indices, avoid huge stack arrays, test under sanitizers"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write the monthly-sales program from the introduction twice: once with <code>int sales[12]</code> and the off-by-one deliberately in place, built with <code>-fsanitize=address</code> so you see the report with your own eyes, and once corrected with <code>std::array&lt;int, 12&gt;</code> and <code>at()</code>. Then extend it: print the best and worst month with <code>std::max_element</code> and <code>std::min_element</code>, and the months above average. In the next chapter we move on to bundling different types of data together into a single unit."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can the size of a C++ array be a variable?",
+        "a": "Not in standard C++. The size must be a constant expression known at compile time, such as a literal or a constexpr value. GCC and Clang accept variable-length arrays as an extension, but MSVC does not, and they cause stack problems for large sizes. When the size is only known at run time, use std::vector<int> v(n);."
+      },
+      {
+        "q": "Why do array indices start at 0?",
+        "a": "Because the index is an offset from the start of the array. The first element is zero elements away from the beginning, so its index is 0, and a[i] is simply the element at address start + i. The convention also keeps expressions like *(a + i) and half-open ranges from 0 to n simple."
+      },
+      {
+        "q": "How do I get the length of an array in C++?",
+        "a": "For an array that is still an array, use std::size(a) (C++17) or sizeof(a) / sizeof(a[0]). Neither works for an array parameter in a function, because it has decayed to a pointer; there you must pass the length yourself or use std::span, std::array or std::vector, all of which carry their size."
+      },
+      {
+        "q": "Can a function return an array?",
+        "a": "A function cannot return a built-in array. Return a std::array (a fixed size) or a std::vector (a size known at run time), which are copied or moved efficiently. Returning a pointer to a local array is a serious bug, because the array is destroyed when the function ends and the pointer dangles."
+      },
+      {
+        "q": "Are array elements automatically set to zero?",
+        "a": "It depends on the storage. Global and static arrays are zero-initialized. Local arrays hold indeterminate values unless you initialize them, so write int a[5] = {}; to set every element to zero. An initializer list that is shorter than the array also zero-fills the rest."
+      },
+      {
+        "q": "Should I use std::array or std::vector?",
+        "a": "Use std::array when the number of elements is a fixed constant and small, for example the seven days of a week. Use std::vector when the size can change or is only known at run time, or when the data is large. In both cases you get a container that knows its size, which a raw array does not."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Booleans", "path": "/cpp/cpp-booleans/" },
+    "next": { "label": "Next: C++ References →", "path": "/cpp/cpp-references/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Declare", "dd": "int a[5] = {1, 2, 3};" },
+      { "dt": "Valid indices", "dd": "0 to N-1, never checked" },
+      { "dt": "Element count", "dd": "std::size(a)  (C++17)" },
+      { "dt": "In a function", "dd": "Decays to a pointer; size is lost" },
+      { "dt": "Fixed-size container", "dd": "std::array<int, N>" },
+      { "dt": "Run-time size", "dd": "std::vector<int>" },
+      { "dt": "2D layout", "dd": "Row-major: a[row][col]" },
+      { "dt": "Find the bugs", "dd": "-fsanitize=address,undefined" }
+    ],
+    "tags": ["C++ Arrays","Array Initialization","Array Indexing","Out of Bounds","Array Decay","sizeof Array","Multidimensional Arrays","2D Array","std::array","std::vector","std::span","Range-Based for","Frequency Array","Array Algorithms","Array Interview Questions"]
+  }
+}

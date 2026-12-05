@@ -1,0 +1,1511 @@
+{
+  "meta": {
+    "title": "C++ Memory Management: Stack, Heap, new/delete, RAII and Smart Pointers | Ashi Coder",
+    "description": "A practical guide to memory management in C++: stack, heap and static storage, new and delete, the six classic memory bugs, bad_alloc, AddressSanitizer and Valgrind, RAII, unique_ptr, shared_ptr and weak_ptr, the Rule of Three, Five and Zero, and struct padding.",
+    "keywords": "c++ memory management, stack vs heap c++, new and delete c++, delete vs delete[], memory leak c++, dangling pointer, double free, std::bad_alloc, RAII c++, unique_ptr, shared_ptr, weak_ptr, make_unique, rule of five, AddressSanitizer, valgrind, c++ struct padding, c++ memory interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-memory-management/",
+    "ogTitle": "C++ Memory Management: new/delete, RAII and Smart Pointers | Ashi Coder",
+    "ogDescription": "Learn how C++ really manages memory: stack versus heap, ownership, smart pointers, the Rule of Five and the exact sanitizer and runtime errors you will meet.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-memory-management/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "27 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 6200
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Memory Management"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🧠 C++ Memory Management",
+    "title": "C++ Memory Management — Owning What You Allocate",
+    "subtitle": "C++ gives you direct control over where objects live and how long they last, and it expects you to keep the books. This chapter explains the stack, the heap and static storage, how new and delete really work, the six bugs that cause most crashes, and the modern tools that make them rare: RAII, smart pointers, the Rule of Five and AddressSanitizer."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-05",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "27 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "why-memory-management",
+      "title": "1. Why Memory Management Is the Heart of C++",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Java, Python and C# run a garbage collector beside your program that finds unused objects and frees them. C++ does not. When you ask for memory, the language hands it over and trusts you to give it back <strong>exactly once, at the right time, in the right way</strong>. That single design decision explains most of the speed of C++, most of its predictability (no collector pause in the middle of a trade or a game frame) and most of its famous bugs."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard describes four <strong>storage durations</strong>: <em>static</em> (lives for the whole program), <em>thread</em> (lives as long as its thread), <em>automatic</em> (lives until its block ends) and <em>dynamic</em> (lives from <code>new</code> until <code>delete</code>). Beginners know them as globals, the stack and the heap. This chapter is about choosing the right one, and about making sure the dynamic ones never turn into somebody's silent problem."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My rule for modern code is blunt: <strong>do not write <code>delete</code> by hand</strong>. Learn <code>new</code> and <code>delete</code> well enough to read old code and to answer an interviewer, then let <code>std::vector</code>, <code>std::string</code> and smart pointers do the releasing. A line you never wrote cannot contain a bug."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is a pattern that shows up again and again in code reviews of long-running services. A worker allocates a small <code>Report</code> object for every incoming order, and one rarely used error path returns early without freeing it. Each leaked object is a few hundred bytes, so nothing looks wrong in testing. Over weeks the process grows by hundreds of megabytes, hits the container memory limit, and the orchestrator restarts it at 3 a.m. Someone schedules a nightly restart 'to be safe' and the real bug lives on. One <code>std::unique_ptr</code> would have made that early return harmless."
+        }
+      ]
+    },
+    {
+      "sectionId": "memory-regions",
+      "title": "2. Where Your Data Lives: Static, Stack and Heap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Where an object lives decides how long it lives, how fast it is to create, and who is responsible for cleaning it up. The table gives the usual picture on a desktop or server platform."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Region",
+            "Typical contents",
+            "Lifetime",
+            "Who cleans up"
+          ],
+          "rows": [
+            [
+              "Static / global data",
+              "Global variables, static locals, string literals",
+              "Whole program run",
+              "The runtime, at program exit"
+            ],
+            [
+              "Stack (automatic)",
+              "Local variables, function arguments, return addresses",
+              "Until the enclosing block or function ends",
+              "Compiler-generated code, automatically"
+            ],
+            [
+              "Heap (free store)",
+              "Objects made with new, the element buffer of a vector, make_unique results",
+              "Until delete, or until an owner object's destructor runs",
+              "You, or an owner object such as a smart pointer"
+            ],
+            [
+              "Code (text)",
+              "Machine instructions of your functions",
+              "Whole program run",
+              "The loader"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "memory_regions.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int counter = 0;                  // static storage: lives for the whole program",
+            "",
+            "void demo() {",
+            "    int onStack = 10;             // automatic: created and destroyed on every call",
+            "    int* onHeap = new int{20};    // dynamic: lives until we delete it",
+            "    static int calls = 0;         // static local: initialised once, survives between calls",
+            "",
+            "    ++calls;",
+            "    ++counter;",
+            "    std::cout << \"calls=\" << calls << \" stack=\" << onStack << \" heap=\" << *onHeap << '\\n';",
+            "",
+            "    delete onHeap;                // our job: release it exactly once",
+            "}",
+            "",
+            "int main() {",
+            "    demo();",
+            "    demo();",
+            "    std::cout << \"counter=\" << counter << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "calls=1 stack=10 heap=20",
+            "calls=2 stack=10 heap=20",
+            "counter=2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Look at <code>onHeap</code> carefully, because it is really <em>two</em> objects: the pointer, which is an ordinary local variable on the stack, and the <code>int</code> it points to, which is on the heap. When <code>demo()</code> returns, the pointer vanishes automatically. The <code>int</code> vanishes only because we wrote <code>delete</code>. Remove that line and the pointer disappears while the <code>int</code> stays allocated with nobody left who knows its address. That is a <strong>memory leak</strong>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Stack",
+              "text": " — allocating is little more than moving a pointer, and memory is reused the instant a scope ends. The cost is a small total size (see section 12) and sizes that must be known at compile time."
+            },
+            {
+              "strong": "Heap",
+              "text": " — any size, decided at run time, and any lifetime. The cost is that every allocation asks the allocator to find a free block, which is many times slower than a stack adjustment, plus the duty of releasing it."
+            },
+            {
+              "strong": "Heap versus free store",
+              "text": " — the standard calls memory obtained with new the free store and memory from malloc the heap. In practice both usually come from the same allocator, but you must still never mix their release functions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "new-delete",
+      "title": "3. new and delete: Manual Ownership",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>new</code> does two jobs: it asks for raw memory (by calling <code>operator new</code>) and then runs the constructor in that memory. <code>delete</code> reverses both steps: it runs the destructor and then returns the memory. Arrays have their own pair, <code>new[]</code> and <code>delete[]</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "new_delete.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int* single = new int{42};              // one int with value 42",
+            "    int* marks  = new int[5]{80, 72, 91};   // five ints; the last two are value-initialised to 0",
+            "",
+            "    for (int i = 0; i < 5; ++i) {",
+            "        std::cout << marks[i] << ' ';",
+            "    }",
+            "    std::cout << \"| \" << *single << '\\n';",
+            "",
+            "    delete single;      // new   -> delete",
+            "    delete[] marks;     // new[] -> delete[]",
+            "",
+            "    single = nullptr;   // do not leave a dangling pointer behind",
+            "    marks  = nullptr;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "80 72 91 0 0 | 42"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Match the pair",
+              "text": " — memory from new must be released with delete, memory from new[] with delete[]. Using the wrong form is undefined behaviour, even when it appears to work."
+            },
+            {
+              "strong": "delete does not touch the pointer",
+              "text": " — after delete p, the variable p still holds the old address. Use it and you have a dangling pointer. Writing p = nullptr afterwards is a cheap safety net, because deleting a null pointer is a harmless no-op."
+            },
+            {
+              "strong": "Initialization",
+              "text": " — new int and new int[5] leave the values indeterminate. new int{}, new int() and new int[5]() give zeros. Class types always run their constructors."
+            },
+            {
+              "strong": "Array size is remembered",
+              "text": " — the implementation stores how many elements new[] created so that delete[] can run that many destructors. That hidden bookkeeping is why delete on an array pointer is wrong."
+            },
+            {
+              "strong": "Null checks are not needed",
+              "text": " — plain new never returns nullptr (see section 5), so if (p == nullptr) after it is dead code."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "new / delete versus malloc / free"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "new / delete (C++)",
+            "malloc / free (C)"
+          ],
+          "rows": [
+            [
+              "Return type",
+              "A typed pointer, no cast needed",
+              "void*, which C++ forces you to cast"
+            ],
+            [
+              "Constructors and destructors",
+              "Run automatically",
+              "Never run: you get raw bytes only"
+            ],
+            [
+              "Size",
+              "Computed from the type",
+              "You pass bytes yourself, as n * sizeof(T)"
+            ],
+            [
+              "On failure",
+              "Throws std::bad_alloc (nullptr with std::nothrow)",
+              "Returns nullptr"
+            ],
+            [
+              "Resizing",
+              "Not supported: allocate, copy, release",
+              "realloc, safe only for trivially copyable types"
+            ],
+            [
+              "Customizing",
+              "operator new can be overloaded per class or globally",
+              "Not customizable through the language"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Never cross the streams. Memory from <code>malloc</code> must go back through <code>free</code>, memory from <code>new</code> through <code>delete</code>, and passing one to the other is undefined behaviour. In new code you will rarely need <code>malloc</code> at all; it appears mainly when talking to C libraries that hand you a buffer and document which function frees it."
+        }
+      ]
+    },
+    {
+      "sectionId": "classic-bugs",
+      "title": "4. Six Classic Memory Bugs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Almost every memory defect you will ever debug is one of the six below. What makes them dangerous is that the compiler usually accepts them without a word: at best you get a warning in an obvious case, and most of them surface only at run time or silently corrupt data. Section 6 shows the tools that catch them."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Memory leak",
+              "text": " — memory is allocated and never released: a new without delete, or an early return or exception that jumps over the delete. The process grows slowly and nothing crashes until the machine runs out."
+            },
+            {
+              "strong": "Dangling pointer (use after free)",
+              "text": " — using a pointer after its object was deleted, or after a local variable died, for example by returning &local. It often 'works' because freed memory is not wiped, and then corrupts someone else's data later."
+            },
+            {
+              "strong": "Double delete",
+              "text": " — releasing the same address twice, typically after two raw pointers were copied from one owner. glibc usually aborts with: free(): double free detected in tcache 2."
+            },
+            {
+              "strong": "Mismatched forms",
+              "text": " — delete on a new[] pointer, delete[] on a new pointer, or free on new memory. Undefined behaviour: destructors get skipped or the allocator's bookkeeping is damaged."
+            },
+            {
+              "strong": "Buffer overflow",
+              "text": " — writing p[n] into an array of n elements. It overwrites a neighbouring object or allocator metadata, with no immediate symptom."
+            },
+            {
+              "strong": "Uninitialized read",
+              "text": " — reading a value from new int[5] before writing it. The garbage differs from run to run, which produces the classic 'works on my machine'."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "allocation-failure",
+      "title": "5. When Allocation Fails: bad_alloc and nothrow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Plain <code>new</code> does not return <code>nullptr</code> when memory runs out; it <strong>throws <code>std::bad_alloc</code></strong>. Checking for null after it is a leftover habit from C. If you genuinely need a null result, for instance in code built with exceptions disabled, use <code>new (std::nothrow)</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "alloc_failure.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <new>",
+            "",
+            "int main() {",
+            "    const std::size_t huge = std::size_t{1} << 50;    // 2^50 ints = 4 PiB: no machine has this",
+            "",
+            "    try {",
+            "        int* p = new int[huge];                        // throws instead of returning nullptr",
+            "        p[0] = 7;",
+            "        std::cout << p[0] << '\\n';",
+            "        delete[] p;",
+            "    } catch (const std::bad_alloc& ex) {",
+            "        std::cout << \"throwing new failed: \" << ex.what() << '\\n';",
+            "    }",
+            "",
+            "    int* q = new (std::nothrow) int[huge];             // returns nullptr instead of throwing",
+            "    std::cout << \"nothrow new gave \" << (q == nullptr ? \"nullptr\" : \"memory\") << '\\n';",
+            "    delete[] q;                                        // deleting nullptr is harmless",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "throwing new failed: std::bad_alloc",
+            "nothrow new gave nullptr"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The wording of <code>what()</code> belongs to the library: libstdc++ prints <code>std::bad_alloc</code>, MSVC prints <code>bad allocation</code>, so never compare it in program logic. If nobody catches the exception the program ends with <code>terminate called after throwing an instance of 'std::bad_alloc'</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>A Linux caveat.</strong> Linux usually over-commits memory: a request for 8 GB on a small machine often 'succeeds' because the kernel hands out address space lazily, and the process is killed by the OOM killer only when it touches the pages. So <code>bad_alloc</code> is not a dependable early warning there, which is why the example asks for an absurd 4 PiB. On servers, watch memory usage and set limits; do not rely on catching <code>bad_alloc</code>."
+        }
+      ]
+    },
+    {
+      "sectionId": "sanitizers",
+      "title": "6. Catching Bugs: AddressSanitizer and Valgrind",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You cannot reason your way to zero memory bugs by reading code, so use a tool. The best first choice is <strong>AddressSanitizer</strong> (ASan), built into GCC and Clang and available in Visual Studio since 2019 version 16.9. It instruments every allocation and memory access, and when something is wrong it stops the program with a report that names the bug type and the source line. The program below forgets one <code>delete</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "leak.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int* total = new int{0};",
+            "    for (int i = 1; i <= 10; ++i) {",
+            "        *total += i;",
+            "    }",
+            "    std::cout << *total << '\\n';",
+            "    return 0;                     // forgot: delete total;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "build and run",
+          "lines": [
+            "g++ -std=c++17 -g -fsanitize=address leak.cpp -o leak",
+            "./leak"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "55",
+            "",
+            "=================================================================",
+            "==4821==ERROR: LeakSanitizer: detected memory leaks",
+            "",
+            "Direct leak of 4 byte(s) in 1 object(s) allocated from:",
+            "    #0 0x7f3c2a1b5e68 in operator new(unsigned long) (libasan.so.8+0xb5e68)",
+            "    #1 0x55d1c0a3e1c9 in main leak.cpp:4",
+            "    #2 0x7f3c29e29d8f in __libc_start_call_main (libc.so.6+0x29d8f)",
+            "",
+            "SUMMARY: AddressSanitizer: 4 byte(s) leaked in 1 allocation(s)."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The report above is abridged, and the process id, addresses and library offsets will differ on your machine. What matters is the line <code>main leak.cpp:4</code>: it points at the exact <code>new</code> whose memory was never released. For use-after-free, double free and overflows the first line of the report instead reads <code>heap-use-after-free</code>, <code>attempting double-free</code> or <code>heap-buffer-overflow</code>, followed by three stack traces: where the bad access happened, where the memory was freed and where it was allocated."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Flags to remember",
+              "text": " — -g for line numbers, -fsanitize=address (add ,undefined for UBSan), and -fno-omit-frame-pointer for clean stack traces. Expect the program to run roughly twice as slowly, which is fine for tests."
+            },
+            {
+              "strong": "Valgrind",
+              "text": " — run valgrind --leak-check=full ./leak on a normal debug build, with no recompiling. It is slower, often 10 to 50 times, and reports 'definitely lost: 4 bytes in 1 blocks'. Do not combine it with ASan in the same run."
+            },
+            {
+              "strong": "Platform notes",
+              "text": " — leak detection is on by default with ASan on Linux. On macOS use the leaks tool or Instruments. On Windows, MSVC's ASan finds overflows and use-after-free, and _CrtDumpMemoryLeaks() reports leaks in debug builds."
+            },
+            {
+              "strong": "Make it routine",
+              "text": " — run your unit tests under ASan in continuous integration. A leak caught on a pull request costs minutes; the same leak in production costs a 3 a.m. restart."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "raii",
+      "title": "7. RAII: Let Scope Do the Cleanup",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>RAII</strong> (Resource Acquisition Is Initialization) is the idea that makes C++ memory management manageable. A resource is acquired in a constructor and released in the destructor of an object with automatic storage. Because C++ guarantees that destructors run when a scope ends, whether by reaching the closing brace, by <code>return</code> or by an exception, the cleanup cannot be skipped. 'Resource' means far more than memory: files, sockets, mutex locks and database connections all follow the same pattern."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "raii_demo.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "class Connection {",
+            "public:",
+            "    explicit Connection(std::string name) : name_{std::move(name)} {",
+            "        std::cout << \"open  \" << name_ << '\\n';",
+            "    }",
+            "    ~Connection() { std::cout << \"close \" << name_ << '\\n'; }",
+            "",
+            "    Connection(const Connection&) = delete;             // a connection must not be duplicated",
+            "    Connection& operator=(const Connection&) = delete;",
+            "",
+            "private:",
+            "    std::string name_;",
+            "};",
+            "",
+            "void process(bool fail) {",
+            "    Connection db{\"orders-db\"};",
+            "    Connection cache{\"redis-cache\"};",
+            "    if (fail) {",
+            "        throw std::runtime_error(\"query failed\");",
+            "    }",
+            "    std::cout << \"work done\\n\";",
+            "}",
+            "",
+            "int main() {",
+            "    for (bool fail : {false, true}) {",
+            "        try {",
+            "            process(fail);",
+            "        } catch (const std::exception& ex) {",
+            "            std::cout << \"caught: \" << ex.what() << '\\n';",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "open  orders-db",
+            "open  redis-cache",
+            "work done",
+            "close redis-cache",
+            "close orders-db",
+            "open  orders-db",
+            "open  redis-cache",
+            "close redis-cache",
+            "close orders-db",
+            "caught: query failed"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two things to notice. First, locals are destroyed in <strong>reverse order of construction</strong>, so <code>cache</code> closes before <code>db</code>, which is exactly what you want when one resource depends on another. Second, on the failing run the exception leaves <code>process</code> early, yet both connections still close <em>before</em> the <code>catch</code> block prints: the runtime destroys every fully constructed local on the way out, a process called <strong>stack unwinding</strong>. There is no <code>finally</code> and no cleanup code in <code>process</code> at all."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard library is built on this idea: <code>std::string</code> and <code>std::vector</code> own memory, <code>std::ifstream</code> closes its file, <code>std::lock_guard</code> releases a mutex, and <code>std::unique_ptr</code> deletes an object. The two deleted lines in <code>Connection</code> matter too: copying a connection would produce two owners that each close it, the same double-release bug as a double <code>delete</code>, so the class forbids copies. Section 10 returns to this."
+        }
+      ]
+    },
+    {
+      "sectionId": "smart-pointers",
+      "title": "8. Smart Pointers: unique_ptr, shared_ptr, weak_ptr",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Header <code>&lt;memory&gt;</code> turns RAII into ready-made owners of heap objects. They exist to state <em>who owns what</em> in the type system, so the compiler and the reader both know it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "smart_ptrs.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "struct Student {",
+            "    std::string name;",
+            "    explicit Student(std::string n) : name{std::move(n)} { std::cout << \"+ \" << name << '\\n'; }",
+            "    ~Student() { std::cout << \"- \" << name << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    auto a = std::make_unique<Student>(\"Anita\");",
+            "    auto b = std::move(a);                         // ownership moves; a becomes null",
+            "    std::cout << std::boolalpha << \"a is null: \" << (a == nullptr) << '\\n';",
+            "",
+            "    auto s1 = std::make_shared<Student>(\"Rahul\");",
+            "    {",
+            "        auto s2 = s1;                              // a second owner of the same object",
+            "        std::cout << \"use_count=\" << s1.use_count() << '\\n';",
+            "    }                                              // s2 gone, object still alive",
+            "    std::cout << \"use_count=\" << s1.use_count() << '\\n';",
+            "",
+            "    std::weak_ptr<Student> w = s1;                 // observes without owning",
+            "    s1.reset();                                    // last owner released: destroyed here",
+            "    std::cout << \"expired: \" << w.expired() << '\\n';",
+            "",
+            "    std::cout << \"end of main\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "+ Anita",
+            "a is null: true",
+            "+ Rahul",
+            "use_count=2",
+            "use_count=1",
+            "- Rahul",
+            "expired: true",
+            "end of main",
+            "- Anita"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Type",
+            "Ownership",
+            "Size and cost",
+            "Use it when"
+          ],
+          "rows": [
+            [
+              "std::unique_ptr<T>",
+              "Exactly one owner; movable, not copyable",
+              "Same size as a raw pointer with the default deleter; no run-time overhead",
+              "The default choice for any heap object or array"
+            ],
+            [
+              "std::shared_ptr<T>",
+              "Many owners; the last one to go deletes the object",
+              "Two pointers wide plus a control block with atomic counters",
+              "Ownership is truly shared and the last owner is unpredictable"
+            ],
+            [
+              "std::weak_ptr<T>",
+              "None; can check whether the object is still alive",
+              "Two pointers wide; shares the control block",
+              "Back-references, caches and observers, to break cycles"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Prefer <code>std::make_unique</code> and <code>std::make_shared</code> over writing <code>new</code> inside the constructor call. They remove the bare <code>new</code>, and <code>make_shared</code> allocates the object and its control block in one block, which is smaller and faster. Before C++17 they also closed a leak in a call such as <code>f(std::shared_ptr&lt;A&gt;(new A), g())</code>, where the compiler was allowed to run <code>new A</code>, then <code>g()</code>, and lose the memory if <code>g()</code> threw. One trade-off: with <code>make_shared</code> the object's memory is not returned until the last <code>weak_ptr</code> is gone as well."
+        },
+        {
+          "type": "subHeading",
+          "text": "Passing Ownership Around"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Just looking",
+              "text": " — take const T& or T* and pass *p or p.get(). Raw pointers and references are perfectly fine when they mean 'I do not own this'."
+            },
+            {
+              "strong": "Taking ownership",
+              "text": " — take std::unique_ptr<T> by value; the caller must write std::move(p), so the hand-over is visible at the call site."
+            },
+            {
+              "strong": "Sharing ownership",
+              "text": " — take std::shared_ptr<T> by value only when the function really keeps a copy. Otherwise pass a reference."
+            },
+            {
+              "strong": "Returning from a factory",
+              "text": " — return std::unique_ptr<T> by value. It is moved (or elided) automatically, so no std::move is needed."
+            },
+            {
+              "strong": "Never",
+              "text": " — call delete on p.get(), or build two smart pointers from the same raw pointer. Each would delete the object: a double free."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Since",
+            "Practical note"
+          ],
+          "rows": [
+            [
+              "nullptr, unique_ptr, shared_ptr, weak_ptr, make_shared",
+              "C++11",
+              "std::auto_ptr is the broken ancestor; it was removed in C++17."
+            ],
+            [
+              "std::make_unique",
+              "C++14",
+              "With -std=c++11 GCC says: 'make_unique' is not a member of 'std'."
+            ],
+            [
+              "shared_ptr<T[]>, aligned new",
+              "C++17",
+              "Over-aligned types allocated with new now honour alignas."
+            ],
+            [
+              "std::pmr allocators",
+              "C++17",
+              "Polymorphic memory resources: arena-style allocation without changing container types."
+            ],
+            [
+              "std::span, make_unique_for_overwrite",
+              "C++20",
+              "span is a non-owning view of contiguous memory; the make function skips zero-filling."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "cycles",
+      "title": "9. shared_ptr Cycles and weak_ptr",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reference counting has one famous blind spot: if object A holds a <code>shared_ptr</code> to B and B holds one to A, each keeps the other's count above zero forever. Nothing is freed, and no tool reports an error at the point of the mistake. The cure is to make the <em>back</em> link a <code>weak_ptr</code>, which observes without counting."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "weak_cycle.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "struct Node {",
+            "    std::string name;",
+            "    std::shared_ptr<Node> next;     // owning link, pointing forward",
+            "    std::weak_ptr<Node> prev;       // non-owning link, pointing back: breaks the cycle",
+            "",
+            "    explicit Node(std::string n) : name{std::move(n)} {}",
+            "    ~Node() { std::cout << \"free \" << name << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    auto first  = std::make_shared<Node>(\"first\");",
+            "    auto second = std::make_shared<Node>(\"second\");",
+            "    first->next  = second;",
+            "    second->prev = first;",
+            "",
+            "    std::cout << \"first=\" << first.use_count()",
+            "              << \" second=\" << second.use_count() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "first=1 second=2",
+            "free first",
+            "free second"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Count the owners: <code>first</code> is owned only by its variable, because <code>second-&gt;prev</code> is weak, so its count is 1. <code>second</code> is owned by its variable and by <code>first-&gt;next</code>, so its count is 2. At the end of <code>main</code> the variable <code>second</code> is released first (2 becomes 1), then <code>first</code> is released (1 becomes 0) and its destructor runs, which in turn releases <code>next</code> and frees <code>second</code>. Change <code>prev</code> to a <code>shared_ptr</code> and both counts become 2; neither falls to zero, neither destructor message ever prints, and both nodes leak. To use a weak link, call <code>lock()</code>, which returns a <code>shared_ptr</code> that is empty if the object is gone."
+        }
+      ]
+    },
+    {
+      "sectionId": "rule-of-five",
+      "title": "10. Owning Classes: Rule of Three, Five and Zero",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If a class owns a raw resource, the compiler-generated copy duplicates the <em>pointer</em>, not the thing it points to. Two objects now believe they own one block, and both destructors release it. That is a double free, and it is the number one reason beginners meet <code>free(): double free detected</code> in their own classes. The class below does it properly with a deep copy and a cheap move."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "int_array.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <utility>",
+            "",
+            "class IntArray {",
+            "public:",
+            "    explicit IntArray(std::size_t n) : size_{n}, data_{new int[n]{}} {}",
+            "",
+            "    ~IntArray() { delete[] data_; }",
+            "",
+            "    IntArray(const IntArray& other)                       // copy: duplicate the elements",
+            "        : size_{other.size_}, data_{new int[other.size_]} {",
+            "        std::copy(other.data_, other.data_ + size_, data_);",
+            "    }",
+            "",
+            "    IntArray(IntArray&& other) noexcept                   // move: steal the buffer",
+            "        : size_{std::exchange(other.size_, 0)},",
+            "          data_{std::exchange(other.data_, nullptr)} {}",
+            "",
+            "    IntArray& operator=(IntArray other) noexcept {        // copy-and-swap: serves copy and move",
+            "        swap(other);",
+            "        return *this;",
+            "    }",
+            "",
+            "    void swap(IntArray& other) noexcept {",
+            "        std::swap(size_, other.size_);",
+            "        std::swap(data_, other.data_);",
+            "    }",
+            "",
+            "    int& operator[](std::size_t i) { return data_[i]; }",
+            "    std::size_t size() const { return size_; }",
+            "",
+            "private:",
+            "    std::size_t size_;",
+            "    int* data_;",
+            "};",
+            "",
+            "int main() {",
+            "    IntArray a(3);",
+            "    a[0] = 10; a[1] = 20; a[2] = 30;",
+            "",
+            "    IntArray b = a;              // deep copy: b has its own buffer",
+            "    b[0] = 99;",
+            "    IntArray c = std::move(a);   // a gives its buffer to c and is left empty",
+            "",
+            "    std::cout << \"a.size=\" << a.size() << \" b[0]=\" << b[0] << \" c[0]=\" << c[0] << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "a.size=0 b[0]=99 c[0]=10"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Rule",
+            "What you write",
+            "When it applies"
+          ],
+          "rows": [
+            [
+              "Rule of Three (C++98)",
+              "Destructor, copy constructor, copy assignment",
+              "If you need any one of them, you almost certainly need all three"
+            ],
+            [
+              "Rule of Five (C++11)",
+              "The three above plus move constructor and move assignment",
+              "Owning classes that should be cheap to move"
+            ],
+            [
+              "Rule of Zero",
+              "None of them",
+              "Hold members that manage themselves (vector, string, unique_ptr) and let the compiler generate everything"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A few details in <code>IntArray</code> are worth knowing. The assignment operator takes its parameter <em>by value</em>, so one function serves both copy and move assignment, survives self-assignment and gives the strong exception guarantee. Marking the move operations <code>noexcept</code> is important: when <code>std::vector</code> grows it moves elements only if the move cannot throw, and otherwise falls back to slower copies. Notice also that the buffer is released in <code>~IntArray</code> and nowhere else. In real code you would not write this class at all; <code>std::vector&lt;int&gt;</code> is the Rule of Zero version. Writing it once is still the best way to understand what the standard library does for you."
+        }
+      ]
+    },
+    {
+      "sectionId": "padding-alignment",
+      "title": "11. Size, Padding and Alignment",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Memory is not only about <em>when</em> to release it but also about how much an object really occupies. The CPU prefers every value at an address that is a multiple of its alignment, so the compiler inserts invisible <strong>padding</strong> between members. The order of your members therefore changes <code>sizeof</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "padding.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Wasteful { char a; int b; char c; };",
+            "struct Compact  { int b; char a; char c; };",
+            "",
+            "int main() {",
+            "    std::cout << sizeof(Wasteful) << ' ' << sizeof(Compact) << '\\n';",
+            "    std::cout << alignof(int) << ' ' << alignof(double) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "12 8",
+            "4 8"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "These are the typical results on a 64-bit system. In <code>Wasteful</code>, <code>a</code> sits at offset 0, three bytes of padding follow so that <code>b</code> can start at offset 4, and <code>c</code> sits at offset 8. Three more bytes are added at the end so that every element of an array of <code>Wasteful</code> stays aligned, giving 12. In <code>Compact</code> the two chars sit together after the int, and only two bytes of trailing padding are needed, giving 8. A simple habit is to declare members from largest alignment to smallest. For a million objects that saves 4 MB and, more importantly, fits more objects into each cache line."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Memory returned by <code>new</code> is suitably aligned for every ordinary type, typically to 16 bytes on a 64-bit platform. For over-aligned types, such as a structure declared <code>alignas(64)</code> to avoid false sharing between threads, C++17 made <code>new</code> honour the requested alignment; before that, you needed <code>std::aligned_alloc</code> or a library facility."
+        }
+      ]
+    },
+    {
+      "sectionId": "stack-and-containers",
+      "title": "12. Stack Limits and Letting Containers Do the Work",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The stack is fast but small, and it is the one place where memory problems are reported as a crash with no explanation. Typical defaults for the main thread are shown below; all of them can be changed, and threads other than the main one often get different sizes."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Platform",
+            "Default main-thread stack",
+            "How it usually shows up"
+          ],
+          "rows": [
+            [
+              "Linux (glibc)",
+              "About 8 MB (check with ulimit -s)",
+              "Segmentation fault (core dumped)"
+            ],
+            [
+              "macOS",
+              "About 8 MB for the main thread",
+              "Segmentation fault: 11; secondary threads may have far less"
+            ],
+            [
+              "Windows (MSVC)",
+              "1 MB unless the linker option /STACK says otherwise",
+              "Exception 0xC00000FD (stack overflow)"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two things exhaust the stack: runaway recursion and large local arrays. A local <code>int big[10'000'000]</code> needs 40 MB and overflows the stack on every platform above, as soon as the function runs. The fix is not a bigger stack but a container that keeps its elements on the heap."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "stack_limit.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <numeric>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    // int big[10'000'000];              // 40 MB on the stack: overflows the usual 1-8 MB limit",
+            "    std::vector<int> big(10'000'000);    // 40 MB on the heap: the vector itself is only 24 bytes of stack",
+            "",
+            "    std::iota(big.begin(), big.end(), 0);",
+            "    std::cout << big.back() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "9999999"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Prefer containers to new[]",
+              "text": " — std::vector manages growth, copying, moving and destruction, and std::array holds a fixed number of elements with no heap use at all. Reaching for new int[n] in new code is almost always a mistake."
+            },
+            {
+              "strong": "Iterator and pointer invalidation",
+              "text": " — when a vector reallocates (push_back beyond capacity, insert, reserve with a larger size) every pointer, reference and iterator into it becomes dangling. Keep indexes, or fetch the address again after changes."
+            },
+            {
+              "strong": "reserve when you know the size",
+              "text": " — one reserve(n) avoids repeated reallocation and keeps existing pointers valid until the capacity is exceeded."
+            },
+            {
+              "strong": "Recursion depth",
+              "text": " — an infinite or very deep recursion ends in a stack overflow. Convert deep recursion to a loop with an explicit std::vector as the stack."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "compiler-messages",
+      "title": "13. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Message",
+            "Typical cause",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "free(): double free detected in tcache 2  (then Aborted)",
+              "The same address deleted twice, often from a defaulted copy of a class that owns a raw pointer",
+              "Apply the Rule of Five or Zero; never delete through two owners."
+            ],
+            [
+              "free(): invalid pointer  /  munmap_chunk(): invalid pointer",
+              "delete on an address that new never returned, such as a local variable or the middle of an array",
+              "Delete only what was allocated, and only the original pointer."
+            ],
+            [
+              "ERROR: AddressSanitizer: heap-use-after-free",
+              "Reading or writing memory after it was deleted",
+              "Find the delete named in the report; let a smart pointer own the object."
+            ],
+            [
+              "ERROR: AddressSanitizer: heap-buffer-overflow",
+              "Index past the end of a new[] array or a vector's buffer",
+              "Fix the bound; use at() or a range-based for loop."
+            ],
+            [
+              "ERROR: AddressSanitizer: alloc-dealloc-mismatch (operator new [] vs operator delete)",
+              "delete used on an array allocation",
+              "Use delete[], or better, std::vector or unique_ptr<T[]>."
+            ],
+            [
+              "ERROR: LeakSanitizer: detected memory leaks",
+              "Allocated memory still reachable at exit and never freed, or lost earlier",
+              "Follow the 'allocated from' trace; replace the owner with a smart pointer."
+            ],
+            [
+              "terminate called after throwing an instance of 'std::bad_alloc'  what():  std::bad_alloc",
+              "Allocation failed and nobody caught the exception",
+              "Check the requested size; catch bad_alloc where recovery is possible."
+            ],
+            [
+              "error: use of deleted function 'std::unique_ptr<...>::unique_ptr(const std::unique_ptr<...>&)'",
+              "Copying a unique_ptr",
+              "Move it with std::move, or pass a reference or raw pointer to observe."
+            ],
+            [
+              "error: 'make_unique' is not a member of 'std'",
+              "Compiling with -std=c++11 or older",
+              "Compile with -std=c++14 or newer."
+            ],
+            [
+              "warning: address of local variable 'x' returned [-Wreturn-local-addr]",
+              "Returning a pointer or reference to a local",
+              "Return by value, or return a unique_ptr to a heap object."
+            ],
+            [
+              "Segmentation fault (core dumped)",
+              "Dereferencing null or a dangling pointer, or a stack overflow",
+              "Rebuild with -g -fsanitize=address and read the first report."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Look at how few of these are compile errors. In memory management a program that compiles cleanly has passed only the first checkpoint. Build with <code>-Wall -Wextra</code> while developing, and test with <code>-fsanitize=address,undefined</code>, which turns silent corruption into an immediate, readable report."
+        }
+      ]
+    },
+    {
+      "sectionId": "try-it-yourself",
+      "title": "14. Try It Yourself: A Growable Stack Without a Single delete",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Interviewers like to ask candidates to build a dynamic array by hand, because it exercises allocation, growth, copying and cleanup in one small task. The version below uses <code>std::unique_ptr&lt;int[]&gt;</code> as the owner, so the class needs <strong>no destructor, no copy code and no <code>delete</code></strong>: it follows the Rule of Zero. Capacity doubles when full, which keeps the average cost of <code>push</code> constant. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "int_stack.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <stdexcept>",
+            "#include <utility>",
+            "",
+            "class IntStack {",
+            "public:",
+            "    void push(int value) {",
+            "        if (size_ == capacity_) {",
+            "            grow();",
+            "        }",
+            "        data_[size_++] = value;",
+            "    }",
+            "",
+            "    int pop() {",
+            "        if (size_ == 0) {",
+            "            throw std::out_of_range(\"pop from empty stack\");",
+            "        }",
+            "        return data_[--size_];",
+            "    }",
+            "",
+            "    std::size_t size() const { return size_; }",
+            "    std::size_t capacity() const { return capacity_; }",
+            "",
+            "private:",
+            "    void grow() {",
+            "        std::size_t newCap = (capacity_ == 0) ? 2 : capacity_ * 2;",
+            "        auto bigger = std::make_unique<int[]>(newCap);          // zero-filled new buffer",
+            "        std::copy(data_.get(), data_.get() + size_, bigger.get());",
+            "        data_ = std::move(bigger);                              // old buffer is freed here",
+            "        capacity_ = newCap;",
+            "    }",
+            "",
+            "    std::unique_ptr<int[]> data_;",
+            "    std::size_t size_ = 0;",
+            "    std::size_t capacity_ = 0;",
+            "};",
+            "",
+            "int main() {",
+            "    IntStack s;",
+            "    for (int i = 1; i <= 5; ++i) {",
+            "        s.push(i * 10);",
+            "    }",
+            "    std::cout << \"size=\" << s.size() << \" capacity=\" << s.capacity() << '\\n';",
+            "    std::cout << s.pop() << ' ' << s.pop() << '\\n';",
+            "",
+            "    try {",
+            "        IntStack empty;",
+            "        empty.pop();",
+            "    } catch (const std::out_of_range& ex) {",
+            "        std::cout << \"error: \" << ex.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "size=5 capacity=8",
+            "50 40",
+            "error: pop from empty stack"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Capacity goes 0, 2, 4, 8 as the first, third and fifth pushes trigger <code>grow()</code>. Assigning the new buffer to <code>data_</code> destroys the old one automatically, and an exception thrown in the middle of <code>grow()</code> would leave the old buffer untouched. Two experiments: try copying an <code>IntStack</code> and read the compiler error (<code>unique_ptr</code> forbids copies, so the class does too), then add a move constructor test with <code>std::move</code> and observe that it works with no extra code. The follow-up question to expect is how you would make the class copyable: write a copy constructor that allocates a new buffer and copies the elements, which brings you to the Rule of Five."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <algorithm>\n#include <cstddef>\n#include <iostream>\n#include <memory>\n#include <stdexcept>\n#include <utility>\n\nclass IntStack {\npublic:\n    void push(int value) {\n        if (size_ == capacity_) {\n            grow();\n        }\n        data_[size_++] = value;\n    }\n\n    int pop() {\n        if (size_ == 0) {\n            throw std::out_of_range(\"pop from empty stack\");\n        }\n        return data_[--size_];\n    }\n\n    std::size_t size() const { return size_; }\n    std::size_t capacity() const { return capacity_; }\n\nprivate:\n    void grow() {\n        std::size_t newCap = (capacity_ == 0) ? 2 : capacity_ * 2;\n        auto bigger = std::make_unique<int[]>(newCap);          // zero-filled new buffer\n        std::copy(data_.get(), data_.get() + size_, bigger.get());\n        data_ = std::move(bigger);                              // old buffer is freed here\n        capacity_ = newCap;\n    }\n\n    std::unique_ptr<int[]> data_;\n    std::size_t size_ = 0;\n    std::size_t capacity_ = 0;\n};\n\nint main() {\n    IntStack s;\n    for (int i = 1; i <= 5; ++i) {\n        s.push(i * 10);\n    }\n    std::cout << \"size=\" << s.size() << \" capacity=\" << s.capacity() << '\\n';\n    std::cout << s.pop() << ' ' << s.pop() << '\\n';\n\n    try {\n        IntStack empty;\n        empty.pop();\n    } catch (const std::out_of_range& ex) {\n        std::cout << \"error: \" << ex.what() << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "production-habits",
+      "title": "15. Habits That Keep Memory Bugs Out of Production",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🥇",
+              "title": "Automatic Storage First",
+              "text": "If the size is known and modest, use a local variable or std::array. The cheapest memory to manage is the memory you never allocate."
+            },
+            {
+              "icon": "📚",
+              "title": "vector Instead of new[]",
+              "text": "A std::vector owns its elements, grows safely and frees itself. Raw new[] in application code is a code-review flag."
+            },
+            {
+              "icon": "🔒",
+              "title": "unique_ptr by Default",
+              "text": "Use it for every heap object with a single owner. Reach for shared_ptr only when ownership is genuinely shared."
+            },
+            {
+              "icon": "🏭",
+              "title": "make_unique and make_shared",
+              "text": "Create smart pointers with the make functions so a bare new never appears in your code."
+            },
+            {
+              "icon": "👀",
+              "title": "Raw Pointers Only to Observe",
+              "text": "A T* or T& parameter means 'borrowed, do not delete'. Never use a raw pointer to express ownership."
+            },
+            {
+              "icon": "0️⃣",
+              "title": "Aim for the Rule of Zero",
+              "text": "Build classes from members that manage themselves. Write special member functions only for classes that wrap a raw resource."
+            },
+            {
+              "icon": "⚙️",
+              "title": "Mark Moves noexcept",
+              "text": "Containers like std::vector move your objects on growth only if the move cannot throw. Otherwise they copy."
+            },
+            {
+              "icon": "🧪",
+              "title": "Run Sanitizers in CI",
+              "text": "Build tests with -fsanitize=address,undefined. Leaks and use-after-free are cheapest to fix on the pull request that introduced them."
+            },
+            {
+              "icon": "🚫",
+              "title": "nullptr, Never NULL or 0",
+              "text": "nullptr has its own type and cannot be mistaken for an integer. After any manual delete, set the pointer to nullptr."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "16. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Memory management is where C++ interviews separate memorised answers from real understanding. Campus placement rounds and first technical screens at product companies ask about stack versus heap, <code>new</code> versus <code>malloc</code> and smart pointers almost without exception, and senior rounds follow up with the Rule of Five and ownership design. A strong answer explains <em>what goes wrong in memory</em>, not just which keyword to use."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between stack and heap memory?",
+              "a": "Stack memory is automatic storage: variables are created when their block is entered and destroyed in reverse order when it ends, and allocation is just a pointer adjustment, so it is very fast. Its total size is limited (typically 1 to 8 MB) and object sizes must be known at compile time. Heap memory is dynamic storage: any size chosen at run time and any lifetime, but allocation goes through the allocator, which is slower, and the memory must be released explicitly or by an owner object. Forgetting to release it causes a leak.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between new and malloc?",
+              "a": "new is an operator: it returns a typed pointer, computes the size from the type, runs the constructor, throws std::bad_alloc on failure and can be overloaded. malloc is a C library function: it returns void*, takes a size in bytes, does not run constructors and returns nullptr on failure. Memory from new must be released with delete, and memory from malloc with free; crossing them is undefined behaviour.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What happens if you use delete instead of delete[] on an array?",
+              "a": "It is undefined behaviour. For types with non-trivial destructors the usual result is that only the first element's destructor runs, and the allocator may be handed the wrong address, corrupting the heap. AddressSanitizer reports alloc-dealloc-mismatch. Avoid the whole question by using std::vector or std::unique_ptr<T[]>, which always use the right form.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is the difference between a memory leak and a dangling pointer?",
+              "a": "A leak is memory that was allocated but is never freed, usually because the last pointer to it was lost; it wastes memory and may eventually exhaust it. A dangling pointer is a pointer to memory that has already been freed or has gone out of scope; using it is undefined behaviour and can corrupt data. Tools: LeakSanitizer or Valgrind for leaks, AddressSanitizer for heap-use-after-free.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is RAII and why is it central to C++?",
+              "a": "RAII ties the lifetime of a resource to the lifetime of an object: the constructor acquires it and the destructor releases it. Because destructors of local objects run on normal exit, on return and during stack unwinding after an exception, cleanup cannot be forgotten or skipped. It applies to memory (vector, unique_ptr), files (fstream), locks (lock_guard) and more, and it is why C++ needs no finally keyword.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. When do you use unique_ptr and when shared_ptr? Why prefer make_unique?",
+              "a": "Use unique_ptr by default: it has a single owner, no overhead compared with a raw pointer, and can be moved but not copied. Use shared_ptr only when several parts of the program must keep an object alive and the last owner is not known in advance; it costs a control block and atomic reference counting. make_unique and make_shared avoid a bare new, make_shared uses one allocation for object and control block, and before C++17 they also prevented a leak when an argument threw during evaluation.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Explain the Rule of Three, Five and Zero.",
+              "a": "If a class needs a custom destructor, copy constructor or copy assignment, it almost certainly needs all three, because it manages a resource that the compiler-generated copy would duplicate wrongly (Rule of Three). C++11 adds the move constructor and move assignment (Rule of Five). The Rule of Zero says: prefer members that manage themselves, such as vector, string and unique_ptr, and write none of the five. Mark move operations noexcept so containers will use them.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. How can shared_ptr still leak, and how do you fix it?",
+              "a": "Through a reference cycle: if A holds a shared_ptr to B and B holds a shared_ptr to A, the counts never reach zero and neither object is destroyed. Fix it by making one direction, typically the back-reference or parent link, a weak_ptr, and call lock() when you need to use it.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. After delete p;, what does p hold, and is it safe to delete it again?",
+              "a": "delete destroys the object and frees the memory, but the pointer variable keeps the old address, so it now dangles. Deleting it a second time is a double free, which is undefined behaviour. Deleting a null pointer is safe, so setting p = nullptr after delete protects against that mistake. A smart pointer avoids the problem because there is no stale copy of the raw pointer left to misuse.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "17. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Find every bug: int* a = new int[3]; a[3] = 1; delete a;",
+              "a": "There are two. First, the valid indexes are 0 to 2, so a[3] writes one element past the end (AddressSanitizer: heap-buffer-overflow). Second, memory from new[] must be released with delete[], not delete. A correct version: int* a = new int[3]{}; a[2] = 1; delete[] a; or simply std::vector<int> a(3);.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What does this print? auto p = std::make_unique<int>(7); auto q = std::move(p); std::cout << (p ? \"has \" : \"empty \") << *q;",
+              "a": "It prints empty 7. std::move transfers ownership to q and leaves p null, so p converts to false. q now owns the int with value 7.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What does a.use_count() return here? auto a = std::make_shared<int>(1); auto b = a; auto c = b; b.reset();",
+              "a": "It returns 2. After the two copies the count is 3 (a, b and c). b.reset() releases b's share, leaving a and c as the two owners.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. A class holds char* s, allocates it in the constructor and calls delete[] s in the destructor, with no copy constructor. What happens at Name b = a;, and how do you fix it?",
+              "a": "The compiler-generated copy copies the pointer, so a and b both point at the same buffer. At scope exit both destructors call delete[] on it: a double free, reported by glibc as free(): double free detected in tcache 2 or by ASan as attempting double-free. Fix it by adding a deep-copy constructor and copy assignment (Rule of Three, plus moves for Rule of Five), or by replacing char* with std::string, which is the Rule of Zero.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. On a typical 64-bit system, what is sizeof(S) for struct S { char a; double b; char c; };, and how can you shrink it?",
+              "a": "Typically 24: a at offset 0, seven padding bytes, b at offset 8, c at offset 16, seven more bytes of trailing padding so the next array element stays 8-byte aligned. Declaring the double first (double b; char a; char c;) gives 16 bytes, because the two chars sit together and only six trailing padding bytes remain.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Why is this function wrong, and what does the compiler tell you? int* makeValue() { int x = 42; return &x; }",
+              "a": "x is an automatic variable that is destroyed when the function returns, so the caller receives a dangling pointer; dereferencing it is undefined behaviour. GCC warns: address of local variable 'x' returned [-Wreturn-local-addr]. Return the int by value, or return std::unique_ptr<int> created with make_unique if a heap object is really needed.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "7. What is the exact output? struct T { std::string n; T(std::string s) : n(s) { std::cout << '+' << n; } ~T() { std::cout << '-' << n; } }; int main() { T a{\"A\"}; T b{\"B\"}; { T c{\"C\"}; } }",
+              "a": "It prints +A+B+C-C-B-A. A, B and C are constructed in order. C lives in an inner block, so it is destroyed first, at the inner closing brace. When main ends, the remaining locals are destroyed in reverse order of construction: B, then A.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "18. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Memory management in C++ comes down to one question asked of every object: <strong>who owns it, and when does that owner go away?</strong> Automatic storage answers it with scope. A <code>std::vector</code> or <code>std::string</code> answers it with a destructor. A <code>unique_ptr</code> answers it with a single owner, a <code>shared_ptr</code> with a count and a <code>weak_ptr</code> with a promise not to interfere. Raw <code>new</code> and <code>delete</code> answer it with your own discipline, which is exactly the part that fails at 3 a.m. Use the tools in this chapter to make the answer visible in the code, and let the compiler and the sanitizers check it."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Storage regions",
+              "✅ Static lives for the program, stack for the scope, heap until released; the stack is small"
+            ],
+            [
+              "new / delete",
+              "✅ new runs constructors; always pair new with delete and new[] with delete[]"
+            ],
+            [
+              "Classic bugs",
+              "✅ Leak, dangling pointer, double delete, mismatched forms, overflow, uninitialized read"
+            ],
+            [
+              "Allocation failure",
+              "✅ new throws std::bad_alloc; nothrow new returns nullptr; Linux may over-commit"
+            ],
+            [
+              "RAII",
+              "✅ Acquire in the constructor, release in the destructor; scope exit and exceptions both clean up"
+            ],
+            [
+              "unique_ptr",
+              "✅ Default owner for heap objects; movable, not copyable; created with make_unique"
+            ],
+            [
+              "shared_ptr / weak_ptr",
+              "✅ Shared ownership by counting; break cycles with weak_ptr"
+            ],
+            [
+              "Rule of Five / Zero",
+              "✅ Owning raw resources needs all five; owning nothing raw needs none"
+            ],
+            [
+              "Tools",
+              "✅ -fsanitize=address,undefined in tests; Valgrind as an alternative"
+            ],
+            [
+              "Layout",
+              "✅ Padding follows alignment; order members from largest to smallest"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small program with a function that reads a list of numbers into a <code>std::vector</code>, a class that wraps a <code>FILE*</code> with RAII, and a tiny tree whose children are <code>unique_ptr</code> nodes and whose parent link is a raw observing pointer. Then deliberately break it: add a leak, a double delete and an out-of-range write, and read what AddressSanitizer says about each. Every report you provoke on purpose is one you will not meet for the first time in production. In the next chapter we move to classes and objects, where constructors, destructors and copy control become part of everyday design."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between stack and heap memory in C++?",
+        "a": "Stack memory holds automatic variables. It is allocated and freed automatically as scopes begin and end, is very fast and is limited in size (about 1 to 8 MB). Heap memory is allocated at run time with new, make_unique and similar, can be any size and lives until it is released, but allocation is slower and the memory must be freed by you or by an owner object such as a smart pointer."
+      },
+      {
+        "q": "Do I have to call delete on everything I create with new?",
+        "a": "Yes, exactly once, and with the matching form (delete for new, delete[] for new[]). In modern C++ you should avoid doing it by hand: put the object in a std::unique_ptr or std::shared_ptr, or use a container such as std::vector, and the release happens automatically."
+      },
+      {
+        "q": "Does C++ have garbage collection?",
+        "a": "No. C++ relies on deterministic destruction: objects are cleaned up at a predictable point, when their scope ends or their owner is destroyed. The standard once contained optional hooks for garbage collection, but no mainstream compiler implemented them and they were removed in C++23."
+      },
+      {
+        "q": "What happens to leaked memory when the program exits?",
+        "a": "On common desktop and server operating systems the OS reclaims all of the process's memory at exit, so a short-lived program that leaks is not harmful to the machine. It still matters: a leaked object's destructor never runs, so it may skip flushing a file or releasing a lock, and in a long-running service leaks accumulate until the process is killed. Sanitizers report them regardless."
+      },
+      {
+        "q": "Is it safe to delete a null pointer?",
+        "a": "Yes. delete on a null pointer does nothing, and so does delete[]. That is why setting a pointer to nullptr after delete protects against accidentally deleting it twice. Note that deleting a non-null dangling pointer a second time is undefined behaviour."
+      },
+      {
+        "q": "When is it still fine to use raw pointers in modern C++?",
+        "a": "For non-owning observation: a function parameter or member that points at an object someone else owns and never deletes it. Raw pointers are also needed when talking to C APIs. What you should avoid is using a raw pointer to express ownership, because nothing in the type tells the reader, the compiler or a tool who is responsible for deleting it."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Pointers",
+      "path": "/cpp/cpp-pointers/"
+    },
+    "next": {
+      "label": "Next: C++ If...Else →",
+      "path": "/cpp/cpp-if-else/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Header",
+        "dd": "#include <memory>"
+      },
+      {
+        "dt": "Allocate",
+        "dd": "new T{args};  new T[n];"
+      },
+      {
+        "dt": "Release",
+        "dd": "delete p;  delete[] arr;"
+      },
+      {
+        "dt": "Default owner",
+        "dd": "std::make_unique<T>(args)"
+      },
+      {
+        "dt": "Shared owner",
+        "dd": "std::make_shared<T>(args)"
+      },
+      {
+        "dt": "Failure",
+        "dd": "new throws std::bad_alloc"
+      },
+      {
+        "dt": "Find bugs",
+        "dd": "-fsanitize=address,undefined"
+      },
+      {
+        "dt": "Best rule",
+        "dd": "Rule of Zero: no raw new/delete"
+      }
+    ],
+    "tags": [
+      "C++ Memory Management",
+      "Stack vs Heap",
+      "new and delete",
+      "delete vs delete[]",
+      "Memory Leak",
+      "Dangling Pointer",
+      "Double Free",
+      "bad_alloc",
+      "RAII",
+      "unique_ptr",
+      "shared_ptr",
+      "weak_ptr",
+      "Rule of Five",
+      "AddressSanitizer",
+      "Memory Interview Questions"
+    ]
+  }
+}

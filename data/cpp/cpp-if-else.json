@@ -1,0 +1,1340 @@
+{
+  "meta": {
+    "title": "C++ If...Else: Conditions, else if, Ternary, Short-Circuit and Common Bugs | Ashi Coder",
+    "description": "A practical guide to if, else and else if in C++: how conditions become bool, the = versus == trap, && and || short-circuiting, the dangling else, floating-point and signed/unsigned comparison pitfalls, the ternary operator, C++17 if initializers and if constexpr, and guard clauses.",
+    "keywords": "c++ if else, c++ else if ladder, c++ conditional statements, c++ ternary operator, if x = 5 vs x == 5, dangling else c++, short circuit evaluation c++, c++ compare floating point, c++ signed unsigned comparison, if constexpr, c++17 if initializer, guard clause, c++ leap year program, c++ if else interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-if-else/",
+    "ogTitle": "C++ If...Else: Conditions, Ternary and Common Bugs | Ashi Coder",
+    "ogDescription": "Learn how C++ really evaluates conditions: bool conversion, short-circuiting, the dangling else, comparison traps, C++17 if initializers and the exact compiler warnings you will meet.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-if-else/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "22 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 4900
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ If...Else"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔀 C++ If...Else",
+    "title": "C++ If...Else — Making Decisions Without Making Bugs",
+    "subtitle": "Every program chooses between paths. This chapter shows how C++ evaluates a condition, how an else-if chain really runs, why if (x = 5) compiles, where floating-point and signed comparisons quietly go wrong, and how ternary expressions, C++17 initializers and guard clauses keep decision code short and correct."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-05",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "22 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "decisions-in-code",
+      "title": "1. How a Program Makes Decisions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A program that always does the same thing in the same order is a calculator with a fixed button. Real software <strong>chooses</strong>: it rejects an expired OTP, applies a discount only above a certain bill, shows a different message to a first-time visitor. In C++ the basic tool for choosing is the <code>if</code> statement, and its relatives <code>else</code> and <code>else if</code>. Every other decision construct, the ternary operator, <code>switch</code>, even the <code>while</code> loop, is built on the same idea: evaluate a condition, then take one path or another."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The shape is simple. <code>if (condition) statement</code> runs the statement only when the condition is true. Adding <code>else</code> gives a second path for the false case, and a chain of <code>else if</code> tests picks exactly one path out of several. The condition is any expression that can be converted to <code>bool</code>: a comparison such as <code>age &gt;= 18</code>, a <code>bool</code> variable, a number, a pointer. The sections below show how each of these behaves, and where each of them can go wrong."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most common <code>if</code> bug in code review is not a syntax error at all. It is a <strong>boundary error</strong>: a form that says 'for applicants aged 18 and above' is implemented as <code>age &gt; 18</code>, and every 18-year-old is rejected. The program compiles, the tests with ages 10 and 40 pass, and the defect lives until someone turns exactly 18. A large part of this chapter is about thinking at the boundaries: <code>&gt;</code> versus <code>&gt;=</code>, the order of an <code>else if</code> chain, the value that is exactly equal to the limit."
+        }
+      ]
+    },
+    {
+      "sectionId": "if-else-ladder",
+      "title": "2. if, else and the else-if Ladder",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <code>else if</code> chain is evaluated <strong>from the top, and stops at the first condition that is true</strong>. All remaining branches, including the final <code>else</code>, are skipped. That is why the order matters: put the most specific or most restrictive test first, and the catch-all <code>else</code> last. The program below turns marks into grades and handles invalid input in the very first test, so that bad data never reaches the grading logic."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "grade_ladder.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    int marks[] = {96, 85, 62, 41, 140};",
+            "",
+            "    for (int m : marks) {",
+            "        std::string grade;",
+            "        if (m < 0 || m > 100) {",
+            "            grade = \"invalid\";",
+            "        } else if (m >= 90) {",
+            "            grade = \"A\";",
+            "        } else if (m >= 75) {",
+            "            grade = \"B\";",
+            "        } else if (m >= 60) {",
+            "            grade = \"C\";",
+            "        } else if (m >= 40) {",
+            "            grade = \"D\";",
+            "        } else {",
+            "            grade = \"Fail\";",
+            "        }",
+            "        std::cout << m << \" -> \" << grade << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "96 -> A",
+            "85 -> B",
+            "62 -> C",
+            "41 -> D",
+            "140 -> invalid"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Take 85. It satisfies <code>m &gt;= 75</code>, <code>m &gt;= 60</code> and <code>m &gt;= 40</code>, yet only the first match runs. The tests are written as <code>&gt;=</code> lower bounds precisely because the earlier branches have already removed the higher values; you do not need to write <code>m &gt;= 75 &amp;&amp; m &lt; 90</code>. Now compare this with a row of <em>separate</em> <code>if</code> statements, which are all evaluated independently."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "separate_ifs.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int m = 85;",
+            "    std::cout << m << \" -> \";",
+            "    if (m >= 75) std::cout << \"B \";",
+            "    if (m >= 60) std::cout << \"C \";",
+            "    if (m >= 40) std::cout << \"D \";",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "85 -> B C D"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Use else if when the cases exclude each other",
+              "text": " — grades, tax slabs, age groups, HTTP status classes. Exactly one branch should run."
+            },
+            {
+              "strong": "Use separate ifs when the checks are independent",
+              "text": " — for instance, adding a late fee, a weekend charge and a coupon discount to a bill, where any combination can apply."
+            },
+            {
+              "strong": "Always write the braces",
+              "text": " — a single statement may omit them, but the habit of braces prevents the bugs in section 5. All examples in this chapter use them except where the point is to show the danger."
+            },
+            {
+              "strong": "End with a deliberate else",
+              "text": " — even if you believe every case is covered, a final else that reports 'unexpected value' turns a future surprise into a visible message."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conditions-are-bool",
+      "title": "3. Conditions Are Booleans (and the = versus == Trap)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The condition of an <code>if</code> is <em>contextually converted</em> to <code>bool</code>. For the built-in types the rule is simple: <strong>zero, a null pointer and <code>false</code> convert to false; everything else converts to true</strong>. That includes negative numbers and, a frequent surprise, tiny non-zero values such as <code>0.0001</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "truthiness.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int n = 5;",
+            "    int neg = -3;",
+            "    double zero = 0.0;",
+            "    int* ptr = nullptr;",
+            "",
+            "    std::cout << std::boolalpha",
+            "              << static_cast<bool>(n) << ' '",
+            "              << static_cast<bool>(neg) << ' '",
+            "              << static_cast<bool>(zero) << ' '",
+            "              << static_cast<bool>(ptr) << '\\n';",
+            "",
+            "    if (ptr) {",
+            "        std::cout << \"pointer is valid\\n\";",
+            "    } else {",
+            "        std::cout << \"pointer is null\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "true true false false",
+            "pointer is null"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Class types decide for themselves. A <code>std::string</code> has no conversion to <code>bool</code>, so <code>if (s)</code> does not compile (GCC: <code>could not convert 's' from 'std::string' to 'bool'</code>); write <code>if (!s.empty())</code> instead. Streams, smart pointers and <code>std::optional</code> do convert, which is why <code>if (std::cin &gt;&gt; x)</code> and <code>if (ptr)</code> work."
+        },
+        {
+          "type": "subHeading",
+          "text": "The Classic Trap: = Is Not =="
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>=</code> assigns; <code>==</code> compares. Writing the first where you meant the second compiles, because an assignment is an expression whose value is the value that was assigned. So <code>if (stock = 5)</code> overwrites <code>stock</code> with 5 and then tests whether 5 is true, which it always is."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "assign_trap.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int stock = 0;",
+            "",
+            "    if (stock = 5) {                      // BUG: assigns 5, then tests the value 5",
+            "        std::cout << \"in stock\\n\";",
+            "    }",
+            "    std::cout << \"stock is now \" << stock << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "in stock",
+            "stock is now 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "GCC with <code>-Wall</code> flags the line with <code>suggest parentheses around assignment used as truth value [-Wparentheses]</code>, which is one more reason never to compile without warnings. An old defensive trick is to write the constant first, <code>if (5 == stock)</code>, because the typo <code>5 = stock</code> is then a hard error (<code>lvalue required as left operand of assignment</code>). It works, but it does nothing when both sides are variables, so the warning flag is the better protection."
+        }
+      ]
+    },
+    {
+      "sectionId": "logical-operators",
+      "title": "4. Combining Conditions: &&, ||, ! and Short-Circuiting",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Operator",
+            "Meaning",
+            "Remember"
+          ],
+          "rows": [
+            [
+              "a == b,  a != b",
+              "Equal, not equal",
+              "Compares values; for two C-string pointers it compares addresses (see section 7)."
+            ],
+            [
+              "a < b,  a <= b,  a > b,  a >= b",
+              "Ordering",
+              "Decide deliberately between < and <= at every boundary."
+            ],
+            [
+              "a && b",
+              "True when both are true",
+              "Stops early: b is evaluated only if a is true."
+            ],
+            [
+              "a || b",
+              "True when at least one is true",
+              "Stops early: b is evaluated only if a is false."
+            ],
+            [
+              "!a",
+              "Logical negation",
+              "!(a && b) is the same as !a || !b (De Morgan's laws)."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <strong>short-circuit</strong> rule is not just an optimization; programs depend on it. In <code>d != 0 &amp;&amp; n / d &gt; 2</code> the division is guarded by the zero test, and it never runs when <code>d</code> is zero. The experiment below counts how many times a function is really called."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "short_circuit.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int calls = 0;",
+            "",
+            "bool check(bool value) {",
+            "    ++calls;",
+            "    return value;",
+            "}",
+            "",
+            "int main() {",
+            "    bool r1 = check(false) && check(true);   // right side skipped: left is already false",
+            "    bool r2 = check(true)  || check(false);  // right side skipped: left is already true",
+            "    std::cout << std::boolalpha << r1 << ' ' << r2 << \" calls=\" << calls << '\\n';",
+            "",
+            "    int n = 10;",
+            "    int d = 0;",
+            "    if (d != 0 && n / d > 2) {",
+            "        std::cout << \"ratio is large\\n\";",
+            "    } else {",
+            "        std::cout << \"skipped the division\\n\";",
+            "    }",
+            "",
+            "    bool a = true, b = false, c = false;",
+            "    std::cout << (a || b && c) << ' ' << ((a || b) && c) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "false true calls=2",
+            "skipped the division",
+            "true false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Only two of the four calls happened. The last line shows operator precedence: <code>&amp;&amp;</code> binds tighter than <code>||</code>, so <code>a || b &amp;&amp; c</code> means <code>a || (b &amp;&amp; c)</code>, which is true; adding parentheses around <code>a || b</code> flips the answer. GCC warns about the unparenthesised form with <code>suggest parentheses around '&amp;&amp;' within '||'</code>. Do not rely on a reader remembering the precedence table; write the parentheses."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Put the cheap or guarding test first",
+              "text": " — ptr != nullptr && ptr->ready(), index < size && v[index] == key, d != 0 && n / d > 2."
+            },
+            {
+              "strong": "Never put side effects in the right operand",
+              "text": " — if (ok && ++count > 3) increments count only when ok is true, and that is a bug waiting for a refactor."
+            },
+            {
+              "strong": "Name complex conditions",
+              "text": " — bool isEligible = age >= 18 && isCitizen && !isBlocked; then if (isEligible). The name documents the rule."
+            },
+            {
+              "strong": "There is no chained comparison",
+              "text": " — if (0 <= x <= 100) is legal but wrong; see section 6 and the exercises."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "dangling-else",
+      "title": "5. Braces, Indentation and the Dangling else",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The compiler ignores your indentation. It follows the grammar, and the grammar says that an <code>else</code> belongs to the <strong>nearest unmatched <code>if</code></strong>. When a nested <code>if</code> has no braces, that can differ from what the layout of the code suggests."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "dangling_else.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int age = 20;",
+            "    bool hasTicket = false;",
+            "",
+            "    // Looks like: \"adults without a ticket are refused; minors are too young\".",
+            "    if (age >= 18)",
+            "        if (hasTicket)",
+            "            std::cout << \"buggy: enter\\n\";",
+            "    else",
+            "        std::cout << \"buggy: too young\\n\";   // actually belongs to if (hasTicket)",
+            "",
+            "    // The same logic with braces says exactly what it means.",
+            "    if (age >= 18) {",
+            "        if (hasTicket) {",
+            "            std::cout << \"fixed: enter\\n\";",
+            "        } else {",
+            "            std::cout << \"fixed: no ticket\\n\";",
+            "        }",
+            "    } else {",
+            "        std::cout << \"fixed: too young\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "buggy: too young",
+            "fixed: no ticket"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A 20-year-old without a ticket is told he is 'too young'. The <code>else</code> was matched with <code>if (hasTicket)</code>, whatever the indentation promised. GCC notices this with <code>suggest explicit braces to avoid ambiguous 'else' [-Wdangling-else]</code>. The same family of bug appears when a second statement is indented as if it were part of an <code>if</code> body:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "misleading_indent.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int balance = -50;",
+            "",
+            "    if (balance > 0)",
+            "        std::cout << \"balance is positive\\n\";",
+            "        std::cout << \"thank you for banking with us\\n\";   // NOT guarded: always runs",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "thank you for banking with us"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With <code>-Wall</code> GCC reports <code>this 'if' clause does not guard... [-Wmisleading-indentation]</code>. The most famous real-world incident of this kind was a duplicated <code>goto fail;</code> line in a TLS library, which skipped a certificate check precisely because the second line looked guarded and was not. The remedy costs two keystrokes per branch: <strong>always use braces</strong>, even around one statement."
+        }
+      ]
+    },
+    {
+      "sectionId": "comparison-traps",
+      "title": "6. Comparison Traps: Floating Point, Signedness and Ranges",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most wrong <code>if</code> results come from the <em>comparison</em>, not from the <code>if</code>. Three traps appear often enough to deserve their own program."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "comparison_traps.cpp",
+          "lines": [
+            "#include <cmath>",
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    // 1. Floating point: 0.1 and 0.2 have no exact binary representation.",
+            "    double sum = 0.1 + 0.2;",
+            "    std::cout << std::boolalpha",
+            "              << (sum == 0.3) << ' '",
+            "              << (std::fabs(sum - 0.3) < 1e-9) << '\\n';",
+            "",
+            "    // 2. Signed against unsigned: -1 is converted to a huge unsigned value.",
+            "    int i = -1;",
+            "    unsigned int u = 1;",
+            "    if (i < u) {",
+            "        std::cout << \"-1 is less than 1\\n\";",
+            "    } else {",
+            "        std::cout << \"-1 is NOT less than 1\\n\";",
+            "    }",
+            "",
+            "    // 3. Chained comparison: (0 <= x) gives true/false, then 1 or 0 <= 100.",
+            "    int x = 500;",
+            "    std::cout << (0 <= x && x <= 100) << ' ' << (0 <= x <= 100) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "false true",
+            "-1 is NOT less than 1",
+            "false true"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Floating point",
+              "text": " — 0.1 + 0.2 is stored as 0.30000000000000004, so == 0.3 is false. Compare with a tolerance, std::fabs(a - b) < eps, and scale the tolerance to the size of the numbers when they are large. NaN is never equal to anything, even itself: use std::isnan(x), not x == x."
+            },
+            {
+              "strong": "Signed against unsigned",
+              "text": " — the signed operand is converted to unsigned, so -1 becomes 4294967295 and the comparison is false. GCC says: comparison of integer expressions of different signedness: 'int' and 'unsigned int' [-Wsign-compare]. This bites hardest with size(): in a vector, v.size() - 1 for an empty vector is a gigantic number, not -1."
+            },
+            {
+              "strong": "Ranges",
+              "text": " — write 0 <= x && x <= 100 in full. The shortcut 0 <= x <= 100 compiles, evaluates (0 <= x) to 0 or 1, and then compares that result with 100, so it is true for every x at or above zero. GCC warns: comparisons like 'X<=Y<=Z' do not have their mathematical meaning."
+            },
+            {
+              "strong": "Mixed types",
+              "text": " — comparing a float with a double literal fails for the same reason as 0.1: float f = 0.1f; f == 0.1 is false, because 0.1f is a less precise number than 0.1."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "chars-and-strings",
+      "title": "7. Testing Characters and Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Conditions on text follow the same rules, with two additions from the strings chapter. For <code>std::string</code>, <code>==</code> compares the <em>contents</em>, so <code>if (command == \"stop\")</code> works as expected. For two raw <code>const char*</code> values the same operator compares <em>addresses</em>, which is why C-style strings need <code>std::strcmp</code>. For single characters, use the <code>&lt;cctype&gt;</code> classifiers and cast to <code>unsigned char</code> first, because passing a negative <code>char</code> to them is undefined behaviour."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "classify_char.cpp",
+          "lines": [
+            "#include <cctype>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "std::string classify(char ch) {",
+            "    unsigned char c = static_cast<unsigned char>(ch);",
+            "    if (std::isdigit(c)) {",
+            "        return \"digit\";",
+            "    } else if (std::isalpha(c)) {",
+            "        return std::isupper(c) ? \"upper\" : \"lower\";",
+            "    } else if (std::isspace(c)) {",
+            "        return \"space\";",
+            "    }",
+            "    return \"other\";",
+            "}",
+            "",
+            "int main() {",
+            "    std::string text = \"Ab 7!\";",
+            "    for (char ch : text) {",
+            "        std::cout << '[' << ch << \"] -> \" << classify(ch) << '\\n';",
+            "    }",
+            "",
+            "    std::string command = \"stop\";",
+            "    if (command == \"stop\") {",
+            "        std::cout << \"command matched\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[A] -> upper",
+            "[b] -> lower",
+            "[ ] -> space",
+            "[7] -> digit",
+            "[!] -> other",
+            "command matched"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that <code>classify</code> ends with a plain <code>return \"other\"</code> after the chain instead of an <code>else</code>. Both styles are fine: each earlier branch returns, so nothing after the chain can be reached by them. Also remember that the classifiers cover ASCII-style character classes only; for Hindi or other UTF-8 text, a single <code>char</code> is just one byte of a letter and these tests do not apply."
+        }
+      ]
+    },
+    {
+      "sectionId": "ternary-operator",
+      "title": "8. The Conditional (Ternary) Operator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>condition ? a : b</code> is an <strong>expression</strong> that yields <code>a</code> when the condition is true and <code>b</code> otherwise. An <code>if</code> is a statement: it <em>does</em> something but has no value. That difference makes the ternary the right tool for choosing a value, especially in an initialization, where an <code>if</code> would force you to declare the variable first and assign it later."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ternary.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    int a = 7;",
+            "    int b = 12;",
+            "",
+            "    int larger = (a > b) ? a : b;",
+            "    std::string label = (larger % 2 == 0) ? \"even\" : \"odd\";",
+            "    ((a < b) ? a : b) = 0;            // both operands are int lvalues, so the result is assignable",
+            "",
+            "    std::cout << larger << ' ' << label << ' ' << a << ' ' << b << '\\n';",
+            "    std::cout << (true ? 1 : 2.5) << ' ' << sizeof(true ? 1 : 2.5) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "12 even 0 12",
+            "1 8"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first line shows the common use and the lvalue form. The second line is the subtle part: the two branches have different types (<code>int</code> and <code>double</code>), so the expression as a whole has the <em>common type</em>, <code>double</code>, no matter which branch is taken. The value 1 is printed as the double 1 and the size is 8 bytes on a typical platform."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Good use",
+              "text": " — one simple choice of value: auto status = ok ? \"open\" : \"closed\"; or a default: int port = (p > 0) ? p : 8080;"
+            },
+            {
+              "strong": "Avoid nesting",
+              "text": " — a ? b : c ? d : e is legal and right-associative, but a reader has to simulate the parser. Use an else-if chain once there are more than two outcomes."
+            },
+            {
+              "strong": "No statements inside",
+              "text": " — each branch must be an expression. If you need to do two things, use if-else."
+            },
+            {
+              "strong": "Mind the types",
+              "text": " — cond ? 1 : 2.5 is double; cond ? \"yes\" : std::string(\"no\") converts the literal to std::string; incompatible branch types do not compile."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "modern-if",
+      "title": "9. Modern if: Initializers and if constexpr",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since C++17 an <code>if</code> may contain an <strong>initializer</strong>: <code>if (init; condition)</code>. The variable lives only inside the <code>if</code> and all of its <code>else</code> branches, which keeps the name out of the surrounding scope. It is perfect for the 'look something up, then test the result' pattern."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "if_initializer.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::map<std::string, int> stock{{\"pen\", 40}, {\"book\", 0}};",
+            "    std::string items[] = {\"pen\", \"book\", \"bag\"};",
+            "",
+            "    for (const std::string& item : items) {",
+            "        if (auto it = stock.find(item); it == stock.end()) {",
+            "            std::cout << item << \": not stocked\\n\";",
+            "        } else if (it->second == 0) {                      // 'it' is still visible here",
+            "            std::cout << item << \": out of stock\\n\";",
+            "        } else {",
+            "            std::cout << item << \": \" << it->second << \" left\\n\";",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "pen: 40 left",
+            "book: out of stock",
+            "bag: not stocked"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second feature is <code>if constexpr</code> (C++17), a compile-time <code>if</code> for templates. The branch that is not taken is <strong>discarded</strong>, so it does not even have to compile for the type in question. A plain <code>if</code> would still compile both branches and fail."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "if_constexpr.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <type_traits>",
+            "",
+            "template <typename T>",
+            "std::string describe(const T& value) {",
+            "    if constexpr (std::is_integral_v<T>) {",
+            "        return \"integer \" + std::to_string(value);",
+            "    } else if constexpr (std::is_floating_point_v<T>) {",
+            "        return \"float \" + std::to_string(value);",
+            "    } else {",
+            "        return \"something else\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << describe(42) << '\\n';",
+            "    std::cout << describe(2.5) << '\\n';",
+            "    std::cout << describe(\"hello\") << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "integer 42",
+            "float 2.500000",
+            "something else"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Since",
+            "Practical note"
+          ],
+          "rows": [
+            [
+              "if with initializer",
+              "C++17",
+              "Compile with -std=c++17 or newer. With -std=c++14 GCC warns: init-statement in selection statements only available with '-std=c++17'."
+            ],
+            [
+              "if constexpr",
+              "C++17",
+              "Only meaningful in templates; the discarded branch is not instantiated."
+            ],
+            [
+              "[[likely]] and [[unlikely]]",
+              "C++20",
+              "Optimization hints on a branch. Use only after profiling; compilers usually guess well."
+            ],
+            [
+              "if consteval",
+              "C++23",
+              "Chooses a branch depending on whether the code runs at compile time."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "guard-clauses",
+      "title": "10. Guard Clauses: Flattening Nested if-else",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When every rule adds another nesting level, the code drifts to the right and the actual work ends up buried inside five pairs of braces. The cure is the <strong>guard clause</strong>: test for the invalid case first, return immediately, and let the main path continue at the left margin. The function below validates an Indian mobile number, which has 10 digits and starts with 6, 7, 8 or 9."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "guard_clauses.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <cctype>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <string_view>",
+            "",
+            "std::string validateMobile(std::string_view s) {",
+            "    if (s.empty()) {",
+            "        return \"empty\";",
+            "    }",
+            "    if (s.size() != 10) {",
+            "        return \"needs 10 digits\";",
+            "    }",
+            "    bool allDigits = std::all_of(s.begin(), s.end(),",
+            "                                 [](unsigned char c) { return std::isdigit(c) != 0; });",
+            "    if (!allDigits) {",
+            "        return \"digits only\";",
+            "    }",
+            "    if (s[0] < '6') {",
+            "        return \"must start with 6-9\";",
+            "    }",
+            "    return \"ok\";",
+            "}",
+            "",
+            "int main() {",
+            "    std::string tests[] = {\"9876543210\", \"98765\", \"98765x3210\", \"5876543210\", \"\"};",
+            "    for (const std::string& t : tests) {",
+            "        std::cout << '[' << t << \"] \" << validateMobile(t) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[9876543210] ok",
+            "[98765] needs 10 digits",
+            "[98765x3210] digits only",
+            "[5876543210] must start with 6-9",
+            "[] empty"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The nested alternative would test <code>!s.empty()</code>, then inside it the size, then inside that the digits, and finally return \"ok\" four levels deep, with four <code>else</code> branches trailing underneath to hold the error messages, each far from the test it belongs to. In the guard version every rule and its message sit on adjacent lines, and the order of the checks is also the order of the error messages, which is how users expect them. The pattern is equally useful in loops, where <code>continue</code> plays the role of an early return."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Test the cheapest rule first",
+              "text": " — emptiness and length before scanning every character."
+            },
+            {
+              "strong": "One exit per failure",
+              "text": " — each guard returns a precise message, which beats a single 'invalid input'."
+            },
+            {
+              "strong": "Do not over-apply",
+              "text": " — a function with a symmetric either/or choice reads better as a plain if-else. Guards are for rejecting, not for choosing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "compiler-messages",
+      "title": "11. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Message (GCC wording)",
+            "Typical cause",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "warning: suggest parentheses around assignment used as truth value [-Wparentheses]",
+              "if (x = 5) instead of if (x == 5)",
+              "Use ==. If the assignment is intended, wrap it in a second pair of parentheses."
+            ],
+            [
+              "error: lvalue required as left operand of assignment",
+              "A constant on the left of =, such as if (5 = x)",
+              "Use ==."
+            ],
+            [
+              "error: 'else' without a previous 'if'",
+              "A stray ; or } closing the if before its else",
+              "Remove the semicolon after the if body's closing brace."
+            ],
+            [
+              "error: expected '(' before 'x'",
+              "Condition written without parentheses: if x > 0 {",
+              "C++ requires if (x > 0)."
+            ],
+            [
+              "warning: suggest braces around empty body in an 'if' statement [-Wempty-body]",
+              "A semicolon right after the condition: if (x > 0);",
+              "Delete the semicolon; the block below was never guarded."
+            ],
+            [
+              "warning: this 'if' clause does not guard... [-Wmisleading-indentation]",
+              "A second statement indented as if it were inside the if",
+              "Add braces."
+            ],
+            [
+              "warning: suggest explicit braces to avoid ambiguous 'else' [-Wdangling-else]",
+              "Nested if without braces followed by else",
+              "Add braces to show which if owns the else."
+            ],
+            [
+              "warning: comparisons like 'X<=Y<=Z' do not have their mathematical meaning [-Wparentheses]",
+              "if (0 <= x <= 100)",
+              "Write 0 <= x && x <= 100."
+            ],
+            [
+              "warning: comparison of integer expressions of different signedness: 'int' and 'unsigned int' [-Wsign-compare]",
+              "A signed number compared with size() or an unsigned value",
+              "Use std::size_t for sizes, or cast deliberately after range-checking."
+            ],
+            [
+              "error: could not convert 's' from 'std::string' to 'bool'",
+              "if (s) on a std::string",
+              "Test !s.empty()."
+            ],
+            [
+              "error: 'r' was not declared in this scope",
+              "A variable declared inside an if block and used after it",
+              "Declare it before the if, or move the use inside the block."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Several of these are warnings, not errors, which is why the program that produced them still runs and still gives wrong answers. Compile every practice program with <code>-Wall -Wextra</code> and treat warnings in conditions as bugs. A condition that the compiler is willing to question is nearly always one that a human reader would question too."
+        }
+      ]
+    },
+    {
+      "sectionId": "try-it-yourself",
+      "title": "12. Try It Yourself: A Date Validator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Date validation is a favourite warm-up in campus placement tests because it combines almost everything from this chapter: boundaries, an <code>else if</code> chain, <code>&amp;&amp;</code> and <code>||</code> with correct precedence, a ternary, and a guard clause. The leap-year rule is the heart of it: a year is a leap year if it is divisible by 4, <em>except</em> century years, which must be divisible by 400. Predict each line before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "date_validator.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "bool isLeap(int year) {",
+            "    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;",
+            "}",
+            "",
+            "int daysInMonth(int month, int year) {",
+            "    if (month == 2) {",
+            "        return isLeap(year) ? 29 : 28;",
+            "    } else if (month == 4 || month == 6 || month == 9 || month == 11) {",
+            "        return 30;",
+            "    }",
+            "    return 31;",
+            "}",
+            "",
+            "bool isValidDate(int day, int month, int year) {",
+            "    if (year < 1 || month < 1 || month > 12 || day < 1) {",
+            "        return false;",
+            "    }",
+            "    return day <= daysInMonth(month, year);",
+            "}",
+            "",
+            "int main() {",
+            "    struct Test { int d, m, y; };",
+            "    Test tests[] = {{29, 2, 2024}, {29, 2, 2100}, {29, 2, 2000},",
+            "                    {31, 4, 2026}, {15, 8, 1947}, {0, 5, 2026}};",
+            "",
+            "    std::cout << std::boolalpha;",
+            "    for (const Test& t : tests) {",
+            "        std::cout << t.d << '/' << t.m << '/' << t.y << \" -> \"",
+            "                  << isValidDate(t.d, t.m, t.y) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "29/2/2024 -> true",
+            "29/2/2100 -> false",
+            "29/2/2000 -> true",
+            "31/4/2026 -> false",
+            "15/8/1947 -> true",
+            "0/5/2026 -> false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "2024 is divisible by 4 and not by 100, so it is a leap year. 2100 is divisible by 4 and by 100 but not by 400, so it is not. 2000 is divisible by 400, so it is. April has 30 days, so the 31st fails, and a day of 0 is rejected by the guard clause before any month logic runs. A common wrong answer to the leap-year question is <code>year % 4 == 0</code> alone, which treats 1900 and 2100 as leap years. For a follow-up challenge, extend the program to return the number of days between two valid dates, or to print the next valid date after a given one."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nbool isLeap(int year) {\n    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;\n}\n\nint daysInMonth(int month, int year) {\n    if (month == 2) {\n        return isLeap(year) ? 29 : 28;\n    } else if (month == 4 || month == 6 || month == 9 || month == 11) {\n        return 30;\n    }\n    return 31;\n}\n\nbool isValidDate(int day, int month, int year) {\n    if (year < 1 || month < 1 || month > 12 || day < 1) {\n        return false;\n    }\n    return day <= daysInMonth(month, year);\n}\n\nint main() {\n    struct Test { int d, m, y; };\n    Test tests[] = {{29, 2, 2024}, {29, 2, 2100}, {29, 2, 2000},\n                    {31, 4, 2026}, {15, 8, 1947}, {0, 5, 2026}};\n\n    std::cout << std::boolalpha;\n    for (const Test& t : tests) {\n        std::cout << t.d << '/' << t.m << '/' << t.y << \" -> \"\n                  << isValidDate(t.d, t.m, t.y) << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "production-habits",
+      "title": "13. Habits That Keep Conditions Correct",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🧱",
+              "title": "Always Use Braces",
+              "text": "Even for one statement. It removes the dangling else and the misleading-indentation bug at the cost of two characters."
+            },
+            {
+              "icon": "📏",
+              "title": "Test the Boundaries",
+              "text": "For every condition, try the value exactly at the limit, one below and one above. That is where > versus >= bugs live."
+            },
+            {
+              "icon": "🚪",
+              "title": "Reject Early",
+              "text": "Use guard clauses for invalid input and keep the main path flat. Each rule sits next to its message."
+            },
+            {
+              "icon": "🚨",
+              "title": "Compile with -Wall -Wextra",
+              "text": "Warnings about parentheses, empty bodies, signedness and indentation are all about conditions. Read them."
+            },
+            {
+              "icon": "🎯",
+              "title": "Never == on Floating Point",
+              "text": "Compare with a tolerance and use std::isnan for NaN. 0.1 + 0.2 == 0.3 is false."
+            },
+            {
+              "icon": "⚖️",
+              "title": "Watch Signed and Unsigned",
+              "text": "Do not mix int with size() in a comparison. Use std::size_t, or check the sign explicitly first."
+            },
+            {
+              "icon": "🧮",
+              "title": "Parenthesize Mixed && and ||",
+              "text": "Do not rely on precedence. (a || b) && c states your intention; the unparenthesised form states the compiler's."
+            },
+            {
+              "icon": "🏷️",
+              "title": "Name Complex Conditions",
+              "text": "bool isEligible = age >= 18 && isCitizen; documents the rule and lets you reuse it."
+            },
+            {
+              "icon": "🔭",
+              "title": "Limit Scope with if-Initializers",
+              "text": "From C++17, if (auto it = m.find(k); it != m.end()) keeps the lookup variable inside the decision it serves."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Conditional statements look too easy to be asked about, which is exactly why interviewers use them: a candidate who understands short-circuiting, the dangling <code>else</code> and floating-point comparison shows careful thinking in a few lines. Expect these in written aptitude tests, where a small code snippet asks 'what is the output', and in first-round screens, where the question is usually a leap year, a grade calculator or FizzBuzz."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between a chain of else-if and a series of separate if statements?",
+              "a": "In an else-if chain the conditions are tested in order and only the first true branch runs; the rest are skipped. Separate if statements are each evaluated independently, so several can run. Use else-if when the cases are mutually exclusive, such as grades, and separate ifs when independent rules can all apply.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does if (x = 5) do?",
+              "a": "It assigns 5 to x and then tests the value of the assignment expression, which is 5 and therefore true, so the branch always runs and x is overwritten. It compiles, but GCC with -Wall warns: suggest parentheses around assignment used as truth value. The intended comparison is x == 5.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is short-circuit evaluation, and why does it matter?",
+              "a": "For && the right operand is evaluated only when the left is true; for || only when the left is false. It saves work, but more importantly it lets one test guard another: ptr != nullptr && ptr->ready() never dereferences a null pointer, and d != 0 && n / d > 2 never divides by zero. Side effects in the right operand may therefore not happen.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What is the dangling else problem, and how does C++ resolve it?",
+              "a": "When nested ifs have no braces and there are fewer else branches than ifs, it is ambiguous which if an else belongs to. C++ attaches the else to the nearest unmatched if, regardless of indentation. The fix is to use braces to state the intended structure; GCC warns with -Wdangling-else.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why does 0.1 + 0.2 == 0.3 evaluate to false in C++?",
+              "a": "Neither 0.1 nor 0.2 has an exact binary representation, so the sum is 0.30000000000000004 as a double, which differs from the double nearest to 0.3. Compare floating-point numbers with a tolerance, for example std::fabs(a - b) < 1e-9, scaled to the magnitude of the values. NaN compares unequal to everything, itself included, so use std::isnan.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is the output of: int i = -1; unsigned u = 1; std::cout << (i < u);",
+              "a": "It prints 0. In a comparison between int and unsigned int the signed operand is converted to unsigned, so -1 becomes 4294967295 on a platform with 32-bit int, which is larger than 1. GCC warns with -Wsign-compare. Use matching types, or check for negative values first.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. When would you use the ternary operator instead of if-else?",
+              "a": "When choosing a value in a single expression, particularly in an initialization: int larger = (a > b) ? a : b. It is an expression with a value, while if-else is a statement. Avoid nesting and avoid it when branches need several statements. If the branches have different types, the result has their common type.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What is an if statement with an initializer?",
+              "a": "Since C++17, if (init; condition) lets you declare a variable that is scoped to the if and all of its else branches, for example if (auto it = m.find(k); it != m.end()). It prevents the variable from leaking into the surrounding scope and keeps a lookup and its test together.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. What does if (x == 1 || 2) do, and how do you fix it?",
+              "a": "It is parsed as (x == 1) || 2. Since 2 is non-zero, and therefore true, the whole condition is always true, whatever x is. Write if (x == 1 || x == 2), or use a switch statement when testing one variable against several values.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? int x = 5; if (x > 3) if (x > 10) std::cout << \"A\"; else std::cout << \"B\";",
+              "a": "It prints B. The else belongs to the nearest if, which is if (x > 10). The outer condition x > 3 is true, the inner x > 10 is false, so the else of the inner if runs. Adding braces makes this structure visible.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What does this print? int y = 3; if (y = 0) std::cout << \"yes\"; else std::cout << \"no\"; std::cout << y;",
+              "a": "It prints no0. The condition assigns 0 to y and then tests the value 0, which is false, so the else branch runs, and y has been overwritten with 0.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? int n = 0; bool ok = (n != 0) && (++n > 0); std::cout << ok << n;",
+              "a": "It prints 00. The left operand n != 0 is false, so && short-circuits and ++n is never evaluated. ok is false (0) and n is still 0.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Why is if (0 <= x <= 100) wrong, and what does it return for x = 500?",
+              "a": "It is evaluated as (0 <= x) <= 100. The first comparison gives true, which converts to 1, and 1 <= 100 is true, so the condition is true for x = 500, and for every x that is zero or more. Write 0 <= x && x <= 100.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Rewrite as guard clauses: a function withdraw(balance, amount) that succeeds only if amount is positive, is a multiple of 100, and does not exceed the balance, using nested ifs.",
+              "a": "Test each failure first and return at once: if (amount <= 0) return \"invalid amount\"; if (amount % 100 != 0) return \"multiples of 100 only\"; if (amount > balance) return \"insufficient balance\"; and after the three guards, perform the withdrawal and return \"ok\". The main path is flat, and each rule sits beside its message instead of at the bottom of a pyramid of else branches.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Which of the years 1900, 2000, 2024 and 2100 are leap years, and why?",
+              "a": "2000 and 2024. 2024 is divisible by 4 but not by 100. 2000 is divisible by 400, which overrides the century exception. 1900 and 2100 are divisible by 100 but not by 400, so they are not leap years. The condition is (y % 4 == 0 && y % 100 != 0) || y % 400 == 0.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What is printed? float f = 0.1f; std::cout << (f == 0.1) << (f == 0.1f);",
+              "a": "It prints 01. In f == 0.1 the float is promoted to double, and the float closest to 0.1 differs from the double closest to 0.1, so the result is false (0). In f == 0.1f both sides are the same float value, so it is true (1).",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>if</code> statement is small, but every program you write will depend on it hundreds of times. Know how a condition becomes a <code>bool</code>, remember that an <code>else-if</code> chain stops at the first match, and treat every boundary as a place where a bug might live. Write braces, parenthesise mixed operators, compare floating-point numbers with a tolerance, keep signed and unsigned apart, and reject bad input early with guard clauses. Let the compiler's warnings do the second reading of your conditions, because they are right far more often than they are noise."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "if / else if / else",
+              "✅ Tests run top to bottom; only the first true branch executes"
+            ],
+            [
+              "Conditions",
+              "✅ Zero, nullptr and false are false; everything else is true"
+            ],
+            [
+              "= versus ==",
+              "✅ if (x = 5) assigns; compile with -Wall to catch it"
+            ],
+            [
+              "&& and ||",
+              "✅ Short-circuit; && binds tighter than ||; add parentheses"
+            ],
+            [
+              "Dangling else",
+              "✅ else attaches to the nearest if; always use braces"
+            ],
+            [
+              "Comparisons",
+              "✅ Tolerance for floats, matching signedness, 0 <= x && x <= 100 for ranges"
+            ],
+            [
+              "Ternary",
+              "✅ An expression for choosing a value; avoid nesting"
+            ],
+            [
+              "C++17 features",
+              "✅ if with initializer, if constexpr"
+            ],
+            [
+              "Guard clauses",
+              "✅ Reject invalid cases first and keep the main path flat"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small program that reads a mobile number, an age and a bill amount, validates each with guard clauses, and then applies discount slabs with an <code>else if</code> chain. Test it with the boundary values of every rule: exactly 18, exactly the slab limit, one below and one above. Then break it on purpose: change a <code>&gt;=</code> to <code>&gt;</code>, drop a brace, write <code>=</code> for <code>==</code>, and watch which of those the compiler warns about and which it does not. In the next chapter we move to <code>switch</code>, the neater alternative when one value is compared against many constants."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between if and if-else in C++?",
+        "a": "A plain if runs its statement only when the condition is true and does nothing otherwise. An if-else adds a second statement that runs when the condition is false, so exactly one of the two paths executes. An else-if chain extends this to several mutually exclusive paths."
+      },
+      {
+        "q": "Can I write an if statement without curly braces?",
+        "a": "Yes, when the body is a single statement, but it is risky. A second statement added later looks as if it is inside the if and is not, and nested ifs without braces create the dangling else problem. Most style guides require braces always."
+      },
+      {
+        "q": "Why does if (x = 5) compile and always run?",
+        "a": "Assignment is an expression whose value is the assigned value. After x = 5 the condition is the number 5, which converts to true. The code is legal, so the compiler accepts it, but most compilers warn when you compile with -Wall. The intended test is x == 5."
+      },
+      {
+        "q": "Is there an elif in C++?",
+        "a": "No. C++ has no separate keyword: else if is simply an else whose body is another if statement. This also explains why else attaches to the nearest if and why long else-if chains can be written without extra braces."
+      },
+      {
+        "q": "When should I use switch instead of if-else?",
+        "a": "When you compare one integer, character or enumeration value against several constants. A switch states that intention directly and compilers can often turn it into a jump table. Use if-else for ranges (marks between 60 and 74), for floating-point values, strings, and conditions that combine several variables."
+      },
+      {
+        "q": "Does the order of conditions in an else-if chain matter?",
+        "a": "Yes, in two ways. Correctness: because the first true condition wins, a broad test placed early hides the narrower tests below it. Efficiency: if one case is far more common than the others, putting it first saves work, though that matters only in hot code and is secondary to clarity."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Memory Management",
+      "path": "/cpp/cpp-memory-management/"
+    },
+    "next": {
+      "label": "Next: C++ Switch →",
+      "path": "/cpp/cpp-switch/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Basic form",
+        "dd": "if (cond) { } else if (cond) { } else { }"
+      },
+      {
+        "dt": "Equality test",
+        "dd": "==  (not =)"
+      },
+      {
+        "dt": "Logical ops",
+        "dd": "&&   ||   !"
+      },
+      {
+        "dt": "Ternary",
+        "dd": "cond ? valueIfTrue : valueIfFalse"
+      },
+      {
+        "dt": "Range check",
+        "dd": "0 <= x && x <= 100"
+      },
+      {
+        "dt": "Float compare",
+        "dd": "std::fabs(a - b) < eps"
+      },
+      {
+        "dt": "If initializer",
+        "dd": "if (auto it = f(); it != end)  (C++17)"
+      },
+      {
+        "dt": "Catch bugs",
+        "dd": "-Wall -Wextra"
+      }
+    ],
+    "tags": [
+      "C++ If Else",
+      "else if Ladder",
+      "Conditional Statements",
+      "Ternary Operator",
+      "= vs ==",
+      "Short-Circuit Evaluation",
+      "Dangling Else",
+      "Floating Point Comparison",
+      "Signed vs Unsigned",
+      "if constexpr",
+      "if with Initializer",
+      "Guard Clauses",
+      "Leap Year Program",
+      "Date Validation",
+      "If Else Interview Questions"
+    ]
+  }
+}

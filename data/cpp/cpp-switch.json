@@ -1,0 +1,1114 @@
+{
+  "meta": {
+    "title": "C++ Switch Statement: case, break, default, Fall-Through and Common Bugs | Ashi Coder",
+    "description": "A practical guide to the C++ switch statement: allowed types, case labels, break and default, fall-through and [[fallthrough]], why strings are rejected and how to work around it, variable scope in cases, break inside loops, enum class with -Wswitch, C++17 switch initializers, C++20 using enum, and when to prefer if-else.",
+    "keywords": "c++ switch statement, switch case in c++, c++ switch break default, fall through c++, c++ switch string, switch quantity not an integer, jump to case label, c++ enum class switch, using enum c++20, [[fallthrough]], c++ switch vs if else, duplicate case value, c++ switch interview questions, c++ calculator program",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-switch/",
+    "ogTitle": "C++ Switch: case, break, Fall-Through and Common Bugs | Ashi Coder",
+    "ogDescription": "Learn how C++ switch really works: constant case labels, fall-through, enum switches and warnings, scope errors, break inside loops and the exact compiler messages you will meet.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-switch/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "19 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 4300
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Switch"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🎛️ C++ Switch",
+    "title": "C++ Switch — Choosing Among Constants Without Falling Through",
+    "subtitle": "The switch statement is the tidy way to pick one path out of many by comparing a single value with constants. This chapter explains how case labels really work, why a missing break causes fall-through, why strings are not allowed and what to do instead, how variables behave inside cases, and how enums, C++17 and C++20 features make switch code safer."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-05",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "19 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-switch",
+      "title": "1. What switch Is For",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <code>else if</code> chain can test anything: ranges, strings, several variables at once. But when you are comparing <strong>one value against a list of fixed constants</strong>, the chain repeats the variable on every line and hides the shape of the decision. The <code>switch</code> statement states that shape directly: evaluate one expression, jump to the matching <code>case</code> label, and run from there."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The general form is <code>switch (expression) { case constant: statements; break; ... default: statements; }</code>. Three rules explain almost everything about it. First, the expression must be of <strong>integral or enumeration type</strong>: <code>int</code>, <code>char</code>, <code>bool</code>, <code>long</code> and friends, or an <code>enum</code>. Second, every <code>case</code> label must be a <strong>compile-time constant</strong>, and no two may have the same value. Third, <code>case</code> labels are only <em>entry points</em>. Once execution has jumped to one, it keeps running downward through the following labels until it meets a <code>break</code>, a <code>return</code> or the closing brace. That third rule is the source of the statement's most famous bug."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is the review finding I would expect on any payment screen. The code handles three payment modes with a <code>switch</code>: UPI, card and net banking. The developer forgets the <code>break</code> after the card case, so a card payment also runs the net-banking handler, and the order is processed twice. Tests with UPI pass, the card test only checks that the payment succeeded, and the defect reaches production. Nothing in the language warns you unless you compile with the right flags, which is why section 3 and section 10 cover them."
+        }
+      ]
+    },
+    {
+      "sectionId": "basic-switch",
+      "title": "2. The Basic switch: case, break and default",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function below maps a day number to a name. Because every case ends in <code>return</code>, no <code>break</code> is needed; the function simply leaves. The <code>default</code> label catches every value that matches no case."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "day_name.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "std::string dayName(int day) {",
+            "    switch (day) {",
+            "        case 1: return \"Monday\";",
+            "        case 2: return \"Tuesday\";",
+            "        case 3: return \"Wednesday\";",
+            "        case 4: return \"Thursday\";",
+            "        case 5: return \"Friday\";",
+            "        case 6: return \"Saturday\";",
+            "        case 7: return \"Sunday\";",
+            "        default: return \"invalid day\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    int inputs[] = {1, 3, 7, 9};",
+            "    for (int d : inputs) {",
+            "        std::cout << d << \" -> \" << dayName(d) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 -> Monday",
+            "3 -> Wednesday",
+            "7 -> Sunday",
+            "9 -> invalid day"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "default is optional, and it can go anywhere",
+              "text": " — it runs when no case matches. Putting it last is the convention, and if it is not last you must remember that execution still falls through from it into the label below it."
+            },
+            {
+              "strong": "No match and no default",
+              "text": " — nothing happens and execution continues after the switch. For input data, that silent path is usually a bug; add a default that reports the unexpected value."
+            },
+            {
+              "strong": "The expression is evaluated once",
+              "text": " — switch (readValue()) calls the function one time, however many cases there are."
+            },
+            {
+              "strong": "Characters work too",
+              "text": " — case 'y': is just an integer constant. A char is promoted to int, and duplicate labels are detected after that conversion."
+            },
+            {
+              "strong": "Also allowed",
+              "text": " — a class type with a single non-explicit conversion to an integral or enumeration type. In practice you will almost always switch on int, char or an enum."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "fall-through",
+      "title": "3. Fall-Through: The Bug and the Feature",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Without a <code>break</code>, execution <strong>falls through</strong> into the next label, even though the next label's value did not match. Sometimes that is exactly what you want, and sometimes it is the bug from the introduction. The program below shows both behaviours, plus the C++17 attribute <code>[[fallthrough]]</code>, which tells the compiler and the reader that the missing <code>break</code> is deliberate."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "fall_through.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void withoutBreak(int n) {",
+            "    switch (n) {",
+            "        case 1: std::cout << \"one\\n\";",
+            "        case 2: std::cout << \"two\\n\";      // runs for n == 2 AND n == 1",
+            "        case 3: std::cout << \"three\\n\";    // runs for 1, 2 and 3",
+            "    }",
+            "}",
+            "",
+            "void grouped(char c) {",
+            "    switch (c) {                           // stacked labels: several values, one body",
+            "        case 'a': case 'e': case 'i': case 'o': case 'u':",
+            "            std::cout << c << \" is a vowel\\n\";",
+            "            break;",
+            "        default:",
+            "            std::cout << c << \" is something else\\n\";",
+            "    }",
+            "}",
+            "",
+            "void install(int level) {",
+            "    std::cout << \"level \" << level << \":\";",
+            "    switch (level) {",
+            "        case 3:",
+            "            std::cout << \" database\";",
+            "            [[fallthrough]];               // deliberate: level 3 includes everything below it",
+            "        case 2:",
+            "            std::cout << \" server\";",
+            "            [[fallthrough]];",
+            "        case 1:",
+            "            std::cout << \" client\";",
+            "            break;",
+            "        default:",
+            "            std::cout << \" nothing\";",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    withoutBreak(2);",
+            "    grouped('e');",
+            "    grouped('z');",
+            "    install(3);",
+            "    install(1);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "two",
+            "three",
+            "e is a vowel",
+            "z is something else",
+            "level 3: database server client",
+            "level 1: client"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In <code>withoutBreak(2)</code> the output includes <code>three</code> although 2 is not 3. Compare this with <code>grouped</code>: stacked labels such as <code>case 'a': case 'e':</code> contain no statements between them, so there is nothing to 'fall through'; they are just several names for one entry point, and this is the most common legitimate use. <code>install</code> is the rare case where a real fall-through expresses the logic, and <code>[[fallthrough]];</code> documents it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compile with <code>-Wextra</code> and GCC reports the accidental version: <code>this statement may fall through [-Wimplicit-fallthrough=]</code>. It stays silent for stacked labels and for statements marked <code>[[fallthrough]]</code>. For code that must compile under C++14 or earlier, a comment such as <code>// fall through</code> is recognised by GCC and by most reviewers, although the attribute is the portable and checked form."
+        }
+      ]
+    },
+    {
+      "sectionId": "allowed-types",
+      "title": "4. What You Can Switch On: Integers, Chars, Enums, Not Strings",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because a <code>switch</code> compiles to a jump on an integer, strings and floating-point numbers are rejected. GCC says <code>switch quantity not an integer</code> for both a <code>std::string</code> and a <code>double</code>. A <code>case</code> label must also be a constant, not a variable: <code>case k:</code> with a plain <code>int k</code> gives <code>the value of 'k' is not usable in a constant expression</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The usual way around the string restriction is to convert the text <em>once</em> into an <code>enum class</code>, then switch on the enum. The conversion is one small function; the dispatch becomes type-safe, and the compiler can check that you handled every command."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "command_dispatch.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "enum class Command { Start, Stop, Status, Unknown };",
+            "",
+            "Command parse(const std::string& text) {",
+            "    if (text == \"start\")  return Command::Start;",
+            "    if (text == \"stop\")   return Command::Stop;",
+            "    if (text == \"status\") return Command::Status;",
+            "    return Command::Unknown;",
+            "}",
+            "",
+            "void run(const std::string& text) {",
+            "    switch (parse(text)) {",
+            "        case Command::Start:",
+            "            std::cout << \"starting service\\n\";",
+            "            break;",
+            "        case Command::Stop:",
+            "            std::cout << \"stopping service\\n\";",
+            "            break;",
+            "        case Command::Status:",
+            "            std::cout << \"service is running\\n\";",
+            "            break;",
+            "        case Command::Unknown:",
+            "            std::cout << \"unknown command: \" << text << '\\n';",
+            "            break;",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    std::string inputs[] = {\"start\", \"status\", \"restart\"};",
+            "    for (const std::string& s : inputs) {",
+            "        run(s);",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "starting service",
+            "service is running",
+            "unknown command: restart"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Many commands",
+              "text": " — if there are dozens of string commands, a std::unordered_map<std::string, std::function<void()>> is usually a better fit than any chain or switch."
+            },
+            {
+              "strong": "Ranges",
+              "text": " — standard C++ has no case 1 ... 5. GCC and Clang accept it as an extension, but with -Wpedantic GCC warns: range expressions in switch statements are non-standard. Write the labels out, or reduce the value first (section 5)."
+            },
+            {
+              "strong": "Floating point",
+              "text": " — never switch on a double. Compare ranges with if-else, or convert to an integer category first."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "grouping-and-ranges",
+      "title": "5. Grouping Cases and Faking Ranges",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>switch</code> cannot say 'between 60 and 69', but you can often <strong>reduce the value to a smaller integer</strong> so that each range becomes one label. Dividing marks by 10 maps 90 to 99 onto 9, 80 to 89 onto 8, and so on; stacked labels handle the special case of exactly 100, which divides to 10."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "marks_grade.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "char gradeFor(int marks) {",
+            "    if (marks < 0 || marks > 100) {",
+            "        return '?';                          // validate first, so the switch sees clean data",
+            "    }",
+            "    switch (marks / 10) {",
+            "        case 10:",
+            "        case 9:  return 'A';",
+            "        case 8:  return 'B';",
+            "        case 7:  return 'C';",
+            "        case 6:  return 'D';",
+            "        default: return 'F';",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    int tests[] = {100, 95, 89, 70, 65, 12, 140};",
+            "    for (int m : tests) {",
+            "        std::cout << m << \" -> \" << gradeFor(m) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "100 -> A",
+            "95 -> A",
+            "89 -> B",
+            "70 -> C",
+            "65 -> D",
+            "12 -> F",
+            "140 -> ?"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This trick works because the ranges are the same width and line up with the divisor. Do <em>not</em> force it onto irregular ranges such as 0 to 17, 18 to 59 and 60 and above; there an <code>else if</code> chain is clearer and cannot be wrong at the edges. A rule of thumb: if you must do arithmetic on the value just to make a <code>switch</code> possible, and the arithmetic is not obviously right, switch back to <code>if</code>."
+        }
+      ]
+    },
+    {
+      "sectionId": "case-scope",
+      "title": "6. Variables Inside case: Scope and the Jump Error",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "All the <code>case</code> labels of a switch share <strong>one block</strong>. A variable declared with an initializer in one case is therefore still in scope in the next, but jumping to that next label would skip the initialization. C++ forbids that, and GCC reports it like this: <code>error: jump to case label</code>, followed by the note <code>crosses initialization of 'int y'</code>. The fix is to give each case that needs variables its own braces."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "case_scope.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "void describe(int code) {",
+            "    switch (code) {",
+            "        case 1: {                                   // own scope: msg exists only here",
+            "            std::string msg = \"created\";",
+            "            std::cout << code << \": \" << msg << '\\n';",
+            "            break;",
+            "        }",
+            "        case 2: {",
+            "            std::string msg = \"accepted\";           // same name, separate scope: no clash",
+            "            std::cout << code << \": \" << msg << '\\n';",
+            "            break;",
+            "        }",
+            "        default:",
+            "            std::cout << code << \": unknown\\n\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    describe(1);",
+            "    describe(2);",
+            "    describe(9);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1: created",
+            "2: accepted",
+            "9: unknown"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Variables <em>without</em> an initializer of a trivial type, such as <code>int y;</code>, are allowed because nothing is skipped, but reading them in another case reads garbage. Declaring the variable before the <code>switch</code> works as well. The braces version is preferable because it keeps each case self-contained, which also makes it easy to move a long case body into its own function when it grows."
+        }
+      ]
+    },
+    {
+      "sectionId": "switch-and-loops",
+      "title": "7. switch Inside a Loop: break Does Not Mean What You Think",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The keyword <code>break</code> leaves the <strong>innermost</strong> enclosing <code>switch</code> or loop. Inside a <code>switch</code> that sits inside a <code>for</code>, a <code>break</code> therefore ends the <code>switch</code> and the loop carries on. <code>continue</code> is different: it does not belong to <code>switch</code> at all, so it applies to the enclosing loop. Mixing them up is the classic source of 'my menu loop never exits'."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "switch_in_loop.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    for (int i = 1; i <= 5; ++i) {",
+            "        switch (i) {",
+            "            case 2:",
+            "                continue;                 // goes straight to the next loop iteration",
+            "            case 4:",
+            "                break;                    // leaves only the switch",
+            "            default:",
+            "                std::cout << \"default \" << i << '\\n';",
+            "        }",
+            "        std::cout << \"after switch \" << i << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "default 1",
+            "after switch 1",
+            "default 3",
+            "after switch 3",
+            "after switch 4",
+            "default 5",
+            "after switch 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For i = 2 nothing is printed at all, because <code>continue</code> skipped the rest of the loop body, including the line after the switch. For i = 4 the <code>break</code> left the switch, and the line after it still ran. To leave a loop from inside a switch, use a <code>return</code>, set a flag that the loop condition tests (<code>running = false;</code>), or, in the rare deeply nested case, a <code>goto</code> to a label after the loop."
+        }
+      ]
+    },
+    {
+      "sectionId": "enums-and-modern",
+      "title": "8. Enums, Warnings and Modern switch",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>switch</code> over an <code>enum</code> gets a valuable check for free: if you add a new enumerator and forget to handle it, GCC and Clang warn with <code>-Wswitch</code> (part of <code>-Wall</code>): <code>enumeration value 'B' not handled in switch [-Wswitch]</code>. There is one catch. <strong>Adding a <code>default</code> label switches that warning off</strong>, because the compiler assumes you meant 'everything else'. So for an enum that you expect to grow, list every enumerator and leave out the <code>default</code>; handle unexpected values after the switch."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two modern features make the statement tidier. C++17 lets a <code>switch</code> have an initializer, like <code>if</code>: <code>switch (init; value)</code>. C++20 adds <code>using enum</code>, which brings the enumerators of an <code>enum class</code> into scope so that you do not repeat the prefix on every label. This program needs <code>-std=c++20</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "modern_switch.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "enum class Light { Red, Yellow, Green };",
+            "",
+            "const char* action(Light light) {",
+            "    switch (light) {",
+            "        using enum Light;                        // C++20: write Red instead of Light::Red",
+            "        case Red:    return \"stop\";",
+            "        case Yellow: return \"slow down\";",
+            "        case Green:  return \"go\";",
+            "    }",
+            "    return \"unknown\";                            // only reachable with an invalid enum value",
+            "}",
+            "",
+            "int httpStatus() { return 404; }",
+            "",
+            "int main() {",
+            "    std::cout << action(Light::Red) << \", \" << action(Light::Green) << '\\n';",
+            "",
+            "    switch (int code = httpStatus(); code / 100) {   // C++17: declare and switch in one line",
+            "        case 2:",
+            "            std::cout << code << \" -> success\\n\";",
+            "            break;",
+            "        case 4:",
+            "            std::cout << code << \" -> client error\\n\";",
+            "            break;",
+            "        case 5:",
+            "            std::cout << code << \" -> server error\\n\";",
+            "            break;",
+            "        default:",
+            "            std::cout << code << \" -> other\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "stop, go",
+            "404 -> client error"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Since",
+            "Practical note"
+          ],
+          "rows": [
+            [
+              "enum class",
+              "C++11",
+              "Scoped enumerators, no implicit conversion to int; switch works on them directly."
+            ],
+            [
+              "[[fallthrough]];",
+              "C++17",
+              "Marks an intentional fall-through; silences -Wimplicit-fallthrough."
+            ],
+            [
+              "switch (init; value)",
+              "C++17",
+              "Compile with -std=c++17 or newer. The variable is scoped to the switch."
+            ],
+            [
+              "using enum",
+              "C++20",
+              "Needs GCC 11, Clang 13 or a recent MSVC; check your toolchain before relying on it."
+            ],
+            [
+              "[[likely]] / [[unlikely]] on a case",
+              "C++20",
+              "A hint for the optimizer. Use only after profiling."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "switch-vs-if",
+      "title": "9. switch or if-else? How to Choose",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Better choice",
+            "Why"
+          ],
+          "rows": [
+            [
+              "One integer, char or enum compared with several constants",
+              "switch",
+              "States the shape of the decision; the compiler can check for duplicates and missing enumerators."
+            ],
+            [
+              "Ranges such as 60 to 74",
+              "if-else",
+              "A switch has no ranges; faking them with arithmetic is fragile."
+            ],
+            [
+              "Strings or floating-point numbers",
+              "if-else, or convert to an enum first",
+              "A switch accepts only integral and enumeration types."
+            ],
+            [
+              "Conditions that mix several variables",
+              "if-else",
+              "A switch tests exactly one value."
+            ],
+            [
+              "Many cases that simply map a value to another value",
+              "A lookup table (std::array, std::map)",
+              "Data is easier to extend than code; no branching to maintain."
+            ],
+            [
+              "Behaviour that depends on an object's type",
+              "Virtual functions or std::visit",
+              "Adding a type should not require editing a central switch."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Do not choose <code>switch</code> for speed. For dense case values compilers commonly generate a <strong>jump table</strong>, a single indexed jump, and for sparse values they may use a binary search or a chain of comparisons; modern optimizers also transform plain <code>if-else</code> chains in similar ways. That is an implementation detail and differs between compilers and optimization levels. Choose the form that makes the logic obvious, and measure with a profiler before believing a performance claim in either direction."
+        }
+      ]
+    },
+    {
+      "sectionId": "compiler-messages",
+      "title": "10. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Message (GCC wording)",
+            "Typical cause",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "error: duplicate case value",
+              "Two case labels with the same value, including after char-to-int conversion",
+              "Remove or merge the duplicate label."
+            ],
+            [
+              "error: jump to case label  (note: crosses initialization of 'int y')",
+              "A variable with an initializer declared directly inside a case",
+              "Wrap that case body in braces."
+            ],
+            [
+              "error: switch quantity not an integer",
+              "switch on a std::string, double or float",
+              "Convert to an enum or integer first, or use if-else."
+            ],
+            [
+              "error: the value of 'k' is not usable in a constant expression",
+              "A case label that is a variable",
+              "Use a literal, an enumerator or a constexpr constant."
+            ],
+            [
+              "error: multiple default labels in one switch",
+              "Two default: labels",
+              "Keep exactly one."
+            ],
+            [
+              "error: case label '1' not within a switch statement",
+              "A case outside the switch, often from a misplaced brace",
+              "Check the braces around the switch body."
+            ],
+            [
+              "error: break statement not within loop or switch",
+              "break used inside an if that is not in a loop or switch",
+              "Use return, or restructure the logic."
+            ],
+            [
+              "warning: this statement may fall through [-Wimplicit-fallthrough=]",
+              "A case without break, return or [[fallthrough]]",
+              "Add break, or [[fallthrough]]; if it was deliberate."
+            ],
+            [
+              "warning: enumeration value 'B' not handled in switch [-Wswitch]",
+              "A new or forgotten enumerator, and no default label",
+              "Add a case for it."
+            ],
+            [
+              "warning: range expressions in switch statements are non-standard [-Wpedantic]",
+              "case 1 ... 5 (a GNU extension)",
+              "List the values, or use if-else."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most of the dangerous switch bugs, the missing <code>break</code> and the unhandled enumerator, are only <em>warnings</em>, and some are silent unless you ask for them. Build every practice program with <code>-Wall -Wextra</code>, and let your continuous integration fail on new warnings."
+        }
+      ]
+    },
+    {
+      "sectionId": "try-it-yourself",
+      "title": "11. Try It Yourself: A Four-Function Calculator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A calculator is the classic first <code>switch</code> program, and it exercises most of this chapter: a <code>char</code> as the switch value, stacked labels (two spellings for multiplication), a guard against division by zero inside a case, an unknown-operator <code>default</code>, and <code>return</code> instead of <code>break</code>. Predict each line, especially the integer division of a negative number."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "calculator.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "std::string calculate(long long a, char op, long long b) {",
+            "    switch (op) {",
+            "        case '+':",
+            "            return std::to_string(a + b);",
+            "        case '-':",
+            "            return std::to_string(a - b);",
+            "        case '*':",
+            "        case 'x':                                   // two spellings, one operation",
+            "            return std::to_string(a * b);",
+            "        case '/':",
+            "            if (b == 0) {",
+            "                return \"error: division by zero\";",
+            "            }",
+            "            return std::to_string(a / b);",
+            "        case '%':",
+            "            if (b == 0) {",
+            "                return \"error: division by zero\";",
+            "            }",
+            "            return std::to_string(a % b);",
+            "        default:",
+            "            return std::string(\"error: unknown operator '\") + op + \"'\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    struct Test { long long a; char op; long long b; };",
+            "    Test tests[] = {{12, '+', 5}, {12, 'x', 5}, {12, '/', 0},",
+            "                    {17, '%', 5}, {-7, '/', 2}, {7, '^', 2}};",
+            "",
+            "    for (const Test& t : tests) {",
+            "        std::cout << t.a << ' ' << t.op << ' ' << t.b << \" = \"",
+            "                  << calculate(t.a, t.op, t.b) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "12 + 5 = 17",
+            "12 x 5 = 60",
+            "12 / 0 = error: division by zero",
+            "17 % 5 = 2",
+            "-7 / 2 = -3",
+            "7 ^ 2 = error: unknown operator '^'"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The line <code>-7 / 2 = -3</code> surprises many beginners: integer division in C++ <strong>truncates toward zero</strong> (since C++11 this is guaranteed), so -3.5 becomes -3, not -4. The remainder operator follows the same rule, so <code>-7 % 2</code> is -1. As extensions, add <code>'^'</code> for integer powers, or read the expression from the user with <code>std::cin &gt;&gt; a &gt;&gt; op &gt;&gt; b</code> and loop until the user types <code>q</code>, remembering what <code>break</code> does inside a switch inside a loop."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nstd::string calculate(long long a, char op, long long b) {\n    switch (op) {\n        case '+':\n            return std::to_string(a + b);\n        case '-':\n            return std::to_string(a - b);\n        case '*':\n        case 'x':                                   // two spellings, one operation\n            return std::to_string(a * b);\n        case '/':\n            if (b == 0) {\n                return \"error: division by zero\";\n            }\n            return std::to_string(a / b);\n        case '%':\n            if (b == 0) {\n                return \"error: division by zero\";\n            }\n            return std::to_string(a % b);\n        default:\n            return std::string(\"error: unknown operator '\") + op + \"'\";\n    }\n}\n\nint main() {\n    struct Test { long long a; char op; long long b; };\n    Test tests[] = {{12, '+', 5}, {12, 'x', 5}, {12, '/', 0},\n                    {17, '%', 5}, {-7, '/', 2}, {7, '^', 2}};\n\n    for (const Test& t : tests) {\n        std::cout << t.a << ' ' << t.op << ' ' << t.b << \" = \"\n                  << calculate(t.a, t.op, t.b) << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "production-habits",
+      "title": "12. Habits That Keep switch Statements Safe",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🛑",
+              "title": "End Every Case Deliberately",
+              "text": "Finish each case with break, return, continue or [[fallthrough]];. A case that just stops is a case a reviewer must question."
+            },
+            {
+              "icon": "📣",
+              "title": "Compile with -Wextra",
+              "text": "It enables -Wimplicit-fallthrough. Together with -Wall (-Wswitch) it catches the two classic switch bugs."
+            },
+            {
+              "icon": "🧬",
+              "title": "Prefer enum class",
+              "text": "Switching on an enum lets the compiler check completeness. Switching on raw integers gives it nothing to check."
+            },
+            {
+              "icon": "🚫",
+              "title": "No default on Growing Enums",
+              "text": "A default hides -Wswitch. List every enumerator, and handle the impossible case after the switch."
+            },
+            {
+              "icon": "🧳",
+              "title": "Braces for Cases with Variables",
+              "text": "Give each case that declares a variable its own scope. It prevents the jump error and keeps cases independent."
+            },
+            {
+              "icon": "📦",
+              "title": "Keep Cases Short",
+              "text": "If a case body is more than a few lines, move it to a function and call it. The switch then reads like a table of contents."
+            },
+            {
+              "icon": "🔁",
+              "title": "Remember break in Loops",
+              "text": "Inside a loop, break ends the switch, not the loop. Use return or a flag to exit the loop."
+            },
+            {
+              "icon": "🧱",
+              "title": "Validate Before You Switch",
+              "text": "Check ranges and invalid input first, as in the grade example, so the switch only sees values it was designed for."
+            },
+            {
+              "icon": "🔭",
+              "title": "Know When Not to Switch",
+              "text": "Strings, ranges and multi-variable conditions belong to if-else. Large value-to-value mappings belong in a table."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>switch</code> statement is a favourite for 'predict the output' questions in written tests, because a few lines hide fall-through, a misplaced <code>default</code> or a <code>break</code> inside a loop. Interviewers also ask why it rejects strings. Trace the code by hand, label by label, and say out loud where execution enters and where it stops."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the switch statement, and which types can it use?",
+              "a": "switch selects one of several code paths by comparing a single expression with constant case labels. The expression must be of integral or enumeration type (int, char, bool, long, enum and so on), or a class type convertible to one of these. Strings, floating-point numbers and non-constant labels are not allowed.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What happens if you omit break in a case?",
+              "a": "Execution falls through into the next case label and keeps running its statements, regardless of whether that label matches, until a break, a return or the end of the switch. This is sometimes used on purpose (stacked labels, or [[fallthrough]]) but is more often a bug. GCC reports it with -Wimplicit-fallthrough, enabled by -Wextra.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why can't a switch use a std::string or a double? How do you work around it?",
+              "a": "A switch is compiled as a jump on an integer value, so its expression and labels must be integral constants; GCC says: switch quantity not an integer. For strings, convert to an enum once with a parse function and switch on the enum, or use if-else or a map from string to handler. For floating point, compare ranges with if-else.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Is the default label mandatory? Can it appear in the middle?",
+              "a": "It is optional. It can appear anywhere among the labels; it executes only when no case matches. If it is not the last label and has no break, execution falls through from it into the label below. The convention is to put it last.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why does declaring and initializing a variable inside a case give 'jump to case label'?",
+              "a": "All labels share one scope, so jumping to a later label would bypass the initialization of a variable that is still in scope there. The standard forbids it for variables with initializers. Wrap the case body in braces so that the variable's scope ends before the next label, or declare the variable before the switch.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. When should you prefer switch over if-else?",
+              "a": "When one integral or enumeration value is compared with several constants. It communicates the structure, rejects duplicate labels at compile time and, for enums, lets the compiler warn about missing enumerators. Prefer if-else for ranges, strings, floating-point values and conditions involving several variables.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Can two case labels have the same value, or can a label be a variable?",
+              "a": "No to both. Labels must be unique constant expressions, evaluated at compile time. A duplicate gives error: duplicate case value, and a non-constant variable gives error: the value of 'k' is not usable in a constant expression. A constexpr variable or an enumerator is fine.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Inside a for loop, a switch case executes break. Does the loop stop?",
+              "a": "No. break leaves only the innermost switch or loop, which here is the switch, and the loop continues with the statements after it. continue, in contrast, is not valid for the switch and applies to the loop. To leave the loop from inside the switch use return, a flag in the loop condition, or goto.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. Why does adding a default label to an enum switch sometimes make code worse?",
+              "a": "With no default, the compiler warns (-Wswitch) when an enumerator is not handled, so adding a new enumerator points you to every switch that needs updating. A default label suppresses that warning, and the new value silently takes the default path. For enums that will grow, list all enumerators and deal with unexpected values after the switch.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? switch (2) { case 1: std::cout << \"A\"; case 2: std::cout << \"B\"; case 3: std::cout << \"C\"; }",
+              "a": "It prints BC. Execution enters at case 2, prints B, and with no break falls through into case 3 and prints C. Case 1 is never reached.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What does this print? switch (5) { default: std::cout << \"D\"; case 1: std::cout << \"1\"; break; }",
+              "a": "It prints D1. No case matches 5, so the switch jumps to default and prints D. The default label has no break, so execution falls through into case 1, prints 1 and stops at the break. The order of the labels matters even for default.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Will this compile? std::string name = \"Ravi\"; switch (name) { case \"Ravi\": break; } Explain, and give a fix.",
+              "a": "No. GCC reports switch quantity not an integer, because a switch needs an integral or enumeration type and string literals are not integer constants. Fix it with if (name == \"Ravi\") { ... }, or map the string to an enum class value with a parse function and switch on that.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Write a grade function with a switch: A for 90 and above, B for 80 to 89, C for 70 to 79, D for 60 to 69, F otherwise (marks are 0 to 100).",
+              "a": "Switch on marks / 10: case 10: case 9: return 'A'; case 8: return 'B'; case 7: return 'C'; case 6: return 'D'; default: return 'F';. The label 10 covers exactly 100, and the integer division maps each band of ten onto one label. Validate marks < 0 or > 100 before the switch.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why does this fail, and how do you fix it? switch (x) { case 1: int y = 5; std::cout << y; break; case 2: break; }",
+              "a": "GCC reports error: jump to case label (crosses initialization of 'int y'). Case 2 is in the same scope as y, but jumping to it would skip the initialization. Put braces around the body of case 1, case 1: { int y = 5; std::cout << y; break; }, or declare y before the switch.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. What is printed? for (int i = 0; i < 3; ++i) { switch (i) { case 1: break; default: std::cout << i; } }",
+              "a": "It prints 02. For i = 0 and i = 2 the default branch prints the value. For i = 1 the break leaves the switch only, so the loop continues with i = 2. The break does not end the loop.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. What is the final value of n? int n = 3; switch (n) { case 1: n += 1; case 3: n += 10; case 4: n += 100; break; case 5: n += 1000; }",
+              "a": "113. Execution jumps to case 3 and adds 10 (13), falls through into case 4 and adds 100 (113), then the break leaves the switch. Cases 1 and 5 are never executed.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>switch</code> statement is a precise tool for a narrow job: choosing among constant values of one integral or enumeration expression. Used there, it is clearer than an <code>else if</code> chain and, with an <code>enum class</code> and the right warnings, safer. Used outside it, with arithmetic tricks to fake ranges or string hacks, it becomes harder to read than the <code>if-else</code> it replaced. Keep the three mechanical rules in mind, constant labels, one shared scope and fall-through by default, and every strange output in a 'predict the result' question becomes traceable."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "What it switches on",
+              "✅ Integral or enumeration types only: int, char, bool, enum; never string or double"
+            ],
+            [
+              "case labels",
+              "✅ Unique compile-time constants; they are entry points, not separate blocks"
+            ],
+            [
+              "break",
+              "✅ Ends the switch; without it execution falls through to the next label"
+            ],
+            [
+              "Fall-through",
+              "✅ Stacked labels group values; [[fallthrough]]; marks the rare deliberate case"
+            ],
+            [
+              "default",
+              "✅ Optional, runs when nothing matches; omit it for enums that should be fully handled"
+            ],
+            [
+              "Variables in cases",
+              "✅ Wrap in braces to avoid 'jump to case label'"
+            ],
+            [
+              "Inside loops",
+              "✅ break leaves the switch, continue applies to the loop"
+            ],
+            [
+              "Modern switch",
+              "✅ C++17 initializer, C++20 using enum"
+            ],
+            [
+              "Choosing",
+              "✅ switch for one-value constants; if-else for ranges, strings and mixed conditions"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Build a small text-menu program: an <code>enum class Choice</code>, a <code>parse</code> function that turns the typed word into a <code>Choice</code>, a loop that runs until the user selects 'quit', and a <code>switch</code> with one function call per case. Compile it with <code>-Wall -Wextra</code>, add a new enumerator, and watch the compiler tell you which switch needs updating. Then remove a <code>break</code> on purpose and see which warning appears. In the next chapter we move to loops, where repeating this decision again and again is the whole point."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can I use a string in a C++ switch statement?",
+        "a": "Not directly. A switch accepts only integral and enumeration types, so a std::string gives the error 'switch quantity not an integer'. Convert the string to an enum class with a small parse function and switch on that, use an if-else chain, or look the string up in a std::unordered_map of handlers."
+      },
+      {
+        "q": "Is break required in the last case or in default?",
+        "a": "No, because execution leaves the switch at its closing brace anyway. Many teams still write it so that adding a new case below later does not turn the old last case into an accidental fall-through."
+      },
+      {
+        "q": "Can a switch handle a range such as 1 to 5?",
+        "a": "Not in standard C++. GCC and Clang accept case 1 ... 5 as an extension, and GCC warns about it under -Wpedantic. The portable options are to list the labels, stack them as case 1: case 2: ..., reduce the value first (marks / 10), or use if-else."
+      },
+      {
+        "q": "Which is faster, switch or if-else?",
+        "a": "There is no general answer. Compilers can compile a dense switch to a jump table and a sparse one to a binary search or comparisons, and they can optimize if-else chains in similar ways. The result depends on the compiler, the optimization level and the data. Choose for readability and profile before optimizing."
+      },
+      {
+        "q": "Can I switch on an enum class?",
+        "a": "Yes, and it is a good practice. Use the scoped enumerators as labels (case Color::Red:), or in C++20 write using enum Color; inside the switch. If you leave out default, the compiler warns when an enumerator is not handled."
+      },
+      {
+        "q": "What does [[fallthrough]] do?",
+        "a": "It is a C++17 attribute placed as a statement just before a case label, written [[fallthrough]];. It states that the previous case is meant to continue into the next one. It has no effect on the program's behaviour, but it silences the -Wimplicit-fallthrough warning and tells future readers the missing break is intentional."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ If...Else",
+      "path": "/cpp/cpp-if-else/"
+    },
+    "next": {
+      "label": "Next: C++ While Loop →",
+      "path": "/cpp/cpp-while-loop/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Syntax",
+        "dd": "switch (x) { case 1: ...; break; default: ...; }"
+      },
+      {
+        "dt": "Allowed types",
+        "dd": "int, char, bool, enum"
+      },
+      {
+        "dt": "Not allowed",
+        "dd": "std::string, float, double"
+      },
+      {
+        "dt": "Group values",
+        "dd": "case 'a': case 'e': ..."
+      },
+      {
+        "dt": "Deliberate fall-through",
+        "dd": "[[fallthrough]];  (C++17)"
+      },
+      {
+        "dt": "Variables in a case",
+        "dd": "case 1: { int v = 0; ... }"
+      },
+      {
+        "dt": "Init statement",
+        "dd": "switch (int c = f(); c)  (C++17)"
+      },
+      {
+        "dt": "Catch bugs",
+        "dd": "-Wall -Wextra"
+      }
+    ],
+    "tags": [
+      "C++ Switch",
+      "case and default",
+      "break Statement",
+      "Fall-Through",
+      "[[fallthrough]]",
+      "switch on enum",
+      "enum class",
+      "using enum",
+      "switch vs if else",
+      "switch Scope Error",
+      "break in Loops",
+      "Calculator Program",
+      "Jump Table",
+      "-Wswitch",
+      "Switch Interview Questions"
+    ]
+  }
+}

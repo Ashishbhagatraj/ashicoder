@@ -65,17 +65,29 @@ import c_c_variables from '../data/c/c-variables.json';
 import c_c_void_pointer from '../data/c/c-void-pointer.json';
 import c_c_while_loop from '../data/c/c-while-loop.json';
 import c_c_wild_pointer from '../data/c/c-wild-pointer.json';
+import cpp_cpp_arrays from '../data/cpp/cpp-arrays.json';
+import cpp_cpp_booleans from '../data/cpp/cpp-booleans.json';
+import cpp_cpp_break_continue from '../data/cpp/cpp-break-continue.json';
 import cpp_cpp_comments from '../data/cpp/cpp-comments.json';
 import cpp_cpp_data_types from '../data/cpp/cpp-data-types.json';
+import cpp_cpp_do_while_loop from '../data/cpp/cpp-do-while-loop.json';
+import cpp_cpp_for_loop from '../data/cpp/cpp-for-loop.json';
+import cpp_cpp_goto_statement from '../data/cpp/cpp-goto-statement.json';
 import cpp_cpp_home from '../data/cpp/cpp-home.json';
+import cpp_cpp_if_else from '../data/cpp/cpp-if-else.json';
 import cpp_cpp_installation from '../data/cpp/cpp-installation.json';
 import cpp_cpp_intro from '../data/cpp/cpp-intro.json';
+import cpp_cpp_memory_management from '../data/cpp/cpp-memory-management.json';
 import cpp_cpp_operators from '../data/cpp/cpp-operators.json';
+import cpp_cpp_pointers from '../data/cpp/cpp-pointers.json';
+import cpp_cpp_references from '../data/cpp/cpp-references.json';
 import cpp_cpp_strings from '../data/cpp/cpp-strings.json';
+import cpp_cpp_switch from '../data/cpp/cpp-switch.json';
 import cpp_cpp_syntax from '../data/cpp/cpp-syntax.json';
 import cpp_cpp_type_casting from '../data/cpp/cpp-type-casting.json';
 import cpp_cpp_user_input from '../data/cpp/cpp-user-input.json';
 import cpp_cpp_variables from '../data/cpp/cpp-variables.json';
+import cpp_cpp_while_loop from '../data/cpp/cpp-while-loop.json';
 import css_css_home from '../data/css/css-home.json';
 import django_django_home from '../data/django/django-home.json';
 import go_go_home from '../data/go/go-home.json';
@@ -286,17 +298,29 @@ export const allTopicData: Record<string, any> = {
   "c/c-void-pointer": c_c_void_pointer,
   "c/c-while-loop": c_c_while_loop,
   "c/c-wild-pointer": c_c_wild_pointer,
+  "cpp/cpp-arrays": cpp_cpp_arrays,
+  "cpp/cpp-booleans": cpp_cpp_booleans,
+  "cpp/cpp-break-continue": cpp_cpp_break_continue,
   "cpp/cpp-comments": cpp_cpp_comments,
   "cpp/cpp-data-types": cpp_cpp_data_types,
+  "cpp/cpp-do-while-loop": cpp_cpp_do_while_loop,
+  "cpp/cpp-for-loop": cpp_cpp_for_loop,
+  "cpp/cpp-goto-statement": cpp_cpp_goto_statement,
   "cpp/cpp-home": cpp_cpp_home,
+  "cpp/cpp-if-else": cpp_cpp_if_else,
   "cpp/cpp-installation": cpp_cpp_installation,
   "cpp/cpp-intro": cpp_cpp_intro,
+  "cpp/cpp-memory-management": cpp_cpp_memory_management,
   "cpp/cpp-operators": cpp_cpp_operators,
+  "cpp/cpp-pointers": cpp_cpp_pointers,
+  "cpp/cpp-references": cpp_cpp_references,
   "cpp/cpp-strings": cpp_cpp_strings,
+  "cpp/cpp-switch": cpp_cpp_switch,
   "cpp/cpp-syntax": cpp_cpp_syntax,
   "cpp/cpp-type-casting": cpp_cpp_type_casting,
   "cpp/cpp-user-input": cpp_cpp_user_input,
   "cpp/cpp-variables": cpp_cpp_variables,
+  "cpp/cpp-while-loop": cpp_cpp_while_loop,
   "css/css-home": css_css_home,
   "django/django-home": django_django_home,
   "go/go-home": go_go_home,

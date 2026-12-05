@@ -1,0 +1,835 @@
+{
+  "meta": {
+    "title": "C++ While Loop: Syntax, Sentinel Input, break/continue and Common Traps | Ashi Coder",
+    "description": "A practical guide to the C++ while loop: how the condition is checked before every iteration, counter and sentinel loops, validating cin input, break and continue, digit and GCD algorithms, scanning strings with find, floating-point and unsigned traps, and the exact warnings and runtime failures you will meet.",
+    "keywords": "c++ while loop, while loop in c++, c++ infinite loop, while(true) break, c++ continue in while loop, while cin >> x, c++ input validation loop, c++ digit sum while loop, c++ gcd euclid while, c++ collatz, while vs for vs do while, c++ loop interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-while-loop/",
+    "ogTitle": "C++ While Loop: Conditions, Input Loops, break/continue and Traps | Ashi Coder",
+    "ogDescription": "Learn how the C++ while loop really executes: the condition-first rule, counter and sentinel loops, safe input validation, algorithms like digit sum and GCD, and the bugs that cause infinite loops.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-while-loop/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "16 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-05",
+    "schemaDateModified": "2026-12-05",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3800
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ While Loop" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔁 C++ While Loop",
+    "title": "C++ While Loop — Repeating Work Until the Condition Says Stop",
+    "subtitle": "The while loop is the simplest way to repeat code when you do not know in advance how many repetitions you need. This chapter explains exactly how it executes, how to use it for counters, user input, digits and text searching, and where it quietly goes wrong: infinite loops, floating-point drift and unsigned counters that never reach zero."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-05", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "16 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-loops",
+      "title": "1. Why Repetition Is the Reason Programs Are Useful",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A program that runs once from top to bottom is a calculator. The moment it can <strong>repeat</strong> a block of code, it can process a thousand records, wait for a valid answer, retry a failed request or work through a number digit by digit. The <code>while</code> loop is the most direct form of repetition in C++: it repeats a block <em>as long as a condition stays true</em>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reach for <code>while</code> when the number of repetitions is <strong>not known in advance</strong>: ask until the user types a valid value, read until the input ends, shrink a number until it reaches zero, keep searching until nothing more is found. When you do know the count up front, the <code>for</code> loop in the next chapter usually reads better."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A retry job I reviewed for an e-commerce client in Gurugram shows how small the mistake can be. The loop re-sent a failed payment request, but the line that incremented the attempt counter sat inside an <code>if</code> branch that only ran on success. On a sale night the gateway went down, the counter never moved, and the loop fired requests as fast as the CPU allowed until the gateway rate-limited the whole server. The fix was moving one line. The lesson is that a while loop's <strong>condition and the statement that changes it must always be read as a pair</strong>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax-and-flow",
+      "title": "2. Syntax and Execution Order: The Condition Comes First",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The form is <code>while (condition) { body }</code>. Execution follows three steps: evaluate the condition; if it is true, run the body and go back to step one; if it is false, skip the body and continue after the loop. The condition is converted to <code>bool</code>, so any value works, with zero meaning false and everything else meaning true."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "while_basic.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int tickets = 3;",
+            "    while (tickets > 0) {",
+            "        std::cout << \"Tickets left: \" << tickets << '\\n';",
+            "        --tickets;                  // the update that makes the loop end",
+            "    }",
+            "    std::cout << \"Sold out\\n\";",
+            "",
+            "    int none = 0, runs = 0;",
+            "    while (none > 0) {              // false on the very first check",
+            "        ++runs;",
+            "    }",
+            "    std::cout << \"Body ran \" << runs << \" times\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Tickets left: 3",
+            "Tickets left: 2",
+            "Tickets left: 1",
+            "Sold out",
+            "Body ran 0 times"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second loop is the important one. Because the test happens <strong>before</strong> the body, a while loop may run zero times. That is exactly what you want when the work should only happen if there is something to do, and it is the main difference from the <code>do-while</code> loop, which always runs its body once first."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Initialise", "text": " — give every variable the condition uses a sensible starting value before the loop." },
+            { "strong": "Test", "text": " — write a condition that is true while there is still work left, and false once the job is done." },
+            { "strong": "Update", "text": " — change something inside the body that moves the condition towards false. If nothing does, the loop is infinite." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "counter-loops",
+      "title": "3. Counter-Controlled Loops and the Five Classic Mistakes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most common pattern is a counter that starts at a value, is tested against a limit and is changed each time round. The loop below adds the numbers from 1 to 100. Notice the value of <code>n</code> once the loop has finished."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "while_sum.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int n = 1;",
+            "    int sum = 0;",
+            "",
+            "    while (n <= 100) {",
+            "        sum += n;",
+            "        ++n;",
+            "    }",
+            "",
+            "    std::cout << \"Sum 1..100 = \" << sum << '\\n';",
+            "    std::cout << \"n after loop = \" << n << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Sum 1..100 = 5050",
+            "n after loop = 101"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After the loop, <code>n</code> is 101, not 100. The loop only stops when the condition is <em>false</em>, so the counter always ends one step past the last value that passed the test. Forgetting this is the root of many off-by-one errors."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Missing update", "text": " — without ++n the condition never changes and the program never ends. In a terminal, stop it with Ctrl+C. On an online judge it appears as Time Limit Exceeded." },
+            { "strong": "Off by one", "text": " — n < 100 sums 1 to 99, while n <= 100 sums 1 to 100. Decide whether the limit itself belongs in the range before you write the operator." },
+            { "strong": "Stray semicolon", "text": " — while (n <= 100); has an empty body, so n never changes and the loop spins forever. The braces that follow are just an ordinary block that never runs. GCC with -Wall can flag this through -Wmisleading-indentation." },
+            { "strong": "= instead of ==", "text": " — while (n = 5) assigns 5 and is always true. GCC warns: suggest parentheses around assignment used as truth value [-Wparentheses]." },
+            { "strong": "Scope", "text": " — a variable declared inside the body does not exist in the condition. Using it there gives: error: 'x' was not declared in this scope. Declare it before the loop." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "input-loops",
+      "title": "4. Sentinel Loops and Input Validation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>sentinel</strong> is a special value that means 'stop'. The loop below reads marks until the user types -1. The expression <code>std::cin &gt;&gt; mark</code> returns the stream itself, and a stream in a failed state counts as false, so the loop also ends cleanly on end-of-input or on text where a number was expected. The order of the two tests matters: the read must come first, otherwise <code>mark</code> would be checked before it holds a fresh value."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "marks_sentinel.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int mark{};",
+            "    int count{0};",
+            "    int total{0};",
+            "",
+            "    std::cout << \"Enter marks (-1 to stop): \";",
+            "    while (std::cin >> mark && mark != -1) {",
+            "        total += mark;",
+            "        ++count;",
+            "    }",
+            "",
+            "    if (count == 0) {",
+            "        std::cout << \"No marks entered\\n\";",
+            "        return 0;",
+            "    }",
+            "    std::cout << \"Count=\" << count << \" Total=\" << total",
+            "              << \" Average=\" << static_cast<double>(total) / count << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ ./marks_sentinel",
+            "Enter marks (-1 to stop): 72 85 90 -1",
+            "Count=3 Total=247 Average=82.3333"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second common job is <strong>validation</strong>: keep asking until the answer is acceptable. The trap is that a failed <code>cin &gt;&gt;</code> leaves the stream in an error state and the bad text still in the buffer. Without clearing both, every later read fails instantly and the loop spins forever."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "validate_age.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <limits>",
+            "",
+            "int main() {",
+            "    int age{};",
+            "    std::cout << \"Age (18-60): \";",
+            "",
+            "    while (!(std::cin >> age) || age < 18 || age > 60) {",
+            "        if (std::cin.eof()) {                  // input closed: stop instead of looping forever",
+            "            std::cout << \"\\nInput closed\\n\";",
+            "            return 1;",
+            "        }",
+            "        std::cin.clear();                      // reset the error flags",
+            "        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');  // drop the bad line",
+            "        std::cout << \"Invalid. Age (18-60): \";",
+            "    }",
+            "",
+            "    std::cout << \"Accepted: \" << age << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "$ ./validate_age",
+            "Age (18-60): abc",
+            "Invalid. Age (18-60): 5",
+            "Invalid. Age (18-60): 29",
+            "Accepted: 29"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For text, the matching idiom is <code>while (std::getline(std::cin, line))</code>, which processes input one line at a time until the stream ends. That single line is the backbone of most small log-processing and test-harness programs."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "break-continue",
+      "title": "5. break, continue and while (true)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>break</code> leaves the loop immediately. <code>continue</code> skips the rest of the current iteration and jumps back to the condition test. Together with <code>while (true)</code> they give you a loop whose exit is decided in the middle of the body, which suits retry logic where you try first and decide afterwards."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "break_continue.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int n = 0;",
+            "    while (n < 10) {",
+            "        ++n;                         // increment FIRST so continue cannot skip it",
+            "        if (n % 2 == 0) continue;    // skip even numbers",
+            "        if (n > 7) break;            // stop once we pass 7",
+            "        std::cout << n << ' ';",
+            "    }",
+            "    std::cout << \"| stopped at n=\" << n << '\\n';",
+            "",
+            "    int attempt = 0;",
+            "    while (true) {",
+            "        ++attempt;",
+            "        bool ok = (attempt == 3);    // pretend the server answers on the 3rd try",
+            "        std::cout << \"attempt \" << attempt << (ok ? \" ok\\n\" : \" failed\\n\");",
+            "        if (ok || attempt == 5) break;   // success, or give up after 5 tries",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 3 5 7 | stopped at n=9",
+            "attempt 1 failed",
+            "attempt 2 failed",
+            "attempt 3 ok"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two details are worth studying. First, the counter is incremented at the <em>top</em> of the first loop. If <code>++n</code> were at the bottom, every <code>continue</code> would jump over it and the loop would stall on the first even number. Second, the retry loop has <strong>two</strong> exits, success and a maximum number of attempts. A <code>while (true)</code> without a guaranteed way out is a production incident waiting for a bad night."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "number-algorithms",
+      "title": "6. Algorithms That Naturally Want a while Loop",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Some problems have no natural counter. You peel something away until nothing is left. Splitting a number into digits uses <code>% 10</code> to read the last digit and <code>/ 10</code> to remove it. Euclid's algorithm for the greatest common divisor replaces the pair (a, b) with (b, a % b) until the remainder is zero. Both are classic placement-round questions."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "digits_gcd.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    unsigned long long number = 4527;",
+            "    unsigned long long n = number;",
+            "    unsigned long long sum = 0;",
+            "    unsigned long long rev = 0;",
+            "",
+            "    while (n > 0) {",
+            "        auto digit = n % 10;          // last digit",
+            "        sum += digit;",
+            "        rev = rev * 10 + digit;       // append it to the reversed number",
+            "        n /= 10;                      // drop the last digit",
+            "    }",
+            "    std::cout << number << \": digit sum=\" << sum << \", reversed=\" << rev << '\\n';",
+            "",
+            "    unsigned long long a = 252, b = 105;",
+            "    while (b != 0) {",
+            "        unsigned long long t = a % b;",
+            "        a = b;",
+            "        b = t;",
+            "    }",
+            "    std::cout << \"gcd(252, 105) = \" << a << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "4527: digit sum=18, reversed=7254",
+            "gcd(252, 105) = 21"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace the GCD by hand once: 252 % 105 = 42, then 105 % 42 = 21, then 42 % 21 = 0, so the answer is 21. Two edge cases deserve a thought. A number such as 1200 reverses to 21, because numbers have no leading zeros. And the digit loop does not run at all for 0, so a 'count the digits' function needs a special case for it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scan-text",
+      "title": "7. Scanning Text: while with find()",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Continuing from the strings chapter: <code>find</code> returns the position of a match, or <code>std::string::npos</code> when there is none. That makes it a perfect loop condition. Assign the result and compare it in the same expression, then start the next search just past the match you found."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "count_matches.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::string text{\"banana bandana banner\"};",
+            "    std::string word{\"ban\"};",
+            "",
+            "    std::size_t pos = 0;",
+            "    int count = 0;",
+            "",
+            "    while ((pos = text.find(word, pos)) != std::string::npos) {",
+            "        std::cout << \"found at \" << pos << '\\n';",
+            "        ++count;",
+            "        pos += word.size();          // move past this match, or we find it again forever",
+            "    }",
+            "    std::cout << \"total=\" << count << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "found at 0",
+            "found at 7",
+            "found at 15",
+            "total=3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The extra parentheses around the assignment are deliberate: they tell both the compiler and the reader that the assignment is intentional. Delete the line <code>pos += word.size();</code> and the loop finds the match at 0 again and again, which is the infinite-loop bug from section 3 wearing a string costume."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "8. Traps: Floating Point, Unsigned Counters and Side Effects",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Some while loops look perfectly correct and still misbehave, because the numbers inside them do not follow school arithmetic. The first example adds 0.1 until the total reaches 1.0."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "float_drift.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    double x = 0.0;",
+            "    int steps = 0;",
+            "",
+            "    while (x < 1.0) {",
+            "        x += 0.1;",
+            "        ++steps;",
+            "    }",
+            "    std::cout << steps << ' ' << x << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "11 1.1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A reader expects 10 steps. But 0.1 has no exact binary representation, so after ten additions <code>x</code> is 0.9999999999999999, still below 1.0, and an eleventh step runs. Had the condition been <code>x != 1.0</code>, the loop would never end at all. <strong>Never control a loop with an exact comparison on floating-point values.</strong> Count with an integer and compute the double from it."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Unsigned counters never go below zero", "text": " — unsigned u = 3; while (u >= 0) --u; is an infinite loop, because an unsigned value is always >= 0 and 0 minus 1 wraps to a huge number. GCC with -Wextra says: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]. This also bites loops over size() that count downwards." },
+            { "strong": "Conditions with side effects", "text": " — while (n--) runs exactly n times, but leaves n at -1 afterwards (or wrapped around, if it is unsigned). It is compact, and also the kind of line that confuses the next reader. Prefer an explicit update unless the idiom is already standard in your team." },
+            { "strong": "Changing the thing you iterate over", "text": " — erasing from or appending to a container while a loop walks through it can invalidate positions or make the loop run longer than planned. Decide the plan for index and size before the loop starts." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "loop-choice",
+      "title": "9. while, do-while and for: Choosing the Right Loop",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Loop", "Condition tested", "Choose it when", "Typical example"],
+          "rows": [
+            ["while", "Before every iteration", "The count is unknown and the body may need to run zero times", "Read until end of input, retry until success, strip digits from a number"],
+            ["do-while", "After every iteration", "The body must run at least once", "Show a menu, then ask whether to repeat"],
+            ["for", "Before every iteration", "Initialise, test and update belong together in one line, usually a known count", "Visit every element of an array from 0 to n-1"]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Declaration in the condition: while (int c = next())", "C++98", "The variable is created fresh on every test and is visible only inside the loop."],
+            ["Range-based for loop", "C++11", "Replaces most counter loops over containers; see the for-loop chapter."],
+            ["Forward-progress guarantee", "C++11", "A loop that does no I/O, atomic or volatile access may be assumed by the compiler to terminate; see section 10."],
+            ["[[likely]] and [[unlikely]] attributes", "C++20", "Hints about which branch inside a loop is common. Measure before using them."],
+            ["Trivial infinite loops made well-defined", "C++26", "Adopted for C++26. Compiler support varies, so do not rely on it in portable code yet."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "10. Under the Hood: Compare, Jump and the Cost of the Condition",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "At machine level a while loop is a comparison followed by a conditional jump. The compiler emits code that tests the condition, jumps past the loop when it fails, and jumps back to the test at the end of the body. Optimizers often rotate the loop so that the test sits at the bottom, which saves one jump per iteration, but the observable behaviour is exactly the one you read in the source."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two consequences matter in practice. <strong>The condition runs on every iteration</strong>, so an expensive call placed in it is paid for again and again. A line such as <code>while (i &lt; std::strlen(s))</code> walks the whole string each time, turning a linear loop into a quadratic one unless the compiler can prove <code>s</code> never changes. Compute the length once before the loop. <strong>The compiler may also assume your loop ends.</strong> Under the C++ forward-progress rules in force from C++11 up to C++23, a loop with no observable side effects may be assumed to terminate, and compilers have been seen to delete empty infinite loops because of it. If you really want a program to wait forever, do something observable in the body, such as a blocking call, an atomic read or I/O."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "11. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom", "Typical cause", "Fix"],
+          "rows": [
+            ["warning: suggest parentheses around assignment used as truth value [-Wparentheses]", "while (x = 5) instead of while (x == 5)", "Use ==, or double parentheses if the assignment is intentional."],
+            ["error: 'x' was not declared in this scope", "A variable declared inside the loop body is used in the condition, or after the loop", "Declare it before the loop."],
+            ["warning: comparison of unsigned expression in '>= 0' is always true [-Wtype-limits]", "Counting down with an unsigned variable", "Use a signed type, or restructure with while (u-- > 0)."],
+            ["warning: comparison of integer expressions of different signedness: 'int' and 'std::size_t' [-Wsign-compare]", "An int counter compared with size()", "Use std::size_t for the counter."],
+            ["warning: this 'while' clause does not guard... [-Wmisleading-indentation]", "A semicolon after while (...) or an indented line that is not actually inside the loop", "Remove the semicolon; add braces."],
+            ["Program prints nothing and never finishes (CPU at 100%)", "Missing update, stray semicolon or a continue that skips the update", "Stop with Ctrl+C, then print the loop variable inside the body to see why it never changes."],
+            ["Time Limit Exceeded (online judge)", "Infinite loop, or a loop that is quadratic when the limit expects linear", "Check the update and the cost of the condition."],
+            ["Loop spins forever after bad input", "cin in failed state and the bad text still in the buffer", "Call cin.clear() and cin.ignore(...) inside the loop, and handle eof()."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning wording differs between GCC, Clang and MSVC, so treat the text above as a guide, not an exact match. Build with <code>-Wall -Wextra</code> every time. Most infinite-loop bugs from this chapter are announced by a warning that beginners switch off because it looks like noise."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "12. Try It Yourself: A Collatz Step Counter",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The Collatz sequence is a perfect while-loop problem. Start with any positive number. If it is even, halve it. If it is odd, triple it and add one. Repeat until you reach 1. Nobody knows in advance how long the sequence is, which is precisely the situation <code>while</code> is made for. The function below returns the number of steps and reports the highest value reached. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "collatz.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "// Returns the steps needed to reach 1; peak receives the highest value seen.",
+            "// 0 would never reach 1, so it is rejected up front.",
+            "int collatz(unsigned long long n, unsigned long long& peak) {",
+            "    if (n == 0) return -1;",
+            "    int steps = 0;",
+            "    peak = n;",
+            "    while (n != 1) {",
+            "        n = (n % 2 == 0) ? n / 2 : 3 * n + 1;",
+            "        if (n > peak) peak = n;",
+            "        ++steps;",
+            "    }",
+            "    return steps;",
+            "}",
+            "",
+            "int main() {",
+            "    unsigned long long starts[] = {6, 7, 27};",
+            "    for (unsigned long long s : starts) {",
+            "        unsigned long long peak{};",
+            "        int steps = collatz(s, peak);",
+            "        std::cout << s << \" -> \" << steps << \" steps, peak \" << peak << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "6 -> 8 steps, peak 16",
+            "7 -> 16 steps, peak 52",
+            "27 -> 111 steps, peak 9232"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Starting from 6 the path is 6, 3, 10, 5, 16, 8, 4, 2, 1: eight steps, highest value 16. The number 27 is the famous surprise, climbing to 9232 before it falls. Here is the honest part: whether this loop ends for <em>every</em> positive integer is an unsolved problem in mathematics. It has been checked by computer over enormous ranges, but nobody has a proof. It is a reminder that you cannot always argue that a while loop terminates, which is why serious code often adds a maximum iteration count as a safety net."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\n// Returns the steps needed to reach 1; peak receives the highest value seen.\n// 0 would never reach 1, so it is rejected up front.\nint collatz(unsigned long long n, unsigned long long& peak) {\n    if (n == 0) return -1;\n    int steps = 0;\n    peak = n;\n    while (n != 1) {\n        n = (n % 2 == 0) ? n / 2 : 3 * n + 1;\n        if (n > peak) peak = n;\n        ++steps;\n    }\n    return steps;\n}\n\nint main() {\n    unsigned long long starts[] = {6, 7, 27};\n    for (unsigned long long s : starts) {\n        unsigned long long peak{};\n        int steps = collatz(s, peak);\n        std::cout << s << \" -> \" << steps << \" steps, peak \" << peak << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "13. Habits That Keep Loops Out of Trouble",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔗", "title": "Read Condition and Update as a Pair", "text": "Before you close the loop body, find the line that moves the condition towards false. If you cannot point to it, the loop is not finished yet." },
+            { "icon": "🛑", "title": "Give Every while (true) Two Exits", "text": "One for success and one for a limit such as a maximum number of attempts. A loop that can only end when things go well will eventually run forever." },
+            { "icon": "⬆️", "title": "Update Before continue", "text": "Put the counter change at the top of the body, or use a for loop, so that continue can never skip it." },
+            { "icon": "🔢", "title": "Count with Integers, Not Doubles", "text": "Drive the loop with an int and compute the floating-point value from it. Exact comparisons on doubles drift." },
+            { "icon": "📥", "title": "Treat cin as Something That Fails", "text": "Use while (cin >> x) or check the result of every read. After a failure, clear the flags, discard the bad input and check for end-of-input." },
+            { "icon": "⏱️", "title": "Keep the Condition Cheap", "text": "It runs on every iteration. Compute lengths and other costly values once, before the loop, unless they change inside it." },
+            { "icon": "⚠️", "title": "Build with -Wall -Wextra", "text": "The compiler flags assignments in conditions, sign mismatches and always-true unsigned tests. Read those warnings; they point at real loop bugs." },
+            { "icon": "🧱", "title": "Always Use Braces", "text": "Even for a one-line body. It makes a stray semicolon or a mis-indented second statement much harder to introduce." },
+            { "icon": "🧪", "title": "Test the Edges: 0, 1 and Bad Input", "text": "Run each loop with an empty input, a single item and garbage. Zero iterations and one iteration are where most loop bugs hide." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Loop questions are the warm-up of almost every written coding round and first technical screen in Indian hiring: reverse a number, sum the digits, find the GCD, count the digits, check a palindrome number. The programs are short. What interviewers look for is whether you can state the loop's condition, its update and its edge cases without running anything, which is exactly what the questions below test."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between a while loop and a do-while loop?",
+              "a": "A while loop tests its condition before each iteration, so the body can run zero times. A do-while loop tests after the body, so it always runs at least once. Use do-while when you must act first and decide afterwards, such as displaying a menu, and while when there might be nothing to do.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does this do? int i = 0; while (i < 3); i++;",
+              "a": "It is an infinite loop. The semicolon after the condition is an empty body, so i never changes and i < 3 stays true forever. The statement i++; is never reached. Remove the semicolon and use braces around the body.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q3. What is printed by int n = 3; while (n--) std::cout << n << ' ';  and what is n afterwards?",
+              "a": "It prints 2 1 0 and the loop body runs three times. The condition tests the old value of n and then decrements it, so the body sees the already-decremented value. The loop stops when the tested value is 0, at which point n becomes -1.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Reverse a number using a while loop. What happens to trailing zeros?",
+              "a": "Repeatedly take n % 10 as the last digit, do rev = rev * 10 + digit, then n /= 10 until n is 0. A number such as 1200 reverses to 21, because integers have no leading zeros. If the zeros matter, treat the value as a string instead. Also think about overflow for large inputs and use a wider type or check the range.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. Why is while (x != 1.0) dangerous when x is a double?",
+              "a": "Floating-point values such as 0.1 cannot be represented exactly in binary, so repeated additions accumulate small errors and x may never be exactly 1.0. The loop then runs past the target or never ends. Drive the loop with an integer counter, or use a comparison with a tolerance when the value genuinely has to be a double.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. How does while (std::cin >> x) work?",
+              "a": "The expression cin >> x returns the stream object. In a condition the stream is contextually converted to bool, which is false when the stream is in a failed state, such as invalid input or end-of-input. The loop therefore continues for as long as reads succeed. The read happens inside the condition, so x always holds fresh data when the body runs.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why is unsigned u = 5; while (u >= 0) --u; an infinite loop?",
+              "a": "An unsigned value is never negative, so u >= 0 is always true. When u is 0, --u wraps around to the largest unsigned value and the loop keeps going. Use a signed counter, or write while (u-- > 0), which gives the body the values 4 down to 0 and then stops.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. Can the compiler remove an infinite loop?",
+              "a": "In C++ up to C++23, the forward-progress rules let a compiler assume that a loop with no observable side effects (no I/O, volatile or atomic operations, synchronization) eventually terminates. Some compilers have therefore deleted empty infinite loops. C++26 changes this for trivial infinite loops. The portable approach is to give an intentional infinite loop an observable operation, such as a blocking call or I/O.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. What goes wrong when continue is used in a while loop?",
+              "a": "continue jumps straight to the condition test and skips the rest of the body. If the statement that updates the loop variable comes after the continue, it is skipped as well, and the loop can stall on the same value forever. Put the update before the continue, or use a for loop, where the update expression runs on every iteration.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? int i = 5; while (i > 0) { i -= 2; std::cout << i << ' '; }",
+              "a": "It prints 3 1 -1. The value 5 passes the test and becomes 3, which is printed. Then 3 becomes 1, then 1 becomes -1, which is printed before the next test. Now -1 > 0 is false and the loop ends. Note that the last printed value is already outside the range the condition accepts.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Find the bug: int n = 1; while (n <= 5); { std::cout << n; ++n; }",
+              "a": "The semicolon after the condition is an empty loop body. The loop tests n <= 5 forever, because n never changes, and nothing is printed. The braces afterwards form an ordinary block that is never reached. Remove the semicolon.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? int i = 0, s = 0; while (i < 10) { ++i; if (i % 3 != 0) continue; s += i; } std::cout << s;",
+              "a": "It prints 18. Only the multiples of 3 reach the s += i line: 3, 6 and 9, which sum to 18. The increment sits before the continue, so the loop always advances and ends when i reaches 10.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Write a loop that counts the digits of a positive integer. What must you handle separately?",
+              "a": "Use int count = 0; while (n > 0) { ++count; n /= 10; }. For n = 0 the loop never runs and returns 0, so treat 0 as a special case that has one digit. For negative numbers, take the absolute value first, remembering that the most negative int has no positive counterpart of the same type.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Write a program that reads integers until the user enters 0 and prints the largest one. Assume at least one non-zero value is entered.",
+              "a": "Read the first value, store it as the maximum, then use while (std::cin >> x && x != 0) { if (x > maxValue) maxValue = x; }. Starting maxValue from the first input rather than from 0 makes the program correct when all numbers are negative. Check that the first read succeeded, and print the maximum after the loop.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Why is while (x != 10.0) risky when x starts at 0.0 and grows by 0.1 per iteration? Rewrite it safely.",
+              "a": "After repeated additions, x holds a value like 9.99999999999998 and may skip over exactly 10.0, so the loop never ends. Use an integer counter: int step = 0; while (step < 100) { double x = step * 0.1; ... ++step; }. The double is now computed from a precise integer, and the loop ends after exactly 100 iterations.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Rewrite unsigned u = 3; while (u >= 0) { ... --u; } so it visits 3, 2, 1 and 0 and then stops.",
+              "a": "Use unsigned u = 4; while (u-- > 0) { /* body sees 3, 2, 1, 0 */ }. The condition compares the old value with 0 and then decrements it, so the body receives one less than the compared value. When the old value is 0 the loop stops, even though u then wraps to a large number. Alternatively use a signed counter, where u >= 0 is a legitimate test.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The while loop rests on one rule: <strong>test first, then run the body, then test again</strong>. Everything else follows from it. The body can run zero times, the variables in the condition must change inside the body, and the value of the loop variable after the loop is the first one that failed the test. When a while loop misbehaves, ask three questions: what does the condition look at, what changes it, and could the numbers involved (doubles, unsigned values, failed input) stop it from ever becoming false? Answer those and nearly every infinite loop explains itself."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Execution order", "✅ Condition is tested before each iteration, so the body may run zero times"],
+            ["Loop contract", "✅ Initialise before, test in the condition, update inside the body"],
+            ["Infinite loops", "✅ Caused by a missing update, a stray semicolon, or a continue that skips the update"],
+            ["Sentinel and input", "✅ while (cin >> x && x != -1); clear() and ignore() after a failed read, and handle eof()"],
+            ["break and continue", "✅ break leaves the loop; continue jumps to the next test, so update first"],
+            ["Numeric traps", "✅ Never test doubles with ==; unsigned >= 0 is always true"],
+            ["Choosing a loop", "✅ while for unknown counts, do-while for at-least-once, for for counted loops"],
+            ["Compiler flags", "✅ Build with -Wall -Wextra; read -Wparentheses, -Wsign-compare and -Wtype-limits"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write one program that asks for a number between 1 and 100 with a validation loop, then uses a second while loop to print its digit sum and its reverse, and a third to run Euclid's algorithm against a fixed second number. Then break it on purpose: type letters, press Ctrl+D, enter 0 and a negative number. Each failure you provoke now is one you will not meet for the first time in production. In the next chapter we move on to the <code>for</code> loop, which packs the initialisation, test and update of a counter into a single line."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "How do I stop an infinite while loop in the terminal?",
+        "a": "Press Ctrl+C to send an interrupt signal to the running program. After that, look at the loop's condition and ask which statement is supposed to change it. Printing the loop variable inside the body usually shows immediately that it is not changing, or is changing in the wrong direction. Online judges report this situation as Time Limit Exceeded."
+      },
+      {
+        "q": "What is the difference between while and for in C++?",
+        "a": "They are equivalent in power. A for loop gathers initialisation, condition and update in one header line, which makes it the natural choice when you know how many times to repeat. A while loop has only the condition in its header, which suits situations where the stopping point depends on data, such as input ending or a number reaching zero."
+      },
+      {
+        "q": "Can the while condition be something other than a bool?",
+        "a": "Yes. The condition is converted to bool, so integers, pointers and stream objects all work. Zero, a null pointer and a stream in a failed state count as false, and everything else counts as true. That is why while (std::cin >> x) and while (n) are valid. For readability, prefer an explicit comparison when the value is a number."
+      },
+      {
+        "q": "Is while (1) the same as while (true)?",
+        "a": "Both create a loop that never ends unless something inside it breaks out. while (true) is clearer in C++, because the condition is an actual bool. Whichever you write, make sure the body contains a break, a return or an exception path, and be aware of the forward-progress rule described in section 10 if the body has no observable effects."
+      },
+      {
+        "q": "Can I declare a variable inside the while condition?",
+        "a": "Yes: while (int c = next()) creates c on each test, uses its value as the condition, and keeps it visible inside the loop body only. This is handy when the value that controls the loop is also needed in the body. Remember that the variable is gone after the loop, so a value you need afterwards must be declared before it."
+      },
+      {
+        "q": "Why does my while loop with cin run forever after I type a letter?",
+        "a": "When cin >> x cannot parse the input, the stream enters a failed state and leaves the offending text in the buffer. Every later read then fails immediately without waiting, so a loop that only retries never makes progress. Call std::cin.clear() to reset the flags and std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n') to discard the bad line, and stop the loop if std::cin.eof() is true."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Switch", "path": "/cpp/cpp-switch/" },
+    "next": { "label": "Next: C++ do While Loop →", "path": "/cpp/cpp-do-while-loop/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Syntax", "dd": "while (condition) { body }" },
+      { "dt": "Condition checked", "dd": "Before every iteration" },
+      { "dt": "Minimum runs", "dd": "Zero times" },
+      { "dt": "Leave early", "dd": "break;" },
+      { "dt": "Skip to next test", "dd": "continue;" },
+      { "dt": "Intentional infinite", "dd": "while (true) { ... }" },
+      { "dt": "Read until end", "dd": "while (std::getline(std::cin, line))" },
+      { "dt": "Number of digits loop", "dd": "while (n > 0) { n /= 10; }" }
+    ],
+    "tags": ["C++ While Loop","while loop","Infinite Loop","Sentinel Loop","break and continue","while(true)","cin Input Validation","Digit Sum","Reverse a Number","GCD Euclid","Collatz","Loop Conditions","Off-by-One","Unsigned Loop Bug","Loop Interview Questions"]
+  }
+}
