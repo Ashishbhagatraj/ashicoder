@@ -1,0 +1,871 @@
+{
+  "meta": {
+    "title": "C++ STL: Containers, Iterators, Algorithms and Complexity Explained | Ashi Coder",
+    "description": "A practical, professional guide to the C++ Standard Template Library: the three pillars (containers, iterators, algorithms), sequence and associative containers, unordered containers and hashing, container adapters, iterator categories and invalidation, algorithms with lambdas, complexity trade-offs, and the exact compiler and runtime messages you will meet.",
+    "keywords": "c++ stl, standard template library, stl containers, stl iterators, stl algorithms, vector vs list vs deque, map vs unordered_map, priority_queue, erase remove idiom, iterator invalidation, strict weak ordering, stable_sort, c++ lambda with algorithms, stl complexity, c++ stl interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-stl/",
+    "ogTitle": "C++ STL: Containers, Iterators, Algorithms and Complexity | Ashi Coder",
+    "ogDescription": "Learn how the STL fits together: which container to choose, how iterators connect containers to algorithms, what invalidates them, and which operations cost what, with real compiler messages.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-stl/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "20 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4300
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ STL" }
+  ],
+
+  "articleHeader": {
+    "badge": "🧰 C++ STL",
+    "title": "The C++ STL — Containers, Iterators and Algorithms Working Together",
+    "subtitle": "The Standard Template Library is the reason a C++ programmer rarely writes a linked list or a sorting loop by hand. This chapter explains its three-part design, how to choose between vector, list, map and unordered_map, what iterators promise and when they break, and how algorithms and lambdas turn a dozen lines of loops into one."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "20 min" },
+    { "icon": "🎯", "label": "Level", "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-stl",
+      "title": "1. Why the STL Changes How You Write C++",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The name <em>STL</em> is an informal one. The library began life at Hewlett-Packard in the 1990s and was absorbed into the C++ standard in 1998, and today its parts are simply the containers, iterators, algorithms and function-object portions of the C++ Standard Library. Everyone still calls it the STL, and so will this chapter. What matters is the idea behind it: <strong>separate the data structure from the operation, and connect them with a small, uniform interface</strong>. Because of that, a single <code>std::sort</code> works on an array, a vector or a deque, and a single <code>std::find</code> works on every container in the library."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The practical effect is large. Code that uses the STL is shorter, usually faster than a hand-written equivalent, and tested by millions of users. I saw this vividly on a reporting job for an e-commerce client in Bengaluru. The code looked up product prices by SKU with a hand-written loop over a <code>std::vector</code> of about 480,000 entries, and it did so roughly 12,000 times per run, close to six billion comparisons in the worst case. The job took 38 seconds. Replacing the vector with a <code>std::unordered_map</code> keyed by SKU, a change of about ten lines, brought it down to under half a second. The algorithm did not become cleverer; I simply stopped doing a linear search where a hash lookup existed."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "That story is the argument for studying this chapter properly. The STL gives you a menu of data structures with documented costs, and writing good C++ often means picking the right item from the menu."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "three-pillars",
+      "title": "2. The Three Pillars: Containers, Iterators, Algorithms",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Pillar", "Role", "Examples", "Header"],
+          "rows": [
+            ["Containers", "Own and organize a collection of elements", "vector, list, deque, map, set, unordered_map, array", "<vector>, <list>, <map>, <set>, ..."],
+            ["Iterators", "A pointer-like handle to one position in a container", "begin(), end(), find() results, rbegin()", "<iterator>"],
+            ["Algorithms", "Operations that work on ranges of iterators, not on containers", "sort, find, count_if, accumulate, transform, copy", "<algorithm>, <numeric>"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The key to the design is that an algorithm never receives a container. It receives <strong>two iterators</strong>, the beginning and the end of a range, and works on whatever lies between them. That is why the same algorithm serves many containers. The program below runs the same search on a <code>vector</code> and a <code>list</code>, and sorts both, with one revealing difference."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "three_pillars.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <list>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> v{42, 7, 19, 3};",
+            "    std::list<int>   l{42, 7, 19, 3};",
+            "",
+            "    std::sort(v.begin(), v.end());       // needs random-access iterators",
+            "    l.sort();                            // list provides its own member sort",
+            "",
+            "    auto it1 = std::find(v.begin(), v.end(), 19);   // same algorithm, two containers",
+            "    auto it2 = std::find(l.begin(), l.end(), 19);",
+            "",
+            "    for (int x : v) std::cout << x << ' ';",
+            "    std::cout << '\\n';",
+            "    std::cout << std::distance(v.begin(), it1) << ' '",
+            "              << std::distance(l.begin(), it2) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "3 7 19 42",
+            "2 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::find</code> only needs to step forward and compare, so every container supports it. <code>std::sort</code> needs to jump around, so it demands a <em>random-access</em> iterator, which a linked list cannot offer. Calling <code>std::sort(l.begin(), l.end())</code> fails with <code>no match for 'operator-' (operand types are 'std::_List_iterator&lt;int&gt;' and 'std::_List_iterator&lt;int&gt;')</code>. The message is the iterator category telling you that the algorithm and the container do not fit. The cure is the member function <code>l.sort()</code>, which sorts a list by relinking its nodes."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "sequence-containers",
+      "title": "3. Sequence Containers: Choosing Where Elements Live",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>sequence container</strong> keeps elements in the order you put them in. The five standard choices differ in how they lay elements out in memory, and that layout determines what is cheap and what is expensive."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Container", "Layout", "Random access", "Push at back / front", "Insert in the middle"],
+          "rows": [
+            ["std::vector", "One contiguous block", "O(1)", "Back: amortized O(1); front: O(n)", "O(n)"],
+            ["std::array", "Contiguous, fixed size", "O(1)", "Not resizable", "Not resizable"],
+            ["std::deque", "A set of fixed-size blocks", "O(1)", "Both ends: amortized O(1)", "O(n)"],
+            ["std::list", "Doubly linked nodes", "None", "Both ends: O(1)", "O(1) once you hold an iterator"],
+            ["std::forward_list", "Singly linked nodes", "None", "Front only: O(1)", "O(1) after an iterator (insert_after)"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "sequence_demo.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <deque>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> v{5, 2, 8, 2, 9, 2};",
+            "    v.erase(std::remove(v.begin(), v.end(), 2), v.end());   // the erase-remove idiom",
+            "    for (int x : v) std::cout << x << ' ';",
+            "    std::cout << '\\n';",
+            "",
+            "    std::deque<int> dq;",
+            "    dq.push_back(2);",
+            "    dq.push_front(1);                                         // cheap at both ends",
+            "    dq.push_back(3);",
+            "    for (int x : dq) std::cout << x << ' ';",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5 8 9",
+            "1 2 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first block is the most important idiom in the library. <code>std::remove</code> does not remove anything: it cannot, because it only sees iterators, not the container. It shuffles the elements you want to keep to the front and returns an iterator to the new logical end. The vector's size is unchanged until you call <code>erase</code> with that iterator to cut off the leftover tail. In C++20 the two steps are replaced by one call, <code>std::erase(v, 2);</code>, and <code>std::erase_if</code> for a predicate."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>My opinion: start with <code>std::vector</code> and move away from it only when a measurement tells you to.</strong> Textbooks praise <code>std::list</code> for O(1) insertion, but the elements of a list sit in separate heap nodes scattered through memory, while a vector's elements are contiguous and the processor's cache loves that. Bjarne Stroustrup has demonstrated that a vector beats a list at random insertion and removal for sequences far longer than most people expect, because finding the position in a list costs more than shifting a vector's tail. A list earns its place only when you hold iterators into the middle that must stay valid, or when elements are large and cannot be moved cheaply."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "ordered-associative",
+      "title": "4. Ordered Associative Containers: map and set",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::map</code> stores key-value pairs sorted by key, and <code>std::set</code> stores sorted unique keys. Implementations use a balanced binary search tree (typically red-black), so lookup, insertion and removal are <strong>O(log n)</strong> and iteration visits keys in sorted order. <code>std::multimap</code> and <code>std::multiset</code> allow duplicate keys. The key type must be comparable with <code>operator&lt;</code>, or you must supply a comparator."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "word_frequency.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <sstream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::map<std::string, int> freq;",
+            "    std::istringstream in{\"to be or not to be\"};",
+            "",
+            "    std::string w;",
+            "    while (in >> w) ++freq[w];                  // [] inserts a zero-initialized value if absent",
+            "",
+            "    for (const auto& [word, n] : freq) {        // C++17 structured binding",
+            "        std::cout << word << '=' << n << ' ';",
+            "    }",
+            "    std::cout << '\\n' << freq.size() << '\\n';",
+            "",
+            "    if (freq.find(\"xyz\") == freq.end()) {",
+            "        std::cout << \"xyz absent\\n\";",
+            "    }",
+            "",
+            "    freq[\"xyz\"];                                // merely reading with [] creates the key",
+            "    std::cout << freq.size() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "be=2 not=1 or=1 to=2",
+            "4",
+            "xyz absent",
+            "5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The keys come out alphabetically without any sorting step, which is the main reason to choose <code>map</code> over a hash table. The last two lines show its most famous trap: <code>operator[]</code> <strong>inserts</strong> a default-constructed value when the key is missing, so even a read changes the container. That is convenient for counting, as in <code>++freq[w]</code>, and harmful for lookups. To test for presence without modifying anything use <code>find</code>, <code>count</code> or, from C++20, <code>contains</code>. On a <code>const</code> map <code>operator[]</code> does not compile at all: <code>passing 'const std::map&lt;int, int&gt;' as 'this' argument discards qualifiers</code>; use <code>at()</code>, which throws <code>std::out_of_range</code> for a missing key."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "insert does not overwrite", "text": " — m.insert({k, v}) leaves an existing key's value alone. Since C++17, insert_or_assign(k, v) overwrites and try_emplace(k, args...) constructs the value only if the key is absent, which avoids building an object that would be thrown away." },
+            { "strong": "Custom key types", "text": " — a map<Point, int> fails to compile unless Point has operator<: no match for 'operator<' (operand types are 'const Point' and 'const Point'). Provide the operator or pass a comparator as the third template argument." },
+            { "strong": "Keys are const", "text": " — the element type is std::pair<const Key, Value>. You cannot change a key in place; erase and re-insert instead." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "unordered-containers",
+      "title": "5. Unordered Containers: Hashing for Speed",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::unordered_map</code> and <code>std::unordered_set</code> (C++11) are hash tables. A hash function turns each key into a bucket number, so lookup, insertion and removal take <strong>O(1) on average</strong>. The price is that elements come out in no particular order, and the worst case, when many keys collide in one bucket, degrades to O(n). This is the container that rescued the Bengaluru job in section 1."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "unordered_price.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <unordered_map>",
+            "",
+            "int main() {",
+            "    std::unordered_map<std::string, double> price{",
+            "        {\"rice\", 62.5}, {\"dal\", 118.0}, {\"tea\", 345.0}",
+            "    };",
+            "    price[\"sugar\"] = 44.0;",
+            "",
+            "    double total = 0;",
+            "    for (const auto& kv : price) {              // visiting order is unspecified",
+            "        total += kv.second;",
+            "    }",
+            "",
+            "    std::cout << total << ' ' << price.count(\"dal\") << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "569.5 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The total is order-independent, so the program's output is the same on every library, which is how you should write tests for unordered containers: never depend on iteration order. Keys must be hashable and equality-comparable. Standard types such as <code>int</code> and <code>std::string</code> already are; for your own struct, or even for <code>std::pair&lt;int, int&gt;</code>, you must supply a hash function, and without it the compiler stops with an error about a deleted <code>std::hash</code> specialization. If you know the element count, call <code>reserve(n)</code> first: it sizes the bucket array once and avoids repeated rehashing."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Question", "map / set", "unordered_map / unordered_set"],
+          "rows": [
+            ["Lookup cost", "O(log n), guaranteed", "O(1) average, O(n) worst case"],
+            ["Iteration order", "Sorted by key", "Unspecified, may change after insertion"],
+            ["Range queries (all keys between a and b)", "Yes: lower_bound and upper_bound", "Not possible"],
+            ["Key requirements", "A strict weak ordering (operator<)", "A hash function and operator=="],
+            ["Memory use", "One tree node per element", "A bucket array plus one node per element"],
+            ["Choose it when", "You need sorted output, ranges, or predictable worst case", "You only need fast lookup by key"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "container-adapters",
+      "title": "6. Container Adapters: stack, queue, priority_queue",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <strong>adapter</strong> is not a new data structure but a restricted interface laid over an existing container, usually a <code>deque</code> or a <code>vector</code>. <code>std::stack</code> allows access only at one end (last in, first out). <code>std::queue</code> adds at the back and removes at the front (first in, first out). <code>std::priority_queue</code> always gives you the 'largest' element first. Adapters have no iterators, which is the point: they prevent you from using the structure in a way it was not meant for."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "priority_demo.cpp",
+          "lines": [
+            "#include <functional>",
+            "#include <iostream>",
+            "#include <queue>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::priority_queue<int> maxHeap;                                        // largest on top",
+            "    std::priority_queue<int, std::vector<int>, std::greater<int>> minHeap;   // smallest on top",
+            "",
+            "    for (int x : {40, 10, 30, 20}) {",
+            "        maxHeap.push(x);",
+            "        minHeap.push(x);",
+            "    }",
+            "",
+            "    std::cout << maxHeap.top() << ' ' << minHeap.top() << '\\n';",
+            "",
+            "    while (!minHeap.empty()) {",
+            "        std::cout << minHeap.top() << ' ';",
+            "        minHeap.pop();",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "40 10",
+            "10 20 30 40"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Default is a max-heap", "text": " — priority_queue<int> puts the largest element on top. For the smallest, add std::vector<int> and std::greater<int> as shown above. Forgetting this is the most common priority_queue mistake in coding rounds." },
+            { "strong": "Costs", "text": " — push and pop are O(log n); top is O(1). Building from n values is O(n) when you construct it from a range." },
+            { "strong": "pop returns nothing", "text": " — for stack, queue and priority_queue, pop() returns void. Read with top() (or front() and back() for a queue), then call pop(). The split exists so that exceptions thrown while copying the element cannot lose data." },
+            { "strong": "No iteration, no search", "text": " — if you need to look at all elements or remove an arbitrary one, an adapter is the wrong tool." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "iterators",
+      "title": "7. Iterators: The Glue, and Where It Breaks",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An iterator behaves like a pointer: <code>*it</code> reads the element, <code>++it</code> moves to the next one, and two iterators can be compared. Every container provides <code>begin()</code>, which points at the first element, and <code>end()</code>, which points <strong>one past the last</strong>, so that an empty range has <code>begin() == end()</code>. Dereferencing <code>end()</code> is undefined behaviour. Iterators come in categories, and an algorithm states which one it needs."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Category", "Capabilities", "Typical containers"],
+          "rows": [
+            ["Input", "Read once, move forward", "std::istream_iterator"],
+            ["Forward", "Read repeatedly, move forward", "forward_list, unordered_map, unordered_set"],
+            ["Bidirectional", "Also move backward with --", "list, map, set"],
+            ["Random access", "Also jump: it + n, it[n], it1 - it2", "deque"],
+            ["Contiguous (C++20)", "Random access over adjacent memory", "vector, array, string"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "erase_while_iterating.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> v{1, 2, 3, 4, 5, 6};",
+            "",
+            "    for (auto it = v.begin(); it != v.end(); ) {",
+            "        if (*it % 2 == 0) {",
+            "            it = v.erase(it);       // erase returns an iterator to the next element",
+            "        } else {",
+            "            ++it;                   // advance only when nothing was erased",
+            "        }",
+            "    }",
+            "",
+            "    for (int x : v) std::cout << x << ' ';",
+            "    std::cout << '\\n';",
+            "",
+            "    for (auto r = v.rbegin(); r != v.rend(); ++r) {   // reverse iteration",
+            "        std::cout << *r << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 3 5",
+            "5 3 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop shows the correct way to remove elements while walking a container. Writing <code>v.erase(it); ++it;</code> would use an iterator that the erase has already invalidated. An <strong>invalidated iterator</strong> still looks like a valid value but refers to nothing sensible, and using it is undefined behaviour. The same applies to a range-based <code>for</code> loop that erases from the container it is iterating over, because the loop holds hidden iterators."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Container", "After an insertion", "After an erase"],
+          "rows": [
+            ["vector", "All iterators, pointers and references are invalidated if the vector reallocates; otherwise only those at or after the insertion point", "Iterators and references at or after the erased element"],
+            ["deque", "All iterators are invalidated; references to existing elements stay valid for insertion at either end", "Everything, if the erase is in the middle"],
+            ["list, forward_list", "Nothing is invalidated", "Only the erased element"],
+            ["map, set", "Nothing is invalidated", "Only the erased element"],
+            ["unordered_map, unordered_set", "If the table rehashes, all iterators are invalidated, but pointers and references to elements stay valid", "Only the erased element"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This table explains a class of bugs that survive testing: a reference <code>int&amp; first = v[0];</code> followed by a <code>v.push_back(...)</code> works for months and fails the day the vector happens to reallocate. AddressSanitizer reports it as <code>heap-use-after-free</code>. Re-fetch iterators and references after any operation that can change the container, or reserve enough capacity up front."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "algorithms-and-lambdas",
+      "title": "8. Algorithms and Lambdas",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The library has over a hundred algorithms in <code>&lt;algorithm&gt;</code> and <code>&lt;numeric&gt;</code>. A small core covers most daily work: <code>sort</code>, <code>stable_sort</code>, <code>find</code> and <code>find_if</code>, <code>count_if</code>, <code>accumulate</code>, <code>transform</code>, <code>copy_if</code>, <code>remove_if</code>, <code>unique</code>, <code>reverse</code>, <code>min_element</code>, <code>max_element</code>, and the binary-search family (<code>binary_search</code>, <code>lower_bound</code>, <code>upper_bound</code>) for sorted ranges. Most take a <strong>predicate</strong> or <strong>comparator</strong>, and the neatest way to write one inline is a <em>lambda expression</em>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "student_algorithms.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <numeric>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "struct Student {",
+            "    std::string name;",
+            "    int marks;",
+            "};",
+            "",
+            "int main() {",
+            "    std::vector<Student> cls{",
+            "        {\"Asha\", 78}, {\"Ravi\", 91}, {\"Meera\", 64}, {\"Kabir\", 91}, {\"Neha\", 85}",
+            "    };",
+            "",
+            "    // stable_sort keeps Ravi before Kabir: both have 91 and Ravi came first",
+            "    std::stable_sort(cls.begin(), cls.end(),",
+            "                     [](const Student& a, const Student& b) { return a.marks > b.marks; });",
+            "    for (const Student& s : cls) std::cout << s.name << ' ';",
+            "    std::cout << '\\n';",
+            "",
+            "    auto passed = std::count_if(cls.begin(), cls.end(),",
+            "                                [](const Student& s) { return s.marks >= 70; });",
+            "    double avg = std::accumulate(cls.begin(), cls.end(), 0.0,",
+            "                                 [](double sum, const Student& s) { return sum + s.marks; })",
+            "                 / cls.size();",
+            "",
+            "    std::cout << passed << ' ' << avg << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Ravi Kabir Neha Asha Meera",
+            "4 81.8"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The marks add up to 409, and 409 divided by 5 is 81.8. Two details deserve attention. First, <code>std::sort</code> is not <em>stable</em>: equal elements may swap order, so Ravi and Kabir could appear either way. <code>std::stable_sort</code> guarantees that equal elements keep their original order, at the price of a little extra memory. Second, the initial value <code>0.0</code> given to <code>accumulate</code> is a <code>double</code>; with a plain <code>0</code> the sum would be accumulated as an <code>int</code> and truncated at every step."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Comparators must be a strict weak ordering.</strong> That means <code>comp(a, a)</code> is always false, and the relation is consistent. The easiest violation is writing <code>&lt;=</code> instead of <code>&lt;</code>. The code still compiles and often works on small inputs, but on larger data <code>std::sort</code> can run past the end of the array and crash with a segmentation fault. A build with <code>-D_GLIBCXX_DEBUG</code> catches it at once: <code>Error: comparison doesn't meet irreflexive requirements, assert(!(a &lt; a))</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "complexity-and-choice",
+      "title": "9. What Things Cost: A Complexity Cheat Sheet",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard specifies the <em>complexity</em> of every container operation, so you can reason about performance before writing code. The table summarizes the four containers you will use most often. 'Amortized' means the cost averaged over many operations: a single <code>push_back</code> occasionally reallocates, but the average stays constant."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Operation", "vector", "list", "map", "unordered_map"],
+          "rows": [
+            ["Access by position", "O(1)", "O(n)", "Not available", "Not available"],
+            ["Find by value or key", "O(n); O(log n) if sorted and using binary_search", "O(n)", "O(log n)", "O(1) average, O(n) worst"],
+            ["Add at the end, or add a new key", "Amortized O(1)", "O(1)", "O(log n)", "O(1) average"],
+            ["Insert or erase in the middle", "O(n)", "O(1) with an iterator", "Not applicable", "Not applicable"],
+            ["Visit in sorted order", "Only if you sorted it", "Only if you sorted it", "Always, in key order", "Never"],
+            ["Memory per element", "Lowest: contiguous, no overhead", "High: two pointers per node", "A tree node per element", "A node plus bucket overhead"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A short decision procedure that has served me well: <strong>1)</strong> If the data is a sequence you read or append to, use <code>vector</code>. <strong>2)</strong> If you must find items by key quickly and order does not matter, use <code>unordered_map</code> or <code>unordered_set</code>. <strong>3)</strong> If you need the keys sorted, or ranges of keys, use <code>map</code> or <code>set</code>. <strong>4)</strong> If you need to add and remove at both ends, use <code>deque</code>. <strong>5)</strong> If you need 'always the next best item', use <code>priority_queue</code>. Reach for anything else only with a reason that you can state in one sentence."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "messages-and-versions",
+      "title": "10. Messages You Will Meet, and Which Standard Gives You What",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC / libstdc++ wording)", "Cause", "Fix"],
+          "rows": [
+            ["error: no match for 'operator-' (operand types are 'std::_List_iterator<int>' and 'std::_List_iterator<int>')", "std::sort on a std::list", "Use the member l.sort(), or copy to a vector."],
+            ["error: no match for 'operator<' (operand types are 'const Point' and 'const Point')", "A map or set key type with no operator<", "Define operator<, or pass a comparator."],
+            ["error: passing 'const std::map<int, int>' as 'this' argument discards qualifiers [-fpermissive]", "operator[] used on a const map", "Use find() or at()."],
+            ["error: assignment of read-only location ... operator*()", "Writing through a const_iterator (cbegin, or iteration over a const container)", "Use a non-const iterator if modification is intended."],
+            ["what(): vector::_M_range_check: __n (which is 7) >= this->size() (which is 5)", "vector::at() with an index past the end", "Check the index against size()."],
+            ["Assertion '__n < this->size()' failed (with -D_GLIBCXX_ASSERTIONS)", "operator[] or front() out of range", "Fix the index; keep the flag on in test builds."],
+            ["Error: comparison doesn't meet irreflexive requirements, assert(!(a < a)) (with -D_GLIBCXX_DEBUG)", "A comparator that uses <= or is otherwise not a strict weak ordering", "Use < and compare every field consistently."],
+            ["ERROR: AddressSanitizer: heap-use-after-free", "An iterator or reference kept across push_back, insert or erase", "Re-fetch after the change, or reserve capacity first."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Which Standard Gives You What"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Containers, iterators, algorithms, function objects", "C++98", "The core of the library."],
+            ["unordered_map, unordered_set, array, forward_list, lambdas, auto, range-based for", "C++11", "Modern STL code starts here."],
+            ["Generic lambdas ((const auto& a, const auto& b))", "C++14", "Needs -std=c++14 or later."],
+            ["Structured bindings, insert_or_assign, try_emplace, parallel algorithms, std::optional", "C++17", "Use -std=c++17; parallel algorithms need a threading library on some toolchains."],
+            ["Ranges (std::ranges::sort(v)), contains(), std::erase / std::erase_if, std::span", "C++20", "Check compiler support level before relying on ranges."],
+            ["std::flat_map, std::flat_set, std::ranges::to", "C++23", "Contiguous-storage associative containers; support is still arriving."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two cheap safety nets deserve a place in every test build. <code>-D_GLIBCXX_ASSERTIONS</code> turns many out-of-range accesses into an immediate, readable assertion failure with almost no slowdown. <code>-D_GLIBCXX_DEBUG</code> checks iterator validity and comparator rules more thoroughly but is slower and changes the library's binary layout, so every file in the program must be compiled with it. MSVC offers the same idea through its checked iterators in debug builds."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "11. Try It Yourself: The Three Most Frequent Words",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program uses three pillars in one sweep. An <code>unordered_map</code> counts words, the counts are copied into a <code>vector</code> of pairs because a hash table cannot be sorted, and <code>std::sort</code> with a lambda orders them by count (highest first), breaking ties alphabetically so the output is deterministic. Predict the three lines before running it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "top_words.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <string>",
+            "#include <unordered_map>",
+            "#include <utility>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::istringstream in{\"the cat and the dog and the bird saw the cat\"};",
+            "",
+            "    std::unordered_map<std::string, int> freq;",
+            "    std::string w;",
+            "    while (in >> w) ++freq[w];",
+            "",
+            "    std::vector<std::pair<std::string, int>> items(freq.begin(), freq.end());",
+            "",
+            "    std::sort(items.begin(), items.end(), [](const auto& a, const auto& b) {",
+            "        if (a.second != b.second) return a.second > b.second;   // higher count first",
+            "        return a.first < b.first;                                // ties: alphabetical",
+            "    });",
+            "",
+            "    for (std::size_t i = 0; i < 3 && i < items.size(); ++i) {",
+            "        std::cout << items[i].first << ' ' << items[i].second << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "the 4",
+            "and 2",
+            "cat 2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "'the' occurs four times; 'cat' and 'and' twice each; 'dog', 'bird' and 'saw' once. The tie-breaking rule is not decoration: because an <code>unordered_map</code> hands out its elements in an unspecified order, a comparator that looked only at counts would make 'and' and 'cat' swap places between compilers. Note also that the comparator returns <code>false</code> for equal elements, so it is a valid strict weak ordering. Try changing the loop to print the five most frequent words, or the sort to <code>std::partial_sort</code>, which does only as much sorting as the top three need."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <algorithm>\n#include <iostream>\n#include <sstream>\n#include <string>\n#include <unordered_map>\n#include <utility>\n#include <vector>\n\nint main() {\n    std::istringstream in{\"the cat and the dog and the bird saw the cat\"};\n\n    std::unordered_map<std::string, int> freq;\n    std::string w;\n    while (in >> w) ++freq[w];\n\n    std::vector<std::pair<std::string, int>> items(freq.begin(), freq.end());\n\n    std::sort(items.begin(), items.end(), [](const auto& a, const auto& b) {\n        if (a.second != b.second) return a.second > b.second;\n        return a.first < b.first;\n    });\n\n    for (std::size_t i = 0; i < 3 && i < items.size(); ++i) {\n        std::cout << items[i].first << ' ' << items[i].second << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stl-habits",
+      "title": "12. Eight STL Habits That Pay Off",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📦", "title": "Default to vector", "text": "Choose another container only when a measurement or a clear requirement, such as sorted keys or fast front insertion, calls for it." },
+            { "icon": "🔍", "title": "Prefer Algorithms to Raw Loops", "text": "std::find_if, count_if and accumulate say what you mean and cannot be off by one. Write a loop when the logic is not a recognizable algorithm." },
+            { "icon": "🔐", "title": "Know Your Invalidation Rules", "text": "Never keep an iterator or reference across a push_back, insert or erase without checking the rules for that container." },
+            { "icon": "🗺️", "title": "Use find, Not [] , to Test for Keys", "text": "map::operator[] inserts missing keys. Use find, count or contains for lookups and keep [] for counting and default-or-assign." },
+            { "icon": "📏", "title": "Reserve When You Know the Size", "text": "vector::reserve(n) and unordered_map::reserve(n) avoid repeated reallocation and rehashing, a common source of surprising slowness." },
+            { "icon": "⚖️", "title": "Write Strict Weak Ordering Comparators", "text": "Use < never <=, compare all tie-breaking fields, and return false for equal elements. Test builds with -D_GLIBCXX_DEBUG will catch violations." },
+            { "icon": "🧹", "title": "Use the Erase-Remove Idiom or std::erase", "text": "remove alone does not shrink a container. In C++20 write std::erase(v, x) or std::erase_if(v, pred) instead of the two-step form." },
+            { "icon": "🧪", "title": "Turn On Library Assertions in Tests", "text": "-D_GLIBCXX_ASSERTIONS is nearly free and converts silent out-of-range access into a clear failure." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In Indian hiring, STL fluency is practical currency. Online judges and coding rounds at product companies are routinely solved in C++ with <code>vector</code>, <code>map</code>, <code>unordered_map</code>, <code>priority_queue</code> and <code>sort</code>, and a candidate who reaches for the right container without hesitation saves minutes in a timed round. Service-company written tests, where fresher packages commonly sit around 3.5 to 4.5 LPA, tend to ask definition-level questions on the first half of this list; product-company and experienced-hire rounds, at far higher bands, push on invalidation, complexity and comparators in the second half."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the STL, and what are its main components?",
+              "a": "It is the part of the C++ Standard Library built on generic programming. Its components are containers (vector, list, map, ...), iterators that connect containers to algorithms, algorithms (sort, find, accumulate, ...), and function objects such as functors and lambdas. Algorithms operate on iterator ranges, not on containers, which is what lets one algorithm serve many container types.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. When would you choose vector, list or deque?",
+              "a": "vector is the default: contiguous, cache-friendly, O(1) indexing and amortized O(1) push_back. deque when you need efficient insertion and removal at both ends and still want random access. list only when you need stable iterators and cheap splicing or insertion in the middle while already holding an iterator; it has no random access and poor cache behaviour. In practice a vector often outperforms a list even for middle insertion on moderate sizes.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Compare map and unordered_map: complexity, ordering and requirements.",
+              "a": "map is a balanced tree: O(log n) operations, keys in sorted order, needs operator< or a comparator, supports range queries. unordered_map is a hash table: O(1) average and O(n) worst-case operations, unspecified order, needs a hash and operator==. Choose map when you need order or ranges or a guaranteed worst case; choose unordered_map for pure key lookup speed.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. How does a vector grow, and when are its iterators invalidated?",
+              "a": "When size reaches capacity, push_back allocates a larger block (libstdc++ and libc++ double it, MSVC grows by half), moves the elements and frees the old block, so the cost is amortized O(1). That reallocation invalidates all iterators, pointers and references. Insertions and erasures in the middle invalidate everything at or after the point. reserve(n) prevents reallocation up to n elements.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why does std::remove not shrink the container, and what is the erase-remove idiom?",
+              "a": "Algorithms see only iterators, not the container, so remove can only move the kept elements forward and return the new logical end; the container's size is unchanged and the trailing elements are unspecified. The idiom v.erase(std::remove(v.begin(), v.end(), x), v.end()) then erases that tail. C++20 provides std::erase and std::erase_if which do both steps.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What does map::operator[] do when the key is absent, and what are the safe alternatives?",
+              "a": "It inserts the key with a value-initialized mapped value and returns a reference to it, so even a read grows the map. It also fails to compile on a const map. For lookup without insertion use find(), count() or contains() (C++20); use at() to get a value or an std::out_of_range exception; use insert_or_assign or try_emplace (C++17) for deliberate writes.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What is a strict weak ordering, and what happens with a bad comparator?",
+              "a": "A comparator comp such that comp(a, a) is false, comp is asymmetric, and both the relation and the equivalence it induces are transitive. Using <= violates irreflexivity. The behaviour of sort, set or map with such a comparator is undefined: results may be wrong, or sort may read out of bounds and crash. Compiling with -D_GLIBCXX_DEBUG reports 'comparison doesn't meet irreflexive requirements'.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. How is priority_queue implemented, and how do you get a min-heap?",
+              "a": "It is an adapter over a vector (by default) maintained as a binary heap with push_heap and pop_heap, so push and pop cost O(log n) and top is O(1). The default comparator std::less makes it a max-heap. For a min-heap declare std::priority_queue<T, std::vector<T>, std::greater<T>> or supply a comparator.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What is the difference between sort, stable_sort and partial_sort?",
+              "a": "sort is typically introsort, O(n log n), and unstable. stable_sort is also O(n log n) (or O(n log^2 n) with little memory) and preserves the relative order of equal elements, so it is needed for multi-key sorting by successive passes. partial_sort orders only the first k elements in about O(n log k), the right tool for a top-k result.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q10. Why can std::sort not be applied to a std::list?",
+              "a": "std::sort needs random-access iterators because it jumps between positions in constant time. list iterators are bidirectional, so the compiler reports a missing operator-. A list provides its own member function sort(), which reorders nodes by relinking them, or you can copy the elements into a vector, sort that, and copy back.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. For std::vector<int> v{1, 2, 3, 2, 2, 4}; what do the first three elements and v.size() show after only std::remove(v.begin(), v.end(), 2); and what must follow?",
+              "a": "The first three elements are 1, 3, 4, and v.size() is still 6, because remove only moves kept elements forward and does not shrink the container; the last three elements are unspecified. You must then erase from the returned iterator to the end: v.erase(newEnd, v.end()), which leaves {1, 3, 4} with size 3.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "2. Why does std::sort(l.begin(), l.end()) fail for a std::list<int> l, and what are two ways to sort it?",
+              "a": "std::sort requires random-access iterators and list iterators are only bidirectional; GCC reports no match for 'operator-' on the list iterators. Sort with the member l.sort(), or copy the elements into a std::vector, sort that with std::sort, and copy them back.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. A std::map<int, std::string> m; has these lines executed: m[3]; m[1]; m[2]; What is m.size(), and in what order does a range-based for visit the keys?",
+              "a": "m.size() is 3: operator[] creates each missing key with an empty string. The loop visits the keys in ascending order, 1, 2, 3, because map keeps its keys sorted. With an unordered_map the size would also be 3, but no order could be promised.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What is wrong with: for (int x : v) { if (x % 2 == 0) v.erase(std::find(v.begin(), v.end(), x)); } and how would you write it correctly?",
+              "a": "Erasing from a container while a range-based for loop iterates over it invalidates the loop's hidden iterators, which is undefined behaviour. Use the explicit iterator loop where erase returns the next iterator (it = v.erase(it) else ++it), or the erase-remove idiom with a predicate: v.erase(std::remove_if(v.begin(), v.end(), [](int x) { return x % 2 == 0; }), v.end()), or std::erase_if(v, pred) in C++20.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Write one expression using an algorithm that returns the sum of squares of a vector<int> v, and give its value for {1, 2, 3, 4}.",
+              "a": "std::accumulate(v.begin(), v.end(), 0LL, [](long long s, int x) { return s + 1LL * x * x; }); The value is 30 (1 + 4 + 9 + 16). The initial value 0LL makes the accumulator a long long, which protects against overflow for large inputs.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. You must report the k largest numbers from a stream of n values while storing only k numbers. Describe the STL solution and its time complexity.",
+              "a": "Keep a min-heap of size k: std::priority_queue<int, std::vector<int>, std::greater<int>>. For each incoming value push it, and if the size exceeds k pop the smallest. The heap then holds the k largest values seen so far. Each push or pop costs O(log k), so the total is O(n log k) time and O(k) space, better than sorting everything when k is much smaller than n.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The STL is built on one decision: algorithms work on <em>ranges of iterators</em>, and containers produce iterators. Everything else follows. You choose a container by the cost of the operations you need, you pass its iterators to an algorithm, and the algorithm's requirements (random access, a strict weak ordering, hashability) tell you what that container and element type must provide. The same decision explains the classic failures: sorting a list needs the wrong iterator category, a bad comparator breaks the ordering the algorithm relies on, and a kept iterator breaks when the container reallocates. Learn the cost table, learn the invalidation rules, default to <code>vector</code>, and let the algorithms do the looping."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Design", "✅ Containers hold data, iterators point into them, algorithms work on iterator ranges"],
+            ["Sequence containers", "✅ vector by default; deque for both ends; list only with a clear reason"],
+            ["Ordered containers", "✅ map and set: O(log n), sorted order, need operator<; operator[] inserts"],
+            ["Unordered containers", "✅ Average O(1), no order, need hash and ==; never depend on iteration order"],
+            ["Adapters", "✅ stack, queue, priority_queue (max-heap by default); pop returns nothing"],
+            ["Iterators", "✅ end() is one past the last; know the invalidation rules before keeping one"],
+            ["Algorithms", "✅ remove needs erase; sort is unstable; accumulate's init value sets the type"],
+            ["Comparators", "✅ Strict weak ordering: use <, never <=; test with -D_GLIBCXX_DEBUG"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Take a text file of any size and write three programs that report its ten most frequent words: one with a <code>vector</code> and a linear search, one with a <code>map</code>, and one with an <code>unordered_map</code>. Time each on a large input, and notice where the cost moves. Then compile all three with <code>-Wall -Wextra -D_GLIBCXX_ASSERTIONS</code> and <code>-fsanitize=address</code> and fix everything they report. In the next chapter we study vectors in depth, since the container you will use most deserves a closer look."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What does STL stand for, and is it the same as the C++ Standard Library?",
+        "a": "STL stands for Standard Template Library. It originated as a separate library of containers, iterators and algorithms and was merged into the C++ standard in 1998. Today the term informally means those parts of the Standard Library; the full standard library also includes strings, streams, threads, smart pointers and more."
+      },
+      {
+        "q": "Which STL container should a beginner use most often?",
+        "a": "std::vector. It stores elements contiguously, grows automatically, supports fast indexing and appending, and works with every algorithm. Use std::map or std::unordered_map when you need to look things up by a key, and std::set or std::unordered_set when you only need to know whether something is present."
+      },
+      {
+        "q": "Is unordered_map always faster than map?",
+        "a": "No. Its average lookup is O(1) against O(log n), but it has higher constant factors for hashing, a worst case of O(n) when keys collide, and no ordering. For small containers, or with keys that are expensive to hash, map can be as fast or faster. Measure with realistic data, and use map when you need sorted traversal or range queries."
+      },
+      {
+        "q": "Why does my program crash after I erase from a vector inside a loop?",
+        "a": "Erasing invalidates iterators at and after the erased element, including the one your loop is holding. Either use the form it = v.erase(it), which returns a valid iterator to the next element, or use the erase-remove idiom (std::erase_if in C++20). A range-based for loop must never modify the container's size."
+      },
+      {
+        "q": "Can I sort a std::map or an unordered_map by value?",
+        "a": "Not in place. A map is always ordered by key, and an unordered_map has no order. Copy the pairs into a std::vector<std::pair<K, V>>, sort that with a lambda comparing the second members, and use the sorted vector. The 'Try It Yourself' section shows exactly this."
+      },
+      {
+        "q": "Do I need to include a header for every STL feature?",
+        "a": "Yes. Include the header that declares what you use: <vector>, <map>, <algorithm> for sort and find, <numeric> for accumulate, <functional> for std::greater, and so on. A program may compile without them because one header often includes another, but that is an accident of your particular library and breaks on other compilers."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ This Pointer", "path": "/cpp/cpp-this-pointer/" },
+    "next": { "label": "Next: C++ Vectors →", "path": "/cpp/cpp-vector/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Design", "dd": "Containers + iterators + algorithms" },
+      { "dt": "Default container", "dd": "std::vector" },
+      { "dt": "Sorted keys", "dd": "std::map / std::set  (O(log n))" },
+      { "dt": "Fast lookup", "dd": "std::unordered_map  (O(1) average)" },
+      { "dt": "Remove from vector", "dd": "erase(remove(...), end)  or std::erase" },
+      { "dt": "Min-heap", "dd": "priority_queue<T, vector<T>, greater<T>>" },
+      { "dt": "Range", "dd": "[begin(), end())  end is one past the last" },
+      { "dt": "Debug builds", "dd": "-D_GLIBCXX_ASSERTIONS  -D_GLIBCXX_DEBUG" }
+    ],
+    "tags": ["C++ STL","Standard Template Library","Containers","Iterators","Algorithms","vector","list","deque","map","unordered_map","priority_queue","Iterator Invalidation","erase-remove idiom","Lambdas","STL Interview Questions"]
+  }
+}

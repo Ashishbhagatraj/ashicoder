@@ -1,0 +1,1011 @@
+{
+  "meta": {
+    "title": "C++ OOPs: Classes, Encapsulation, Inheritance, Polymorphism and Abstraction | Ashi Coder",
+    "description": "A practical guide to object-oriented programming in C++: classes and objects, access control and encapsulation, constructors and destruction order, copy, move and the Rule of Zero, inheritance, virtual functions and polymorphism, abstract classes, virtual destructors, object slicing, composition versus inheritance, how the vtable works, and the exact compiler errors you will meet.",
+    "keywords": "c++ oops, object oriented programming in c++, four pillars of oop c++, c++ encapsulation, c++ inheritance, c++ polymorphism virtual function, abstract class pure virtual c++, virtual destructor c++, object slicing c++, composition vs inheritance c++, c++ constructor destructor order, vtable c++, rule of zero rule of five, c++ oops interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-oops/",
+    "ogTitle": "C++ OOPs: Objects That Protect Their Own Data | Ashi Coder",
+    "ogDescription": "Learn how C++ implements encapsulation, inheritance, polymorphism and abstraction: constructors and destructors, virtual functions, slicing, composition, and the bugs that compile without a warning.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-oops/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "20 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 4300
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ OOPs" }
+  ],
+
+  "articleHeader": {
+    "badge": "🧱 C++ OOPs",
+    "title": "C++ OOPs — Bundling Data and Behaviour So Objects Protect Themselves",
+    "subtitle": "Object-oriented programming organises a program around objects that own their data and expose a small set of operations. This chapter shows how C++ implements the four pillars (encapsulation, abstraction, inheritance and polymorphism), what happens to objects when they are created, copied and destroyed, and where OOP quietly breaks: slicing, missing virtual destructors and inheritance used for the wrong reason."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "20 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-oop",
+      "title": "1. Why Objects: Rules Should Live Next to the Data",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "So far you have written functions that receive data and return results. That works until the data has <strong>rules</strong>: a balance may not go below zero, a PIN must have four digits, an end date may not precede a start date. If the data is a bare variable, every function in the program must remember the rules, and one forgetful line breaks them. Object-oriented programming moves the rules <em>into</em> the type: the data is hidden, and the only way to change it is through functions that enforce the rules."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "why_oop.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct LooseAccount {",
+            "    int balance;                         // public: anyone can write anything",
+            "};",
+            "",
+            "class Account {",
+            "    int balance_ = 0;                    // private: only member functions touch it",
+            "public:",
+            "    void deposit(int amount) { if (amount > 0) balance_ += amount; }",
+            "    bool withdraw(int amount) {",
+            "        if (amount <= 0 || amount > balance_) return false;   // the rule lives with the data",
+            "        balance_ -= amount;",
+            "        return true;",
+            "    }",
+            "    int balance() const { return balance_; }",
+            "};",
+            "",
+            "int main() {",
+            "    LooseAccount l{500};",
+            "    l.balance -= 800;                    // nothing stops this",
+            "    std::cout << \"loose: \" << l.balance << '\\n';",
+            "",
+            "    Account a;",
+            "    a.deposit(500);",
+            "    bool ok = a.withdraw(800);           // refused by the class itself",
+            "    std::cout << \"safe:  \" << a.balance() << \", withdraw accepted: \" << ok << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "loose: -300",
+            "safe:  500, withdraw accepted: 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first account ended with a balance of -300, and the compiler had nothing to say, because the code is legal. The second account refused the withdrawal and kept its invariant: <em>balance is never negative</em>. That single idea, an object that guards its own invariants, is the core of OOP. Everything else in this chapter, inheritance and polymorphism included, is machinery for building and reusing such objects."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Encapsulation", "text": " — data is private; operations are public and enforce the rules." },
+            { "strong": "Abstraction", "text": " — callers see what an object does, not how. An abstract class states the 'what' and leaves the 'how' to derived classes." },
+            { "strong": "Inheritance", "text": " — a derived class reuses and extends a base class, modelling an 'is-a' relationship." },
+            { "strong": "Polymorphism", "text": " — code written against a base type works with every derived type, and the right function is chosen at run time." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "classes-objects",
+      "title": "2. Classes and Objects: Type, Instance and Access Control",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>class</strong> is a user-defined type: a blueprint that lists the data members and member functions. An <strong>object</strong> is one actual instance of it, with its own copy of the data. Access specifiers decide who may touch what. The only difference between <code>struct</code> and <code>class</code> in C++ is the default: members of a struct are <code>public</code> unless stated, members of a class are <code>private</code>. By convention, <code>struct</code> is used for plain bundles of data and <code>class</code> for types with invariants."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "class_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "class Student {",
+            "    std::string name_;                   // private by default in a class",
+            "    int marks_;",
+            "public:",
+            "    Student(std::string name, int marks) : name_(std::move(name)), marks_(marks) {}",
+            "",
+            "    const std::string& name() const { return name_; }   // const: does not change the object",
+            "    int marks() const { return marks_; }",
+            "    char grade() const {",
+            "        if (marks_ >= 90) return 'A';",
+            "        if (marks_ >= 75) return 'B';",
+            "        if (marks_ >= 40) return 'C';",
+            "        return 'F';",
+            "    }",
+            "};",
+            "",
+            "struct Point {                           // public by default",
+            "    int x;",
+            "    int y;",
+            "};",
+            "",
+            "int main() {",
+            "    Student s(\"Anita\", 82);",
+            "    const Student t(\"Rahul\", 91);        // a const object may call only const functions",
+            "",
+            "    std::cout << s.name() << ' ' << s.marks() << ' ' << s.grade() << '\\n';",
+            "    std::cout << t.name() << ' ' << t.marks() << ' ' << t.grade() << '\\n';",
+            "",
+            "    Point p{3, 4};",
+            "    std::cout << \"Point \" << p.x << ',' << p.y << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Anita 82 B",
+            "Rahul 91 A",
+            "Point 3,4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>const</code> after the parameter list is part of the function's signature. It promises that the function does not modify the object, and it is what lets <code>t</code>, a <code>const</code> object, call <code>name()</code>. A member function that only reads should <strong>always</strong> be <code>const</code>. Calling a non-const function on a const object is an error: <code>passing 'const Student' as 'this' argument discards qualifiers</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Specifier", "Visible to", "Typical use"],
+          "rows": [
+            ["public", "Everyone", "The interface: the operations a user of the class may call."],
+            ["protected", "The class itself and its derived classes", "Members that derived classes need but outsiders must not see. Use sparingly."],
+            ["private", "The class itself (and friends)", "Data members and helper functions. The default for class."],
+            ["friend", "A named function or class granted access", "Rare: operator<< for output, or tightly coupled helper classes."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two more members are worth knowing now. A <code>static</code> data member belongs to the class as a whole, not to any object, so all objects share one copy; a <code>static</code> member function has no <code>this</code> and can be called as <code>ClassName::f()</code>. And inside every non-static member function, <code>this</code> is a pointer to the object the function was called on, which is how <code>s.grade()</code> and <code>t.grade()</code> know whose <code>marks_</code> to read."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "constructors-destructors",
+      "title": "3. Constructors, Destructors and the Order Things Happen In",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>constructor</strong> runs when an object is created and its job is to establish the invariant. A <strong>destructor</strong>, written <code>~ClassName()</code>, runs when the object ends and releases whatever the object owns. Members are set up in the <em>member initializer list</em> (the part after the colon), which runs before the constructor body. This matters: <code>const</code> members and reference members can only be initialised there, and a member assigned in the body is first default-constructed and then overwritten."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The rule for order is simple and easy to get wrong: <strong>members are constructed in the order they are declared in the class, not in the order of the initializer list</strong>, and they are destroyed in the reverse order. The program below lists them in the opposite order on purpose."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ctor_order.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Part {",
+            "    std::string n;",
+            "    explicit Part(std::string s) : n(std::move(s)) { std::cout << \"Part \" << n << \" built\\n\"; }",
+            "    ~Part() { std::cout << \"Part \" << n << \" destroyed\\n\"; }",
+            "};",
+            "",
+            "class Machine {",
+            "    Part second_;                        // declared FIRST, so built first",
+            "    Part first_;",
+            "public:",
+            "    Machine() : first_(\"first\"), second_(\"second\") {   // list order is ignored",
+            "        std::cout << \"Machine built\\n\";",
+            "    }",
+            "    ~Machine() { std::cout << \"Machine destroyed\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    {",
+            "        Machine m;",
+            "    }",
+            "    std::cout << \"end\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Part second built",
+            "Part first built",
+            "Machine built",
+            "Machine destroyed",
+            "Part first destroyed",
+            "Part second destroyed",
+            "end"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the output as a stack: parts are built first (in declaration order), then the constructor body runs. On the way out the destructor body runs first, then the members are destroyed in reverse. If one member's initialiser used another member that is declared <em>later</em>, it would read an object that does not exist yet. GCC warns about the mismatch with <code>-Wreorder</code> (part of <code>-Wall</code>): <code>will be initialized after</code>. Keep the initializer list in declaration order and the warning never appears."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Default constructor", "text": " — the compiler generates one only if you declare no constructor at all. Once you write Student(std::string, int), a plain Student s; is an error: no matching function for call to 'Student::Student()'." },
+            { "strong": "= default and = delete", "text": " — Student() = default; asks for the generated version; Student(const Student&) = delete; forbids copying. A deleted function used anywhere gives: use of deleted function." },
+            { "strong": "explicit", "text": " — mark single-argument constructors explicit so that a Part cannot be created by an accidental implicit conversion from a string." },
+            { "strong": "Delegating constructors (C++11)", "text": " — Student() : Student(\"unknown\", 0) {} reuses another constructor, so the setup logic exists once." },
+            { "strong": "Default member initialisers (C++11)", "text": " — int balance_ = 0; gives every constructor a safe default without repeating it." },
+            { "strong": "Destructor", "text": " — runs for every automatic object at the closing brace, in reverse order of construction. It is where RAII releases files, locks and memory, as in the break-and-continue and goto chapters." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "copy-move",
+      "title": "4. Copying and Moving Objects: The Rule of Zero",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passing or returning an object by value, or writing <code>Tracer b = a;</code>, creates a new object from an existing one. C++ has two special constructors for this. The <strong>copy constructor</strong> <code>T(const T&amp;)</code> makes an independent duplicate. The <strong>move constructor</strong> <code>T(T&amp;&amp;)</code> (C++11) steals the contents of an object that is about to be discarded, which is much cheaper for strings, vectors and anything that owns memory. <code>std::move(a)</code> does not move anything by itself: it only <em>casts</em> <code>a</code> to a form that allows the move constructor to be chosen."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "copy_move.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <utility>",
+            "",
+            "struct Tracer {",
+            "    int n;                                            // identifies the object in the output",
+            "    explicit Tracer(int v) : n(v) { std::cout << \"create \" << n << '\\n'; }",
+            "    Tracer(const Tracer& o) : n(o.n + 10) {",
+            "        std::cout << \"copy \" << o.n << \" -> \" << n << '\\n';",
+            "    }",
+            "    Tracer(Tracer&& o) noexcept : n(o.n + 100) {",
+            "        std::cout << \"move \" << o.n << \" -> \" << n << '\\n';",
+            "    }",
+            "    ~Tracer() { std::cout << \"destroy \" << n << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    Tracer a(1);",
+            "    Tracer b = a;                  // a is an lvalue: the COPY constructor runs",
+            "    Tracer c = std::move(a);       // cast to rvalue: the MOVE constructor runs",
+            "    std::cout << \"end\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "create 1",
+            "copy 1 -> 11",
+            "move 1 -> 101",
+            "end",
+            "destroy 101",
+            "destroy 11",
+            "destroy 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Objects are destroyed in reverse order of creation: <code>c</code>, then <code>b</code>, then <code>a</code>. The tracer prints something for every special function, which is exactly why this class is not how you should normally write one. The modern guideline is the <strong>Rule of Zero</strong>: give your class members that already manage themselves (<code>std::string</code>, <code>std::vector</code>, <code>std::unique_ptr</code>) and write <em>none</em> of the copy, move or destructor functions. The compiler-generated ones then do the right thing. If a class manages a resource directly, for example a raw pointer from <code>new</code>, you need the <strong>Rule of Five</strong>: define (or delete) the destructor, copy constructor, copy assignment, move constructor and move assignment together, because defining one usually means the others need attention too. The dangerous half-way house, a raw owning pointer with only the compiler-generated copy, copies the pointer and not the data, and both objects later delete the same memory, which is undefined behaviour (a double free)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "inheritance",
+      "title": "5. Inheritance: Reuse Through an 'Is-A' Relationship",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A derived class contains a complete base-class object inside it and adds to it. Write <code>class Manager : public Employee</code> when a manager <em>is an</em> employee in every way your code cares about. A derived object is built <strong>base first</strong>, then the derived part, and destroyed in the reverse order. The derived constructor chooses the base constructor in its initializer list. In the program below, the derived class also defines a function with the same name as the base one. Predict what <code>describe()</code> prints before you look."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "inheritance_basic.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "class Employee {",
+            "protected:                               // visible to derived classes",
+            "    std::string name_;",
+            "    int baseSalary_;",
+            "public:",
+            "    Employee(std::string n, int s) : name_(std::move(n)), baseSalary_(s) {",
+            "        std::cout << \"Employee(\" << name_ << \")\\n\";",
+            "    }",
+            "    ~Employee() { std::cout << \"~Employee(\" << name_ << \")\\n\"; }",
+            "",
+            "    int salary() const { return baseSalary_; }",
+            "    void describe() const { std::cout << name_ << \" earns \" << salary() << '\\n'; }",
+            "};",
+            "",
+            "class Manager : public Employee {",
+            "    int bonus_;",
+            "public:",
+            "    Manager(std::string n, int s, int b) : Employee(std::move(n), s), bonus_(b) {",
+            "        std::cout << \"Manager(\" << name_ << \")\\n\";",
+            "    }",
+            "    ~Manager() { std::cout << \"~Manager(\" << name_ << \")\\n\"; }",
+            "",
+            "    int salary() const { return baseSalary_ + bonus_; }   // hides Employee::salary",
+            "};",
+            "",
+            "int main() {",
+            "    Manager m(\"Meera\", 50000, 10000);",
+            "    m.describe();",
+            "    std::cout << \"direct: \" << m.salary() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Employee(Meera)",
+            "Manager(Meera)",
+            "Meera earns 50000",
+            "direct: 60000",
+            "~Manager(Meera)",
+            "~Employee(Meera)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Construction runs Employee, then Manager; destruction runs the other way round. But look at line three. <code>describe()</code> is defined in <code>Employee</code>, so inside it the call <code>salary()</code> means <code>Employee::salary</code>, and the manager's bonus is lost: 50000, not 60000. Only the direct call <code>m.salary()</code> finds the manager's version. The derived function <strong>hides</strong> the base one; it does not <em>replace</em> it. Getting the replacement behaviour is the job of <code>virtual</code> functions, which is the next section."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "public inheritance", "text": " — models 'is-a'. A Manager may be used wherever an Employee is expected. This is the form you want almost always." },
+            { "strong": "private inheritance", "text": " — the default for class when you write class D : Base. It means 'implemented in terms of' and hides the base from outsiders. Forgetting public gives: 'Base' is an inaccessible base of 'Derived' when you try to use the conversion." },
+            { "strong": "protected members", "text": " — convenient, but they let every derived class depend on your data layout. Prefer private data with protected or public accessors." },
+            { "strong": "Constructors are not inherited", "text": " — write them, or pull the base ones in with using Base::Base; (C++11)." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "polymorphism",
+      "title": "6. Polymorphism and Abstraction: virtual, override and Pure Virtual",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Mark a base-class function <code>virtual</code> and a call made through a base pointer or reference is dispatched on the <strong>actual type of the object</strong> at run time. A derived class replaces the function by declaring one with the same signature, and C++11 lets you write <code>override</code> to make the compiler check that it really does. A function declared <code>= 0</code> is <strong>pure virtual</strong>: it has no implementation in this class and makes the class <em>abstract</em>, which means you cannot create objects of it, only of derived classes that implement every pure function. An abstract class is how C++ expresses an interface."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "polymorphism.cpp",
+          "lines": [
+            "#include <iomanip>",
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "class Shape {                            // abstract: it has pure virtual functions",
+            "public:",
+            "    virtual ~Shape() = default;           // virtual destructor, see below",
+            "    virtual double area() const = 0;      // pure virtual: every shape must supply it",
+            "    virtual std::string name() const = 0;",
+            "    void print() const {                  // ONE function that works for every shape",
+            "        std::cout << name() << \" area=\" << area() << '\\n';",
+            "    }",
+            "};",
+            "",
+            "class Rectangle : public Shape {",
+            "    double w_, h_;",
+            "public:",
+            "    Rectangle(double w, double h) : w_(w), h_(h) {}",
+            "    double area() const override { return w_ * h_; }",
+            "    std::string name() const override { return \"Rectangle\"; }",
+            "};",
+            "",
+            "class Circle : public Shape {",
+            "    double r_;",
+            "public:",
+            "    explicit Circle(double r) : r_(r) {}",
+            "    double area() const override { return 3.14159 * r_ * r_; }",
+            "    std::string name() const override { return \"Circle\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    std::cout << std::fixed << std::setprecision(2);",
+            "",
+            "    std::vector<std::unique_ptr<Shape>> shapes;",
+            "    shapes.push_back(std::make_unique<Rectangle>(3, 4));",
+            "    shapes.push_back(std::make_unique<Circle>(2));",
+            "",
+            "    double total = 0;",
+            "    for (const auto& s : shapes) {",
+            "        s->print();                       // the right area() is chosen at run time",
+            "        total += s->area();",
+            "    }",
+            "    std::cout << \"total=\" << total << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Rectangle area=12.00",
+            "Circle area=12.57",
+            "total=24.57"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The vector holds <code>Shape</code> pointers, yet each element answers with its own <code>area()</code>: 3 x 4 = 12, and 3.14159 x 2 x 2 = 12.56636, shown as 12.57. The code that prints and sums knows nothing about rectangles or circles. Add a <code>Triangle</code> class tomorrow and this loop works without a single change; that is polymorphism paying for itself. Go back to the Manager of the previous section: if <code>Employee::salary</code> were declared <code>virtual</code> and <code>Manager::salary</code> were marked <code>override</code>, then <code>describe()</code> would print 60000."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Why does <code>Shape</code> have a <strong>virtual destructor</strong>? Because objects are usually deleted through a base pointer. If the destructor is not virtual, <code>delete basePtr;</code> on a derived object is <em>undefined behaviour</em>: typically only the base destructor runs, and the derived part is never cleaned up. The program below is safe because the destructor is virtual. (Do not try the non-virtual version to 'see what happens'; the language gives no guarantee.)"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "virtual_destructor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    virtual ~Base() { std::cout << \"~Base\\n\"; }",
+            "};",
+            "",
+            "struct Derived : Base {",
+            "    ~Derived() override { std::cout << \"~Derived\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Base* p = new Derived;",
+            "    delete p;                  // virtual destructor: Derived part first, then Base",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "~Derived",
+            "~Base"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Rule:</strong> a class with any virtual function, or one meant to be used through a base pointer, gets a <code>virtual</code> destructor. GCC helps with <code>-Wnon-virtual-dtor</code> (not in <code>-Wall</code>) and with <code>-Wdelete-non-virtual-dtor</code> (in <code>-Wall</code>), which warns when you delete a polymorphic object through a base pointer whose destructor is not virtual. A class that is <em>not</em> meant to be a base should say so with <code>final</code> (C++11): <code>class Circle final : public Shape</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "slicing-ctor",
+      "title": "7. Slicing and Virtual Calls in Constructors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Polymorphism works only through <strong>pointers and references</strong>. Copy a derived object into a base <em>object</em> and the derived part is cut off: this is <strong>object slicing</strong>. The copy really is a <code>Base</code>, so its virtual functions are the base ones. A second surprise: while a constructor runs, the object is only as derived as the constructor currently executing, so a virtual call inside a constructor never reaches a more-derived override."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "slicing_and_ctor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Base {",
+            "    virtual std::string who() const { return \"Base\"; }",
+            "    virtual ~Base() = default;",
+            "};",
+            "struct Derived : Base {",
+            "    std::string who() const override { return \"Derived\"; }",
+            "};",
+            "",
+            "void byValue(Base b) { std::cout << \"byValue: \" << b.who() << '\\n'; }   // SLICES",
+            "void byRef(const Base& b) { std::cout << \"byRef:   \" << b.who() << '\\n'; }",
+            "",
+            "struct Parent {",
+            "    Parent() { std::cout << \"Parent ctor sees \" << kind() << '\\n'; }",
+            "    virtual std::string kind() const { return \"Parent\"; }",
+            "    virtual ~Parent() = default;",
+            "};",
+            "struct Child : Parent {",
+            "    Child() { std::cout << \"Child ctor sees \" << kind() << '\\n'; }",
+            "    std::string kind() const override { return \"Child\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    byValue(d);",
+            "    byRef(d);",
+            "    Base copy = d;",
+            "    std::cout << \"copy:    \" << copy.who() << '\\n';",
+            "",
+            "    Child c;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "byValue: Base",
+            "byRef:   Derived",
+            "copy:    Base",
+            "Parent ctor sees Parent",
+            "Child ctor sees Child"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>byValue</code> receives a copy of only the <code>Base</code> part, so it prints Base; <code>byRef</code> receives the real object and prints Derived. In the constructor case, the <code>Parent</code> constructor runs while the object is still just a <code>Parent</code>, so <code>kind()</code> returns <code>Parent</code> even though a <code>Child</code> is being built; the same rule applies in destructors. If the virtual function were <em>pure</em>, calling it from a constructor would be a serious bug. The habits that avoid both problems: pass polymorphic objects by <code>const&amp;</code> or by pointer, store them behind <code>std::unique_ptr</code>, never call virtual functions from constructors or destructors, and delete the copy constructor of a polymorphic base if copies make no sense."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "8. Traps: How OOP Code Goes Wrong",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Non-virtual destructor in a polymorphic base", "text": " — deleting a derived object through a base pointer is undefined behaviour. Declare virtual ~Base() = default; in every class used as a base. GCC: -Wdelete-non-virtual-dtor (in -Wall)." },
+            { "strong": "Missing override", "text": " — a typo or a forgotten const, such as who() instead of who() const, creates a NEW function that hides the base one instead of replacing it. The program compiles and runs the base version. Always write override; the compiler then reports: marked 'override', but does not override." },
+            { "strong": "Object slicing", "text": " — passing or storing a polymorphic object by value cuts off the derived part. Use references, pointers or smart pointers." },
+            { "strong": "Virtual call in a constructor or destructor", "text": " — it resolves to the version of the class being built or destroyed, never to a more-derived override. Do the work in a separate init function or a factory." },
+            { "strong": "Member initialisation order", "text": " — members are initialised in declaration order, not initializer-list order. Using one member to initialise another that is declared later reads an unconstructed object. GCC: -Wreorder." },
+            { "strong": "Public data members", "text": " — they let any code break the invariant, as in the LooseAccount of section 1. Make data private and expose operations." },
+            { "strong": "Inheritance for reuse alone", "text": " — class Stack : public std::vector<int> says a stack IS a vector, so callers can insert in the middle. If the relationship is 'has-a' or 'uses', use composition (section 9)." },
+            { "strong": "Raw owning pointers with default copying", "text": " — the generated copy duplicates the pointer, and both objects later delete the same memory: a double free. Use std::vector, std::string or std::unique_ptr (Rule of Zero), or write all five special functions." },
+            { "strong": "Hiding overloads", "text": " — a derived function named f hides EVERY base function named f, even with different parameters. Bring them back with using Base::f;." },
+            { "strong": "Default arguments on virtual functions", "text": " — defaults are bound at compile time by the static type, so a call through a base reference can use the base default with the derived body. Avoid default arguments on virtual functions." },
+            { "strong": "Forgetting public in the base list", "text": " — class D : Base is private inheritance, and structs default to public. Write the specifier explicitly every time." },
+            { "strong": "Const members and references", "text": " — they must be set in the initializer list. Assigning them in the body gives: uninitialized const member, or: assignment of read-only member. They also delete the generated copy assignment." },
+            { "strong": "Calling non-const functions on const objects", "text": " — fix by marking every read-only member function const." },
+            { "strong": "Returning references to private data", "text": " — a non-const reference return, such as std::string& name(), hands out write access and defeats encapsulation. Return by value or const&." },
+            { "strong": "Diamond inheritance", "text": " — a class that inherits the same base through two paths gets two copies of it, and calls become ambiguous. Virtual inheritance solves it but adds cost; prefer interfaces without data." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "composition-versions",
+      "title": "9. Composition or Inheritance? And What Each Standard Added",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Question", "Inheritance ('is-a')", "Composition ('has-a')"],
+          "rows": [
+            ["Relationship", "A Manager is an Employee; a Circle is a Shape.", "A Car has an Engine; an Order has a list of items."],
+            ["Coupling", "Tight: the derived class depends on the base's design and layout.", "Loose: the owner uses only the member's public interface."],
+            ["Substitution", "A derived object can be used where a base is expected (polymorphism).", "No automatic substitution; hold a pointer to an interface if you need it."],
+            ["Changing behaviour at run time", "Fixed when the object is created.", "Swap the member (for example another Notifier)."],
+            ["Typical mistake", "Deriving only to reuse code, which breaks 'is-a' and leaks the base's interface.", "Forwarding many functions by hand; usually acceptable."],
+            ["Rule of thumb", "Use when you need polymorphism through a common interface.", "Use by default. Prefer composition unless the relationship is a true 'is-a'."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Classes, inheritance, virtual functions, constructors and destructors", "C++98", "The core model has not changed in later standards."],
+            ["override, final, = default, = delete", "C++11", "override catches signature mistakes at compile time; final stops further overriding or derivation."],
+            ["Move constructor and assignment, rvalue references", "C++11", "Make returning and storing objects by value cheap."],
+            ["Delegating constructors, inheriting constructors (using Base::Base)", "C++11", "Remove duplicated setup code."],
+            ["Default member initialisers (int x_ = 0;)", "C++11", "Give every constructor safe defaults."],
+            ["std::make_unique", "C++14", "The normal way to create an owned polymorphic object."],
+            ["inline static data members", "C++17", "static inline int count_ = 0; defines a static member inside the class, with no separate definition in a .cpp file."],
+            ["[[nodiscard]] on classes and functions", "C++17", "Warns when a caller ignores a result that should not be ignored."],
+            ["Defaulted comparison: auto operator<=>(const T&) const = default;", "C++20", "Generates ==, <, and friends from the members. Check your compiler's support."],
+            ["Explicit object parameter ('deducing this')", "C++23", "Member functions can take this as an explicit parameter. Support is recent; check your toolchain."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "10. Under the Hood: Object Layout, vptr and vtable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An object is a block of memory holding its data members one after another, plus padding for alignment; member functions are not stored per object. An empty class still occupies at least one byte, so that two different objects have different addresses. In a derived object, the base-class part sits first, followed by the derived members, which is why a pointer to <code>Derived</code> can be treated as a pointer to <code>Base</code> without any conversion cost in the simple single-inheritance case."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Virtual dispatch is usually implemented with a <strong>vtable</strong>: for every class that has virtual functions, the compiler builds a table of function pointers, one per virtual function. Every object of such a class carries a hidden pointer, the <strong>vptr</strong>, to its class's table. A call like <code>s-&gt;area()</code> loads the vptr, loads the slot for <code>area</code>, and makes an indirect call. That is one extra pointer per object (typically 8 bytes on a 64-bit system) and one extra memory load per call. The standard does not require vtables, but all mainstream compilers use them."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This design explains the behaviours you have just seen. During construction, the vptr is set to the table of the class <em>currently being constructed</em>, which is why a virtual call in a constructor reaches only that class's version. Slicing copies the base subobject, and the copy's vptr points to the Base table. A missing virtual destructor means the destructor call is resolved statically from the pointer's type. And the optimiser can often remove the indirection: if it can see the exact type, or if the class or function is marked <code>final</code>, the call is <em>devirtualised</em> and may be inlined. Virtual calls are cheap enough for almost all code, but they block inlining inside very hot inner loops, which is where templates or concrete types are a better choice."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "11. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom (GCC wording)", "Typical cause", "Fix"],
+          "rows": [
+            ["error: 'int Account::balance_' is private within this context", "Code outside the class touches a private member", "Use a public member function, or reconsider the design."],
+            ["error: 'int Employee::baseSalary_' is protected within this context", "Outside code (not a derived class member) uses a protected member", "Add a public accessor, or access it only from derived classes."],
+            ["error: cannot declare variable 's' to be of abstract type 'Shape'  (note: because the following virtual functions are pure within 'Shape')", "Creating an object of a class with a pure virtual function", "Create a derived class that implements every pure function, and instantiate that."],
+            ["error: 'std::string Derived::who()' marked 'override', but does not override", "Signature mismatch, such as a missing const", "Match the base signature exactly, including const and parameter types."],
+            ["error: no matching function for call to 'Student::Student()'", "A class with another constructor has no default constructor", "Provide arguments, or add Student() = default; or a default constructor."],
+            ["error: passing 'const Student' as 'this' argument discards qualifiers", "A non-const member function called on a const object", "Declare the member function const."],
+            ["error: use of deleted function 'Widget::Widget(const Widget&)'", "Copying a class with a unique_ptr member or an explicitly deleted copy constructor", "Move it (std::move), pass by reference, or provide a copy."],
+            ["warning: 'Machine::first_' will be initialized after ... [-Wreorder]", "Initializer list order differs from declaration order", "Reorder the list to match the declaration order."],
+            ["warning: deleting object of polymorphic class type 'Base' which has non-virtual destructor might cause undefined behavior [-Wdelete-non-virtual-dtor]", "delete through a base pointer with a non-virtual destructor", "Make the base destructor virtual."],
+            ["error: 'Base' is an inaccessible base of 'Derived'", "class D : Base without public, so the inheritance is private", "Write class D : public Base."],
+            ["error: uninitialized const member in 'struct S'  /  must be initialized in constructor initializer list", "A const or reference member is not in the initializer list", "Initialise it in the list."],
+            ["undefined reference to `vtable for Shape'  (linker)", "A virtual function is declared in the class but never defined (often the first non-inline virtual one)", "Define every non-pure virtual function, or make it pure or inline."],
+            ["Output shows the base version of a function; no error at all", "Missing virtual, missing override, or slicing", "Add virtual and override, and pass by reference or pointer."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning and error wording differs between GCC, Clang and MSVC and between versions, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra -Wnon-virtual-dtor -Woverloaded-virtual</code> (the last one warns when a derived function hides a virtual base function) and test with <code>-fsanitize=address,undefined</code> so that double frees and invalid deletes are reported at once. Several bugs of this chapter, slicing and virtual calls in constructors in particular, produce no warning, so tests and code review matter."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "12. Try It Yourself: A Notification Service That Never Changes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This small design combines the whole chapter. <code>Notifier</code> is an abstract interface. <code>Email</code> and <code>Sms</code> implement it, and the SMS channel truncates the message to 15 characters. <code>Service</code> <em>has</em> a list of notifiers (composition) and sends through all of them without knowing their concrete types. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "notification_service.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <string>",
+            "#include <utility>",
+            "#include <vector>",
+            "",
+            "class Notifier {",
+            "public:",
+            "    virtual ~Notifier() = default;",
+            "    virtual std::string send(const std::string& to, const std::string& msg) const = 0;",
+            "};",
+            "",
+            "class Email : public Notifier {",
+            "public:",
+            "    std::string send(const std::string& to, const std::string& msg) const override {",
+            "        return \"EMAIL to \" + to + \": \" + msg;",
+            "    }",
+            "};",
+            "",
+            "class Sms : public Notifier {",
+            "public:",
+            "    std::string send(const std::string& to, const std::string& msg) const override {",
+            "        return \"SMS to \" + to + \": \" + msg.substr(0, 15);   // SMS is length-limited",
+            "    }",
+            "};",
+            "",
+            "class Service {",
+            "    std::vector<std::unique_ptr<Notifier>> channels_;   // composition: Service HAS notifiers",
+            "public:",
+            "    void add(std::unique_ptr<Notifier> n) { channels_.push_back(std::move(n)); }",
+            "    std::size_t count() const { return channels_.size(); }",
+            "    void broadcast(const std::string& to, const std::string& msg) const {",
+            "        for (const auto& c : channels_) {",
+            "            std::cout << c->send(to, msg) << '\\n';",
+            "        }",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Service s;",
+            "    s.add(std::make_unique<Email>());",
+            "    s.add(std::make_unique<Sms>());",
+            "",
+            "    s.broadcast(\"Anita\", \"Your order 4521 has shipped today\");",
+            "    std::cout << \"channels=\" << s.count() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "EMAIL to Anita: Your order 4521 has shipped today",
+            "SMS to Anita: Your order 4521",
+            "channels=2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first 15 characters of the message are <code>Your order 4521</code> (4 + 1 + 5 + 1 + 4 = 15), which is all the SMS channel sends. Now the design point: to add a <code>WhatsApp</code> channel you write one new class and one <code>s.add(...)</code> line. <code>Service</code>, <code>Notifier</code>, <code>Email</code> and <code>Sms</code> stay untouched. This is the <em>open-closed principle</em>: open for extension, closed for modification. Notice also what makes it safe: the destructor of <code>Notifier</code> is virtual, the channels are owned by <code>unique_ptr</code> (Rule of Zero, no manual delete), and everything is passed by <code>const&amp;</code>, so nothing is sliced. For a challenge, add a <code>name()</code> pure virtual function and print it in <code>broadcast</code>."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <memory>\n#include <string>\n#include <utility>\n#include <vector>\n\nclass Notifier {\npublic:\n    virtual ~Notifier() = default;\n    virtual std::string send(const std::string& to, const std::string& msg) const = 0;\n};\n\nclass Email : public Notifier {\npublic:\n    std::string send(const std::string& to, const std::string& msg) const override {\n        return \"EMAIL to \" + to + \": \" + msg;\n    }\n};\n\nclass Sms : public Notifier {\npublic:\n    std::string send(const std::string& to, const std::string& msg) const override {\n        return \"SMS to \" + to + \": \" + msg.substr(0, 15);   // SMS is length-limited\n    }\n};\n\nclass Service {\n    std::vector<std::unique_ptr<Notifier>> channels_;   // composition: Service HAS notifiers\npublic:\n    void add(std::unique_ptr<Notifier> n) { channels_.push_back(std::move(n)); }\n    std::size_t count() const { return channels_.size(); }\n    void broadcast(const std::string& to, const std::string& msg) const {\n        for (const auto& c : channels_) {\n            std::cout << c->send(to, msg) << '\\n';\n        }\n    }\n};\n\nint main() {\n    Service s;\n    s.add(std::make_unique<Email>());\n    s.add(std::make_unique<Sms>());\n\n    s.broadcast(\"Anita\", \"Your order 4521 has shipped today\");\n    std::cout << \"channels=\" << s.count() << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "13. Habits That Keep Class Designs Healthy",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔐", "title": "Private Data, Public Operations", "text": "Keep data members private and expose functions that enforce the invariant. A class whose members can all be changed freely is just a struct." },
+            { "icon": "✅", "title": "const Everywhere It Applies", "text": "Mark every read-only member function const, and pass objects by const reference. It documents intent and lets const objects be used." },
+            { "icon": "0️⃣", "title": "Prefer the Rule of Zero", "text": "Use std::string, std::vector and smart pointers as members and write no destructor, copy or move functions. If you must own a raw resource, define all five." },
+            { "icon": "🏷️", "title": "Always Write override", "text": "It turns a silent hiding bug (a missing const, a typo) into a compile error. Mark classes that should not be derived from as final." },
+            { "icon": "🗑️", "title": "Virtual Destructor for Every Base", "text": "Any class used through a base pointer needs virtual ~Base() = default;. Build with -Wnon-virtual-dtor to be told when you forget." },
+            { "icon": "📎", "title": "Polymorphism Through References and Pointers", "text": "Pass by const& or store std::unique_ptr<Base>. Never pass or store a polymorphic object by value, which slices it." },
+            { "icon": "🧩", "title": "Composition First", "text": "Reach for 'has-a' by default. Use public inheritance only for a true 'is-a' relationship that callers rely on through the base interface." },
+            { "icon": "📋", "title": "Initializer Lists in Declaration Order", "text": "Initialise members in the list, in the order they are declared. -Wreorder catches mismatches, and const and reference members require it." },
+            { "icon": "🧪", "title": "Test Through the Interface and Sanitize", "text": "Test via the base class interface and run with -fsanitize=address,undefined to catch double frees, invalid deletes and slicing-related surprises." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "OOP questions appear in every Indian college viva and in almost every C++ interview, from service companies to product companies. The definitions are easy to memorise, so strong candidates separate themselves by explaining <em>mechanisms</em>: what happens in memory, in which order constructors run, and what goes wrong without a virtual destructor. The questions below test that depth."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What are the four pillars of OOP, and how does C++ support each?",
+              "a": "Encapsulation: data is private and reached through public member functions (access specifiers). Abstraction: callers use an interface without knowing the implementation (abstract classes with pure virtual functions). Inheritance: a derived class reuses and extends a base class (class D : public B). Polymorphism: a call through a base pointer or reference runs the derived version at run time (virtual functions); compile-time polymorphism comes from function overloading and templates.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between a class and a struct in C++?",
+              "a": "The only language-level difference is the default access: members of a struct and its base classes are public by default, members of a class and its base classes are private by default. Both can have constructors, member functions, inheritance and virtual functions. By convention a struct is used for plain data and a class for types with invariants.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. In what order are constructors and destructors called with inheritance and member objects?",
+              "a": "Construction: base class constructors first, then the members in the order they are declared in the class, then the body of the derived constructor. Destruction runs exactly in reverse: the derived destructor body, then the members in reverse declaration order, then the base destructor. The order of the member initializer list does not change it.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What is a virtual function and how is it implemented?",
+              "a": "A virtual function is resolved at run time from the dynamic type of the object when called through a base pointer or reference. Compilers typically implement it with a vtable, a per-class table of function pointers, and a hidden vptr in each object that points to its class's table. A call loads the vptr, reads the slot and makes an indirect call. The standard does not mandate vtables, but all major compilers use them.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why should the destructor of a base class be virtual?",
+              "a": "Deleting a derived object through a base pointer with a non-virtual destructor is undefined behaviour: in practice only the base destructor runs and the derived part's resources leak or are corrupted. A virtual destructor makes delete call the derived destructor first and then the base destructor. Any class meant to be used polymorphically should have one.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is an abstract class, and how does it differ from an interface?",
+              "a": "An abstract class has at least one pure virtual function (declared = 0), so no object of it can be created. C++ has no interface keyword; an interface is simply an abstract class with only pure virtual functions (plus a virtual destructor) and no data. An abstract class may also hold data and implemented functions. Derived classes must implement all pure functions, otherwise they stay abstract.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What is the difference between overloading, overriding and hiding?",
+              "a": "Overloading: several functions with the same name and different parameters in the same scope, chosen at compile time. Overriding: a derived class provides its own version of a virtual function with the same signature, chosen at run time. Hiding: a derived function with the same name as a base function, but not a matching virtual override, hides all base functions of that name, so calls on the derived type no longer see them. override and using Base::f; help to avoid accidents.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is object slicing and how do you prevent it?",
+              "a": "Slicing happens when a derived object is copied into a base object, by value parameter, by assignment, or by storing in a container of base objects. The derived members are cut off and the copy's virtual functions are the base ones. Prevent it by passing and storing polymorphic objects through references, pointers or smart pointers, and by deleting the copy operations of polymorphic bases when copying makes no sense.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. What are the Rule of Three, Rule of Five and Rule of Zero?",
+              "a": "Rule of Three: if a class needs a user-defined destructor, copy constructor or copy assignment, it probably needs all three. Rule of Five (C++11) adds the move constructor and move assignment. Rule of Zero: prefer members that manage themselves (std::string, std::vector, unique_ptr), so that you write none of them and the compiler-generated ones are correct. A class holding a raw owning pointer with only the generated copy suffers a double delete.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? struct A { A() { std::cout << \"A\"; } ~A() { std::cout << \"~A\"; } }; struct B : A { B() { std::cout << \"B\"; } ~B() { std::cout << \"~B\"; } }; int main() { B b; }",
+              "a": "It prints AB~B~A. Construction goes base first (A), then derived (B). Destruction runs in reverse: ~B, then ~A.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Why does this not compile, and how do you fix it? class C { int x = 1; }; int main() { C c; std::cout << c.x; }",
+              "a": "x is private, because members of a class are private by default, so main may not access it: error: 'int C::x' is private within this context. Fix it by adding a public member function that returns x, or, if the type is only a plain data bundle, by declaring it as a struct or adding public:.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. struct Base { virtual void f() const { std::cout << 'B'; } virtual ~Base() = default; }; struct D : Base { void f() const override { std::cout << 'D'; } }; void a(Base b) { b.f(); } void b(const Base& r) { r.f(); } What do a(D{}) and b(D{}) print?",
+              "a": "a(D{}) prints B and b(D{}) prints D. In a the parameter is a Base object, so the D argument is sliced and the copy's f is Base::f. In b the parameter is a reference to the original D object, so virtual dispatch finds D::f.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Base has virtual std::string who() const. Derived declares std::string who() { return \"D\"; } without override and without const. What does Base& r = d; r.who() call, and how would override help?",
+              "a": "It calls Base::who. The derived function has a different signature (no const), so it does not override the virtual function; it is a new, unrelated function that hides the base one when called on a Derived object. Writing override makes the compiler reject it: marked 'override', but does not override. Adding const to the derived function fixes the bug.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. What is wrong with class X { int a; int b; public: X() : b(1), a(b + 1) {} };, and what does it show about initialisation order?",
+              "a": "Members are initialised in declaration order, so a is initialised first, using b before b has been initialised. The value of a is therefore indeterminate, not 2. The order in the initializer list is ignored (GCC warns with -Wreorder). Fix it by declaring b before a, or by writing a(2), b(1) without using one member to initialise another.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Write a class Widget that counts how many Widget objects currently exist. Which special functions must you handle, and why?",
+              "a": "class Widget { static inline int count_ = 0; public: Widget() { ++count_; } Widget(const Widget&) { ++count_; } Widget(Widget&&) noexcept { ++count_; } ~Widget() { --count_; } static int count() { return count_; } }; (static inline needs C++17; before that define the member in one .cpp file.) The copy and move constructors must also increment the counter, because the generated versions would create a new object without counting it, and the destructor would then decrement too often. This is also why defining one special function means thinking about all of them.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. class Buffer { int* data_; std::size_t n_; public: explicit Buffer(std::size_t n) : data_(new int[n]{}), n_(n) {} ~Buffer() { delete[] data_; } }; What happens when you copy a Buffer, and how do you fix it in two ways?",
+              "a": "The generated copy constructor copies the pointer, not the array, so two Buffer objects point to the same memory, and when both are destroyed, delete[] runs twice on it: a double free, which is undefined behaviour and is often reported by AddressSanitizer. Fix 1 (Rule of Zero, preferred): replace the pointer with std::vector<int> data_; and delete the destructor, so copying and moving are generated correctly. Fix 2 (Rule of Five): keep the raw pointer and define a copy constructor that allocates and copies the elements, a copy assignment (copy-and-swap is the usual way), a move constructor and move assignment that steal the pointer and set the source's pointer to nullptr, and the destructor.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "OOP in C++ rests on one idea: <strong>an object guards its own invariants, and other code interacts with it only through a small interface</strong>. Encapsulation provides the guard, constructors and destructors define the life of the object, and inheritance with <code>virtual</code> functions lets code written against an interface work with types that do not exist yet. The same machinery has sharp edges: members are built in declaration order, a derived function hides rather than replaces unless the base one is virtual, slicing silently cuts objects, and a base without a virtual destructor makes <code>delete</code> undefined. When an object-oriented design misbehaves, ask three questions: who owns this object and when does it die, which function does this call really reach and why, and is this relationship truly 'is-a' or should it be 'has-a'?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Class vs struct", "✅ Only the default access differs: private for class, public for struct"],
+            ["Encapsulation", "✅ Private data, public operations that enforce the invariant; const on every read-only member function"],
+            ["Construction order", "✅ Base first, then members in declaration order, then the body; destruction in exact reverse"],
+            ["Copy and move", "✅ Prefer the Rule of Zero; a raw owning pointer needs all five special functions"],
+            ["Inheritance", "✅ public inheritance means 'is-a'; a same-named derived function hides the base one unless it is virtual"],
+            ["Polymorphism", "✅ virtual + override, used through references and pointers; virtual destructor in every base"],
+            ["Abstraction", "✅ Pure virtual functions (= 0) make an abstract class that works as an interface"],
+            ["Typical bugs", "✅ Slicing, missing virtual destructor, missing override, init-order mistakes, virtual calls in constructors"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Extend the notification service with a <code>WhatsApp</code> class and a <code>name()</code> function without touching <code>Service</code>. Then break things on purpose and read what the compiler says: remove <code>override</code> and a <code>const</code>, change the destructor of <code>Shape</code> to non-virtual and compile with <code>-Wall</code>, pass a <code>Shape</code> by value, and reorder the initializer list of the <code>Machine</code> class. In the next chapter we go deeper into classes and objects: constructors in detail, static members, <code>this</code>, friend functions and operator overloading."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between a class and an object in C++?",
+        "a": "A class is a user-defined type that describes the data members and member functions; it is a blueprint and takes no data memory by itself. An object is a concrete instance of a class, created with a declaration such as Student s(\"Anita\", 82); or with new, and each object has its own copy of the non-static data members."
+      },
+      {
+        "q": "What is the difference between struct and class in C++?",
+        "a": "The only language difference is the default access level: members of a struct (and its default inheritance) are public, members of a class are private. Both support constructors, member functions, inheritance and virtual functions. Programmers conventionally use struct for simple data bundles and class for types that protect an invariant."
+      },
+      {
+        "q": "Why should data members be private?",
+        "a": "Private data lets the class enforce its rules in one place. If a balance, a date range or a PIN can only change through member functions, then every change is checked, and you can later change the internal representation without touching the code that uses the class. Public data lets any code in the program break the invariant, and every use becomes a possible bug."
+      },
+      {
+        "q": "Can a constructor be virtual in C++?",
+        "a": "No. A virtual call needs the vptr, and the vptr is set up by the constructor, so a constructor cannot be dispatched virtually. When you need to create the right derived object at run time, use a factory function that returns std::unique_ptr<Base>, or a virtual clone() member function to copy an object through a base pointer. Destructors, in contrast, should be virtual in a base class."
+      },
+      {
+        "q": "When should I use composition instead of inheritance?",
+        "a": "Use composition ('has-a') by default: it keeps classes loosely coupled and lets you change the member at run time. Use public inheritance only when the relationship is a true 'is-a' that callers rely on through the base interface, for example a Circle used wherever a Shape is expected. Deriving only to reuse a few functions leaks the base's whole interface and ties you to its design."
+      },
+      {
+        "q": "What is the diamond problem in C++?",
+        "a": "When class D inherits from B and C, and both B and C inherit from A, a D object contains two separate A subobjects, and a name from A is ambiguous. Declaring the inheritance of A as virtual (class B : virtual public A) makes D share a single A. It works, but adds run-time cost and complexity to construction, so the usual advice is to prefer interfaces without data and to use composition."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Lambda Functions", "path": "/cpp/cpp-lambda-functions/" },
+    "next": { "label": "Next: C++ Classes and Objects →", "path": "/cpp/cpp-classes-objects/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Four pillars", "dd": "Encapsulation, abstraction, inheritance, polymorphism" },
+      { "dt": "class default", "dd": "private (struct: public)" },
+      { "dt": "Build order", "dd": "Base, members in declaration order, body" },
+      { "dt": "Destroy order", "dd": "Exact reverse of construction" },
+      { "dt": "Run-time dispatch", "dd": "virtual + base pointer or reference" },
+      { "dt": "Abstract class", "dd": "virtual void f() = 0;" },
+      { "dt": "Always in a base", "dd": "virtual ~Base() = default;" },
+      { "dt": "Safe overriding", "dd": "void f() const override;" }
+    ],
+    "tags": ["C++ OOPs","Object Oriented Programming","Encapsulation","Abstraction","Inheritance","Polymorphism","virtual Function","Abstract Class","Virtual Destructor","Object Slicing","Constructor Destructor Order","Rule of Zero","Composition vs Inheritance","vtable","OOP Interview Questions"]
+  }
+}

@@ -1,0 +1,854 @@
+{
+  "meta": {
+    "title": "C++ Recursion: Base Case, Call Stack, Memoization and Stack Overflow | Ashi Coder",
+    "description": "A practical guide to recursion in C++: the base case and recursive case, how the call stack winds and unwinds, shrinking and halving problems, why naive Fibonacci explodes and how memoization fixes it, stack overflow and its causes, Towers of Hanoi, backtracking with permutations, tail calls, constexpr recursion limits, and the exact warnings and crashes you will meet.",
+    "keywords": "c++ recursion, recursion in c++, base case recursion, c++ stack overflow recursion, fibonacci recursion memoization c++, tail recursion c++, towers of hanoi c++, c++ permutations backtracking, recursion vs iteration, infinite recursion warning, c++ recursive lambda, constexpr recursion depth, c++ recursion interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-recursion/",
+    "ogTitle": "C++ Recursion: Functions That Call Themselves, Safely | Ashi Coder",
+    "ogDescription": "Learn how recursion really works in C++: the call stack, base cases, the cost of repeated work, stack overflow, and when a loop is the better choice.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-recursion/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "18 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 4000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Recursion" }
+  ],
+
+  "articleHeader": {
+    "badge": "♻️ C++ Recursion",
+    "title": "C++ Recursion — Solving a Problem by Solving a Smaller Copy of It",
+    "subtitle": "A recursive function calls itself on a smaller version of its own problem until the problem is small enough to answer directly. This chapter explains the base case, how the call stack makes it work, the classic patterns (digits, GCD, halving, Hanoi, backtracking), why naive Fibonacci is catastrophically slow, and how a missing base case or a too-deep call chain ends in a stack overflow."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "18 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-recursion",
+      "title": "1. Repetition Without a Loop Keyword",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In the goto chapter you saw that a backward jump is a loop written by hand. <strong>Recursion</strong> is the other way to repeat work, and a much safer one: a function calls <em>itself</em>, each call gets its own copy of the parameters and local variables, and the <em>call stack</em> remembers where every pending call has to continue. No label, no jump, no counter that you have to keep in sync."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion earns its place when the problem is <strong>shaped like itself</strong>. A folder contains folders. A JSON document contains JSON values. An arithmetic expression contains smaller expressions. Sorting an array can be done by sorting its two halves. Searching a maze can be done by trying one step and then searching the rest. For these, the recursive code is often the shortest correct description of the problem. For plain counting, a loop is usually clearer and cheaper, and a large part of this chapter is about telling the two cases apart."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion also has a famous way to go wrong without any error message. The Fibonacci function in section 6 is correct, readable and takes a few <em>million</em> calls to compute the 30th number. Nothing in the language warns you. That is why this chapter treats recursion as two skills: writing the recursive idea, and knowing what it <strong>costs</strong>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "anatomy",
+      "title": "2. Anatomy of a Recursive Function: Base Case, Recursive Case, Progress",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every correct recursive function has three parts. The <strong>base case</strong> answers the smallest version of the problem directly and makes no further call. The <strong>recursive case</strong> reduces the problem and calls the function on the smaller version. And there must be <strong>progress</strong>: every chain of calls has to move closer to a base case. Remove any one of the three and the function either returns a wrong answer or never stops. The factorial of n (1 x 2 x ... x n) is the standard first example, because n! = n x (n-1)! and 1! = 1."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "recursion_factorial.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "",
+            "unsigned long long factorial(unsigned int n) {",
+            "    if (n <= 1) return 1;              // base case: no further call",
+            "    return n * factorial(n - 1);       // recursive case: a smaller problem",
+            "}",
+            "",
+            "int main() {",
+            "    for (unsigned int n : {0u, 1u, 5u, 10u, 20u}) {",
+            "        std::cout << n << \"! = \" << factorial(n) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0! = 1",
+            "1! = 1",
+            "5! = 120",
+            "10! = 3628800",
+            "20! = 2432902008176640000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice that the base case is written as <code>n &lt;= 1</code> and not <code>n == 1</code>. The input 0 is legal for an <code>unsigned int</code>, and with the weaker test <code>factorial(0)</code> would compute <code>0 - 1</code>, which <strong>wraps around</strong> to 4294967295 and recurse billions of levels deep. Choose a base case that catches every value the parameter can take, not only the value you had in mind. Also note that 20! is the largest factorial that fits in 64 bits; 21! wraps around silently, which section 9 returns to."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Base case", "text": " — the smallest input, answered directly. A function can have more than one." },
+            { "strong": "Recursive case", "text": " — breaks the input into a smaller piece, calls itself, and combines the result." },
+            { "strong": "Progress", "text": " — the argument must change towards the base case on every call (n - 1, n / 10, a shorter range). If it does not, the recursion is infinite." },
+            { "strong": "Trust the call", "text": " — when writing the recursive case, assume the smaller call already returns the right answer. You only need to combine it correctly." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "call-stack",
+      "title": "3. The Call Stack: Winding Down, Unwinding Up",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each call gets a <strong>stack frame</strong>: a block of memory holding the parameters, the local variables and the place to return to. A recursive call pushes a new frame on top of the caller's frame, which stays alive and waiting. When the base case returns, frames are popped one by one, and each caller resumes <em>exactly where it paused</em>. The program below prints a line on the way down and another on the way back, with indentation showing the depth."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "recursion_stack.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "void countdown(int n, int depth = 0) {",
+            "    std::string pad(depth * 2, ' ');",
+            "    std::cout << pad << \"enter \" << n << '\\n';   // runs while winding DOWN",
+            "    if (n > 0) {",
+            "        countdown(n - 1, depth + 1);",
+            "    }",
+            "    std::cout << pad << \"leave \" << n << '\\n';   // runs while unwinding UP",
+            "}",
+            "",
+            "int main() {",
+            "    countdown(3);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "enter 3",
+            "  enter 2",
+            "    enter 1",
+            "      enter 0",
+            "      leave 0",
+            "    leave 1",
+            "  leave 2",
+            "leave 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "All the <code>enter</code> lines come first, in order 3, 2, 1, 0, and all the <code>leave</code> lines come afterwards in the <em>reverse</em> order 0, 1, 2, 3. That reversal is the whole trick: <strong>code placed before the recursive call runs in the order of the calls, code placed after it runs in the opposite order</strong>. Printing the digits of a number most-significant first, or building a result from the smallest case upwards, both rely on this. It is also why <code>factorial</code> multiplies on the way <em>back</em>: <code>5 * (4 * (3 * (2 * 1)))</code> is only computed once the base case has returned 1."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "shrinking",
+      "title": "4. Shrinking the Input: Digits and Euclid's GCD",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The simplest recursions throw away a small piece of the input on every call. A number loses its last digit through <code>n / 10</code>. Euclid's algorithm replaces the pair (a, b) by (b, a % b), and the second number strictly shrinks until it reaches 0. Both are loops in the while-loop chapter; here they are written recursively, and the base case plays the role of the loop condition."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "recursion_numbers.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int digitSum(unsigned long long n) {",
+            "    if (n == 0) return 0;                        // base case: no digits left",
+            "    return static_cast<int>(n % 10) + digitSum(n / 10);",
+            "}",
+            "",
+            "unsigned long long gcdRec(unsigned long long a, unsigned long long b) {",
+            "    if (b == 0) return a;                        // base case: remainder is zero",
+            "    return gcdRec(b, a % b);                     // the pair gets smaller each call",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << \"digitSum(4527) = \" << digitSum(4527) << '\\n';",
+            "    std::cout << \"digitSum(0) = \" << digitSum(0) << '\\n';",
+            "    std::cout << \"gcd(252, 105) = \" << gcdRec(252, 105) << '\\n';",
+            "    std::cout << \"gcd(17, 0) = \" << gcdRec(17, 0) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "digitSum(4527) = 18",
+            "digitSum(0) = 0",
+            "gcd(252, 105) = 21",
+            "gcd(17, 0) = 17"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace the GCD: <code>gcdRec(252, 105)</code> calls <code>gcdRec(105, 42)</code>, then <code>gcdRec(42, 21)</code>, then <code>gcdRec(21, 0)</code>, which returns 21. Notice that <strong>nothing is done after the recursive call</strong>: the result of the inner call is returned unchanged. That shape is called a <em>tail call</em>, and section 11 explains why compilers like it. In <code>digitSum</code>, by contrast, the addition happens after the call returns, so it is not a tail call."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "halving",
+      "title": "5. Halving the Problem: Fast Power and Binary Search",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Removing one item per call gives a chain as long as the input. Removing <strong>half</strong> per call gives a chain only as long as log2(n), which is about 20 for a million items. This is the idea behind divide and conquer. Computing b to the power e by repeated multiplication takes e steps; squaring instead (b^e = (b^(e/2))^2, times an extra b when e is odd) takes about log2(e). Binary search discards half of a sorted range with each comparison."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "recursion_halving.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "long long power(long long base, unsigned int exp) {",
+            "    if (exp == 0) return 1;",
+            "    long long half = power(base, exp / 2);        // ONE recursive call, reused twice",
+            "    return (exp % 2 == 0) ? half * half : half * half * base;",
+            "}",
+            "",
+            "// Searches v[lo..hi] (both inclusive). Returns the index, or -1 if absent.",
+            "int binarySearch(const std::vector<int>& v, int target, int lo, int hi) {",
+            "    if (lo > hi) return -1;                       // empty range: not found",
+            "    int mid = lo + (hi - lo) / 2;                 // avoids overflow of lo + hi",
+            "    if (v[mid] == target) return mid;",
+            "    if (v[mid] < target) return binarySearch(v, target, mid + 1, hi);",
+            "    return binarySearch(v, target, lo, mid - 1);",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << \"power(2,10) = \" << power(2, 10) << '\\n';",
+            "    std::cout << \"power(3,13) = \" << power(3, 13) << '\\n';",
+            "    std::cout << \"power(5,0) = \" << power(5, 0) << '\\n';",
+            "",
+            "    std::vector<int> v{2, 5, 8, 12, 16, 23, 38, 56, 72, 91};",
+            "    int last = static_cast<int>(v.size()) - 1;",
+            "    std::cout << \"find 23 -> \" << binarySearch(v, 23, 0, last) << '\\n';",
+            "    std::cout << \"find 7 -> \" << binarySearch(v, 7, 0, last) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "power(2,10) = 1024",
+            "power(3,13) = 1594323",
+            "power(5,0) = 1",
+            "find 23 -> 5",
+            "find 7 -> -1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace <code>find 23</code>: the range is 0..9 and the middle is index 4 (value 16), which is smaller, so the search continues in 5..9; the middle is 7 (value 56), which is larger, so it continues in 5..6; the middle is 5, value 23, found. Three calls for ten items. For <code>find 7</code> the range shrinks until <code>lo &gt; hi</code>, the <em>empty range</em>, which is the base case for 'not found'. Note how <code>power</code> stores the half result in a variable. Writing <code>power(base, exp / 2) * power(base, exp / 2)</code> would call the function twice per level and throw the whole benefit away, which is exactly the trap in the next section."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "fibonacci",
+      "title": "6. When Recursion Repeats Work: Fibonacci and Memoization",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The Fibonacci numbers follow F(n) = F(n-1) + F(n-2), with F(0) = 0 and F(1) = 1. The recursive code is a direct copy of the definition, and that is exactly the problem: <code>fib(30)</code> calls <code>fib(29)</code> and <code>fib(28)</code>, but <code>fib(29)</code> <em>also</em> calls <code>fib(28)</code>. The same sub-problems are solved again and again, and the number of calls grows as fast as the Fibonacci numbers themselves. <strong>Memoization</strong> fixes it by remembering each answer the first time it is computed."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "recursion_fibonacci.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "unsigned long long calls = 0;          // counts every call, to make the cost visible",
+            "",
+            "long long fibNaive(int n) {",
+            "    ++calls;",
+            "    if (n < 2) return n;",
+            "    return fibNaive(n - 1) + fibNaive(n - 2);",
+            "}",
+            "",
+            "long long fibMemo(int n, std::vector<long long>& memo) {",
+            "    ++calls;",
+            "    if (n < 2) return n;",
+            "    if (memo[n] != -1) return memo[n];            // already known: no new work",
+            "    long long a = fibMemo(n - 1, memo);           // two separate statements, so the",
+            "    long long b = fibMemo(n - 2, memo);           // order of the calls is fixed",
+            "    memo[n] = a + b;",
+            "    return memo[n];",
+            "}",
+            "",
+            "int main() {",
+            "    for (int n : {10, 20, 30}) {",
+            "        calls = 0;",
+            "        long long r = fibNaive(n);",
+            "        std::cout << \"naive fib(\" << n << \")=\" << r << \" calls=\" << calls << '\\n';",
+            "    }",
+            "",
+            "    calls = 0;",
+            "    std::vector<long long> memo(31, -1);          // -1 means 'not computed yet'",
+            "    long long r = fibMemo(30, memo);",
+            "    std::cout << \"memo  fib(30)=\" << r << \" calls=\" << calls << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "naive fib(10)=55 calls=177",
+            "naive fib(20)=6765 calls=21891",
+            "naive fib(30)=832040 calls=2692537",
+            "memo  fib(30)=832040 calls=59"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the numbers, not just the answers. Going from n = 10 to n = 30 multiplies the work by roughly 15,000, while the memoized version needs only 59 calls for n = 30, about <code>2n - 1</code>. The naive count follows a neat rule, <code>calls(n) = 2 x F(n+1) - 1</code>, so it grows by a factor of about 1.6 with every extra step: fib(50) would need over 40 billion calls and fib(90) is out of reach. The lesson is general. <strong>If a recursive function calls itself more than once and the sub-problems overlap, count the calls before you trust it.</strong> The fixes are memoization (as above), a bottom-up loop that keeps the last two values, or a different algorithm."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stack-overflow",
+      "title": "7. Depth Limits and Stack Overflow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Frames live on the <strong>call stack</strong>, which is small and fixed in size: typically 8 MB for the main thread on Linux and macOS (shown by <code>ulimit -s</code>), and 1 MB by default for a Windows executable. Threads you create often get less. Each frame costs tens to hundreds of bytes, so the safe depth is in the thousands or tens of thousands, not millions. The C++ standard promises no particular depth. When the stack runs out you get a <strong>stack overflow</strong>, and the program is terminated by the operating system. The program below recurses 10,000 levels deep, which is comfortable, and compares the result with a loop and with the closed formula."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "recursion_depth.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "long long sumRecursive(int n) {          // depth = n: one frame per number",
+            "    if (n == 0) return 0;",
+            "    return n + sumRecursive(n - 1);",
+            "}",
+            "",
+            "long long sumLoop(int n) {               // constant stack use",
+            "    long long s = 0;",
+            "    for (int i = 1; i <= n; ++i) s += i;",
+            "    return s;",
+            "}",
+            "",
+            "int main() {",
+            "    const int n = 10000;",
+            "    std::cout << \"recursive: \" << sumRecursive(n) << '\\n';",
+            "    std::cout << \"loop:      \" << sumLoop(n) << '\\n';",
+            "    std::cout << \"formula:   \" << static_cast<long long>(n) * (n + 1) / 2 << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "recursive: 50005000",
+            "loop:      50005000",
+            "flush"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Raise <code>n</code> to a few million and the recursive version will typically crash, while the loop does not notice. How it fails depends on the system: on Linux you see <code>Segmentation fault (core dumped)</code>, with AddressSanitizer <code>ERROR: AddressSanitizer: stack-overflow on address ...</code>, and on Windows the process ends with <code>Stack overflow</code> and exit code <code>0xC00000FD</code>. A classic surprise is a program that <strong>works in a release build and crashes in a debug build</strong>: with optimisation the compiler can turn a function like <code>sumRecursive</code> into a loop, and without optimisation it cannot. Never depend on that. Treat the stack as a small resource, and when the depth is proportional to the input size, either prove an upper bound or use a loop or an explicit <code>std::vector</code> as your own stack."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "hanoi",
+      "title": "8. Recursion That Is Exponential by Nature: Towers of Hanoi",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Some problems are recursive in a way a loop cannot express cleanly. In Towers of Hanoi you move n disks from one peg to another, one at a time, never putting a larger disk on a smaller one, using a third peg as helper. The recursive insight needs only three steps: move the top n-1 disks out of the way, move the biggest disk, move the n-1 disks back on top. Unlike Fibonacci, the repeated calls here are <em>not</em> overlapping work: every move really has to be made."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "recursion_hanoi.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void hanoi(int n, char from, char to, char via) {",
+            "    if (n == 0) return;                          // no disks: nothing to move",
+            "    hanoi(n - 1, from, via, to);                 // 1) clear the way",
+            "    std::cout << \"disk \" << n << \": \" << from << \" -> \" << to << '\\n';",
+            "    hanoi(n - 1, via, to, from);                 // 2) put them back on top",
+            "}",
+            "",
+            "unsigned long long hanoiMoves(int n) {",
+            "    if (n == 0) return 0;",
+            "    return 2 * hanoiMoves(n - 1) + 1;            // the recurrence M(n) = 2 M(n-1) + 1",
+            "}",
+            "",
+            "int main() {",
+            "    hanoi(3, 'A', 'C', 'B');",
+            "    std::cout << \"moves for 3 disks = \" << hanoiMoves(3) << '\\n';",
+            "    std::cout << \"moves for 20 disks = \" << hanoiMoves(20) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "disk 1: A -> C",
+            "disk 2: A -> B",
+            "disk 1: C -> B",
+            "disk 3: A -> C",
+            "disk 1: B -> A",
+            "disk 2: B -> C",
+            "disk 1: A -> C",
+            "moves for 3 disks = 7",
+            "moves for 20 disks = 1048575"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The move count solves to <code>2^n - 1</code>: 7 for three disks, 1,048,575 for twenty. The legend of 64 golden disks would need 2^64 - 1 moves, which at one move per second is about 585 billion years. Here the stack depth is only n, so the recursion is perfectly safe, yet the <em>running time</em> is exponential, and no cleverness can change that, because the answer itself has that many moves. Knowing the difference between depth (stack) and total calls (time) is what lets you judge any recursive function."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "9. Traps: How Recursive Code Goes Wrong",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Missing base case", "text": " — the function never stops and the stack overflows. GCC 12 and later can often spot it: warning: infinite recursion detected [-Winfinite-recursion]. Clang says: all paths through this function will call itself." },
+            { "strong": "Base case that is never reached", "text": " — sum(n) with the base case n == 1 and a call sum(0) skips past it and runs through 0, -1, -2 and so on. With an unsigned parameter the value wraps to a huge number instead. Use n <= 1, or n <= 0, as the base." },
+            { "strong": "No progress", "text": " — calling f(n + 1) while heading for a base case at 0, or f(n) with the same argument. Check that every path moves towards the base." },
+            { "strong": "Forgotten return", "text": " — writing n * factorial(n - 1); without return. The function falls off its end, which is undefined behaviour for a non-void function. GCC warns: control reaches end of non-void function [-Wreturn-type]." },
+            { "strong": "Integer overflow in the result", "text": " — 13! does not fit in a 32-bit int, and 21! does not fit in 64 bits. Signed overflow is undefined behaviour; unsigned wraps silently. Pick a wide type and state the supported range." },
+            { "strong": "Exponential branching", "text": " — two or more recursive calls on overlapping sub-problems, as in naive Fibonacci. Count the calls, then memoize or go bottom-up." },
+            { "strong": "Copying big arguments", "text": " — passing a std::string or std::vector by value on every call, or building substrings with substr, copies the data at every level and turns a linear algorithm into a quadratic one. Pass const references and indices." },
+            { "strong": "Global counters and state", "text": " — a global calls variable (used for teaching above) is fine in a demo but makes real code hard to reason about and unsafe in threads. Pass state by reference or return it." },
+            { "strong": "Mutual recursion needs a declaration", "text": " — if isEven calls isOdd and isOdd calls isEven, the first function needs a forward declaration of the second, or the compiler says: error: 'isOdd' was not declared in this scope." },
+            { "strong": "Deep recursion hidden in destructors", "text": " — a singly linked list built from std::unique_ptr nodes is destroyed recursively, one node inside the next. A list of a few hundred thousand nodes can overflow the stack when it is destroyed, even though your own code has no recursion. Destroy such structures in a loop." },
+            { "strong": "Calling main recursively", "text": " — the standard forbids using main inside a program. Some compilers accept it with a warning; do not rely on it." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "recursion-vs-iteration",
+      "title": "10. Recursion or a Loop? And What the Standards Say",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Question", "Recursion", "Loop"],
+          "rows": [
+            ["Data or problem that is nested (trees, folders, expressions, JSON)", "Natural: the code mirrors the structure.", "Needs an explicit stack that you manage yourself."],
+            ["Simple counting or summing", "Works, but one frame per step.", "Clearer, constant stack, usually faster."],
+            ["Divide and conquer (merge sort, quicksort, binary search)", "Natural: depth is about log n.", "Possible for binary search, awkward for sorting."],
+            ["Backtracking (permutations, sudoku, N-queens)", "Natural: choose, explore, undo.", "Needs a manual stack of choices."],
+            ["Very deep input (a million items)", "Risk of stack overflow.", "Safe."],
+            ["Speed", "A call costs a few instructions; inlining and tail-call optimisation may remove it.", "Usually the same or slightly faster."],
+            ["Debugging", "Each frame is visible in the debugger's call stack.", "State lives in a few variables."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A practical rule: <strong>use recursion when the depth is small (about log n or the depth of your data) or when the structure is naturally nested; use a loop when the depth would grow with the input size</strong>. Any recursion can be rewritten as a loop with an explicit stack, and every loop can be written recursively; the choice is about clarity and safety."
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["A function calling itself", "C++98", "The function name is visible inside its own body, so no forward declaration is needed for direct recursion."],
+            ["constexpr recursive functions", "C++11", "Evaluated at compile time when the arguments are constants. Compilers limit the depth: GCC stops at 512 by default with error: constexpr evaluation depth exceeds maximum of 512 (-fconstexpr-depth= raises it)."],
+            ["Relaxed constexpr (loops, local variables)", "C++14", "A constexpr function can now use a loop, which is often simpler than recursing at compile time."],
+            ["Recursive lambdas via std::function or a self parameter", "C++11 / C++14", "A lambda cannot name itself. Capture a std::function (extra indirection) or pass the lambda to itself as a generic auto parameter."],
+            ["Deducing this: [](this auto self, int n)", "C++23", "Lets a lambda call itself directly. Support is recent in GCC, Clang and MSVC, so check your toolchain."],
+            ["Guaranteed tail-call elimination", "Not in the standard", "Compilers may do it at -O2, but nothing requires it. Clang offers [[clang::musttail]] as an extension; do not rely on it in portable code."],
+            ["Recursion depth limit", "Not specified", "Implementation-defined. Stack size comes from the operating system and linker settings."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "11. Under the Hood: Frames, Tail Calls and Optimisation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A call pushes a frame holding the return address, the parameters that are not kept in registers, the local variables and saved registers. The frame is popped when the function returns. Recursion is nothing special for the machine: it is an ordinary call to a function that happens to be the current one. The cost of one call is a handful of instructions, which is small, but the <em>memory</em> use is proportional to the depth, and that is what limits you."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Tail calls.</strong> When the recursive call is the very last thing the function does, as in <code>gcdRec</code>, the current frame is no longer needed once the call starts, and an optimiser can replace the call by a jump back to the top, turning the recursion into a loop with constant stack use. GCC and Clang do this at <code>-O2</code> for simple cases (GCC calls it sibling call optimisation). Three cautions: it is <strong>not guaranteed</strong> by C++, it usually does not happen in debug builds, and it is defeated by anything that must still run after the call, such as a destructor of a local object or a pending multiplication, which is why <code>factorial</code> and <code>digitSum</code> are not tail calls. A common fix is an <em>accumulator parameter</em> that carries the partial result down, but if you are rewriting for performance, a plain loop is clearer."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Inlining.</strong> The optimiser can also expand a few levels of a small recursive function in place. This changes nothing you can observe, except in a debugger, where frames may be missing. And, as in every loop and call, the forward-progress rules apply: do not count on the compiler preserving an infinite recursion that has no side effects."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "12. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom", "Typical cause", "Fix"],
+          "rows": [
+            ["warning: infinite recursion detected [-Winfinite-recursion] (GCC 12+)  /  all paths through this function will call itself (Clang)", "Every path calls the function again; no base case", "Add a base case that returns without a call."],
+            ["warning: control reaches end of non-void function [-Wreturn-type]", "A branch has no return, often because return was left out of the recursive call", "Return a value on every path."],
+            ["error: 'isOdd' was not declared in this scope", "Mutual recursion without a forward declaration", "Declare bool isOdd(int); before isEven."],
+            ["Segmentation fault (core dumped)  /  AddressSanitizer: stack-overflow  /  Windows: Stack overflow, exit code 0xC00000FD", "Recursion too deep, or infinite", "Add or fix the base case; reduce the depth; switch to a loop or an explicit stack."],
+            ["error: constexpr evaluation depth exceeds maximum of 512 (use '-fconstexpr-depth=' to increase the maximum)", "A constexpr recursion that goes deeper than the compiler limit", "Rewrite it as a loop (C++14) or reduce the depth."],
+            ["error: use of 'f' before deduction of 'auto'", "A lambda or auto function that tries to call itself without a declared return type", "Give the return type explicitly with -> int, or use std::function."],
+            ["warning: comparison of integer expressions of different signedness [-Wsign-compare]", "An int index compared with size() in a recursive helper", "Use std::size_t, or pass signed indices consistently."],
+            ["Program is correct but takes forever for n = 40 or 50", "Overlapping sub-problems and exponential call count", "Count the calls; memoize or go bottom-up."],
+            ["Result is silently wrong for large n", "Integer overflow in the combined result", "Use a wider type and check the supported range."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning and error wording differs between GCC, Clang and MSVC, and between compiler versions, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code> and test with <code>-fsanitize=address,undefined</code>. The two bugs this chapter cares most about, exponential call counts and silent overflow, have no warning at all, so add a call counter and a range check while you develop."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "13. Try It Yourself: Permutations by Backtracking",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Backtracking is recursion with an undo step. To list all arrangements of a word, fix one position at a time: try each remaining letter there (<em>choose</em>), arrange the rest (<em>explore</em>), then put the letter back (<em>undo</em>) so the next choice starts from the same state. The function below works on one string in place, so no copies are made. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "permutations.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "void permute(std::string& s, std::size_t start, int& count) {",
+            "    if (start == s.size()) {             // base case: every position is fixed",
+            "        std::cout << s << ' ';",
+            "        ++count;",
+            "        return;",
+            "    }",
+            "    for (std::size_t i = start; i < s.size(); ++i) {",
+            "        std::swap(s[start], s[i]);       // choose",
+            "        permute(s, start + 1, count);    // explore the rest",
+            "        std::swap(s[start], s[i]);       // undo, so the next choice starts clean",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    std::string word{\"abc\"};",
+            "    int count = 0;",
+            "    permute(word, 0, count);",
+            "    std::cout << \"\\ncount=\" << count << \"  word is still \" << word << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "abc acb bac bca cba cab ",
+            "count=6  word is still abc"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Follow the first branch by hand: at <code>start = 0</code> the letter a stays, at <code>start = 1</code> the letter b stays, and <code>start = 2</code> is the base case that prints <code>abc</code>. Back at <code>start = 1</code> the loop swaps b and c, prints <code>acb</code>, and swaps them back. Only then does the outermost loop swap a and b to begin the words that start with b. The final line proves that every swap was undone: <code>word</code> is still <code>abc</code>. Remove the second <code>std::swap</code> and the output is wrong, which is the most common backtracking mistake. Honest limits: the number of results is n!, so 10 letters give 3,628,800 permutations and 15 letters are out of reach. If the word has repeated letters, such as <code>aab</code>, this version prints duplicates."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n#include <utility>\n\nvoid permute(std::string& s, std::size_t start, int& count) {\n    if (start == s.size()) {             // base case: every position is fixed\n        std::cout << s << ' ';\n        ++count;\n        return;\n    }\n    for (std::size_t i = start; i < s.size(); ++i) {\n        std::swap(s[start], s[i]);       // choose\n        permute(s, start + 1, count);    // explore the rest\n        std::swap(s[start], s[i]);       // undo, so the next choice starts clean\n    }\n}\n\nint main() {\n    std::string word{\"abc\"};\n    int count = 0;\n    permute(word, 0, count);\n    std::cout << \"\\ncount=\" << count << \"  word is still \" << word << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "14. Habits That Keep Recursion Safe",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🎯", "title": "Write the Base Case First", "text": "Before the recursive line, write the smallest input and its answer. Make the test cover every value the parameter can hold, such as n <= 1 and not n == 1." },
+            { "icon": "📉", "title": "Prove Progress", "text": "State in one sentence how every call gets closer to the base case: n shrinks, the range halves, the list gets shorter. If you cannot say it, the recursion may not end." },
+            { "icon": "🧮", "title": "Count the Calls", "text": "If the function calls itself more than once, work out the total number of calls for n = 10 and n = 30 before you trust it. Overlapping sub-problems need memoization." },
+            { "icon": "📏", "title": "Bound the Depth", "text": "Know the maximum depth for your largest input. Thousands is usually fine, hundreds of thousands is not. Depth proportional to input size is a warning sign." },
+            { "icon": "📎", "title": "Pass by Reference", "text": "Use const references and index ranges instead of copying strings and vectors on every call, and avoid substr in a recursive loop." },
+            { "icon": "🔢", "title": "Mind the Result Type", "text": "Factorials and Fibonacci numbers overflow quickly. Choose a wide type, document the supported range, and check it." },
+            { "icon": "↩️", "title": "Undo What You Choose", "text": "In backtracking, every change made before the recursive call must be reversed after it, so each branch starts from the same state." },
+            { "icon": "🔁", "title": "Use a Loop When Depth Follows the Input", "text": "Summing a list, walking a long linked list, counting digits: a loop is safer. Keep recursion for nested structures and divide and conquer." },
+            { "icon": "🧪", "title": "Test the Edges and Sanitize", "text": "Test the base case, one step above it, and a large input. Build with -Wall -Wextra and run tests with -fsanitize=address,undefined so a stack overflow is reported clearly." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "15. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion is a staple of Indian campus tests, viva exams and first technical rounds: factorial, Fibonacci, power, reverse a string, Towers of Hanoi, permutations. The programs are short, so interviewers listen for the reasoning: what the base case is, why the recursion ends, what the stack looks like, and what it costs. The questions below target exactly that."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is recursion, and what are its essential parts?",
+              "a": "Recursion is a technique in which a function calls itself to solve a smaller instance of the same problem. A correct recursive function needs a base case that returns directly without another call, a recursive case that reduces the problem and calls itself, and progress so that every chain of calls reaches a base case. Without the base case or without progress, the recursion never ends.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What happens if a recursive function has no base case?",
+              "a": "Each call pushes another stack frame and no call ever returns, so the stack eventually runs out of space. The program is terminated by the operating system: Segmentation fault on Linux, a Stack overflow error on Windows. The C++ standard does not define a recovery. GCC 12 and later and Clang can warn about obvious cases with -Winfinite-recursion.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Explain what the call stack does during recursion.",
+              "a": "Every call creates a stack frame holding its parameters, local variables and return address. A recursive call pushes a new frame while the caller's frame waits underneath. When the base case returns, frames are popped in reverse order and each caller resumes after its call. Code before the call therefore runs in call order, and code after the call runs in reverse order.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. Why is naive recursive Fibonacci slow, and how do you fix it?",
+              "a": "fib(n) calls fib(n-1) and fib(n-2), and those calls solve the same sub-problems repeatedly, so the number of calls grows exponentially: about 2.7 million calls for fib(30). Fix it with memoization (store each result the first time, giving about 2n calls), with a bottom-up loop that keeps two values, or with a matrix or fast-doubling method for very large n.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the difference between recursion and iteration? When do you choose which?",
+              "a": "Iteration repeats with a loop and keeps its state in variables; recursion repeats by calling itself and keeps state in stack frames. Recursion suits nested or self-similar problems such as trees, divide and conquer and backtracking. Iteration suits simple counting and cases where the depth grows with the input, because it uses constant stack space. Both can express the same computations.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is tail recursion, and does C++ guarantee tail-call optimisation?",
+              "a": "A call is a tail call when it is the last action of the function and its result is returned unchanged, as in gcd(b, a % b). Optimisers can then reuse the frame and run in constant stack space. C++ does not guarantee this: GCC and Clang usually do it at -O2 but not in debug builds, and a pending destructor or a calculation after the call prevents it. Do not rely on it for deep recursion.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Can main() call itself in C++?",
+              "a": "No. The standard forbids using main within a program, so calling it is ill-formed. Some compilers accept it as an extension, with a warning under -Wpedantic, and C allows it, but you should not rely on it in C++. If you need to repeat the work of main, put that work in a separate function or a loop.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is mutual (indirect) recursion?",
+              "a": "Two or more functions call each other, for example isEven(n) calls isOdd(n - 1) and isOdd(n) calls isEven(n - 1). The first function needs a forward declaration of the second so the name is known when it is used. Both functions still need base cases, and the stack grows just as in direct recursion.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. What is the difference between printing before and after the recursive call?",
+              "a": "A statement before the call runs while the recursion winds down, so output follows the order of the calls (3, 2, 1). A statement after the call runs while it unwinds, so output follows the reverse order (1, 2, 3). This is how a recursive function can print a number's digits from the most significant end, or reverse a string without extra storage.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "16. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What do f(3) and g(3) print? void f(int n) { if (n == 0) return; std::cout << n << ' '; f(n - 1); }  void g(int n) { if (n == 0) return; g(n - 1); std::cout << n << ' '; }",
+              "a": "f(3) prints 3 2 1 and g(3) prints 1 2 3. In f the output happens before the recursive call, so values appear in the order of the calls. In g it happens after the call returns, so the deepest call prints first and the outermost prints last.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What does h(1234) return? int h(int n) { if (n <= 0) return 0; return n % 10 + h(n / 10); }",
+              "a": "It returns 10. The calls are 1234 (adds 4), 123 (adds 3), 12 (adds 2), 1 (adds 1) and 0, which returns 0, so the sum is 4 + 3 + 2 + 1 = 10. It is the digit sum.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Find the bug: int sum(int n) { if (n == 1) return 1; return n + sum(n - 1); } What happens for sum(0), and how do you fix it?",
+              "a": "For 0 the base case n == 1 is never hit. The calls go 0, -1, -2 and so on, the stack grows until it overflows, and the program crashes. Use a base case that covers all small values: if (n <= 0) return 0; return n + sum(n - 1); That also gives sum(0) = 0, which is the sensible answer.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Trace gcdRec(48, 18) from the chapter and write the sequence of calls.",
+              "a": "gcdRec(48, 18) calls gcdRec(18, 12) because 48 % 18 = 12. Then gcdRec(12, 6) because 18 % 12 = 6. Then gcdRec(6, 0) because 12 % 6 = 0. Now b is 0, so the result is 6. Four calls in total, and the answer 6 is returned unchanged all the way back.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. How many calls does the naive fibNaive(5) make in total, counting the first one?",
+              "a": "15. The count follows calls(n) = 2 x F(n+1) - 1, and F(6) = 8, so 2 x 8 - 1 = 15. You can check it directly: calls(0) = 1, calls(1) = 1, calls(2) = 3, calls(3) = 5, calls(4) = 9 and calls(5) = 1 + calls(4) + calls(3) = 1 + 9 + 5 = 15.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Write std::string reverseRec(const std::string& s) recursively. What does it cost, and what is a better way?",
+              "a": "std::string reverseRec(const std::string& s) { if (s.size() <= 1) return s; return reverseRec(s.substr(1)) + s[0]; } For \"abc\" it computes reverseRec(\"bc\") + 'a', which is (reverseRec(\"c\") + 'b') + 'a', giving \"cba\". Every level copies the remaining string with substr and builds a new one, so the total work is quadratic and the depth equals the length. Better: swap characters from both ends with two indices in place, or simply call std::reverse.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Let M(n) be the number of moves that hanoi(n, ...) prints. Write the recurrence, solve it, and find M(10) and M(64). Is 64 disks safe for the stack?",
+              "a": "M(0) = 0 and M(n) = 2 x M(n-1) + 1, which solves to M(n) = 2^n - 1. So M(10) = 1023 and M(64) = 18446744073709551615, which just fits in unsigned long long (its maximum value). The stack is safe: the depth is only n = 64 frames. The time is not: at one move per second, 2^64 - 1 moves take roughly 585 billion years. This shows the difference between recursion depth and total number of calls.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "17. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recursion rests on one idea: <strong>solve the smallest case directly, and express everything else through a smaller copy of the same problem</strong>. A base case, a recursive case and progress make it correct. The call stack makes it work: frames pile up on the way down and are consumed on the way back. And two costs decide whether it is practical: the <em>depth</em> uses stack memory, so depth that grows with the input invites a stack overflow, and the <em>total number of calls</em> decides the running time, so overlapping sub-problems need memoization. When a recursive function misbehaves, ask three questions: what is the base case and does every input reach it, how deep can the stack get for my largest input, and how many calls does the function make in total?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Structure", "✅ Base case, recursive case and progress; remove any one and the function breaks"],
+            ["Call stack", "✅ One frame per call; code before the call runs in call order, code after it in reverse order"],
+            ["Base case", "✅ Cover every possible input: n <= 1, not n == 1; with unsigned types a wrap-around skips it"],
+            ["Shrinking and halving", "✅ n / 10 and a % b shrink by one step; halving gives depth about log2(n)"],
+            ["Repeated work", "✅ Several calls on overlapping sub-problems explode; count calls, memoize or go bottom-up"],
+            ["Stack overflow", "✅ Missing base case or depth proportional to a large input; use a loop or an explicit stack"],
+            ["Tail calls", "✅ Optimised at -O2 in simple cases, never guaranteed by C++, usually absent in debug builds"],
+            ["Choosing", "✅ Recursion for nested structures, divide and conquer and backtracking; loops for plain counting"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write <code>fibNaive</code> with a call counter and find the largest n for which it finishes in a second on your machine. Then write the memoized and the bottom-up versions and compare. Next, run <code>sumRecursive</code> with n = 100000 and n = 10000000 in a debug build and with <code>-O2</code>, and watch where it crashes and where it does not. Finally, extend <code>permute</code> so that it skips duplicate words for an input such as <code>aab</code>. In the next chapter we move on to arrays, the data that most of these loops and recursions were built to walk through."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is a base case in recursion?",
+        "a": "The base case is the input for which the function returns an answer directly, without calling itself. It is what ends the chain of calls. Every recursive function needs at least one, and the test must catch every value the parameter can take: n <= 1 is safer than n == 1, because an input of 0 or a negative number would otherwise skip past it."
+      },
+      {
+        "q": "Is recursion slower than a loop in C++?",
+        "a": "Usually a little, because each call has a small overhead and uses stack memory, but the difference is rarely the real problem. The big costs are algorithmic: a recursion that repeats sub-problems, like naive Fibonacci, can be millions of times slower than a good one. Compilers can also inline small recursive functions and turn simple tail calls into loops at -O2."
+      },
+      {
+        "q": "Why do I get a stack overflow from recursion, and how do I fix it?",
+        "a": "Either the recursion has no reachable base case, or the legitimate depth is larger than the stack allows (a few thousand to tens of thousands of frames, depending on frame size and stack size). Fix the base case first. If the depth is legitimate, rewrite the function as a loop, use an explicit std::vector as a stack, or restructure the algorithm so that the depth is logarithmic. Raising the stack size is a last resort."
+      },
+      {
+        "q": "Does C++ optimise tail recursion?",
+        "a": "Compilers such as GCC and Clang often convert simple tail calls into jumps at -O2, which keeps the stack depth constant. The C++ standard does not guarantee it, it generally does not happen in debug builds, and anything that must still run after the call, such as a destructor or an arithmetic operation, prevents it. Write a loop if you need guaranteed constant stack use."
+      },
+      {
+        "q": "Can a lambda be recursive in C++?",
+        "a": "Yes, but a lambda cannot refer to itself by name in its own body. In C++11 you store it in a std::function and capture that by reference. In C++14 you can add a generic auto parameter and pass the lambda to itself. In C++23, deducing this lets the lambda call itself directly, where your compiler supports it. For anything larger, a named function is simpler."
+      },
+      {
+        "q": "How deep can recursion go in C++?",
+        "a": "The standard sets no guaranteed limit. In practice the limit is the stack size, about 8 MB on Linux and macOS main threads and 1 MB by default on Windows, divided by the size of each frame. That usually means thousands to a few hundred thousand levels for small functions, and much less for functions with large local arrays. Measure for your own function, and design for a depth you can bound."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Inline Functions", "path": "/cpp/cpp-inline-functions/" },
+    "next": { "label": "Next: C++ Scope →", "path": "/cpp/cpp-scope/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Idea", "dd": "A function that calls itself on a smaller problem" },
+      { "dt": "Needs", "dd": "Base case + recursive case + progress" },
+      { "dt": "Memory", "dd": "One stack frame per call" },
+      { "dt": "Before the call", "dd": "Runs in call order" },
+      { "dt": "After the call", "dd": "Runs in reverse order" },
+      { "dt": "Naive fib(30)", "dd": "2,692,537 calls" },
+      { "dt": "Typical crash", "dd": "Stack overflow (segfault / 0xC00000FD)" },
+      { "dt": "Tail call opt.", "dd": "Possible at -O2, never guaranteed" }
+    ],
+    "tags": ["C++ Recursion","Base Case","Call Stack","Stack Overflow","Fibonacci","Memoization","Factorial","Towers of Hanoi","Binary Search","Backtracking","Permutations","Tail Recursion","Recursive Lambda","constexpr Recursion","Recursion Interview Questions"]
+  }
+}

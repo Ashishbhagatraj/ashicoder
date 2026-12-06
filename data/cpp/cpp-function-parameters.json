@@ -1,0 +1,1389 @@
+{
+  "meta": {
+    "title": "Function Parameters in C++: Arguments, Default Values, Arrays and argc/argv | Ashi Coder",
+    "description": "A practical guide to function parameters and arguments in C++: how arguments initialise parameters, why arrays lose their size, default arguments, options structs instead of boolean flags, const in parameters, rvalue references and std::move, forwarding references, variadic templates, std::optional and command-line arguments.",
+    "keywords": "function parameters in c++, c++ arguments vs parameters, pass array to function c++, default arguments in c++, variadic template c++, command line arguments c++ argc argv, rvalue reference parameter c++, const int* vs int* const, c++ function parameters interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-function-parameters/",
+    "ogTitle": "Function Parameters in C++: Arguments, Defaults, Arrays and argc/argv | Ashi Coder",
+    "ogDescription": "Learn how C++ really passes data to functions: array decay, default arguments, const parameters, move and forwarding references, variadic templates, std::optional and argc/argv, with tested examples.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-function-parameters/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "23 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 5100
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Function Parameters"
+    }
+  ],
+  "articleHeader": {
+    "badge": "📥 C++ Function Parameters",
+    "title": "Function Parameters in C++ — Passing Data In Without Surprises",
+    "subtitle": "Every call to a function initialises its parameters from your arguments, and the parameter's type decides what that means. This chapter goes beyond by-value and by-reference: array decay, default arguments, options structs, const in parameter lists, move and forwarding references, variable argument lists, std::optional and the command-line parameters of main."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "23 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "parameters-arguments",
+      "title": "1. Parameters and Arguments: What Really Happens at a Call",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>parameter</strong> is the variable declared in a function's definition; an <strong>argument</strong> is the value you pass when you call the function. At every call, C++ <em>initialises each parameter from its argument</em>, exactly as if you had written <code>T parameter = argument;</code>. Almost every rule in this chapter follows from that one sentence: if the parameter is a plain <code>int</code>, the argument is copied; if it is an <code>int&amp;</code>, the parameter becomes another name for the argument; if the types differ, the usual implicit conversions apply."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The previous chapter covered the three basic ways to pass data: by value, by reference and by pointer. This chapter goes one level deeper: how arrays behave as parameters, when default arguments are evaluated, how to avoid unreadable <code>true, false, true</code> calls, how <code>const</code> in a parameter list really works, how to move values into a function, how to accept any number of arguments, and how <code>main</code> receives the command line."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is a pattern that shows up in code reviews of older codebases: <code>createUser(name, true, false, true)</code>. Nobody reading the call can say which flag means 'send welcome email' and which means 'is admin', and swapping two of them still compiles, because all three are <code>bool</code>. The bug is not in the function body at all; it is in the shape of its parameter list. Section 4 shows the standard cure."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Implicit conversions apply",
+              "text": " — passing 5 to a double parameter is fine. Passing a double to an int parameter compiles (with a possible warning) and silently drops the fraction."
+            },
+            {
+              "strong": "Brace initialisation forbids narrowing",
+              "text": " — f({2.5}) for an int parameter is an error: narrowing conversion of '2.5e+0' from 'double' to 'int' [-Wnarrowing]. Braces are a safety net when you want one."
+            },
+            {
+              "strong": "Wrong type, no conversion",
+              "text": " — passing a string literal to an int parameter fails with: invalid conversion from 'const char*' to 'int' [-fpermissive]."
+            },
+            {
+              "strong": "Wrong count",
+              "text": " — too many arguments to function 'void f(int)' (or too few), reported at compile time."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "array-parameters",
+      "title": "2. Passing Arrays: Why the Size Disappears",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An array cannot be passed by value in C++. When you write a parameter such as <code>int arr[]</code> or even <code>int arr[10]</code>, the compiler treats it as <code>int* arr</code>: the array <strong>decays</strong> to a pointer to its first element, and the length is lost. The program below shows the loss, and three ways to keep the size."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "array_params.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <numeric>",
+            "#include <vector>",
+            "",
+            "std::size_t sizeInside(int arr[]) {                 // really: int* arr",
+            "    return sizeof(arr);                             // size of a pointer, not of the array",
+            "}",
+            "",
+            "int sumPtr(const int* data, std::size_t n) {        // pointer plus explicit length",
+            "    int total = 0;",
+            "    for (std::size_t i = 0; i < n; ++i) total += data[i];",
+            "    return total;",
+            "}",
+            "",
+            "template <std::size_t N>",
+            "int sumArray(const int (&arr)[N]) {                 // reference to an array: N is deduced",
+            "    return std::accumulate(arr, arr + N, 0);",
+            "}",
+            "",
+            "int sumVector(const std::vector<int>& v) {",
+            "    return std::accumulate(v.begin(), v.end(), 0);",
+            "}",
+            "",
+            "int main() {",
+            "    int marks[] = {10, 20, 30, 40, 50};",
+            "",
+            "    std::cout << \"sizeof in main:     \" << sizeof(marks) << '\\n';",
+            "    std::cout << \"sizeof in function: \" << sizeInside(marks) << '\\n';   // GCC warns here",
+            "    std::cout << \"pointer + length:   \" << sumPtr(marks, 5) << '\\n';",
+            "    std::cout << \"array reference:    \" << sumArray(marks) << '\\n';",
+            "    std::cout << \"vector:             \" << sumVector({10, 20, 30}) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "sizeof in main:     20",
+            "sizeof in function: 8",
+            "pointer + length:   150",
+            "array reference:    150",
+            "vector:             60"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The 20 in <code>main</code> is 5 ints of 4 bytes each; the 8 inside the function is the size of a pointer on a typical 64-bit system. GCC warns about this line: <code>'sizeof' on array function parameter 'arr' will return size of 'int*' [-Wsizeof-array-argument]</code>. A classic bug is using that <code>sizeof</code> to compute a loop bound: the loop then runs over 2 elements instead of 5, or over 8 (past the end of a 5-element array) depending on the element type."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Technique",
+            "Signature",
+            "When to use it"
+          ],
+          "rows": [
+            [
+              "Pointer and length",
+              "f(const int* data, std::size_t n)",
+              "C APIs, and code that must work with any contiguous memory"
+            ],
+            [
+              "Reference to array",
+              "template <std::size_t N> f(const int (&a)[N])",
+              "Built-in arrays of a size known at compile time; the size travels with the type"
+            ],
+            [
+              "std::vector",
+              "f(const std::vector<int>& v)",
+              "Dynamic size, the default choice for a sequence"
+            ],
+            [
+              "std::array",
+              "f(const std::array<int, 5>& a)",
+              "Fixed size known at compile time, no heap use"
+            ],
+            [
+              "std::span (C++20)",
+              "f(std::span<const int> s)",
+              "A non-owning view of any contiguous sequence: array, vector or std::array. Best modern choice for read-only input"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "default-arguments-deep",
+      "title": "3. Default Arguments: When Are They Evaluated?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A default argument is not a constant baked into the function. It is an <strong>expression evaluated at every call that omits the argument</strong>, in the context of the caller. That makes it possible to use a function call as a default, and it explains a result that surprises beginners."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "default_eval.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int nextId() {",
+            "    static int id = 0;",
+            "    return ++id;",
+            "}",
+            "",
+            "void createTicket(const std::string& title, int id = nextId()) {   // evaluated per call",
+            "    std::cout << \"ticket \" << id << \": \" << title << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    createTicket(\"login bug\");",
+            "    createTicket(\"slow page\");",
+            "    createTicket(\"custom\", 900);        // nextId() is NOT called here",
+            "    createTicket(\"typo\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "ticket 1: login bug",
+            "ticket 2: slow page",
+            "ticket 900: custom",
+            "ticket 3: typo"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The third call supplied its own <code>id</code>, so <code>nextId()</code> did not run, and the fourth call continued from 2. Here are the rules worth remembering."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Rightmost only",
+              "text": " — once a parameter has a default, all parameters after it need one too. Otherwise: default argument missing for parameter 3 of 'void f(int, int, int)'."
+            },
+            {
+              "strong": "Specify the default once",
+              "text": " — in the declaration (normally the header). Repeating it in the definition gives: default argument given for parameter 2 of 'void f(int, int)' [-fpermissive]."
+            },
+            {
+              "strong": "Cannot use other parameters or locals",
+              "text": " — void f(int a, int b = a) is an error. A default may use globals, constants, static members and function calls."
+            },
+            {
+              "strong": "You cannot skip an argument",
+              "text": " — to pass the third argument you must pass the second. When that hurts, use an options struct (section 4)."
+            },
+            {
+              "strong": "Overloads can collide with defaults",
+              "text": " — f(int a, int b = 0) together with f(int a) makes f(1) ambiguous. Pick one mechanism."
+            },
+            {
+              "strong": "Evaluation order of several defaults is unspecified",
+              "text": " — if two defaults call functions with side effects, do not depend on which runs first."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "options-struct",
+      "title": "4. The Boolean Trap and Options Structs",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ has no named arguments, so <code>exportCsv(\"a.csv\", true, false, ';')</code> is unreadable. The standard remedy is to group the optional settings into a small <code>struct</code> with default member values, and pass it as one <code>const&amp;</code> parameter. Callers then write only what differs from the defaults, and with C++20 <strong>designated initialisers</strong> they can name the fields at the call site. This program needs <code>-std=c++20</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "options_struct.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct ExportOptions {",
+            "    bool header = true;",
+            "    bool quoteStrings = false;",
+            "    char delimiter = ',';",
+            "};",
+            "",
+            "void exportCsv(const std::string& file, const ExportOptions& opts = {}) {",
+            "    std::cout << file << \": header=\" << opts.header",
+            "              << \" quote=\" << opts.quoteStrings",
+            "              << \" delim=\" << opts.delimiter << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    exportCsv(\"a.csv\");                                     // all defaults",
+            "",
+            "    ExportOptions semicolons;",
+            "    semicolons.delimiter = ';';                             // works in every standard",
+            "    exportCsv(\"b.csv\", semicolons);",
+            "",
+            "    exportCsv(\"c.csv\", {.header = false, .quoteStrings = true});   // C++20: named fields",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "a.csv: header=1 quote=0 delim=,",
+            "b.csv: header=1 quote=0 delim=;",
+            "c.csv: header=0 quote=1 delim=,"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Why it works",
+              "text": " — the call states which settings it changes, the function signature stays stable when you add a new option, and a mistyped field name is a compile error."
+            },
+            {
+              "strong": "Designated initialisers must follow declaration order",
+              "text": " — {.quoteStrings = true, .header = false} is an error in C++20, because header is declared first."
+            },
+            {
+              "strong": "Before C++20",
+              "text": " — assign the fields on a named variable, as for b.csv above, or write small setter-style wrappers."
+            },
+            {
+              "strong": "Two enums beat two bools",
+              "text": " — for just one or two flags, enum class Quote { No, Yes } makes the call self-describing: exportCsv(\"a.csv\", Quote::Yes)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "const-parameters",
+      "title": "5. const in Parameters: Top-Level versus Low-Level",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There are two different things called 'const' in a parameter list, and mixing them up is a favourite interview trap. <strong>Top-level const</strong> applies to the parameter variable itself: in <code>void f(const int x)</code> the function promises not to change its own copy. Because the caller never sees this, it is <strong>not part of the function's signature</strong>, and <code>void f(int)</code> and <code>void f(const int)</code> are the <em>same</em> function. Defining both gives <code>redefinition of 'void f(int)'</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Low-level const</strong> applies to the object that is pointed or referred to, and it <em>does</em> change the signature. <code>f(int&amp;)</code> and <code>f(const int&amp;)</code> are different overloads, and <code>const int*</code> is a different type from <code>int*</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "const_params.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void touch(int&)       { std::cout << \"non-const reference\\n\"; }",
+            "void touch(const int&) { std::cout << \"const reference\\n\"; }",
+            "",
+            "int main() {",
+            "    int a = 1;",
+            "    const int b = 2;",
+            "",
+            "    touch(a);        // a modifiable variable prefers int&",
+            "    touch(b);        // a const variable can only bind to const int&",
+            "    touch(3);        // a temporary can only bind to const int&",
+            "",
+            "    int v = 5, w = 9;",
+            "    const int* pc = &v;       // pointer to const int: *pc = 1 is an error, pc = &w is fine",
+            "    int* const cp = &v;       // const pointer to int:  cp = &w is an error, *cp = 6 is fine",
+            "    pc = &w;",
+            "    *cp = 6;",
+            "    std::cout << *pc << ' ' << v << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "non-const reference",
+            "const reference",
+            "const reference",
+            "9 6"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Reading declarations",
+              "text": " — read from the name outwards, right to left. int* const cp: cp is a const pointer to int. const int* pc: pc is a pointer to const int."
+            },
+            {
+              "strong": "Writing through a pointer to const",
+              "text": " — GCC: assignment of read-only location '* p'. The same for references: assignment of read-only reference 'x'."
+            },
+            {
+              "strong": "const on a by-value parameter",
+              "text": " — harmless and mildly useful inside a long function, but it adds nothing to the interface, so many style guides skip it in declarations."
+            },
+            {
+              "strong": "Do not cast const away",
+              "text": " — const_cast followed by a write to an object that was originally defined const is undefined behaviour."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "move-parameters",
+      "title": "6. Moving Values In: rvalue References and Sink Parameters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Sometimes a function wants to <strong>keep</strong> its argument, for example to store a string in a member. Taking <code>const T&amp;</code> and copying inside works, but when the caller passes a temporary it wastes a copy. C++11 gave two ways out: an overload taking an <strong>rvalue reference</strong> (<code>T&amp;&amp;</code>), which binds only to temporaries and to things marked with <code>std::move</code>, or a single <strong>by-value 'sink' parameter</strong> that is then moved into place. The program prints a line for every copy and move so you can count them."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "move_params.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "struct Noisy {",
+            "    std::string name;",
+            "    explicit Noisy(std::string n) : name(std::move(n)) {}",
+            "    Noisy(const Noisy& o) : name(o.name) { std::cout << \"  copy \" << name << '\\n'; }",
+            "    Noisy(Noisy&& o) noexcept : name(std::move(o.name)) { std::cout << \"  move\\n\"; }",
+            "};",
+            "",
+            "class BoxOverloads {                               // two overloads",
+            "    Noisy item_;",
+            "public:",
+            "    explicit BoxOverloads(const Noisy& n) : item_(n) {}              // lvalues: copy",
+            "    explicit BoxOverloads(Noisy&& n) : item_(std::move(n)) {}        // temporaries: move",
+            "};",
+            "",
+            "class BoxByValue {                                 // one by-value sink parameter",
+            "    Noisy item_;",
+            "public:",
+            "    explicit BoxByValue(Noisy n) : item_(std::move(n)) {}",
+            "};",
+            "",
+            "int main() {",
+            "    Noisy a{\"report\"};",
+            "",
+            "    std::cout << \"overloads, lvalue:\\n\";   BoxOverloads b1(a);",
+            "    std::cout << \"overloads, temporary:\\n\"; BoxOverloads b2(Noisy{\"temp\"});",
+            "    std::cout << \"by value, lvalue:\\n\";    BoxByValue b3(a);",
+            "    std::cout << \"by value, temporary:\\n\"; BoxByValue b4(Noisy{\"temp2\"});",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "overloads, lvalue:",
+            "  copy report",
+            "overloads, temporary:",
+            "  move",
+            "by value, lvalue:",
+            "  copy report",
+            "  move",
+            "by value, temporary:",
+            "  move"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two overloads are optimal: one copy for the lvalue, one move for the temporary. The by-value version costs <strong>one extra move</strong> in the lvalue case (the copy into the parameter, then the move into the member), but it needs only one function and is the simplest correct choice when moves are cheap, as they are for <code>std::string</code> and <code>std::vector</code>. In the temporary case C++17's guaranteed copy elision constructs the parameter directly from the temporary, so only the move into the member remains."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "A named rvalue reference is an lvalue",
+              "text": " — inside void f(Noisy&& n), the expression n is a variable with a name, so passing it on copies. Write std::move(n) to move."
+            },
+            {
+              "strong": "std::move does not move anything",
+              "text": " — it only casts to an rvalue reference, which lets the receiving constructor or function move. Never use an object after moving from it, except to assign to it or destroy it."
+            },
+            {
+              "strong": "Do not take const T&& parameters",
+              "text": " — a const rvalue cannot be moved from, so the overload is almost never useful."
+            },
+            {
+              "strong": "Simple rule",
+              "text": " — read-only: const T&. Kept by the function: by value plus std::move (or const T& and T&& overloads when moves are expensive and speed matters)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "forwarding-references",
+      "title": "7. Forwarding References and std::forward",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In a <em>template</em>, <code>T&amp;&amp;</code> does not mean 'rvalue reference'. When <code>T</code> is deduced, it is a <strong>forwarding reference</strong>: it binds to lvalues (T becomes <code>int&amp;</code>) and to rvalues (T becomes <code>int</code>). That lets a wrapper function pass its arguments on to another function without changing whether they are lvalues or rvalues, which is how <code>std::make_unique</code>, <code>emplace_back</code> and <code>std::thread</code> work. The catch is that inside the wrapper the parameter has a <em>name</em>, so it is always an lvalue; you must restore its original category with <code>std::forward</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "forwarding.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <utility>",
+            "",
+            "void inspect(int&)  { std::cout << \"lvalue\\n\"; }",
+            "void inspect(int&&) { std::cout << \"rvalue\\n\"; }",
+            "",
+            "template <typename T>",
+            "void wrapperBad(T&& x) {",
+            "    inspect(x);                       // x has a name, so it is always an lvalue here",
+            "}",
+            "",
+            "template <typename T>",
+            "void wrapperGood(T&& x) {",
+            "    inspect(std::forward<T>(x));      // restores the caller's original category",
+            "}",
+            "",
+            "int main() {",
+            "    int n = 1;",
+            "    wrapperBad(n);",
+            "    wrapperBad(2);",
+            "    wrapperGood(n);",
+            "    wrapperGood(2);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "lvalue",
+            "lvalue",
+            "lvalue",
+            "rvalue"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Only the last line shows the argument arriving as it left the caller. <code>wrapperBad(2)</code> prints 'lvalue' even though <code>2</code> is a temporary, because the name <code>x</code> turned it into an lvalue. Forwarding references only exist in this exact form, <code>T&amp;&amp;</code> with <code>T</code> deduced by the call. <code>std::vector&lt;T&gt;&amp;&amp;</code> and <code>const T&amp;&amp;</code> are ordinary rvalue references. You will rarely write forwarding code in application programs, but you will read it in library code, and interviewers like it."
+        }
+      ]
+    },
+    {
+      "sectionId": "variable-arguments",
+      "title": "8. Any Number of Arguments: initializer_list and Variadic Templates",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ offers three ways to accept a variable number of arguments, and only two of them are safe. <code>std::initializer_list&lt;T&gt;</code> takes a braced list of values of <em>one</em> type. A <strong>variadic template</strong> takes any number of arguments of any types, checked at compile time; since C++17 <strong>fold expressions</strong> make them short. The old C-style <code>...</code> (as in <code>printf</code>) has no type checking at all and should be avoided in new code."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "variable_args.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "",
+            "int maxOf(std::initializer_list<int> values) {        // one type, braced list",
+            "    int best = *values.begin();                       // caller must pass at least one value",
+            "    for (int v : values) {",
+            "        if (v > best) best = v;",
+            "    }",
+            "    return best;",
+            "}",
+            "",
+            "template <typename... Args>",
+            "auto sum(Args... args) {                              // any number, any arithmetic types",
+            "    return (args + ...);                              // C++17 fold expression",
+            "}",
+            "",
+            "template <typename... Args>",
+            "void printAll(const Args&... args) {                  // any number, any printable types",
+            "    ((std::cout << args << ' '), ...);",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << maxOf({3, 9, 4}) << '\\n';",
+            "    std::cout << sum(1, 2, 3, 4) << ' ' << sum(1.5, 2) << '\\n';",
+            "    printAll(\"id\", 7, 'x', 2.5);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "9",
+            "10 3.5",
+            "id 7 x 2.5"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "initializer_list elements share one type",
+              "text": " — maxOf({1, 2.5}) is an error: narrowing conversion of '2.5e+0' from 'double' to 'int'. A template deducing T from {1, 2.5} fails with no matching function."
+            },
+            {
+              "strong": "Empty packs",
+              "text": " — sum() with no arguments fails with: fold of empty expansion over operator+. Give the fold an initial value, (0 + ... + args), to allow it."
+            },
+            {
+              "strong": "The elements are copies",
+              "text": " — an initializer_list holds const elements, so you can read but not move out of them."
+            },
+            {
+              "strong": "Why avoid C-style ...",
+              "text": " — printf(\"%d\", 3.5) compiles and prints garbage. Use std::cout, std::format (C++20) or a variadic template instead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "optional-parameters",
+      "title": "9. 'No Value' Parameters: nullptr versus std::optional",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "What do you do when a parameter may be absent? A default value only works if some value can stand for 'nothing'. For an hour of the day, is 0 'midnight' or 'not given'? Using a sentinel such as -1 invites bugs. A pointer (<code>nullptr</code> means absent) works but forces the caller to have an object with an address. C++17's <code>std::optional&lt;T&gt;</code> expresses it directly: either there is a value, or there is not."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "optional_param.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <optional>",
+            "#include <string>",
+            "",
+            "std::string greeting(const std::string& name, std::optional<int> hour = std::nullopt) {",
+            "    if (!hour.has_value()) {",
+            "        return \"Namaste, \" + name;               // no hour supplied",
+            "    }",
+            "    if (*hour < 12) return \"Good morning, \" + name;",
+            "    if (*hour < 17) return \"Good afternoon, \" + name;",
+            "    return \"Good evening, \" + name;",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << greeting(\"Anita\") << '\\n';",
+            "    std::cout << greeting(\"Anita\", 0) << '\\n';       // 0 is a real value, not 'absent'",
+            "    std::cout << greeting(\"Anita\", 15) << '\\n';",
+            "    std::cout << greeting(\"Anita\", 20) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Namaste, Anita",
+            "Good morning, Anita",
+            "Good afternoon, Anita",
+            "Good evening, Anita"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Prefer std::optional<T> by value for small T",
+              "text": " — for int, double and similar it is cheap. For a large T, pass const std::optional<T>& or a pointer."
+            },
+            {
+              "strong": "A pointer is still right for objects",
+              "text": " — when the function should work on an existing object that may be missing, const Config* cfg is natural and has no copy."
+            },
+            {
+              "strong": "Never dereference an empty optional",
+              "text": " — *hour on an empty optional is undefined behaviour. Check has_value(), or use hour.value_or(12) for a fallback."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "command-line-args",
+      "title": "10. The Parameters of main: argc and argv",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most important function in a program also has parameters. The full form of <code>main</code> is <code>int main(int argc, char* argv[])</code>. <code>argc</code> is the <strong>argument count</strong>, including the program's own name, and <code>argv</code> is an array of C strings: <code>argv[0]</code> is the program name (as the system chose to give it), <code>argv[1]</code> to <code>argv[argc - 1]</code> are what the user typed after it, and <code>argv[argc]</code> is a null pointer. Everything arrives as text, so numbers need converting, and you must validate the count <em>before</em> touching an element."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "greet_args.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main(int argc, char* argv[]) {",
+            "    std::cout << \"program: \" << argv[0] << '\\n';",
+            "    std::cout << \"argument count: \" << argc - 1 << '\\n';",
+            "",
+            "    if (argc != 3) {                                      // check before using argv[1], argv[2]",
+            "        std::cerr << \"usage: \" << argv[0] << \" <name> <times>\\n\";",
+            "        return 1;                                         // non-zero means failure to the shell",
+            "    }",
+            "",
+            "    std::string name = argv[1];",
+            "    int times = std::stoi(argv[2]);                       // throws on text such as \"abc\"",
+            "    for (int i = 0; i < times; ++i) {",
+            "        std::cout << \"Namaste, \" << name << \"!\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "build and run",
+          "lines": [
+            "g++ -std=c++17 -Wall -Wextra greet_args.cpp -o greet",
+            "./greet Anita 2"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "program: ./greet",
+            "argument count: 2",
+            "Namaste, Anita!",
+            "Namaste, Anita!"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Reading argv[1] when argc is 1",
+              "text": " — undefined behaviour in practice: argv[1] is the null pointer, and constructing a std::string from it crashes. This is the commonest command-line bug."
+            },
+            {
+              "strong": "Quoting",
+              "text": " — the shell splits on spaces: ./greet Anita Kumari 2 gives argc 4. Quote multi-word values: ./greet \"Anita Kumari\" 2."
+            },
+            {
+              "strong": "Converting numbers",
+              "text": " — std::stoi throws std::invalid_argument for 'abc' and accepts '12abc' as 12. Wrap it in try/catch or check how many characters were used, as in the strings chapter."
+            },
+            {
+              "strong": "Return codes",
+              "text": " — return 0 for success and a non-zero value for failure, so shell scripts and CI systems can react."
+            },
+            {
+              "strong": "Modern style",
+              "text": " — convert early: std::vector<std::string> args(argv + 1, argv + argc); and then work with strings only."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "cheat-sheet",
+      "title": "11. Choosing a Parameter Type: A Cheat Sheet",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "The function ...",
+            "Parameter type",
+            "Why"
+          ],
+          "rows": [
+            [
+              "reads a small value (int, double, bool, char, enum)",
+              "T",
+              "A copy is as cheap as a reference and needs no dereference."
+            ],
+            [
+              "reads a large object (std::string, std::vector, struct)",
+              "const T&",
+              "No copy, and the function cannot modify it."
+            ],
+            [
+              "reads text from any source",
+              "std::string_view",
+              "Accepts literals, strings and arrays without a temporary."
+            ],
+            [
+              "reads a sequence from any source",
+              "std::span<const T> (C++20), else const std::vector<T>&",
+              "Non-owning, size included."
+            ],
+            [
+              "modifies the caller's object",
+              "T&",
+              "The caller sees the change; call syntax stays plain."
+            ],
+            [
+              "may be given no object",
+              "T* or std::optional<T>",
+              "Absence is part of the type."
+            ],
+            [
+              "stores the argument",
+              "T by value, then std::move",
+              "One function, a copy only when the caller passes an lvalue."
+            ],
+            [
+              "forwards to another function",
+              "T&& with std::forward<T>",
+              "Preserves lvalue and rvalue categories."
+            ],
+            [
+              "takes several settings",
+              "A const Options& struct",
+              "Readable calls and a stable signature."
+            ],
+            [
+              "takes a callable",
+              "template <typename F> or std::function",
+              "Lambdas, function pointers and functors all work."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This table replaces most of the decision-making: start from the first row that matches what the function does with the data. If you are unsure, <code>const T&amp;</code> for objects and plain <code>T</code> for small values is correct for 90 per cent of functions."
+        }
+      ]
+    },
+    {
+      "sectionId": "compiler-messages",
+      "title": "12. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Message (GCC wording)",
+            "Typical cause",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "error: too many arguments to function 'void f(int)'  (or: too few arguments)",
+              "Argument count differs from the parameter count",
+              "Match the signature, or add a default argument."
+            ],
+            [
+              "error: invalid conversion from 'const char*' to 'int' [-fpermissive]",
+              "Passing text where a number is expected",
+              "Convert explicitly (std::stoi) or fix the parameter type."
+            ],
+            [
+              "error: narrowing conversion of '2.5e+0' from 'double' to 'int' [-Wnarrowing]",
+              "A brace-initialised argument that would lose information",
+              "Use a matching type, or an explicit static_cast."
+            ],
+            [
+              "error: cannot bind rvalue reference of type 'int&&' to lvalue of type 'int'",
+              "Passing a named variable to a T&& parameter",
+              "Pass std::move(x) if you mean to give it away."
+            ],
+            [
+              "error: cannot bind non-const lvalue reference of type 'int&' to an rvalue of type 'int'",
+              "Passing a literal or temporary to a T& parameter",
+              "Take const T&, or pass a variable."
+            ],
+            [
+              "error: redefinition of 'void f(int)'",
+              "Overloading on top-level const: f(int) and f(const int)",
+              "They are the same function; remove one."
+            ],
+            [
+              "error: default argument given for parameter 2 of 'void f(int, int)' [-fpermissive]",
+              "The default repeated in the definition",
+              "Keep it only in the declaration."
+            ],
+            [
+              "error: declaration of 'int x' shadows a parameter",
+              "A local variable with a parameter's name in the outermost block",
+              "Rename it, or assign to the parameter."
+            ],
+            [
+              "error: assignment of read-only location '* p'",
+              "Writing through a pointer to const",
+              "Take a non-const pointer if the function must modify."
+            ],
+            [
+              "warning: unused parameter 'x' [-Wunused-parameter]",
+              "A parameter the function never reads (-Wextra)",
+              "Remove it, omit its name, or mark it [[maybe_unused]]."
+            ],
+            [
+              "warning: parameter 'x' set but not used [-Wunused-but-set-parameter]",
+              "Assigning to a by-value parameter and never reading it",
+              "Probably meant a reference; check the signature."
+            ],
+            [
+              "warning: 'sizeof' on array function parameter 'arr' will return size of 'int*' [-Wsizeof-array-argument]",
+              "Using sizeof on an array parameter",
+              "Pass the length, a reference to the array, or a std::vector or std::span."
+            ],
+            [
+              "error: fold of empty expansion over operator+",
+              "A variadic sum called with no arguments",
+              "Use a fold with an initial value: (0 + ... + args)."
+            ],
+            [
+              "error: no matching function for call to 'first(<brace-enclosed initializer list>)'",
+              "A template deducing T from a braced list with mixed types",
+              "Make all elements the same type, or specify T explicitly."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two of these are <em>warnings</em> that point at real logic errors: the <code>sizeof</code> on a decayed array and the parameter that is set but never used. Compile with <code>-Wall -Wextra</code> and treat them as errors."
+        }
+      ]
+    },
+    {
+      "sectionId": "try-it-yourself",
+      "title": "13. Try It Yourself: A Command Parser with Validated Parameters",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program puts the chapter together. A command-line tool receives a list of text arguments, so <code>run</code> takes them as a <code>const std::vector&lt;std::string&gt;&amp;</code> (a large read-only parameter), checks the <em>count</em> first, converts each argument with a helper that returns <code>std::optional&lt;double&gt;</code> ('no value' is part of the type), and never touches an element before validating that it exists. Feeding it a vector instead of a real <code>argv</code> makes the output predictable, and it makes the function testable. Predict each line before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "command_parser.cpp",
+          "lines": [
+            "#include <cmath>",
+            "#include <iostream>",
+            "#include <optional>",
+            "#include <sstream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "std::optional<double> toNumber(const std::string& text) {",
+            "    try {",
+            "        std::size_t used = 0;",
+            "        double value = std::stod(text, &used);",
+            "        if (used != text.size()) return std::nullopt;          // reject '12abc'",
+            "        return value;",
+            "    } catch (const std::exception&) {",
+            "        return std::nullopt;                                   // reject 'abc' and huge values",
+            "    }",
+            "}",
+            "",
+            "std::string run(const std::vector<std::string>& args) {",
+            "    if (args.empty()) {",
+            "        return \"usage: <add|mul|div|sqrt> numbers...\";",
+            "    }",
+            "    const std::string& cmd = args[0];",
+            "    std::size_t needed = (cmd == \"sqrt\") ? 1 : 2;",
+            "    if (args.size() - 1 != needed) {",
+            "        return \"error: '\" + cmd + \"' needs \" + std::to_string(needed) + \" number(s)\";",
+            "    }",
+            "",
+            "    std::vector<double> nums;",
+            "    for (std::size_t i = 1; i < args.size(); ++i) {",
+            "        std::optional<double> n = toNumber(args[i]);",
+            "        if (!n) {",
+            "            return \"error: '\" + args[i] + \"' is not a number\";",
+            "        }",
+            "        nums.push_back(*n);",
+            "    }",
+            "",
+            "    std::ostringstream out;",
+            "    if (cmd == \"add\") {",
+            "        out << nums[0] + nums[1];",
+            "    } else if (cmd == \"mul\") {",
+            "        out << nums[0] * nums[1];",
+            "    } else if (cmd == \"div\") {",
+            "        if (std::fabs(nums[1]) < 1e-12) return \"error: division by zero\";",
+            "        out << nums[0] / nums[1];",
+            "    } else if (cmd == \"sqrt\") {",
+            "        if (nums[0] < 0) return \"error: negative input\";",
+            "        out << std::sqrt(nums[0]);",
+            "    } else {",
+            "        return \"error: unknown command '\" + cmd + \"'\";",
+            "    }",
+            "    return out.str();",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<std::vector<std::string>> commands = {",
+            "        {\"add\", \"3\", \"4\"}, {\"mul\", \"2.5\", \"4\"}, {\"div\", \"1\", \"0\"},",
+            "        {\"add\", \"3\"}, {\"add\", \"x\", \"4\"}, {\"sqrt\", \"16\"}, {\"pow\", \"2\", \"3\"}",
+            "    };",
+            "",
+            "    for (const auto& args : commands) {",
+            "        for (const std::string& a : args) std::cout << a << ' ';",
+            "        std::cout << \"=> \" << run(args) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "add 3 4 => 7",
+            "mul 2.5 4 => 10",
+            "div 1 0 => error: division by zero",
+            "add 3 => error: 'add' needs 2 number(s)",
+            "add x 4 => error: 'x' is not a number",
+            "sqrt 16 => 4",
+            "pow 2 3 => error: unknown command 'pow'"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice what is absent: no function reads <code>argv</code> directly, and no function can be called with the wrong number of arguments without a clear message. To turn it into a real tool, build the vector in <code>main</code> with <code>std::vector&lt;std::string&gt; args(argv + 1, argv + argc);</code> and print <code>run(args)</code>. Extensions to try: add a <code>pow</code> command, accept an optional third argument for the number of decimal places using <code>std::optional&lt;int&gt;</code>, or make <code>run</code> take a <code>std::span&lt;const std::string&gt;</code> in C++20."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cmath>\n#include <iostream>\n#include <optional>\n#include <sstream>\n#include <string>\n#include <vector>\n\nstd::optional<double> toNumber(const std::string& text) {\n    try {\n        std::size_t used = 0;\n        double value = std::stod(text, &used);\n        if (used != text.size()) return std::nullopt;          // reject '12abc'\n        return value;\n    } catch (const std::exception&) {\n        return std::nullopt;                                   // reject 'abc' and huge values\n    }\n}\n\nstd::string run(const std::vector<std::string>& args) {\n    if (args.empty()) {\n        return \"usage: <add|mul|div|sqrt> numbers...\";\n    }\n    const std::string& cmd = args[0];\n    std::size_t needed = (cmd == \"sqrt\") ? 1 : 2;\n    if (args.size() - 1 != needed) {\n        return \"error: '\" + cmd + \"' needs \" + std::to_string(needed) + \" number(s)\";\n    }\n\n    std::vector<double> nums;\n    for (std::size_t i = 1; i < args.size(); ++i) {\n        std::optional<double> n = toNumber(args[i]);\n        if (!n) {\n            return \"error: '\" + args[i] + \"' is not a number\";\n        }\n        nums.push_back(*n);\n    }\n\n    std::ostringstream out;\n    if (cmd == \"add\") {\n        out << nums[0] + nums[1];\n    } else if (cmd == \"mul\") {\n        out << nums[0] * nums[1];\n    } else if (cmd == \"div\") {\n        if (std::fabs(nums[1]) < 1e-12) return \"error: division by zero\";\n        out << nums[0] / nums[1];\n    } else if (cmd == \"sqrt\") {\n        if (nums[0] < 0) return \"error: negative input\";\n        out << std::sqrt(nums[0]);\n    } else {\n        return \"error: unknown command '\" + cmd + \"'\";\n    }\n    return out.str();\n}\n\nint main() {\n    std::vector<std::vector<std::string>> commands = {\n        {\"add\", \"3\", \"4\"}, {\"mul\", \"2.5\", \"4\"}, {\"div\", \"1\", \"0\"},\n        {\"add\", \"3\"}, {\"add\", \"x\", \"4\"}, {\"sqrt\", \"16\"}, {\"pow\", \"2\", \"3\"}\n    };\n\n    for (const auto& args : commands) {\n        for (const std::string& a : args) std::cout << a << ' ';\n        std::cout << \"=> \" << run(args) << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "production-habits",
+      "title": "14. Habits for Clean Parameter Lists",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "📐",
+              "title": "Keep Lists Short",
+              "text": "More than three or four parameters usually means a missing struct. Group related settings into one options type."
+            },
+            {
+              "icon": "🚩",
+              "title": "Avoid Boolean Flags",
+              "text": "f(x, true, false) says nothing. Use an enum class or an options struct so the call explains itself."
+            },
+            {
+              "icon": "📎",
+              "title": "const & for Big Read-Only Data",
+              "text": "Strings, vectors and structs by const reference; int, double and bool by value."
+            },
+            {
+              "icon": "👁️",
+              "title": "string_view and span for Inputs",
+              "text": "They accept literals, strings, vectors and arrays without copying. Do not store them beyond the call."
+            },
+            {
+              "icon": "🧳",
+              "title": "Sink Parameters by Value",
+              "text": "If the function stores the argument, take it by value and std::move it into place."
+            },
+            {
+              "icon": "🔢",
+              "title": "Pass Array Length or Use a Container",
+              "text": "A raw array decays to a pointer. Never use sizeof on an array parameter."
+            },
+            {
+              "icon": "🧮",
+              "title": "Remember Evaluation Order",
+              "text": "Argument evaluation order is unspecified. Do not write f(i++, i) or depend on which default argument runs first."
+            },
+            {
+              "icon": "✅",
+              "title": "Validate argc Before argv",
+              "text": "Check the count, then read the elements. Convert text to numbers with error handling."
+            },
+            {
+              "icon": "🔍",
+              "title": "Compile with -Wall -Wextra",
+              "text": "Unused parameters, sizeof on arrays and shadowing are all reported as warnings."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "15. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Parameter questions are where interviewers check whether you know what the compiler does at a call: copies, conversions, decay and value categories. The easy ones sound like definitions; the follow-ups ('and what happens if you pass a temporary?') separate memorised answers from understanding. Always state what is copied, what is shared, and what the type of the parameter really is."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between a parameter and an argument?",
+              "a": "A parameter (formal parameter) is the variable declared in the function definition; an argument (actual parameter) is the value supplied at the call. At each call the parameter is initialised from the argument, with the normal implicit conversions, which is a copy for a by-value parameter and a binding for a reference parameter.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why can't you get the size of an array inside a function that receives it?",
+              "a": "An array parameter such as int arr[10] is adjusted to int*, because arrays decay to pointers when passed. sizeof(arr) therefore gives the size of a pointer, typically 8 bytes, and GCC warns with -Wsizeof-array-argument. Pass the length as a second parameter, take a reference to an array (template <size_t N> f(int (&a)[N])), or use std::vector, std::array or std::span.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. When is a default argument evaluated?",
+              "a": "At every call that omits the argument, not once at definition. That is why void f(int id = nextId()) calls nextId() each time and not at all when the caller supplies an id. Defaults must be the rightmost parameters, are normally given once in the declaration and cannot refer to other parameters.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Are void f(int) and void f(const int) different overloads?",
+              "a": "No. Top-level const on a by-value parameter only restricts the function's own copy and is not part of its type, so defining both is a redefinition error. Low-level const does matter: f(int&) and f(const int&), or f(int*) and f(const int*), are distinct overloads.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the difference between const int* p and int* const p?",
+              "a": "const int* p is a pointer to a const int: you can repoint p but cannot modify *p. int* const p is a const pointer to an int: you can modify *p but cannot repoint p. Read the declaration from the name outwards, right to left. const int* const p forbids both.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is a sink parameter, and why take it by value and then move?",
+              "a": "A sink parameter is one the function keeps, for example to store in a member. Taking it by value and calling std::move(param) into the member needs one function: an lvalue argument costs one copy plus one cheap move, a temporary costs only a move. For types with expensive moves, a pair of overloads, const T& and T&&, avoids the extra move.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. What is a forwarding reference, and why do we need std::forward?",
+              "a": "In a template, T&& with deduced T is a forwarding reference: it binds to both lvalues and rvalues. Inside the function the parameter has a name and is therefore an lvalue, so passing it on would always select the lvalue overload. std::forward<T>(x) casts it back to an rvalue only if the caller passed an rvalue, which preserves the original category.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. How can a function accept a variable number of arguments in C++?",
+              "a": "Use std::initializer_list<T> for several values of one type, or a variadic template (template <typename... Args>) for any number of any types, with a fold expression in C++17. The C-style ellipsis (...) used by printf has no type checking and is only appropriate when interfacing with C code.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. What are argc and argv, and what is the common bug with them?",
+              "a": "argc is the number of command-line arguments including the program name, and argv is an array of argc C strings followed by a null pointer. The classic bug is reading argv[1] without checking that argc > 1: the element is a null pointer, and using it crashes. Everything is text, so numeric arguments need conversion with error handling, for example std::stoi inside try/catch.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "16. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed? int counter = 0; int next() { return ++counter; }  void f(int a = next()) { std::cout << a << ' '; }  f(); f(10); f();",
+              "a": "It prints 1 10 2. The default argument is evaluated at each call that omits the argument. The first call uses next() and gets 1, the second supplies 10 so next() is not called, and the third calls next() again and gets 2.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. void g(int a[10]) { std::cout << sizeof(a); } is called with int arr[10];. What does it print on a 64-bit system, and why?",
+              "a": "It prints 8, not 40. The parameter int a[10] is really int* a, so sizeof gives the size of a pointer. The 10 in the parameter is ignored by the compiler. GCC warns with -Wsizeof-array-argument. Pass the length, a reference to the array, or a std::vector or std::span.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Does this compile? void f(int x) {}  void f(const int x) {}",
+              "a": "No. Top-level const on a by-value parameter is not part of the function's signature, so both declarations define the same function. GCC reports error: redefinition of 'void f(int)'. By contrast, void f(int&) and void f(const int&) would be two valid overloads.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Write a function that returns the largest of any number of ints passed in braces, for example maxOf({3, 9, 4}).",
+              "a": "int maxOf(std::initializer_list<int> values) { int best = *values.begin(); for (int v : values) if (v > best) best = v; return best; } with #include <initializer_list>. The caller must pass at least one value, because dereferencing begin() of an empty list is undefined; check values.size() if you want to allow it. All elements must have the same type: maxOf({1, 2.5}) is a narrowing error.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A program is started as ./prog red green blue. What are argc, argv[3] and argv[4]?",
+              "a": "argc is 4 (the program name plus three arguments). argv[3] is \"blue\". argv[4] is a null pointer, because the argv array always ends with nullptr at index argc. Reading argv[5] would be out of bounds.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Given struct Noisy with copy and move constructors that print a line, and class Box { Noisy item_; public: explicit Box(Noisy n) : item_(std::move(n)) {} }; what is printed for Noisy a{\"x\"}; Box b(a);?",
+              "a": "It prints two lines: a copy and then a move. The lvalue a is copied into the by-value parameter n, and n is then moved into item_. With Box b(Noisy{\"x\"}) there is only the move, because C++17 constructs the parameter directly from the temporary.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. For template <typename T> void wrapper(T&& x) { inspect(x); }, what does wrapper(5) call, an int& or an int&& overload of inspect, and how do you change that?",
+              "a": "It calls the int& overload. Although x was bound to the temporary 5, inside the function x is a named variable, which is always an lvalue. Replace inspect(x) with inspect(std::forward<T>(x)); then wrapper(5) selects the int&& overload and wrapper(n) for a variable n still selects int&.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "17. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every function call is a series of small initialisations, one per parameter, and the parameter's type decides what each one means: a copy, a shared view, a borrowed pointer, an owned value or a forwarded reference. Know that arrays lose their length, that default arguments run at each call, that top-level <code>const</code> is invisible to callers, and that a named rvalue reference is an lvalue, and most parameter puzzles become a matter of tracing initialisations. Design parameter lists so the call site reads like the sentence you intend: few parameters, options in a struct, enums instead of booleans, and 'no value' expressed in the type."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Parameter vs argument",
+              "✅ Each parameter is initialised from its argument at the call, with implicit conversions"
+            ],
+            [
+              "Arrays",
+              "✅ Decay to pointers and lose their size; pass a length, a reference to the array, a vector or a span"
+            ],
+            [
+              "Default arguments",
+              "✅ Evaluated at each call, rightmost only, declared once"
+            ],
+            [
+              "Options",
+              "✅ Replace boolean flags with an enum class or an options struct (designated initialisers in C++20)"
+            ],
+            [
+              "const",
+              "✅ Top-level const is not part of the signature; low-level const (const T&, const T*) is"
+            ],
+            [
+              "Moving",
+              "✅ Sink parameters by value plus std::move; T&& overloads when moves are costly"
+            ],
+            [
+              "Forwarding",
+              "✅ T&& in a template binds to anything; restore its category with std::forward<T>"
+            ],
+            [
+              "Variable arguments",
+              "✅ initializer_list for one type; variadic templates and folds for any; avoid C-style ..."
+            ],
+            [
+              "No value",
+              "✅ std::optional<T> or a pointer, not a magic number"
+            ],
+            [
+              "main",
+              "✅ Check argc before argv; every argument is text; return non-zero on failure"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Take a function of yours that has three or more parameters, at least one of them a <code>bool</code>. Replace the flags with an options struct, change read-only parameters to <code>const&amp;</code> or <code>string_view</code>, and write a <code>main</code> that fills the struct from <code>argv</code> with validation. Then try to break it: pass too few arguments, a non-numeric value and an empty string, and read each message. In the next chapter we meet functions that call themselves: recursion."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between parameters and arguments in C++?",
+        "a": "Parameters are the variables listed in the function definition, such as x in void f(int x). Arguments are the values passed at the call, such as 5 in f(5). At each call the parameter is initialised from the argument."
+      },
+      {
+        "q": "How do I pass an array to a function in C++?",
+        "a": "A raw array decays to a pointer, so pass the pointer plus a length: void f(const int* data, std::size_t n). Better options are a reference to the array (template <std::size_t N> void f(const int (&a)[N])), a std::vector, a std::array, or in C++20 a std::span, which carries the size with it."
+      },
+      {
+        "q": "Can a default argument be a function call?",
+        "a": "Yes. Default arguments are expressions evaluated at every call that omits the argument, so void f(int id = nextId()) calls nextId() each time. A default cannot use another parameter or a local variable of the caller."
+      },
+      {
+        "q": "How do I pass a variable number of arguments to a function?",
+        "a": "Use std::initializer_list<T> when all arguments have the same type, called as f({1, 2, 3}), or a variadic template, template <typename... Args> void f(Args... args), for any number of arguments of any types. C++17 fold expressions, such as (args + ...), reduce a pack to a single value."
+      },
+      {
+        "q": "What is the difference between const int* and int* const?",
+        "a": "const int* is a pointer to a constant int: the pointed-to value cannot be changed through it, but the pointer can be reassigned. int* const is a constant pointer: the value can change but the pointer cannot be reassigned. Read the declaration from the name outwards."
+      },
+      {
+        "q": "What do argc and argv mean in main?",
+        "a": "argc is the number of command-line arguments, including the program name. argv is an array of C strings: argv[0] is the program name, argv[1] to argv[argc - 1] are the user's arguments, and argv[argc] is a null pointer. Always check argc before reading argv[1] or later."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Functions",
+      "path": "/cpp/cpp-functions/"
+    },
+    "next": {
+      "label": "Next: C++ Function Overloading →",
+      "path": "/cpp/cpp-function-overloading/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Small value",
+        "dd": "void f(int x)  // copy"
+      },
+      {
+        "dt": "Big read-only",
+        "dd": "void f(const std::string& s)"
+      },
+      {
+        "dt": "Modify caller",
+        "dd": "void f(int& x)"
+      },
+      {
+        "dt": "Array + size",
+        "dd": "void f(const int* p, std::size_t n)"
+      },
+      {
+        "dt": "Many values",
+        "dd": "std::initializer_list<int>  /  Args... args"
+      },
+      {
+        "dt": "Optional value",
+        "dd": "std::optional<int> hour = std::nullopt"
+      },
+      {
+        "dt": "Sink parameter",
+        "dd": "void set(std::string s) { m = std::move(s); }"
+      },
+      {
+        "dt": "Command line",
+        "dd": "int main(int argc, char* argv[])"
+      }
+    ],
+    "tags": [
+      "Function Parameters",
+      "Arguments vs Parameters",
+      "Array Decay",
+      "Default Arguments",
+      "Options Struct",
+      "const Parameters",
+      "rvalue Reference",
+      "std::move",
+      "Forwarding Reference",
+      "Variadic Templates",
+      "initializer_list",
+      "std::optional",
+      "argc and argv",
+      "Command Line Arguments",
+      "Parameter Interview Questions"
+    ]
+  }
+}

@@ -1,0 +1,1200 @@
+{
+  "meta": {
+    "title": "Function Overloading in C++: Rules, Resolution, Ambiguity and Traps | Ashi Coder",
+    "description": "Learn function overloading in C++ with tested examples: how the compiler resolves a call, exact match vs promotion vs conversion, the bool and NULL traps, const and reference overloads, constructors and operators, name hiding, templates, name mangling and the exact GCC ambiguity errors.",
+    "keywords": "function overloading in c++, c++ overload resolution, ambiguous call to overloaded function c++, c++ overloading rules, overloading vs overriding c++, name hiding c++ using declaration, operator overloading c++, c++ name mangling, function overloading interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-function-overloading/",
+    "ogTitle": "Function Overloading in C++: Resolution Rules, Ambiguity and Traps | Ashi Coder",
+    "ogDescription": "See how the C++ compiler picks one overload out of many: conversion ranking, the string-literal-to-bool trap, nullptr vs NULL, name hiding, templates and name mangling, with tested examples.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-function-overloading/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "20 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4600
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Function Overloading"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔀 C++ Function Overloading",
+    "title": "Function Overloading in C++ — One Name, Many Types, No Surprises",
+    "subtitle": "Overloading lets several functions share a name and be chosen at compile time from the arguments. This chapter explains exactly how the compiler ranks candidates, why a string literal can pick the bool overload, how const, references, constructors and operators take part, why derived classes hide base overloads, how templates compete, and what name mangling does to your symbols."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "20 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-overloading",
+      "title": "1. What Function Overloading Is",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Function overloading</strong> means defining several functions with the <em>same name</em> but <em>different parameter lists</em> in the same scope. When you call the name, the compiler looks at the arguments and picks the best match, at compile time. It is a form of <strong>compile-time (static) polymorphism</strong>: one name, several implementations, and no run-time cost for choosing between them."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two functions are different overloads if their <strong>parameter types</strong> differ in number, type or order. The <strong>return type is not part of the signature</strong>, so <code>int f(int)</code> and <code>double f(int)</code> cannot coexist. Top-level <code>const</code> on a by-value parameter is also ignored (<code>f(int)</code> and <code>f(const int)</code> are the same function), but <code>f(int&amp;)</code> and <code>f(const int&amp;)</code> are different."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard library is full of overloads: <code>std::abs</code> for <code>int</code>, <code>long</code>, <code>double</code>; <code>std::to_string</code> for every arithmetic type; the constructors of <code>std::string</code>. Used well, overloading lets callers write <code>print(x)</code> without caring about the type. Used badly, it produces a call that quietly selects the wrong function, as the next sections show. Remember that the previous chapters introduced overloads briefly; here we look at <em>how the compiler chooses</em>, and at the traps."
+        }
+      ]
+    },
+    {
+      "sectionId": "basic-overloads",
+      "title": "2. Your First Overloads",
+      "blocks": [
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "basic_overloads.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "void print(int value)                { std::cout << \"int: \" << value << '\\n'; }",
+            "void print(double value)             { std::cout << \"double: \" << value << '\\n'; }",
+            "void print(const std::string& value) { std::cout << \"string: \" << value << '\\n'; }",
+            "void print(int a, int b)             { std::cout << \"pair: \" << a << \", \" << b << '\\n'; }",
+            "",
+            "int main() {",
+            "    print(42);                       // exact match: print(int)",
+            "    print(3.14);                     // exact match: print(double)",
+            "    print(std::string(\"Ranchi\"));    // exact match: print(const std::string&)",
+            "    print(7, 9);                     // two arguments: print(int, int)",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "int: 42",
+            "double: 3.14",
+            "string: Ranchi",
+            "pair: 7, 9"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each call has an exact match, so there is nothing to decide. The interesting part starts when no overload matches exactly. For instance <code>print(5L)</code> with only <code>int</code> and <code>double</code> versions has to <em>convert</em> the argument, and both conversions are equally good. The next section explains how the compiler ranks the candidates."
+        }
+      ]
+    },
+    {
+      "sectionId": "overload-resolution",
+      "title": "3. How the Compiler Chooses: Overload Resolution",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For every call, the compiler runs the same three steps. <strong>1. Name lookup</strong> collects all functions with that name that are visible at the call (the <em>candidate set</em>). <strong>2. Viability</strong> removes candidates that cannot accept the arguments: wrong count, or no possible conversion. <strong>3. Ranking</strong> compares the viable candidates argument by argument and picks the one that is at least as good for every argument and strictly better for at least one. If no such function exists, the call is <strong>ambiguous</strong> and the program does not compile. Note that return type, and the context in which the result is used, play no part."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Rank (best to worst)",
+            "Conversion",
+            "Examples"
+          ],
+          "rows": [
+            [
+              "1. Exact match",
+              "No conversion, or trivial ones: lvalue-to-rvalue, array-to-pointer, adding const",
+              "int to int; int to const int&; int[5] to int*"
+            ],
+            [
+              "2. Promotion",
+              "Small integer types to int; float to double",
+              "char to int; short to int; float to double; bool to int"
+            ],
+            [
+              "3. Standard conversion",
+              "Everything else among built-in types, including to bool",
+              "int to double; double to int; int to long; pointer to bool; derived* to base*"
+            ],
+            [
+              "4. User-defined conversion",
+              "A converting constructor or conversion operator",
+              "const char* to std::string"
+            ],
+            [
+              "5. Ellipsis",
+              "Matching the C-style ... parameter",
+              "any argument to printf-style ..."
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "rank_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void show(int)    { std::cout << \"int\\n\"; }",
+            "void show(long)   { std::cout << \"long\\n\"; }",
+            "void show(double) { std::cout << \"double\\n\"; }",
+            "",
+            "int main() {",
+            "    std::cout << \"show(7):    \"; show(7);      // exact match: int",
+            "    std::cout << \"show(7L):   \"; show(7L);     // exact match: long",
+            "    std::cout << \"show('a'):  \"; show('a');    // char is PROMOTED to int",
+            "    std::cout << \"show(3.5f): \"; show(3.5f);   // float is PROMOTED to double",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "show(7):    int",
+            "show(7L):   long",
+            "show('a'):  int",
+            "show(3.5f): double"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A promotion beats a conversion, so <code>'a'</code> goes to <code>int</code>, not to <code>long</code> or <code>double</code>. Compare with a call such as <code>show(5u)</code> (an <code>unsigned int</code>): converting it to <code>int</code>, <code>long</code> and <code>double</code> are all ordinary conversions of equal rank, so the call is ambiguous and GCC reports <code>call of overloaded 'show(unsigned int)' is ambiguous</code>. When that happens, the fix is a cast at the call site (<code>show(static_cast&lt;long&gt;(5u))</code>) or an overload that matches the type exactly."
+        }
+      ]
+    },
+    {
+      "sectionId": "bool-trap",
+      "title": "4. Classic Traps: The bool Overload and the NULL Problem",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most famous overloading surprise involves string literals. A literal such as <code>\"hello\"</code> has type <code>const char[6]</code>, which decays to <code>const char*</code>. Converting a pointer to <code>bool</code> is a <em>standard conversion</em> (rank 3). Converting it to <code>std::string</code> needs a constructor call, a <em>user-defined conversion</em> (rank 4). So a <code>bool</code> overload beats a <code>std::string</code> overload."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "bool_trap.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "void send(bool)                    { std::cout << \"send(bool)\\n\"; }",
+            "void send(const std::string&)      { std::cout << \"send(string)\\n\"; }",
+            "",
+            "int main() {",
+            "    send(\"hello\");                    // surprise: the pointer converts to bool",
+            "    send(std::string(\"hello\"));       // exact match: string",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "send(bool)",
+            "send(string)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The cure is to add an overload that accepts <code>const char*</code> and forwards to the string version: <code>void send(const char* text) { send(std::string(text)); }</code>. A literal is now an exact match for it. In C++17 a <code>std::string_view</code> overload has the same problem and the same cure. A related trap is the null pointer. With overloads <code>f(int)</code> and <code>f(const char*)</code>, the call <code>f(NULL)</code> is ambiguous (GCC: <code>call of overloaded 'f(NULL)' is ambiguous</code>), and <code>f(0)</code> silently picks <code>int</code>. The type of <code>nullptr</code> is <code>std::nullptr_t</code>, which converts to pointers but not to integers, so <code>f(nullptr)</code> always picks the pointer overload."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Be careful with bool overloads",
+              "text": " — anything that converts to bool (pointers, numbers) may select it. Prefer an enum class for flags."
+            },
+            {
+              "strong": "Use nullptr, never NULL or 0",
+              "text": " — it has its own type and resolves the way you expect."
+            },
+            {
+              "strong": "char is an integer",
+              "text": " — an overload set with int but no char sends 'x' to the int version and prints 120, not x (see the try-it section)."
+            },
+            {
+              "strong": "Two params, two ways",
+              "text": " — g(int, double) and g(double, int) with g(1, 2) is ambiguous: each is better for one argument. Write g(1, 2.0) or add g(int, int)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "reference-overloads",
+      "title": "5. Overloading on References and const",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Overloads may differ in how they take their arguments: by non-const reference, by const reference, by rvalue reference. The compiler selects according to whether the argument is a modifiable lvalue, a const object or a temporary. This is the mechanism behind move semantics, where a class offers a <code>const T&amp;</code> overload that copies and a <code>T&amp;&amp;</code> overload that moves."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ref_overloads.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <utility>",
+            "",
+            "void take(int&)       { std::cout << \"int&\\n\"; }",
+            "void take(const int&) { std::cout << \"const int&\\n\"; }",
+            "void take(int&&)      { std::cout << \"int&&\\n\"; }",
+            "",
+            "int main() {",
+            "    int a = 1;",
+            "    const int b = 2;",
+            "",
+            "    std::cout << \"take(a):         \"; take(a);              // modifiable lvalue",
+            "    std::cout << \"take(b):         \"; take(b);              // const lvalue",
+            "    std::cout << \"take(3):         \"; take(3);              // temporary: int&& beats const int&",
+            "    std::cout << \"take(std::move(a)): \"; take(std::move(a)); // cast to rvalue",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "take(a):         int&",
+            "take(b):         const int&",
+            "take(3):         int&&",
+            "take(std::move(a)): int&&"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Pointers follow the same idea",
+              "text": " — f(int*) and f(const int*) are distinct overloads: a pointer to a modifiable int prefers the first."
+            },
+            {
+              "strong": "Top-level const does not count",
+              "text": " — f(int) and f(const int) are one function (redefinition of 'void f(int)'). Only const on the referred-to or pointed-to object matters."
+            },
+            {
+              "strong": "Remove an overload to forbid a call",
+              "text": " — void take(int&&) = delete; makes take(3) a compile error (use of deleted function), which is how the standard library blocks dangling references such as std::ref(temporary)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "members-ctors-operators",
+      "title": "6. Overloading Constructors, Member Functions and Operators",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Classes use overloading everywhere. <strong>Constructors</strong> are overloaded so an object can be built in several ways. A <strong>member function</strong> can be overloaded on the constness of <code>*this</code>: a <code>const</code> object calls the <code>const</code> version, anything else calls the non-const one, which is how containers offer <code>operator[]</code> for both reading and writing. <strong>Operators</strong> are overloaded functions with special names, such as <code>operator+</code> and <code>operator&lt;&lt;</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "class_overloads.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Rect {",
+            "public:",
+            "    Rect() : Rect(1, 1) {}                                    // delegating constructors",
+            "    explicit Rect(double side) : Rect(side, side) {}",
+            "    Rect(double w, double h) : w_(w), h_(h) {}",
+            "",
+            "    double& width() { std::cout << \"[non-const] \"; return w_; }              // for modifiable objects",
+            "    const double& width() const { std::cout << \"[const] \"; return w_; }      // for const objects",
+            "",
+            "    double area() const { return w_ * h_; }",
+            "",
+            "private:",
+            "    double w_;",
+            "    double h_;",
+            "};",
+            "",
+            "int main() {",
+            "    Rect a;                 // default",
+            "    Rect b(3);              // square",
+            "    Rect c(2, 5);           // width and height",
+            "    std::cout << a.area() << ' ' << b.area() << ' ' << c.area() << '\\n';",
+            "",
+            "    c.width() = 4;          // non-const overload returns a modifiable reference",
+            "    std::cout << '\\n';",
+            "",
+            "    const Rect fixed(2, 5);",
+            "    std::cout << fixed.width() << '\\n';   // const overload, read-only",
+            "    std::cout << c.area() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 9 10",
+            "[non-const] ",
+            "[const] 2",
+            "20"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "operator_overloads.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Point {",
+            "    int x;",
+            "    int y;",
+            "};",
+            "",
+            "Point operator+(const Point& a, const Point& b) {",
+            "    return {a.x + b.x, a.y + b.y};",
+            "}",
+            "",
+            "bool operator==(const Point& a, const Point& b) {",
+            "    return a.x == b.x && a.y == b.y;",
+            "}",
+            "",
+            "std::ostream& operator<<(std::ostream& os, const Point& p) {",
+            "    return os << '(' << p.x << \", \" << p.y << ')';        // return os so calls can be chained",
+            "}",
+            "",
+            "int main() {",
+            "    Point a{1, 2};",
+            "    Point b{3, 4};",
+            "    std::cout << std::boolalpha << a + b << ' ' << (a == b) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "(4, 6) false"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Const-overloaded getters",
+              "text": " — calling a non-const member on a const object fails: passing 'const S' as 'this' argument discards qualifiers [-fpermissive]. Provide the const version, or the object stays unusable."
+            },
+            {
+              "strong": "Operator rules",
+              "text": " — you cannot invent new operators, change precedence or arity, or overload :: . .* ?: and sizeof. At least one operand must be a user-defined type, so you cannot redefine int + int."
+            },
+            {
+              "strong": "Keep operators natural",
+              "text": " — + should add, == should compare, << should print. A surprising operator is worse than a named function."
+            },
+            {
+              "strong": "Explicit constructors",
+              "text": " — explicit Rect(double) stops Rect r = 3.0; from silently converting a number into a rectangle, which would also drag the constructor into overload resolution as a conversion."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "name-hiding",
+      "title": "7. Name Hiding: Overloads Do Not Cross Scopes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Overloading works among functions declared <strong>in the same scope</strong>. A name declared in an inner scope hides every function of that name in an outer scope, even if the parameter lists differ. The most common victim is inheritance: if a derived class declares <em>any</em> function called <code>show</code>, the base class's <code>show</code> overloads disappear from the derived class's view. The fix is a <code>using</code> declaration."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "name_hiding.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Base {",
+            "    void show(int)    { std::cout << \"Base::show(int)\\n\"; }",
+            "    void show(double) { std::cout << \"Base::show(double)\\n\"; }",
+            "};",
+            "",
+            "struct Derived : Base {",
+            "    using Base::show;                                  // bring the base overloads back into scope",
+            "    void show(const std::string&) { std::cout << \"Derived::show(string)\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    d.show(1);",
+            "    d.show(2.5);",
+            "    d.show(std::string(\"x\"));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Base::show(int)",
+            "Base::show(double)",
+            "Derived::show(string)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Delete the <code>using</code> line and <code>d.show(1)</code> fails to compile, because only <code>Derived::show(const std::string&amp;)</code> is visible: GCC reports <code>cannot convert 'int' to 'const std::string&amp;'</code>. The compiler never even considered the base versions. The same hiding happens with a function declared inside a block, and with namespaces: functions in different namespaces are not overloads of each other unless a <code>using</code> declaration or argument-dependent lookup brings them together."
+        }
+      ]
+    },
+    {
+      "sectionId": "templates-and-overloads",
+      "title": "8. Overloads and Function Templates",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Function templates take part in overload resolution alongside ordinary functions. The rules are short: the compiler considers both, ranks them by conversion quality as usual, and if a template and a non-template are <strong>equally good</strong>, the <strong>non-template wins</strong>. But a template that can match <em>exactly</em> beats a non-template that needs a promotion or conversion, which surprises people."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "template_vs_plain.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void h(int)           { std::cout << \"non-template h(int)\\n\"; }",
+            "template <typename T>",
+            "void h(T)             { std::cout << \"template h(T)\\n\"; }",
+            "",
+            "int main() {",
+            "    h(5);        // both match exactly: the non-template wins the tie",
+            "    h(5.0);      // template matches exactly (T = double); h(int) would need a conversion",
+            "    h<>(5);      // empty <> forces the template",
+            "    h('a');      // template is exact (T = char); h(int) would need a promotion",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "non-template h(int)",
+            "template h(T)",
+            "template h(T)",
+            "template h(T)"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "The last line is the surprise",
+              "text": " — you might expect the promotion to int, but an exact match through the template ranks higher than a promotion."
+            },
+            {
+              "strong": "Overload, do not specialise",
+              "text": " — specialisations of function templates do not take part in overload resolution; only the primary template does, and then the chosen template's specialisation is used. Writing an overload is almost always clearer and behaves as you expect."
+            },
+            {
+              "strong": "Constrain templates",
+              "text": " — an unconstrained template<typename T> void f(T) accepts everything and wins many ties. In C++20 write template<std::integral T> void f(T), or use if constexpr in the body."
+            },
+            {
+              "strong": "Declare overloads before the template that uses them",
+              "text": " — inside a template, a call such as toText(items[i]) on an int is resolved at the template's definition (there is no argument-dependent lookup for built-in types). An overload declared later is invisible: error: no matching function for call to 'toText(...)'."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "address-of-overloads",
+      "title": "9. Taking the Address of an Overloaded Function",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If a name refers to several functions, <code>auto p = name;</code> cannot work, because nothing says which one you mean. The compiler can only pick an overload when the <strong>target type</strong> is known, for instance a function pointer of a specific type, or a <code>static_cast</code> to one. This matters when you pass an overloaded function to an algorithm."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "address_of_overload.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "void record(int)    { std::cout << \"record(int)\\n\"; }",
+            "void record(double) { std::cout << \"record(double)\\n\"; }",
+            "",
+            "int main() {",
+            "    void (*pInt)(int) = record;                                   // target type selects the overload",
+            "    auto pDouble = static_cast<void (*)(double)>(record);         // a cast selects it too",
+            "",
+            "    pInt(1);",
+            "    pDouble(1);                                                   // the int 1 converts to double",
+            "",
+            "    // auto p = record;    // error: unable to deduce 'auto' from 'record'",
+            "",
+            "    std::vector<int> v{10, 20};",
+            "    std::for_each(v.begin(), v.end(), [](int x) { record(x); });  // a lambda sidesteps the problem",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "record(int)",
+            "record(double)",
+            "record(int)",
+            "record(int)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Passing <code>record</code> directly to <code>std::for_each</code> fails with <code>no matching function for call to 'for_each(..., &lt;unresolved overloaded function type&gt;)'</code>, because the algorithm's template parameter has no target type to guide the choice. A short lambda that calls the function is the idiomatic fix, and it also lets the normal overload resolution run on the real argument type."
+        }
+      ]
+    },
+    {
+      "sectionId": "name-mangling",
+      "title": "10. Under the Hood: Name Mangling and extern \"C\"",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A linker identifies a function by a single symbol name. C has one function per name, so the symbol is just <code>add</code>. In C++ several functions share a name, so the compiler <strong>mangles</strong> the name: it encodes the parameter types into the symbol. The tool <code>nm</code> shows the result. This is how overloads stay apart after compilation, and why a C++ function cannot be called from C by its plain name."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "mangle.cpp",
+          "lines": [
+            "int add(int a, int b) { return a + b; }",
+            "double add(double a, double b) { return a + b; }",
+            "long add(long a, long b, long c) { return a + b + c; }"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "build and inspect",
+          "lines": [
+            "g++ -c mangle.cpp -o mangle.o",
+            "nm mangle.o | grep \" T \"",
+            "nm -C mangle.o | grep \" T \""
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0000000000000018 T _Z3adddd",
+            "0000000000000000 T _Z3addii",
+            "0000000000000036 T _Z3addlll",
+            "0000000000000018 T add(double, double)",
+            "0000000000000000 T add(int, int)",
+            "0000000000000036 T add(long, long, long)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The addresses on your machine will differ. Read <code>_Z3addii</code> as: <code>_Z</code> starts a C++ name, <code>3add</code> is a name of 3 characters, and <code>ii</code> is two <code>int</code> parameters; <code>dd</code> is two <code>double</code>s and <code>lll</code> is three <code>long</code>s. The return type is not encoded for ordinary functions, which is the technical reason it cannot distinguish overloads. This is the scheme GCC and Clang use on Linux and macOS (the Itanium ABI); MSVC mangles names differently, so objects built with different compilers generally cannot be linked together."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "extern \"C\"",
+              "text": " — declares a function with C linkage and no mangling, for libraries shared with C. Only one function of a given name may have C linkage, so two overloads cannot both be extern \"C\": conflicting declaration of C function 'void f(double)'."
+            },
+            {
+              "strong": "Undefined reference messages",
+              "text": " — a linker error such as undefined reference to `add(double, double)' tells you exactly which overload is missing a definition."
+            },
+            {
+              "strong": "Debugging",
+              "text": " — c++filt turns a mangled name from a crash report or a stack trace back into readable form."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "when-not-to-overload",
+      "title": "11. When Not to Overload",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Better tool",
+            "Why"
+          ],
+          "rows": [
+            [
+              "The operations mean different things (loadFromFile, loadFromNetwork)",
+              "Different names",
+              "A call such as load(x) must not hide a major difference in behaviour."
+            ],
+            [
+              "One operation with optional extras",
+              "Default arguments or an options struct",
+              "One function to maintain, instead of several that must stay in sync."
+            ],
+            [
+              "The same code for many types",
+              "A function template (with C++20 concepts)",
+              "Written once, checked at compile time, and no bool-style traps."
+            ],
+            [
+              "Behaviour that depends on a run-time type",
+              "Virtual functions or std::visit",
+              "Overloads are chosen from the static type, not the dynamic one."
+            ],
+            [
+              "Choosing among a few fixed variants",
+              "An enum class parameter",
+              "The call reads like a sentence: format(x, Style::Compact)."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A last caveat concerns <strong>static versus dynamic types</strong>. Overload resolution uses the <em>declared</em> type of the arguments. With <code>Shape* p = new Circle;</code> and overloads <code>draw(Circle*)</code> and <code>draw(Shape*)</code>, the call <code>draw(p)</code> selects <code>draw(Shape*)</code>, whatever <code>p</code> actually points to. To dispatch on the real object, use a virtual function. Overloading and overriding are different mechanisms: one is chosen by the compiler from argument types, the other by the object at run time."
+        }
+      ]
+    },
+    {
+      "sectionId": "compiler-messages",
+      "title": "12. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Message (GCC wording)",
+            "Typical cause",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "error: call of overloaded 'f(NULL)' is ambiguous",
+              "NULL is an integer constant, so both an int and a pointer overload fit",
+              "Use nullptr."
+            ],
+            [
+              "error: call of overloaded 'g(int, int)' is ambiguous",
+              "Each overload is better for a different argument",
+              "Cast an argument, or add an exact overload."
+            ],
+            [
+              "error: call of overloaded 'f(int)' is ambiguous",
+              "f(int, int = 0) and f(int) both accept the call",
+              "Remove the default or the overload."
+            ],
+            [
+              "error: ambiguating new declaration of 'double f(int)'",
+              "Overloads that differ only by return type",
+              "Change the parameters or the name."
+            ],
+            [
+              "error: redefinition of 'void f(int)'",
+              "f(int) and f(const int): top-level const is not part of the signature",
+              "Remove one of them."
+            ],
+            [
+              "error: redefinition of 'template<class T> void h(T)'",
+              "The same function template defined twice",
+              "Keep a single definition; overload on different parameter lists."
+            ],
+            [
+              "error: cannot convert 'int' to 'const std::string&'",
+              "A derived-class overload hides the base class overloads",
+              "Add using Base::name; in the derived class."
+            ],
+            [
+              "error: unable to deduce 'auto' from 'f'",
+              "auto p = f; where f has several overloads",
+              "Give the target type: void (*p)(int) = f;"
+            ],
+            [
+              "error: no matching function for call to 'for_each(..., <unresolved overloaded function type>)'",
+              "Passing an overloaded function name to an algorithm",
+              "Wrap the call in a lambda, or cast to the exact function type."
+            ],
+            [
+              "error: conflicting declaration of C function 'void f(double)'",
+              "Two extern \"C\" overloads",
+              "C linkage allows one function per name; give them different names."
+            ],
+            [
+              "error: passing 'const S' as 'this' argument discards qualifiers [-fpermissive]",
+              "Calling a non-const member on a const object",
+              "Add a const overload, or mark the member const."
+            ],
+            [
+              "error: no matching function for call to 'toText(...)'",
+              "An overload declared after the template that calls it",
+              "Declare overloads before the template."
+            ],
+            [
+              "undefined reference to `add(double, double)'",
+              "That overload is declared and called, but never defined",
+              "Define it, or link the file that does."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read ambiguity errors patiently: GCC prints the competing candidates on the lines that follow, with their locations. Comparing them against your argument types tells you which cast or which new overload to add."
+        }
+      ]
+    },
+    {
+      "sectionId": "try-it-yourself",
+      "title": "13. Try It Yourself: A toText() Family",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program brings the chapter together: five ordinary overloads, one function template for vectors that calls the overloads for each element, and a <code>const char*</code> overload that exists only to avoid the <code>bool</code> trap from section 4. Predict every line, especially the last one, before running it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "to_text.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "std::string toText(int v)                { return std::to_string(v); }",
+            "std::string toText(double v)             { std::ostringstream o; o << v; return o.str(); }",
+            "std::string toText(bool v)               { return v ? \"yes\" : \"no\"; }",
+            "std::string toText(const std::string& s) { return \"\\\"\" + s + \"\\\"\"; }",
+            "std::string toText(const char* s)        { return toText(std::string(s)); }   // keeps \"text\" from becoming bool",
+            "",
+            "template <typename T>",
+            "std::string toText(const std::vector<T>& items) {",
+            "    std::string out = \"[\";",
+            "    for (std::size_t i = 0; i < items.size(); ++i) {",
+            "        if (i > 0) out += \", \";",
+            "        out += toText(items[i]);                 // finds the overloads declared above",
+            "    }",
+            "    return out + \"]\";",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << \"toText(42)            = \" << toText(42) << '\\n';",
+            "    std::cout << \"toText(3.5)           = \" << toText(3.5) << '\\n';",
+            "    std::cout << \"toText(true)          = \" << toText(true) << '\\n';",
+            "    std::cout << \"toText(\\\"hi\\\")          = \" << toText(\"hi\") << '\\n';",
+            "    std::cout << \"toText(vector<int>)   = \" << toText(std::vector<int>{1, 2, 3}) << '\\n';",
+            "    std::cout << \"toText(vector<string>) = \" << toText(std::vector<std::string>{\"a\", \"b\"}) << '\\n';",
+            "    std::cout << \"toText('x')           = \" << toText('x') << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "toText(42)            = 42",
+            "toText(3.5)           = 3.5",
+            "toText(true)          = yes",
+            "toText(\"hi\")          = \"hi\"",
+            "toText(vector<int>)   = [1, 2, 3]",
+            "toText(vector<string>) = [\"a\", \"b\"]",
+            "toText('x')           = 120"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every line except the last behaves as intended. <code>toText('x')</code> prints 120, the numeric code of 'x', because there is no <code>char</code> overload: <code>char</code> is <em>promoted</em> to <code>int</code>, which beats the conversions to <code>double</code> and <code>bool</code>. Add <code>std::string toText(char c) { return std::string(1, c); }</code> and the call is an exact match. This is the typical life of an overload set: it works until someone passes a type you did not think of, and the compiler picks the 'closest' one without complaint. Also try moving the template above the <code>toText(int)</code> overload and read the resulting error."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <sstream>\n#include <string>\n#include <vector>\n\nstd::string toText(int v)                { return std::to_string(v); }\nstd::string toText(double v)             { std::ostringstream o; o << v; return o.str(); }\nstd::string toText(bool v)               { return v ? \"yes\" : \"no\"; }\nstd::string toText(const std::string& s) { return \"\\\"\" + s + \"\\\"\"; }\nstd::string toText(const char* s)        { return toText(std::string(s)); }   // keeps \"text\" from becoming bool\n\ntemplate <typename T>\nstd::string toText(const std::vector<T>& items) {\n    std::string out = \"[\";\n    for (std::size_t i = 0; i < items.size(); ++i) {\n        if (i > 0) out += \", \";\n        out += toText(items[i]);                 // finds the overloads declared above\n    }\n    return out + \"]\";\n}\n\nint main() {\n    std::cout << \"toText(42)            = \" << toText(42) << '\\n';\n    std::cout << \"toText(3.5)           = \" << toText(3.5) << '\\n';\n    std::cout << \"toText(true)          = \" << toText(true) << '\\n';\n    std::cout << \"toText(\\\"hi\\\")          = \" << toText(\"hi\") << '\\n';\n    std::cout << \"toText(vector<int>)   = \" << toText(std::vector<int>{1, 2, 3}) << '\\n';\n    std::cout << \"toText(vector<string>) = \" << toText(std::vector<std::string>{\"a\", \"b\"}) << '\\n';\n    std::cout << \"toText('x')           = \" << toText('x') << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "production-habits",
+      "title": "14. Habits for Safe Overloading",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🎯",
+              "title": "Overload Only for the Same Idea",
+              "text": "Overloads should do the same conceptual thing on different inputs. Different meanings deserve different names."
+            },
+            {
+              "icon": "🧪",
+              "title": "Test Every Call Shape",
+              "text": "Write calls with int, long, double, char, bool, a literal and nullptr. Know which overload each one reaches."
+            },
+            {
+              "icon": "🚫",
+              "title": "Avoid bool and Integer Overload Mixes",
+              "text": "A bool overload attracts pointers and numbers. Use an enum class for flags, and add exact overloads for literals."
+            },
+            {
+              "icon": "🔦",
+              "title": "nullptr, Always",
+              "text": "NULL and 0 are integers. nullptr resolves to pointer overloads and nothing else."
+            },
+            {
+              "icon": "👪",
+              "title": "using Base::name",
+              "text": "When a derived class adds an overload, bring the base overloads in with a using declaration."
+            },
+            {
+              "icon": "🧷",
+              "title": "Provide const and Non-const Pairs",
+              "text": "Getters that return references usually need both versions so const objects stay usable."
+            },
+            {
+              "icon": "📐",
+              "title": "Constrain Templates",
+              "text": "Use concepts (C++20) or static_assert so a greedy template does not capture calls meant for ordinary overloads."
+            },
+            {
+              "icon": "🗑️",
+              "title": "= delete the Dangerous Ones",
+              "text": "A deleted overload turns a silent wrong conversion into a compile error."
+            },
+            {
+              "icon": "🔍",
+              "title": "Compile with -Wall -Wextra",
+              "text": "Read ambiguity errors and their candidate lists carefully. They name the overloads that compete."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "15. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Overloading questions usually begin with a definition and end with a snippet where you must say which function is called. The definition is easy; the snippets test whether you know the ranking rules, the bool and nullptr traps, and the difference between overloading, overriding and hiding. Always name the rank of each conversion in your answer."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is function overloading? Can we overload on the return type?",
+              "a": "Overloading means several functions with the same name in the same scope but different parameter lists, resolved by the compiler at compile time (static polymorphism). The return type is not part of the signature, so functions differing only in return type are an error: ambiguating new declaration. The call itself does not know what the result will be used for.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. How does the compiler choose between overloads?",
+              "a": "It collects candidates by name lookup, removes the non-viable ones, then ranks the conversion of each argument: exact match, promotion, standard conversion, user-defined conversion, ellipsis. The chosen function must be at least as good for every argument and better for at least one. If none qualifies, the call is ambiguous and compilation fails. Return type is ignored. If a template and a non-template are equally good, the non-template wins.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. With void f(bool) and void f(const std::string&), which one does f(\"hello\") call?",
+              "a": "f(bool). The literal decays to const char*, and pointer-to-bool is a standard conversion, which ranks above the user-defined conversion needed to build a std::string. Add an overload taking const char* (or std::string_view) so that the literal is an exact match.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. What is the difference between overloading, overriding and hiding?",
+              "a": "Overloading: same name, different parameters, in the same scope, resolved at compile time from the static argument types. Overriding: a derived class provides its own version of a virtual base function with the same signature, resolved at run time from the object's dynamic type. Hiding: a name declared in a derived class (or inner scope) hides all functions of that name from the base (or outer scope); using Base::name restores them.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. When is a call to an overloaded function ambiguous? Give an example and a fix.",
+              "a": "When two or more candidates are equally good and none is better. Examples: f(int) and f(double) called with a long; g(int, double) and g(double, int) called with (1, 2); f(int) and f(const char*) called with NULL. Fix by casting an argument, adding an exact overload, or using nullptr.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Why do containers offer both a const and a non-const operator[]?",
+              "a": "A const object may only call const member functions. The non-const overload returns a modifiable reference, for writing; the const overload returns a const reference (or a value), so const containers can still be read. The compiler chooses by the constness of the object, which is part of the implicit this parameter.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. How do default arguments interact with overloading?",
+              "a": "A function with default arguments can be called with fewer arguments, so it competes with overloads that take those fewer parameters. f(int, int = 0) together with f(int) makes f(1) ambiguous. Use either defaults or overloads for the same variation, not both.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. When a function template and a non-template function both match, which one is called?",
+              "a": "If both are equally good matches, the non-template is preferred. But a template that matches exactly beats a non-template that needs a promotion or conversion: with void h(int) and template<class T> void h(T), the call h('a') chooses the template. h<>(x) forces the template. Prefer overloads to specialising function templates, because specialisations do not take part in overload resolution.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. How are overloaded functions distinguished by the linker?",
+              "a": "Through name mangling: the compiler encodes the parameter types into the symbol, for example add(int, int) becomes _Z3addii with GCC and Clang. The return type is not encoded for ordinary functions. extern \"C\" turns mangling off, so only one function of a given name can have C linkage, and overloads cannot be extern \"C\".",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "16. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Given void f(int); and void f(double);, what do f('a') and f(3.5f) call?",
+              "a": "f('a') calls f(int): char is promoted to int, a promotion, which is better than the conversion to double. f(3.5f) calls f(double): float is promoted to double. Both calls resolve without ambiguity because a promotion beats a standard conversion.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Given void b(bool); and void b(const std::string&);, which overload does b(\"hello\") call, and how do you make it call the string version?",
+              "a": "It calls b(bool): the string literal decays to const char*, and the pointer-to-bool conversion ranks above the user-defined conversion to std::string. Add void b(const char* s) { b(std::string(s)); } so that the literal is an exact match, or call b(std::string(\"hello\")) explicitly.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "3. Does g(1, 2) compile with void g(int, double); and void g(double, int);?",
+              "a": "No. Each overload is an exact match for one argument and needs a conversion for the other, so neither is better than the other for all arguments: call of overloaded 'g(int, int)' is ambiguous. Write g(1, 2.0), g(1.0, 2), or add an overload g(int, int).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. With void n(int); and void n(const char*);, what do n(0), n(nullptr) and n(NULL) do?",
+              "a": "n(0) calls n(int), because 0 is an int exact match. n(nullptr) calls n(const char*), because std::nullptr_t converts to pointers but not to integers. n(NULL) is ambiguous in GCC, because NULL is an integer-like constant that fits both: call of overloaded 'n(NULL)' is ambiguous. Always use nullptr.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. struct B { void f(int); void f(double); };  struct D : B { void f(const std::string&); };  Why does D d; d.f(1); fail, and how do you fix it?",
+              "a": "The name f declared in D hides both overloads from B, so only f(const std::string&) is considered, and 1 cannot convert to a string: cannot convert 'int' to 'const std::string&'. Fix: add using B::f; inside D, which brings the base overloads into D's scope next to the new one.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. A class has int& get(); and const int& get() const;. Which is called on a const object, and what happens if only the first one exists?",
+              "a": "On a const object the const overload is called. If only int& get() existed, calling get() on a const object would not compile: passing 'const S' as 'this' argument discards qualifiers. The two overloads let modifiable objects be written through and const objects only be read.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. With void h(int); and template<typename T> void h(T);, what do h(5), h(5.0), h<>(5) and h('a') call?",
+              "a": "h(5): the non-template, since both match exactly and the non-template wins ties. h(5.0): the template, an exact match with T = double, while h(int) would need a conversion. h<>(5): the template, because the empty <> forces template selection. h('a'): the template, an exact match with T = char, which beats the promotion char to int needed for h(int).",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "17. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Function overloading gives C++ one-name-many-types convenience without run-time cost, and it is only as safe as your understanding of how the choice is made. The compiler looks at the static types of the arguments, ranks exact matches above promotions above conversions above user-defined conversions, and refuses to guess when two candidates tie. Everything surprising in this chapter, the <code>bool</code> that captures string literals, the <code>int</code> that captures a <code>char</code>, the template that beats the promotion, the base overloads that disappear in a derived class, follows from those rules. Overload for the same idea on different types, test the awkward argument types, and keep the compiler's ambiguity messages as a friend."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Definition",
+              "✅ Same name, different parameter lists, same scope; resolved at compile time"
+            ],
+            [
+              "Signature",
+              "✅ Return type and top-level const do not count; const on a referred-to object does"
+            ],
+            [
+              "Resolution",
+              "✅ Exact match, then promotion, then conversion, then user-defined; ties are ambiguous"
+            ],
+            [
+              "Traps",
+              "✅ String literal to bool; char to int; NULL is ambiguous; use nullptr"
+            ],
+            [
+              "References",
+              "✅ T&, const T& and T&& select on lvalue, const and temporary arguments"
+            ],
+            [
+              "Classes",
+              "✅ Overload constructors, const/non-const members and operators; keep operators natural"
+            ],
+            [
+              "Hiding",
+              "✅ Inner or derived declarations hide outer or base overloads; using Base::name restores them"
+            ],
+            [
+              "Templates",
+              "✅ Non-template wins ties; an exact template beats a promotion; overload instead of specialising"
+            ],
+            [
+              "Linking",
+              "✅ Names are mangled by parameter types; extern \"C\" allows one function per name"
+            ],
+            [
+              "Alternatives",
+              "✅ Different names, defaults, templates, virtuals or enum parameters when overloads would hide differences"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small <code>format</code> family for <code>int</code>, <code>double</code>, <code>bool</code>, <code>std::string</code> and <code>std::vector</code>. For each, call the family with <code>int</code>, <code>long</code>, <code>unsigned</code>, <code>char</code>, <code>float</code>, a string literal and <code>nullptr</code>, and write down which overload each call reaches before compiling. Every mismatch between your prediction and the compiler's choice is a rule you have not yet absorbed. In the next chapter we meet functions that call themselves: recursion."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is function overloading in C++?",
+        "a": "Function overloading means defining several functions with the same name but different parameter lists in the same scope. The compiler selects the right one at compile time from the number and types of the arguments, which makes it a form of compile-time polymorphism."
+      },
+      {
+        "q": "Can functions be overloaded by return type only?",
+        "a": "No. The return type is not part of a function's signature, and a call does not say what type of result is wanted. int f(int) and double f(int) together give the error 'ambiguating new declaration'. Change the parameters, change the name, or use a template."
+      },
+      {
+        "q": "What is the difference between function overloading and overriding?",
+        "a": "Overloading is several functions with the same name and different parameters in one scope, chosen at compile time from the static types of the arguments. Overriding is a derived class replacing a virtual function of its base with the same signature, chosen at run time from the actual type of the object."
+      },
+      {
+        "q": "Why does a string literal call the bool overload instead of the std::string overload?",
+        "a": "A literal decays to const char*, and converting a pointer to bool is a standard conversion, while converting it to std::string needs a constructor, a user-defined conversion that ranks lower. Add an overload for const char* or std::string_view so that the literal matches exactly."
+      },
+      {
+        "q": "Why does my derived class not see the base class's overloaded function?",
+        "a": "Declaring any function with that name in the derived class hides all base functions of the same name. Add a using declaration such as using Base::show; in the derived class to bring the base overloads back into scope."
+      },
+      {
+        "q": "How does the linker tell overloaded functions apart?",
+        "a": "The compiler mangles each function's name by encoding its parameter types, so add(int, int) becomes something like _Z3addii in GCC and Clang. The return type is not encoded. Functions declared extern \"C\" are not mangled, so only one function per name can have C linkage."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Function Parameters",
+      "path": "/cpp/cpp-function-parameters/"
+    },
+    "next": {
+      "label": "Next: C++ Inline Functions →",
+      "path": "/cpp/cpp-inline-functions/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Definition",
+        "dd": "Same name, different parameters, same scope"
+      },
+      {
+        "dt": "Resolved",
+        "dd": "At compile time, from static argument types"
+      },
+      {
+        "dt": "Not part of signature",
+        "dd": "Return type, top-level const"
+      },
+      {
+        "dt": "Ranking",
+        "dd": "Exact > promotion > conversion > user-defined"
+      },
+      {
+        "dt": "Null pointer",
+        "dd": "Use nullptr, not NULL or 0"
+      },
+      {
+        "dt": "Restore base overloads",
+        "dd": "using Base::name;"
+      },
+      {
+        "dt": "Forbid a call",
+        "dd": "void f(int&&) = delete;"
+      },
+      {
+        "dt": "See mangled names",
+        "dd": "nm -C file.o"
+      }
+    ],
+    "tags": [
+      "Function Overloading",
+      "Overload Resolution",
+      "Ambiguous Call",
+      "Implicit Conversion",
+      "bool Overload Trap",
+      "nullptr vs NULL",
+      "const Overload",
+      "Operator Overloading",
+      "Constructor Overloading",
+      "Name Hiding",
+      "Template Overloads",
+      "Name Mangling",
+      "extern C",
+      "Overloading vs Overriding",
+      "Overloading Interview Questions"
+    ]
+  }
+}

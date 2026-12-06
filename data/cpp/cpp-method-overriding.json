@@ -1,0 +1,917 @@
+{
+  "meta": {
+    "title": "C++ Method Overriding: Replacing, Extending & Hiding Base Behaviour | Ashi Coder",
+    "description": "A rigorous introduction to method (function) overriding in C++: replacing and extending base class behaviour, overriding versus overloading versus hiding, calling the base version, multilevel overriding chains, changing access, using-declarations to avoid hiding, overriding with multiple bases, polymorphic output operators and design rules.",
+    "keywords": "c++ method overriding, function overriding, override vs overload, overriding vs hiding, call base class method, Base::function, multilevel overriding, using Base::name, override with multiple inheritance, final overrider, polymorphic operator<<, liskov substitution, virtual function override rules",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-method-overriding/",
+    "ogTitle": "C++ Method Overriding Explained with Examples | Ashi Coder",
+    "ogDescription": "Learn how a derived class changes or extends inherited behaviour in C++, and how overriding differs from overloading and hiding.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-method-overriding/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "12 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2000
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Method Overriding"
+    }
+  ],
+  "articleHeader": {
+    "badge": "♻️ C++ Method Overriding",
+    "title": "C++ Method Overriding — Changing Inherited Behaviour",
+    "subtitle": "A derived class often needs to do something differently from its base class, or to do the same thing plus a little more. This chapter shows the ways to do it, how overriding differs from overloading and hiding, and the design rules that keep overrides safe."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "12 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-overriding",
+      "title": "1. What Is Method Overriding?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Method overriding</strong> happens when a derived class provides its own implementation of a <em>virtual</em> member function that it inherits from a base class, with the same signature. When the function is called through a base reference or pointer, the derived version runs. The earlier chapters explained the mechanism; here we concentrate on the <em>practice</em> of overriding: what to put in an override and how to avoid confusing it with two similar-looking features."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Where",
+            "Same Name",
+            "Same Parameters",
+            "Chosen By"
+          ],
+          "rows": [
+            [
+              "Overriding",
+              "Base and derived class",
+              "Yes",
+              "Yes (and same constness)",
+              "Run time, by the object's real type"
+            ],
+            [
+              "Overloading",
+              "Same scope",
+              "Yes",
+              "No, they must differ",
+              "Compile time, by the arguments"
+            ],
+            [
+              "Hiding",
+              "Base and derived class",
+              "Yes",
+              "Any",
+              "Compile time, by the static type"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A quick test: if the base function is <code>virtual</code> and the signatures match exactly, it is an override. If the base function is not virtual and the derived class reuses the name, it is hiding. If both functions sit in the same class with different parameters, it is overloading."
+        }
+      ]
+    },
+    {
+      "sectionId": "replacing",
+      "title": "2. Replacing Behaviour",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The simplest override <strong>replaces</strong> the base behaviour entirely. The base class supplies a sensible default and each derived class changes what differs."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "replace.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Account {",
+            "    virtual std::string kind() const { return \"Basic\"; }",
+            "    virtual double monthlyFee() const { return 10.0; }",
+            "    virtual ~Account() = default;",
+            "};",
+            "",
+            "struct Premium : Account {",
+            "    std::string kind() const override { return \"Premium\"; }",
+            "    double monthlyFee() const override { return 25.0; }",
+            "};",
+            "",
+            "struct StudentAccount : Account {",
+            "    std::string kind() const override { return \"Student\"; }",
+            "    double monthlyFee() const override { return 0.0; }",
+            "};",
+            "",
+            "int main() {",
+            "    Account a;",
+            "    Premium p;",
+            "    StudentAccount s;",
+            "    const Account* all[] = {&a, &p, &s};",
+            "",
+            "    for (const Account* acc : all) {",
+            "        std::cout << acc->kind() << \" fee \" << acc->monthlyFee() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Basic fee 10",
+            "Premium fee 25",
+            "Student fee 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop is written once, against <code>Account</code>. A new account type needs only a new class with its own overrides."
+        }
+      ]
+    },
+    {
+      "sectionId": "extending",
+      "title": "3. Extending Behaviour and Overriding Chains",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Often a derived class wants the base behaviour <strong>plus</strong> something more. Call the base version explicitly with <code>Base::function()</code> inside the override. In a multilevel hierarchy each class can extend the one above it, producing a chain."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "extend_chain.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct A {",
+            "    virtual std::string describe() const { return \"A\"; }",
+            "    virtual ~A() = default;",
+            "};",
+            "",
+            "struct B : A {",
+            "    std::string describe() const override { return A::describe() + \" > B\"; }",
+            "};",
+            "",
+            "struct C : B {",
+            "    std::string describe() const override { return B::describe() + \" > C\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    B b;",
+            "    C c;",
+            "    const A& viaBase = c;",
+            "",
+            "    std::cout << b.describe() << '\\n';",
+            "    std::cout << viaBase.describe() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "A > B",
+            "A > B > C"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>C::describe</code> calls <code>B::describe</code>, which calls <code>A::describe</code>. Because the qualified call names the class, it is <strong>not</strong> dispatched virtually: it runs exactly that version. Forgetting to call the base version is a frequent bug when the base does essential work, such as releasing a resource or logging."
+        }
+      ]
+    },
+    {
+      "sectionId": "three-way",
+      "title": "4. Overriding, Hiding and Overloading Side by Side",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below uses all three. <code>show</code> is virtual and is overridden. <code>log</code> is not virtual, so the derived <code>log</code> merely <strong>hides</strong> the base one, and which function runs depends on the type of the expression used for the call."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "override_vs_hide.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    virtual void show(int) const { std::cout << \"Base::show(int)\\n\"; }",
+            "    void log() const { std::cout << \"Base::log\\n\"; }",
+            "    virtual ~Base() = default;",
+            "};",
+            "",
+            "struct Derived : Base {",
+            "    void show(int) const override { std::cout << \"Derived::show(int)\\n\"; }   // overrides",
+            "    void log() const { std::cout << \"Derived::log\\n\"; }                      // hides",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    Base& b = d;",
+            "",
+            "    b.show(1);          // dynamic dispatch: Derived::show",
+            "    b.log();            // static type Base: Base::log",
+            "    d.show(1);",
+            "    d.log();            // static type Derived: Derived::log",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Derived::show(int)",
+            "Base::log",
+            "Derived::show(int)",
+            "Derived::log"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same object gives two different answers for <code>log</code> depending on how it is viewed. That inconsistency is exactly why hiding a non-virtual function is considered bad design."
+        }
+      ]
+    },
+    {
+      "sectionId": "using",
+      "title": "5. Overriding One Overload Without Hiding the Others",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a base class has several overloads of a name and the derived class overrides only one, the derived declaration <strong>hides all the other overloads</strong>. A using-declaration <code>using Base::name;</code> brings them back into scope."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "using_overloads.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Printer {",
+            "    virtual void print(int v) const { std::cout << \"Printer int \" << v << '\\n'; }",
+            "    virtual void print(const std::string& s) const { std::cout << \"Printer string \" << s << '\\n'; }",
+            "    virtual ~Printer() = default;",
+            "};",
+            "",
+            "struct Fancy : Printer {",
+            "    using Printer::print;                                   // keep print(string) visible",
+            "    void print(int v) const override { std::cout << \"Fancy int \" << v << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    Fancy f;",
+            "    f.print(5);",
+            "    f.print(std::string(\"hi\"));         // would not compile without the using-declaration",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Fancy int 5",
+            "Printer string hi"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Without the using-declaration, <code>f.print(std::string(\"hi\"))</code> fails to compile, although the calls through a <code>Printer&amp;</code> would still work. This is a common surprise when overriding only part of an overload set."
+        }
+      ]
+    },
+    {
+      "sectionId": "access",
+      "title": "6. Changing Access in an Override",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Access control and overriding are independent. A derived class may override a <code>public</code> virtual function as <code>private</code>, and the function is still reachable through the base interface. Access is checked against the <em>static type</em> at the point of the call. Doing this is legal but usually confusing, since the same object accepts a call through one type and rejects it through another."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "access_change.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    virtual void run() const { std::cout << \"Base::run\\n\"; }",
+            "    virtual ~Base() = default;",
+            "};",
+            "",
+            "class Derived : public Base {",
+            "    void run() const override { std::cout << \"Derived::run via base\\n\"; }   // now private",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    // d.run();                  // ERROR: run is private in Derived",
+            "    const Base& b = d;",
+            "    b.run();                     // fine: public in Base, override still runs",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Derived::run via base"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The opposite, where a base class declares a private virtual function and derived classes override it, is a deliberate and respected idiom, the non-virtual interface from the previous chapter."
+        }
+      ]
+    },
+    {
+      "sectionId": "multiple",
+      "title": "7. Overriding with Multiple Bases",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a class inherits the same virtual function from two bases, a single override in the derived class overrides <strong>both</strong>. This is the <em>final overrider</em>. Without it, a call on the derived object would be ambiguous. Each base version stays reachable by its qualified name."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "multi_override.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Flyer {",
+            "    virtual std::string move() const { return \"fly\"; }",
+            "    virtual ~Flyer() = default;",
+            "};",
+            "",
+            "struct Swimmer {",
+            "    virtual std::string move() const { return \"swim\"; }",
+            "    virtual ~Swimmer() = default;",
+            "};",
+            "",
+            "struct Duck : Flyer, Swimmer {",
+            "    std::string move() const override { return \"waddle\"; }   // overrides both",
+            "};",
+            "",
+            "int main() {",
+            "    Duck d;",
+            "    const Flyer& f = d;",
+            "    const Swimmer& s = d;",
+            "",
+            "    std::cout << f.move() << ' ' << s.move() << ' ' << d.Flyer::move() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "waddle waddle fly"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If the two bases need <em>different</em> behaviour under the same name, the usual remedy is an intermediate class for each base that renames the function and forwards to a new virtual function."
+        }
+      ]
+    },
+    {
+      "sectionId": "operator",
+      "title": "8. Customizing Output with a Virtual print",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <code>operator&lt;&lt;</code> cannot be a virtual member, because the stream is on its left. The standard idiom is a <strong>non-member</strong> operator that calls a <strong>virtual member</strong> function, so that derived classes override how they are printed and one operator serves the whole hierarchy."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "virtual_print.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Person {",
+            "    std::string name;",
+            "    explicit Person(std::string n) : name(std::move(n)) {}",
+            "    virtual void print(std::ostream& out) const { out << \"Person \" << name; }",
+            "    virtual ~Person() = default;",
+            "};",
+            "",
+            "std::ostream& operator<<(std::ostream& out, const Person& p) {",
+            "    p.print(out);",
+            "    return out;",
+            "}",
+            "",
+            "struct Employee : Person {",
+            "    std::string role;",
+            "    Employee(std::string n, std::string r) : Person(std::move(n)), role(std::move(r)) {}",
+            "    void print(std::ostream& out) const override {",
+            "        out << \"Employee \" << name << \" (\" << role << ')';",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Person a(\"Ann\");",
+            "    Employee b(\"Bob\", \"Dev\");",
+            "    const Person& ref = b;",
+            "",
+            "    std::cout << a << '\\n' << ref << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Person Ann",
+            "Employee Bob (Dev)"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "design",
+      "title": "9. Rules for Well-Behaved Overrides",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An override must not surprise the code that was written against the base class. This is the <strong>Liskov substitution principle</strong>: wherever a base object is expected, a derived object must work correctly. In practice it gives a few firm guidelines."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Guideline",
+            "Reason"
+          ],
+          "rows": [
+            [
+              "Keep the meaning of the function",
+              "Callers rely on what the base documents, not on the derived class"
+            ],
+            [
+              "Accept at least what the base accepts",
+              "Do not add stricter conditions on the arguments"
+            ],
+            [
+              "Promise at least what the base promises",
+              "Do not weaken results, such as returning nothing useful"
+            ],
+            [
+              "Do not override to do nothing or to throw",
+              "It breaks callers who trust the base contract"
+            ],
+            [
+              "Call the base version when it does essential work",
+              "Skipping it can lose logging, cleanup or invariants"
+            ],
+            [
+              "Always write override",
+              "The compiler catches signature mistakes"
+            ],
+            [
+              "Avoid changing default arguments",
+              "They are chosen by the static type"
+            ],
+            [
+              "Do not hide non-virtual functions",
+              "The same object then behaves differently by view"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A classic violation is a <code>Penguin</code> derived from <code>Bird</code> that overrides <code>fly()</code> to throw an exception. Code written for any <code>Bird</code> now fails. The fix is in the design: separate <code>FlyingBird</code> from <code>Bird</code>, or make flying a separate interface."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "10. Overriding Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Base function not declared virtual",
+              "Hiding instead of overriding; static type decides",
+              "Declare it virtual in the base"
+            ],
+            [
+              "Different constness or parameter type",
+              "A new function, no override",
+              "Write override to get a compile error"
+            ],
+            [
+              "Overriding one overload only",
+              "Other overloads are hidden in the derived class",
+              "Add using Base::name;"
+            ],
+            [
+              "Forgetting to call the base version",
+              "Base work such as logging or setup is skipped",
+              "Call Base::name() where the base does essential work"
+            ],
+            [
+              "Calling the base version unqualified inside the override",
+              "Infinite recursion",
+              "Write Base::name(), not name()"
+            ],
+            [
+              "Overriding to throw or do nothing",
+              "Callers of the base interface break",
+              "Rethink the hierarchy"
+            ],
+            [
+              "Different default argument in the override",
+              "The default comes from the static type",
+              "Avoid defaults on virtual functions"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "11. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict the three lines before running. Each class extends the text of the one above by calling its version of <code>text()</code>. Then change <code>Urgent::text</code> to <code>return text() + \"!\";</code> and observe what happens when the function calls itself without the <code>Message::</code> prefix. Do this only in the editor: it recurses until the program crashes."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "message.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Message {",
+            "    virtual std::string text() const { return \"Hello\"; }",
+            "    std::string render() const { return \"[\" + text() + \"]\"; }",
+            "    virtual ~Message() = default;",
+            "};",
+            "",
+            "struct Urgent : Message {",
+            "    std::string text() const override { return Message::text() + \"!\"; }",
+            "};",
+            "",
+            "struct VeryUrgent : Urgent {",
+            "    std::string text() const override { return Urgent::text() + \"!\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Message m;",
+            "    Urgent u;",
+            "    VeryUrgent v;",
+            "    const Message* all[] = {&m, &u, &v};",
+            "",
+            "    for (const Message* p : all) {",
+            "        std::cout << p->render() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[Hello]",
+            "[Hello!]",
+            "[Hello!!]"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nstruct Message {\n    virtual std::string text() const { return \"Hello\"; }\n    std::string render() const { return \"[\" + text() + \"]\"; }\n    virtual ~Message() = default;\n};\n\nstruct Urgent : Message {\n    std::string text() const override { return Message::text() + \"!\"; }\n};\n\nstruct VeryUrgent : Urgent {\n    std::string text() const override { return Urgent::text() + \"!\"; }\n};\n\nint main() {\n    Message m;\n    Urgent u;\n    VeryUrgent v;\n    const Message* all[] = {&m, &u, &v};\n\n    for (const Message* p : all) {\n        std::cout << p->render() << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "12. Habits for Reliable Overriding",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "✅",
+              "title": "Always Write override",
+              "text": "It turns a silent signature mismatch into a compile error."
+            },
+            {
+              "icon": "➕",
+              "title": "Extend with Base::name()",
+              "text": "When the base does essential work, call its version and add to it."
+            },
+            {
+              "icon": "🎯",
+              "title": "Match the Contract",
+              "text": "An override must honour what the base class promises to every caller."
+            },
+            {
+              "icon": "🧩",
+              "title": "Use using for Overload Sets",
+              "text": "If you override one overload, bring the rest back with a using-declaration."
+            },
+            {
+              "icon": "🚫",
+              "title": "Never Hide Non-Virtuals",
+              "text": "Redefining a non-virtual function makes behaviour depend on how the object is viewed."
+            },
+            {
+              "icon": "🔁",
+              "title": "Qualify Recursive-Looking Calls",
+              "text": "Use Base::name() to call the parent; an unqualified call is a call to yourself."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is method overriding?",
+              "a": "A derived class provides its own implementation of an inherited virtual function with the same signature, so that a call through a base reference or pointer runs the derived version.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. How do overriding and overloading differ?",
+              "a": "Overloading is several functions of one name with different parameters in the same scope, resolved at compile time. Overriding replaces a virtual function in a derived class with the same signature, resolved at run time.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between overriding and hiding?",
+              "a": "Overriding applies to virtual functions and is resolved by the dynamic type. Hiding occurs when a derived name conceals a base name of the same name, whatever the signature, and is resolved by the static type.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. How do you call the base class version from an override?",
+              "a": "With the scope operator, Base::function(). The qualified call is not dispatched virtually.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why does overriding one overload hide the others?",
+              "a": "Name lookup stops at the first scope where the name is found. The derived class's declaration hides every base overload of that name. using Base::name; brings them back.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. Can an override have a different return type?",
+              "a": "Only a covariant one: a pointer or reference to a class derived from the base declaration's return class. Otherwise the function does not override and the code is ill-formed.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Can an override reduce access, for example from public to private?",
+              "a": "Yes. Access control is separate from overriding and is checked against the static type of the call.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. What does the Liskov substitution principle require of overrides?",
+              "a": "That a derived object can replace a base object without breaking the program: accept at least the same inputs, give at least the same guarantees and keep the meaning of the function.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Base has virtual void show(); Derived defines void show(int). Does it override?",
+              "a": "No. The parameter lists differ, so it is a new overload that also hides Base::show(). Using override would be a compile error.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What happens inside Derived::f if it calls f() without a qualifier?",
+              "a": "It calls itself recursively, and the program loops until the stack overflows. Use Base::f() to call the parent version.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Two bases both declare virtual void move(). How can Derived provide one behaviour for both?",
+              "a": "Declare void move() override in Derived. A single function overrides the function from both bases.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Why is Penguin deriving from Bird with fly() that throws a design problem?",
+              "a": "It violates the Liskov substitution principle: code written for any Bird can no longer rely on fly() working. Separate flying birds from birds in general.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A derived class overrides one of three overloads and the others disappear from d.name(...). How do you restore them?",
+              "a": "Add using Base::name; to the derived class, so the base overloads are visible alongside the override.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Overriding lets a derived class replace or extend what it inherits. Replace when the behaviour differs, extend with <code>Base::function()</code> when the base does essential work, and always write <code>override</code>. Keep clear of hiding and of half-overridden overload sets, and design overrides so that code written against the base class continues to work."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Overriding",
+              "✅ Virtual function, identical signature, run-time choice"
+            ],
+            [
+              "Overloading",
+              "✅ Same scope, different parameters, compile-time choice"
+            ],
+            [
+              "Hiding",
+              "✅ Derived name conceals base name; static type decides"
+            ],
+            [
+              "Extending",
+              "✅ Call Base::name() inside the override"
+            ],
+            [
+              "Overload sets",
+              "✅ using Base::name; avoids hiding"
+            ],
+            [
+              "Multiple bases",
+              "✅ One override can serve several bases"
+            ],
+            [
+              "Design",
+              "✅ Honour the base contract (Liskov)"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Build a small <code>Logger</code> hierarchy whose derived classes extend <code>write</code> with timestamps and severity, calling the base version each time. Then deliberately break one signature and see how <code>override</code> reports it."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can I override a non-virtual function?",
+        "a": "You can redefine it in a derived class, but that is hiding, not overriding. Calls through a base pointer will still run the base version."
+      },
+      {
+        "q": "Is the virtual keyword needed in the derived class to override?",
+        "a": "No, but override should be written. It makes the intent explicit and lets the compiler verify it."
+      },
+      {
+        "q": "Can a derived class override a private virtual function of the base?",
+        "a": "Yes. Access control does not affect overriding."
+      },
+      {
+        "q": "Can I override a function and call the base version too?",
+        "a": "Yes. Use the qualified name, such as Base::function(), inside the override."
+      },
+      {
+        "q": "What is the difference between overriding and overloading in one line?",
+        "a": "Overloading chooses a function by its arguments at compile time; overriding chooses it by the object's real type at run time."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Virtual Functions",
+      "path": "/cpp/cpp-virtual-functions/"
+    },
+    "next": {
+      "label": "Next: C++ Friend Function →",
+      "path": "/cpp/cpp-friend-function/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Override",
+        "dd": "void f() const override;"
+      },
+      {
+        "dt": "Call parent version",
+        "dd": "Base::f();"
+      },
+      {
+        "dt": "Keep base overloads",
+        "dd": "using Base::f;"
+      },
+      {
+        "dt": "Needs",
+        "dd": "virtual in the base, same signature"
+      },
+      {
+        "dt": "Not overriding",
+        "dd": "Different parameters or constness"
+      },
+      {
+        "dt": "Design rule",
+        "dd": "Liskov substitution"
+      }
+    ],
+    "tags": [
+      "C++ Method Overriding",
+      "Function Overriding",
+      "override",
+      "Overriding vs Overloading",
+      "Function Hiding",
+      "Base::method",
+      "using Base::name",
+      "Multiple Inheritance",
+      "Final Overrider",
+      "Liskov Substitution",
+      "Virtual print",
+      "Polymorphism"
+    ]
+  }
+}

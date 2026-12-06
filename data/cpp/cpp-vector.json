@@ -1,0 +1,857 @@
+{
+  "meta": {
+    "title": "C++ Vector: Creating, Resizing, Capacity, emplace_back, 2D Vectors and Pitfalls | Ashi Coder",
+    "description": "An in-depth guide to std::vector: construction forms and the brace trap, size versus capacity, reserve and resize, push_back versus emplace_back, safe indexing and the unsigned size() trap, insert and erase, swap-and-pop removal, two-dimensional vectors, passing and moving vectors, and the exact compiler and library messages you will see.",
+    "keywords": "c++ vector, std::vector tutorial, vector size vs capacity, vector reserve vs resize, push_back vs emplace_back, vector erase, 2d vector c++, vector of vectors, vector capacity growth, vector shrink_to_fit, vector data pointer, c++ vector interview questions, vector unsigned size trap, swap and pop",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-vector/",
+    "ogTitle": "C++ Vector: Size, Capacity, emplace_back, 2D Vectors and Pitfalls | Ashi Coder",
+    "ogDescription": "Master std::vector: how it stores and grows, the difference between reserve and resize, how to add, remove and pass elements efficiently, and the bugs that catch even experienced programmers.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-vector/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "19 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4100
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Vectors" }
+  ],
+
+  "articleHeader": {
+    "badge": "📚 C++ Vector",
+    "title": "C++ Vector — The Container You Will Use Every Day",
+    "subtitle": "std::vector is a resizable array that owns its memory, knows its size and works with every algorithm in the library. This chapter goes beyond push_back: how construction forms differ, what size and capacity really mean, when emplace_back helps, how to remove elements cheaply, how 2D vectors are laid out, and how to pass and move vectors without copying."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "19 min" },
+    { "icon": "🎯", "label": "Level", "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-vector",
+      "title": "1. Why Vector Is the Default, and Why It Still Bites",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::vector&lt;T&gt;</code> stores its elements <strong>contiguously</strong>, one after another in a single block of heap memory, exactly like an array. Unlike an array it can grow and shrink at run time, it remembers how many elements it holds, it copies and compares with the ordinary operators, and it releases its memory by itself. That combination is why experienced C++ programmers treat it as the default container, and why the previous chapter advised starting every design with it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Familiarity breeds small mistakes, though, and vector mistakes tend to be quiet ones. I once debugged a headcount export for an HR-tech client in Gurugram. It looped over a department's employees with <code>for (int i = 0; i &lt;= emps.size() - 1; ++i)</code>. It ran correctly for every team until the company created a new department with zero employees, and then the whole export crashed with a segmentation fault on the first iteration. The culprit was the expression <code>emps.size() - 1</code>: <code>size()</code> returns an <em>unsigned</em> number, so for an empty vector the subtraction does not give -1 but wraps around to 18,446,744,073,709,551,615. The loop condition was true, and <code>emps[0]</code> read memory through the null data pointer of an empty vector. Section 5 returns to this bug, because it is the most common vector error I see in code reviews."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This chapter is organized around the operations you perform on a vector in the order you meet them: creating it, sizing it, adding to it, reading it, removing from it, nesting it, and handing it to functions."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "creating-vectors",
+      "title": "2. Creating a Vector: Six Forms and One Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Vector has many constructors, and which one you get depends on the exact punctuation you use. The program below creates vectors six ways. Read the comments and predict each printed line before looking at the output."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "vector_create.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    auto show = [](const std::vector<int>& v) {",
+            "        for (int x : v) std::cout << x << ' ';",
+            "        std::cout << '\\n';",
+            "    };",
+            "",
+            "    std::vector<int> a;                          // empty",
+            "    std::vector<int> b(3, 7);                    // parentheses: three elements, each 7",
+            "    std::vector<int> c{3, 7};                    // braces: two elements, 3 and 7",
+            "    std::vector<int> d = {1, 2, 3};              // initializer list",
+            "    std::vector<int> e(d);                       // copy of d",
+            "    std::vector<int> f(d.begin() + 1, d.end());  // from an iterator range: 2 3",
+            "    std::vector<std::string> g(2);               // two default-constructed (empty) strings",
+            "",
+            "    std::cout << a.size() << ' ' << g.size() << '\\n';",
+            "    show(b);",
+            "    show(c);",
+            "    show(f);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 2",
+            "7 7 7",
+            "3 7",
+            "2 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The pair <code>b</code> and <code>c</code> is the trap. <code>std::vector&lt;int&gt; b(3, 7)</code> calls the constructor that takes a count and a value, giving <code>7 7 7</code>. The braced form <code>c{3, 7}</code> prefers the <code>std::initializer_list</code> constructor, so it holds exactly the two values 3 and 7. The rule: <strong>use braces to list values and parentheses to give a count</strong>. A related surprise is <code>std::vector&lt;int&gt; v(5)</code>, which creates five elements, each value-initialized to 0, whereas <code>std::vector&lt;int&gt; v{5}</code> creates one element holding 5."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Class template argument deduction (C++17)", "text": " — std::vector v{1, 2, 3}; deduces std::vector<int>. With a single braced element of a different type, such as std::vector v{1, 2.5}, deduction fails, because the values disagree on a type." },
+            { "strong": "Narrowing is rejected", "text": " — std::vector<int> v{1, 2.5}; fails with: narrowing conversion of '2.5e+0' from 'double' to 'int' [-Wnarrowing]. Brace initialization refuses to drop the fractional part silently." },
+            { "strong": "A huge count throws", "text": " — std::vector<int> v(-1); converts -1 to the largest unsigned value and ends with terminate called after throwing an instance of 'std::length_error' and what(): cannot create std::vector larger than max_size()." },
+            { "strong": "Elements are value-initialized", "text": " — a vector(n) of ints holds zeros, not garbage. This is unlike a local array, which holds indeterminate values." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "size-and-capacity",
+      "title": "3. Size, Capacity, reserve, resize and clear",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A vector has two numbers that beginners constantly confuse. The <strong>size</strong> is how many elements it holds right now. The <strong>capacity</strong> is how many elements fit in the memory block it has already allocated. Capacity is always at least the size. When an addition would exceed the capacity, the vector allocates a bigger block, moves the elements across and frees the old block. Four member functions manipulate these numbers, and they are easy to mix up."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "size_capacity.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> v;",
+            "",
+            "    v.reserve(10);                          // capacity becomes >= 10; size stays 0",
+            "    std::cout << v.size() << ' ' << v.capacity() << '\\n';",
+            "",
+            "    v.resize(4);                            // size becomes 4; new elements are 0",
+            "    v.resize(6, 9);                         // grow to 6, filling new slots with 9",
+            "    for (int x : v) std::cout << x << ' ';",
+            "    std::cout << '\\n';",
+            "",
+            "    v.clear();                              // size 0; the memory block is kept",
+            "    std::cout << v.size() << ' ' << v.capacity() << '\\n';",
+            "",
+            "    v.shrink_to_fit();                      // a request to release unused capacity",
+            "    std::cout << v.capacity() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 10",
+            "0 0 0 0 9 9",
+            "0 10",
+            "0"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Call", "Changes size?", "Changes capacity?", "Use it when"],
+          "rows": [
+            ["reserve(n)", "No", "Raises it to at least n; never lowers it", "You know roughly how many elements will be added and want to avoid reallocations"],
+            ["resize(n)", "Yes, to exactly n; adds value-initialized elements or discards the tail", "Only if n exceeds the capacity", "You want n usable elements right now"],
+            ["clear()", "Yes, to 0", "No", "You will refill the vector and want to reuse the memory"],
+            ["shrink_to_fit()", "No", "Non-binding request to drop it to the size", "A long-lived vector is much smaller than it once was"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>The classic mistake</strong> is writing <code>v.reserve(10); v[5] = 1;</code>. Reserving makes <em>room</em> but creates no elements, so the size is still 0 and <code>v[5]</code> is out of bounds, which is undefined behaviour even though the memory physically exists. If you want to index positions 0 to 9, call <code>resize(10)</code> (or construct with <code>v(10)</code>); if you want to append, call <code>reserve</code> and then <code>push_back</code>. Reserve is purely a performance hint, and the program is correct without it."
+        },
+        {
+          "type": "subHeading",
+          "text": "How a Vector Grows"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "growth_sequence.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> v;",
+            "    for (int i = 0; i < 9; ++i) {",
+            "        v.push_back(i);",
+            "        std::cout << v.capacity() << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 2 4 4 8 8 8 8 16"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With GCC's libstdc++ (and Clang's libc++) the capacity doubles whenever the block is full. MSVC grows by a factor of 1.5, so the same program there prints <code>1 2 3 4 6 6 9 9 9</code>. The standard demands only that <code>push_back</code> cost <em>amortized</em> constant time, so both are legal. The numbers explain one more fact: after <code>clear()</code> the capacity is unchanged, which is why a vector reused in a loop does not reallocate every time round, and why <code>clear()</code> alone never gives memory back. To release it, call <code>shrink_to_fit()</code>, or use the older, guaranteed form <code>std::vector&lt;int&gt;().swap(v);</code>, which swaps the contents into a temporary that is destroyed at the end of the statement."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "adding-elements",
+      "title": "4. Adding Elements: push_back or emplace_back?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>push_back(x)</code> takes an object that already exists and copies or moves it into the vector. <code>emplace_back(args...)</code> takes the <em>constructor arguments</em> and builds the element directly inside the vector's memory, so no temporary object is created. For <code>int</code> the difference is nil. For a type with a real constructor it saves a move. The class below prints a word from each special member, so you can watch exactly what each call does."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "push_vs_emplace.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <utility>",
+            "#include <vector>",
+            "",
+            "struct Item {",
+            "    std::string name;",
+            "    int qty;",
+            "    Item(std::string n, int q) : name(std::move(n)), qty(q) { std::cout << \"construct \"; }",
+            "    Item(const Item& o) : name(o.name), qty(o.qty)            { std::cout << \"copy \"; }",
+            "    Item(Item&& o) noexcept : name(std::move(o.name)), qty(o.qty) { std::cout << \"move \"; }",
+            "};",
+            "",
+            "int main() {",
+            "    std::vector<Item> v;",
+            "    v.reserve(4);                         // no reallocation, so no extra moves in the output",
+            "",
+            "    v.push_back(Item(\"rice\", 5));          // temporary built, then moved into the vector",
+            "    std::cout << '\\n';",
+            "    v.emplace_back(\"dal\", 3);              // built directly in place",
+            "    std::cout << '\\n';",
+            "",
+            "    Item t(\"tea\", 2);",
+            "    std::cout << '\\n';",
+            "    v.push_back(t);                        // t is an lvalue: copied",
+            "    std::cout << '\\n';",
+            "    v.push_back(std::move(t));             // moved",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "construct move",
+            "construct",
+            "construct",
+            "copy",
+            "move"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "emplace_back saves work only when it builds from arguments", "text": " — v.emplace_back(\"dal\", 3) constructs once. v.emplace_back(Item(\"dal\", 3)) builds a temporary first and gains nothing over push_back." },
+            { "strong": "Why reserve(4) was there", "text": " — without it, adding the second element would reallocate the block and move the first element too, and the output would show extra 'move' words that have nothing to do with the call being studied. Whenever you expect many Items, reserve first." },
+            { "strong": "Beware explicit constructors", "text": " — emplace_back can call an explicit constructor, which push_back would reject. That is convenient, and it can also hide an unintended conversion." },
+            { "strong": "Aliasing is safe", "text": " — v.push_back(v[0]); is guaranteed to work even if the push triggers a reallocation. The implementation must copy the argument before invalidating the old storage." },
+            { "strong": "Return value (C++17)", "text": " — emplace_back returns a reference to the new element, so auto& last = v.emplace_back(...); lets you initialize it further." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "accessing-elements",
+      "title": "5. Reading Elements and the size() Trap",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "As with a string, <code>v[i]</code> does <strong>no bounds check</strong> and <code>v.at(i)</code> throws <code>std::out_of_range</code>. <code>front()</code> and <code>back()</code> return the first and last elements, and calling them on an empty vector is undefined. The member <code>data()</code> returns a raw pointer to the first element, which is valid precisely because the elements are contiguous. This is how a vector is handed to C libraries and older APIs that expect <code>(pointer, length)</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "vector_access.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "double sumArray(const double* p, std::size_t n) {     // a C-style interface",
+            "    double s = 0;",
+            "    for (std::size_t i = 0; i < n; ++i) s += p[i];",
+            "    return s;",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<int> none;",
+            "    std::cout << (none.size() - 1 > 1000000) << '\\n';    // size() is unsigned: 0 - 1 wraps around",
+            "",
+            "    std::vector<double> rates{7.25, 6.5, 8.75};",
+            "    std::cout << sumArray(rates.data(), rates.size()) << '\\n';",
+            "    std::cout << rates.front() << ' ' << rates.back() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1",
+            "22.5",
+            "7.25 8.75"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first line is the Gurugram bug in one expression: for an empty vector, <code>size() - 1</code> is a gigantic number, so the comparison is true. Defences, in order of preference: use a range-based <code>for</code> loop and never compute <code>size() - 1</code>; write the condition as <code>i + 1 &lt; v.size()</code> or <code>i &lt; v.size()</code>, which never subtracts; or, from C++20, use <code>std::ssize(v)</code>, which returns a <em>signed</em> count, so that <code>std::ssize(v) - 1</code> is a safe -1. Comparing a plain <code>int</code> index with <code>size()</code> also draws the warning <code>comparison of integer expressions of different signedness: 'int' and 'std::vector&lt;int&gt;::size_type' [-Wsign-compare]</code>, and the right answer is to make the index a <code>std::size_t</code>. For an empty vector use <code>data()</code> rather than <code>&amp;v[0]</code>: the first is well defined, the second reads an element that does not exist."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "insert-erase",
+      "title": "6. Inserting, Erasing and Removing Duplicates",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the elements are contiguous, inserting or erasing anywhere except the end forces every later element to shift, which costs O(n). That is acceptable for modest sizes and wasteful for large ones, so it helps to know a cheaper technique for the common case where the <em>order does not matter</em>: overwrite the element you want to remove with the last element and then drop the last one. This <strong>swap-and-pop</strong> removal is O(1)."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "insert_erase.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <utility>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    auto show = [](const std::vector<int>& v) {",
+            "        for (int x : v) std::cout << x << ' ';",
+            "        std::cout << '\\n';",
+            "    };",
+            "",
+            "    std::vector<int> v{10, 20, 30, 40, 50};",
+            "",
+            "    v.insert(v.begin() + 2, 25);              // shifts 30, 40, 50 one place right",
+            "    show(v);",
+            "",
+            "    v.erase(v.begin(), v.begin() + 2);        // erase the half-open range [0, 2)",
+            "    show(v);",
+            "",
+            "    std::size_t i = 1;                        // remove the element 30, order not preserved",
+            "    v[i] = std::move(v.back());",
+            "    v.pop_back();",
+            "    show(v);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "10 20 25 30 40 50",
+            "25 30 40 50",
+            "25 50 40"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Swap-and-pop changed the order: 50 jumped into the place of 30. When removing <em>several</em> elements in a loop with this technique, do not increment the index after a removal, because the element that has just arrived in that slot has not been examined yet. For removals that must preserve order, use the erase-remove idiom from the previous chapter, or <code>std::erase_if(v, pred)</code> in C++20."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A very common task is removing duplicates. The standard recipe sorts the vector, so equal values become neighbours, then uses <code>std::unique</code>, which collapses each run of equal neighbours (and, like <code>remove</code>, returns the new logical end), and finally erases the tail. A binary search then finds values quickly in the cleaned vector."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "dedupe.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> ids{42, 7, 42, 19, 7, 3, 19};",
+            "",
+            "    std::sort(ids.begin(), ids.end());",
+            "    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());",
+            "",
+            "    for (int x : ids) std::cout << x << ' ';",
+            "    std::cout << '\\n';",
+            "",
+            "    auto it = std::lower_bound(ids.begin(), ids.end(), 19);   // needs a sorted range",
+            "    std::cout << (it - ids.begin()) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "3 7 19 42",
+            "2"
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "two-dimensional",
+      "title": "7. Vectors of Vectors: Ragged Tables and Flat Alternatives",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::vector&lt;std::vector&lt;int&gt;&gt;</code> is a vector whose elements are themselves vectors. Each row owns a separate heap block, so rows can have <strong>different lengths</strong> (a <em>ragged</em> table), and rows can be added at run time, which a built-in two-dimensional array cannot do. The program builds the first five rows of Pascal's triangle, a natural ragged structure."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "pascal.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<std::vector<int>> tri;",
+            "",
+            "    for (int r = 0; r < 5; ++r) {",
+            "        tri.emplace_back(r + 1, 1);              // a new row of r+1 ones",
+            "        for (int c = 1; c < r; ++c) {",
+            "            tri[r][c] = tri[r - 1][c - 1] + tri[r - 1][c];",
+            "        }",
+            "    }",
+            "",
+            "    for (const auto& row : tri) {",
+            "        for (int x : row) std::cout << x << ' ';",
+            "        std::cout << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1",
+            "1 1",
+            "1 2 1",
+            "1 3 3 1",
+            "1 4 6 4 1"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "A rectangular grid", "text": " — std::vector<std::vector<int>> grid(3, std::vector<int>(4, 0)); makes 3 rows of 4 zeros. Writing grid(3, 4) does not compile, because the second argument must be a whole row." },
+            { "strong": "The memory cost", "text": " — every row is a separate allocation, so rows are scattered in memory, and each carries its own pointer and bookkeeping. Walking down a column touches a new block each step." },
+            { "strong": "The flat alternative", "text": " — for a rectangular table that is large or performance-critical, keep one std::vector<int> cells(rows * cols) and compute the index as r * cols + c. It is a single allocation, contiguous, cache-friendly and cheap to copy. Wrap it in a small class with an at(r, c) function for readability." },
+            { "strong": "Reference rows", "text": " — write for (auto& row : grid) to modify rows in place and for (const auto& row : grid) to read them. Plain for (auto row : grid) copies each row." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "passing-and-moving",
+      "title": "8. Passing, Returning and Moving Vectors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Copying a vector copies <em>every element</em> into a new heap block, which is O(n) and may allocate. Moving a vector, in contrast, only steals the internal pointer and costs O(1), regardless of how many elements it holds. Understanding when the compiler copies and when it moves is the main performance skill with vectors."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "vector_move.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <utility>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> a(1000, 1);",
+            "    const int* buffer = a.data();               // remember where the elements live",
+            "",
+            "    std::vector<int> b = std::move(a);          // steal a's block",
+            "    std::cout << (b.data() == buffer) << ' ' << b.size() << ' ' << a.size() << '\\n';",
+            "",
+            "    std::vector<int> c = b;                     // a real copy: new block, 1000 elements copied",
+            "    std::cout << (c.data() == b.data()) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 1000 0",
+            "0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After the move, <code>b</code> uses the very same block that <code>a</code> had (the data pointers are equal), and <code>a</code> is left empty. Strictly speaking the standard says only that a moved-from vector is valid but unspecified, and every mainstream implementation leaves it empty; you may assign to it, clear it or let it die. The copy <code>c</code>, in contrast, received a fresh block."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Situation", "Parameter or return form", "Why"],
+          "rows": [
+            ["The function only reads the vector", "const std::vector<T>&", "No copy, and the compiler enforces the promise."],
+            ["The function modifies the caller's vector", "std::vector<T>&", "The caller sees the changes; no copy."],
+            ["The function keeps its own copy (stores it)", "std::vector<T> by value, then std::move into the member", "Callers passing an rvalue pay only for a move; callers passing an lvalue pay one copy."],
+            ["The function only reads and should accept vector, array or C array alike (C++20)", "std::span<const T>", "A pointer-and-length view with no ownership."],
+            ["The function creates and returns a vector", "Return by value", "Copy elision or a move makes it O(1). Do not write return std::move(local);, which defeats elision."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "messages-and-versions",
+      "title": "9. Messages You Will See and Which Standard Gives You What",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC / libstdc++ wording)", "Cause", "Fix"],
+          "rows": [
+            ["what(): vector::_M_range_check: __n (which is 5) >= this->size() (which is 3)", "at() with an index past the end", "Check the index; use at() while debugging."],
+            ["Assertion '__n < this->size()' failed (with -D_GLIBCXX_ASSERTIONS)", "operator[], front() or back() out of range, including on an empty vector", "Fix the index or test empty() first; keep the flag on in test builds."],
+            ["terminate called after throwing an instance of 'std::length_error'  what(): cannot create std::vector larger than max_size()", "A size computed from a negative number or an underflow, such as std::vector<int> v(-1)", "Validate the count before constructing."],
+            ["error: narrowing conversion of '2.5e+0' from 'double' to 'int' [-Wnarrowing]", "Brace initialization with a value that does not fit", "Use matching types or an explicit cast."],
+            ["error: passing 'const std::vector<int>' as 'this' argument discards qualifiers [-fpermissive]", "Calling push_back or another modifier on a const vector", "Take the vector by non-const reference, or do not modify it."],
+            ["warning: comparison of integer expressions of different signedness: 'int' and 'std::vector<int>::size_type' [-Wsign-compare]", "An int index compared with size()", "Use std::size_t, or a range-based for loop."],
+            ["warning: loop variable 's' creates a copy from type 'const std::string' [-Wrange-loop-construct]", "for (const std::string s : names) copies each element", "Write const std::string& s or const auto& s."],
+            ["ERROR: AddressSanitizer: heap-use-after-free", "A reference, iterator or pointer into a vector kept across push_back, insert or erase", "Re-fetch after the change, or reserve capacity first."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Which Standard Gives You What"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Initializer-list construction, emplace_back, shrink_to_fit, data(), move semantics", "C++11", "The baseline for modern vector code."],
+            ["Class template argument deduction (std::vector v{1, 2, 3};), emplace_back returning a reference, std::size", "C++17", "Pass -std=c++17."],
+            ["std::erase and std::erase_if, std::ssize, std::span, constexpr vector", "C++20", "A vector may be created and used in constant evaluation, provided it is destroyed within it."],
+            ["assign_range, insert_range, append_range", "C++23", "Range-aware additions; compiler support is still arriving."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "10. Try It Yourself: A Three-Day Moving Average",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A shopkeeper records seven days of sales and wants a smoothed three-day average, a standard trick for seeing a trend through daily noise. The program combines <code>reserve</code>, a safe loop condition that never subtracts from <code>size()</code>, an algorithm on iterator offsets and <code>push_back</code> into a second vector. Predict both output lines, including the last one that prints size and capacity."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "moving_average.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <numeric>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> sales{120, 135, 150, 90, 160, 170, 140};",
+            "    const std::size_t window = 3;",
+            "",
+            "    std::vector<double> avg;",
+            "    if (sales.size() >= window) {                       // guard: never compute size() - window blindly",
+            "        avg.reserve(sales.size() - window + 1);          // we know exactly how many results follow",
+            "        for (std::size_t i = 0; i + window <= sales.size(); ++i) {",
+            "            int sum = std::accumulate(sales.begin() + i, sales.begin() + i + window, 0);",
+            "            avg.push_back(static_cast<double>(sum) / window);",
+            "        }",
+            "    }",
+            "",
+            "    for (double a : avg) std::cout << a << ' ';",
+            "    std::cout << '\\n' << avg.size() << ' ' << avg.capacity() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "135 125 133.333 140 156.667",
+            "5 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The windows are (120+135+150)/3 = 135, (135+150+90)/3 = 125, (150+90+160)/3 = 133.333, (90+160+170)/3 = 140 and (160+170+140)/3 = 156.667, printed with six significant digits. The final line, <code>5 5</code>, shows that <code>reserve(5)</code> allocated exactly what was needed, so <code>push_back</code> never reallocated (with libstdc++; another library may round the capacity up). Note the loop condition <code>i + window &lt;= sales.size()</code>: it adds on the left instead of subtracting on the right, so it is correct even for a vector shorter than the window. Delete the <code>if</code> guard and use an empty <code>sales</code> to see what the wrap-around would have done."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cstddef>\n#include <iostream>\n#include <numeric>\n#include <vector>\n\nint main() {\n    std::vector<int> sales{120, 135, 150, 90, 160, 170, 140};\n    const std::size_t window = 3;\n\n    std::vector<double> avg;\n    if (sales.size() >= window) {\n        avg.reserve(sales.size() - window + 1);\n        for (std::size_t i = 0; i + window <= sales.size(); ++i) {\n            int sum = std::accumulate(sales.begin() + i, sales.begin() + i + window, 0);\n            avg.push_back(static_cast<double>(sum) / window);\n        }\n    }\n\n    for (double a : avg) std::cout << a << ' ';\n    std::cout << '\\n' << avg.size() << ' ' << avg.capacity() << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "vector-habits",
+      "title": "11. Ten Vector Habits Worth Building",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🔤", "title": "Braces for Values, Parentheses for Counts", "text": "std::vector<int>(3, 7) is 7 7 7; std::vector<int>{3, 7} is 3 7. Decide which you mean every time." },
+            { "icon": "➖", "title": "Never Write size() - 1 in a Condition", "text": "size() is unsigned, so the subtraction wraps for an empty vector. Write i + 1 < v.size(), or use std::ssize in C++20." },
+            { "icon": "📏", "title": "reserve for Appending, resize for Indexing", "text": "Reserve makes room but creates no elements. Index only positions below size(); add elements with push_back or emplace_back." },
+            { "icon": "🏗️", "title": "emplace_back With Constructor Arguments", "text": "Pass the arguments, not a pre-built temporary. For plain ints or pointers push_back reads just as well." },
+            { "icon": "📎", "title": "Do Not Hold References Across Growth", "text": "A reference or iterator into a vector can dangle after push_back, insert or erase. Hold an index instead, or reserve first." },
+            { "icon": "🔄", "title": "Use swap-and-pop When Order Is Free", "text": "Overwrite with back() and pop_back() for O(1) removal. Preserve order with erase-remove or std::erase_if." },
+            { "icon": "📤", "title": "Pass by const&, Return by Value", "text": "Read-only parameters take const std::vector<T>&. Returning by value is cheap thanks to elision and moves; do not write return std::move(local)." },
+            { "icon": "🧱", "title": "Flatten Big Rectangular Tables", "text": "One std::vector<T> indexed as r * cols + c beats a vector of vectors for size, speed and copy cost. Keep vector of vectors for ragged data." },
+            { "icon": "🗑️", "title": "Know That clear() Keeps the Memory", "text": "Use shrink_to_fit(), or the swap-with-empty idiom, when a long-lived vector must give its memory back." },
+            { "icon": "🛡️", "title": "Enable Library Assertions in Tests", "text": "-D_GLIBCXX_ASSERTIONS makes out-of-range [], front() and back() fail loudly instead of silently reading garbage." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Vectors appear in nearly every coding round in India: the online assessments that screen campus candidates, the timed rounds on competitive platforms, and the whole-hour DSA interviews at product companies. The gap between a service-company offer in the 3.5 to 4.5 LPA band and a product-company offer several times higher is, more often than not, decided by DSA rounds where vector, sorting and complexity are used without hesitation. Interviewers push beyond 'what is a vector' into capacity, invalidation and move semantics, which is what the questions below cover."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is the difference between a vector's size and its capacity, and between reserve and resize?",
+              "a": "Size is the number of elements it currently holds; capacity is how many it can hold in its present allocation before it must reallocate. reserve(n) only raises the capacity, creating no elements, so indexing beyond size() is still undefined. resize(n) changes the size to n, adding value-initialized elements or dropping the tail. clear() sets the size to 0 but keeps the capacity.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. How does a vector grow, and why is push_back amortized O(1)?",
+              "a": "When the size reaches the capacity, push_back allocates a larger block (libstdc++ and libc++ double it, MSVC multiplies by about 1.5), moves or copies all elements across and frees the old block. That one step costs O(n), but because the capacity grows geometrically it happens rarely, so the average cost per push_back over many calls is constant.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between push_back and emplace_back?",
+              "a": "push_back takes an existing object and copies or moves it into the vector. emplace_back forwards constructor arguments and constructs the element in place, avoiding a temporary and a move. The advantage appears with types that have non-trivial constructors; with ints the two are equivalent. emplace_back can also call explicit constructors, which push_back cannot.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why is for (int i = 0; i <= v.size() - 1; ++i) dangerous?",
+              "a": "size() returns an unsigned type, so for an empty vector size() - 1 wraps around to the maximum unsigned value instead of -1. The condition is then true, and the loop reads v[0] and beyond on an empty vector, which is undefined behaviour and usually a segmentation fault. Write i < v.size(), use a range-based for loop, or in C++20 std::ssize(v).",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q5. When are references and iterators into a vector invalidated?",
+              "a": "A push_back or insert that exceeds the capacity reallocates, invalidating all iterators, pointers and references; without reallocation, only those at or after the insertion point (and end()) are invalidated. An erase invalidates everything at or after the erased position. Calling push_back with an element of the same vector, v.push_back(v[0]), is nonetheless guaranteed to work.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. How do you actually free the memory of a vector?",
+              "a": "clear() destroys the elements but keeps the allocated block, so the capacity stays. To release memory, call shrink_to_fit(), which is a non-binding request, or use the swap idiom std::vector<T>().swap(v), or assign a freshly constructed empty vector, which guarantees that the old block is freed when the temporary dies. A vector that goes out of scope frees its block automatically.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Why is a flat vector often faster than vector<vector<int>> for a 2D grid?",
+              "a": "A vector of vectors makes one heap allocation per row, so the rows can be scattered across memory, and each access needs two pointer dereferences. A single vector indexed by r * cols + c is one contiguous block: fewer allocations, better cache behaviour, cheaper copy and a trivially transposable layout. Vector of vectors is still the right choice for ragged data where rows differ in length.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. What is special about std::vector<bool>?",
+              "a": "It is a specialization that packs elements one bit each to save memory, so operator[] returns a proxy object rather than a bool&. You cannot take a plain reference or pointer to an element, and it does not behave like other vectors in generic code. For real references use std::vector<char> or std::deque<bool>, and for a fixed size, std::bitset.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What are the sizes of std::vector<int> a(3, 7); and std::vector<int> b{3, 7};, and what do they contain?",
+              "a": "a has size 3 and holds 7 7 7 (the count-and-value constructor, chosen by parentheses). b has size 2 and holds 3 7 (the braces select the initializer-list constructor).",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. A programmer writes std::vector<int> v; v.reserve(10); v[5] = 1; What is wrong and how do you fix it?",
+              "a": "reserve changes only the capacity, so the size is still 0 and v[5] is out of bounds, which is undefined behaviour even though the memory exists. Use v.resize(10) (or std::vector<int> v(10);) if positions 0 to 9 should exist, or reserve and then push_back if you are appending.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. With libstdc++, what capacities are printed after each of five consecutive push_back calls on an empty vector?",
+              "a": "1 2 4 4 8. The first push allocates room for 1, the second doubles to 2, the third doubles to 4, the fourth fits within 4, and the fifth doubles to 8. MSVC, growing by about 1.5, would print 1 2 3 4 6.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. For std::vector<int> v{10, 20, 30, 40, 50}; what do v contain and v.size() give after v.erase(v.begin() + 1, v.begin() + 3);?",
+              "a": "v contains 10 40 50 and size() is 3. The range [begin+1, begin+3) covers the elements 20 and 30, which are erased, and the remaining elements shift left.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "5. Why is for (auto s : names) slow for a vector<std::string>, and how do you fix it? Which warning can reveal it?",
+              "a": "Plain auto copies every string into the loop variable, allocating for long strings on each iteration. Write for (const auto& s : names) to bind a reference with no copy. GCC 11 and later may report -Wrange-loop-construct when the copy is explicit in the declared type, for example for (const std::string s : names).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Write a one-line statement that removes duplicates from a vector<int> v, assuming the order of the survivors does not matter, and state its complexity.",
+              "a": "std::sort(v.begin(), v.end()); v.erase(std::unique(v.begin(), v.end()), v.end()); (two statements on one line). Sorting is O(n log n), and unique and erase are linear, so the total is O(n log n). If the original order must be kept, record seen values in an unordered_set instead, which gives O(n) average time.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Implement removal of every even number from a vector<int> in O(n) time and O(1) extra space, without erase inside the loop. What happens to the order?",
+              "a": "Use the erase-remove idiom: v.erase(std::remove_if(v.begin(), v.end(), [](int x) { return x % 2 == 0; }), v.end()); It preserves the relative order of the kept elements and runs in linear time with no extra space. In C++20, std::erase_if(v, pred) is the one-line form. Calling erase inside a loop would be O(n^2) and risks using invalid iterators.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "8. Explain swap-and-pop removal. Why must a loop that removes several elements with it not advance the index after a removal?",
+              "a": "To remove v[i] without preserving order, assign v[i] = std::move(v.back()) and call v.pop_back(); this is O(1) instead of O(n). After the swap, v[i] holds the element that used to be last, which has not been examined yet, so the loop must test the same index again. Only advance i when nothing was removed. The technique changes the order of the elements and invalidates iterators at and after the removed position.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A vector is one heap block with three pieces of bookkeeping: where the block starts, how many elements are in use, and how many would fit. Almost everything in this chapter is a consequence of that picture. Appending is cheap because capacity grows geometrically. Inserting or erasing in the middle is expensive because the tail must shift. References dangle after growth because the block moves. Moving a vector is O(1) because only the pointer changes, while copying it is O(n) because every element is duplicated. <code>size()</code> is unsigned, so subtracting from it needs care. And because the block is contiguous, <code>data()</code> can hand it to any C interface. Keep that picture in mind, and the rules in the tables stop looking arbitrary."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Construction", "✅ Braces list values, parentheses give counts; vector(n) value-initializes n elements"],
+            ["Size and capacity", "✅ reserve changes capacity only; resize changes size; clear keeps capacity; growth is geometric"],
+            ["Adding", "✅ emplace_back constructs in place from arguments; reserve first when the count is known"],
+            ["Reading", "✅ [] is unchecked, at() throws; never write size() - 1; data() is for C APIs"],
+            ["Removing", "✅ erase is O(n); erase-remove or erase_if keeps order; swap-and-pop is O(1) but unordered"],
+            ["Two dimensions", "✅ vector of vectors for ragged data; one flat vector with r * cols + c for rectangles"],
+            ["Passing and moving", "✅ const& to read, & to modify, return by value; move is O(1), copy is O(n)"],
+            ["Safety", "✅ Do not hold references across growth; test with -D_GLIBCXX_ASSERTIONS and -fsanitize=address"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small student-records program: read names and marks into a <code>std::vector&lt;Student&gt;</code> using <code>emplace_back</code>, sort by marks with a lambda, remove everyone below the pass mark with <code>erase_if</code>, and print the survivors. Then run it on an empty input file, on one record, and on ten thousand records, building with <code>-Wall -Wextra -D_GLIBCXX_ASSERTIONS -fsanitize=address</code>. If all three inputs run cleanly, you have used vector correctly. In the next chapter we meet <code>std::list</code>, the container that makes the opposite trade: cheap insertion anywhere, at the price of contiguity."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between a C++ vector and an array?",
+        "a": "A built-in array has a fixed size known at compile time and does not remember its length once passed to a function. A vector can grow and shrink at run time, knows its own size, can be copied and compared with ordinary operators, and frees its memory automatically. Both store elements contiguously, so access by index is equally fast."
+      },
+      {
+        "q": "Are vector elements stored contiguously, and why does that matter?",
+        "a": "Yes. The elements sit side by side in one block of memory, which is why v.data() can be passed to C functions that expect a pointer and a length, and why iterating over a vector is fast: the processor's cache loads neighbouring elements together. The one exception is std::vector<bool>, which packs bits and gives no bool pointers."
+      },
+      {
+        "q": "Why is my vector's capacity larger than its size?",
+        "a": "Vectors allocate more room than they currently need so that appending does not reallocate every time. The spare room is the capacity minus the size. You can request an exact amount with reserve(n), and ask the vector to give back the unused part with shrink_to_fit(), though that request is not binding."
+      },
+      {
+        "q": "Does clear() free the memory used by a vector?",
+        "a": "No. clear() destroys all elements and sets the size to 0, but the allocated block stays, so the capacity is unchanged and later appends do not need to reallocate. To release the memory call shrink_to_fit(), swap with an empty vector, or let the vector go out of scope."
+      },
+      {
+        "q": "Should I use vector or list when I insert and remove elements a lot?",
+        "a": "Start with vector. List insertion is O(1) only once you already hold an iterator to the position; finding that position costs O(n), and the nodes are scattered in memory. A vector's contiguous layout often wins for realistic sizes, even with middle insertions. Choose list only when you must keep iterators valid across edits, or when elements are expensive to move."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ STL", "path": "/cpp/cpp-stl/" },
+    "next": { "label": "Next: C++ Lists →", "path": "/cpp/cpp-list/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header", "dd": "#include <vector>" },
+      { "dt": "Values vs count", "dd": "{3, 7} is two items;  (3, 7) is three 7s" },
+      { "dt": "Size vs capacity", "dd": "size = in use;  capacity = room allocated" },
+      { "dt": "Room only", "dd": "reserve(n)  (no new elements)" },
+      { "dt": "Real elements", "dd": "resize(n)  (changes size)" },
+      { "dt": "Build in place", "dd": "emplace_back(args...)" },
+      { "dt": "Raw pointer", "dd": "v.data()  (contiguous)" },
+      { "dt": "Empty-vector trap", "dd": "size() - 1 wraps around" }
+    ],
+    "tags": ["C++ Vector","std::vector","size vs capacity","reserve vs resize","push_back","emplace_back","vector erase","swap and pop","2D Vector","vector of vectors","vector move","shrink_to_fit","data()","size() unsigned trap","Vector Interview Questions"]
+  }
+}

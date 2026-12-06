@@ -1,0 +1,941 @@
+{
+  "meta": {
+    "title": "C++ Lambda Functions: Syntax, Captures, mutable, Generic Lambdas and Pitfalls | Ashi Coder",
+    "description": "A practical guide to C++ lambda expressions: the [capture](parameters) { body } syntax, using lambdas with sort, count_if and transform, capture by value, by reference and by init-capture, mutable lambdas, dangling captures, lambdas as objects, std::function versus auto, generic and constexpr lambdas, recursive lambdas, and the exact compiler errors you will meet.",
+    "keywords": "c++ lambda, lambda function in c++, c++ lambda capture, capture by value vs reference, mutable lambda c++, c++ generic lambda auto, lambda vs std::function, c++ lambda dangling reference, c++ recursive lambda, c++ lambda sort comparator, init capture c++14, c++ lambda this capture, c++ lambda interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-lambda-functions/",
+    "ogTitle": "C++ Lambda Functions: Small Functions Written Right Where You Need Them | Ashi Coder",
+    "ogDescription": "Learn how C++ lambdas really work: captures, mutable, closure objects, std::function, generic lambdas, and the dangling-reference bugs that compile without a single warning.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-lambda-functions/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "18 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 4000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Lambda Functions" }
+  ],
+
+  "articleHeader": {
+    "badge": "λ C++ Lambda Functions",
+    "title": "C++ Lambda Functions — Small Functions Written Right Where You Need Them",
+    "subtitle": "A lambda is a nameless function you write in the middle of an expression, with the power to remember variables from the surrounding scope. This chapter explains the syntax, how captures really work, why a lambda is an object with its own type, how to use lambdas with the standard algorithms, and where they quietly go wrong: dangling captures, copies of state and a missing mutable."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "18 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-lambdas",
+      "title": "1. Why Lambdas Exist: Logic Next to Its Use",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Standard algorithms such as <code>std::sort</code>, <code>std::count_if</code> and <code>std::find_if</code> take a piece of behaviour as an argument: how to compare, which items count, what to look for. Before C++11 that behaviour had to be a named function or a small <code>struct</code> with an <code>operator()</code>, written somewhere else in the file. The reader had to jump away from the call to learn what it did. A <strong>lambda expression</strong> lets you write that behaviour <em>exactly where it is used</em>, as an expression with no name."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lambda_intro.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "struct Student {",
+            "    std::string name;",
+            "    int marks;",
+            "};",
+            "",
+            "int main() {",
+            "    std::vector<Student> v{{\"Anita\", 72}, {\"Rahul\", 91}, {\"Meera\", 85}};",
+            "",
+            "    // The comparison rule is written right where sort needs it.",
+            "    std::sort(v.begin(), v.end(), [](const Student& a, const Student& b) {",
+            "        return a.marks > b.marks;          // highest marks first",
+            "    });",
+            "",
+            "    for (const auto& s : v) {",
+            "        std::cout << s.name << ' ' << s.marks << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Rahul 91",
+            "Meera 85",
+            "Anita 72"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Everything between <code>[]</code> and the closing brace of the lambda is the comparison rule. Change the sort order and you change one line, in one place. Lambdas are not only for algorithms: they are used for callbacks, for event handlers, for tasks handed to threads, for local helper functions inside a long function, and for initialising a <code>const</code> variable with a multi-line computation. In the scope chapter you saw how names are looked up and how long objects live; lambdas combine both ideas, because a lambda can <strong>capture</strong> names from its surroundings and carry them along."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "syntax",
+      "title": "2. Syntax: Capture, Parameters, Body",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The full shape is <code>[captures](parameters) specifiers -&gt; return_type { body }</code>. Only the capture list <code>[]</code> and the body <code>{}</code> are always required. The parameter list <code>()</code> may be left out when it is empty, the return type is normally <strong>deduced</strong> from the <code>return</code> statements, and the specifiers (<code>mutable</code>, <code>constexpr</code>, <code>noexcept</code>) are optional. The expression produces a <em>closure object</em>, which you can store in a variable, usually declared with <code>auto</code>, and call like a function."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lambda_syntax.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    auto square = [](int x) { return x * x; };            // return type deduced: int",
+            "    auto add = [](int a, int b) -> int { return a + b; }; // return type written out",
+            "    auto hello = [] { std::cout << \"hello\\n\"; };          // no parameters: () may be dropped",
+            "",
+            "    std::cout << square(7) << ' ' << add(2, 3) << '\\n';",
+            "    hello();",
+            "",
+            "    // Defined and called in one expression (an immediately invoked lambda).",
+            "    std::cout << [](int x) { return x + 1; }(41) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "49 5",
+            "hello",
+            "42"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "[ ] capture list", "text": " — which variables of the surrounding function the body may use, and how (copy or reference). Empty means the lambda uses none." },
+            { "strong": "( ) parameters", "text": " — exactly like a normal function. Since C++14 a parameter can be auto, which makes the lambda generic." },
+            { "strong": "-> type", "text": " — optional. Write it when the body has several return statements of different types, or when you want to force a conversion." },
+            { "strong": "{ } body", "text": " — ordinary statements. A lambda body is a separate function: break and continue cannot jump out of it, as the break-and-continue chapter explained." }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A useful trick is the immediately invoked lambda: <code>const int limit = [&amp;] { ...several statements...; return result; }();</code>. It lets you initialise a <code>const</code> variable with logic that needs a few statements, without leaving a helper variable behind. Do not overdo it: if the body grows beyond about ten lines, give it a proper name as a function."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "algorithms",
+      "title": "3. Lambdas with the Standard Algorithms",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Most lambdas you write in real code are tiny and are passed straight to an algorithm. The program below uses four of the most common: counting items that satisfy a condition, transforming every element, accumulating a total in a captured variable, and finding the first match. Notice that the lambdas use <code>limit</code> and <code>sum</code> from the surrounding function, which is what the capture list makes possible."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lambda_algorithms.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> v{5, 12, 8, 21, 3, 14};",
+            "    int limit = 10;",
+            "",
+            "    auto big = std::count_if(v.begin(), v.end(), [limit](int x) { return x > limit; });",
+            "    std::cout << \"count > \" << limit << \": \" << big << '\\n';",
+            "",
+            "    std::vector<int> doubled(v.size());",
+            "    std::transform(v.begin(), v.end(), doubled.begin(), [](int x) { return x * 2; });",
+            "    std::cout << \"doubled:\";",
+            "    for (int d : doubled) std::cout << ' ' << d;",
+            "    std::cout << '\\n';",
+            "",
+            "    int sum = 0;",
+            "    std::for_each(v.begin(), v.end(), [&sum](int x) { sum += x; });",
+            "    std::cout << \"sum=\" << sum << '\\n';",
+            "",
+            "    auto it = std::find_if(v.begin(), v.end(), [](int x) { return x % 7 == 0; });",
+            "    if (it != v.end()) {",
+            "        std::cout << \"first multiple of 7: \" << *it << \" at index \" << (it - v.begin()) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "count > 10: 3",
+            "doubled: 10 24 16 42 6 28",
+            "sum=63",
+            "first multiple of 7: 21 at index 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three values pass the test <code>x &gt; 10</code>: 12, 21 and 14. The sum is 5 + 12 + 8 + 21 + 3 + 14 = 63, and the first multiple of 7 is 21, at index 3. A style note: a <code>for_each</code> that only accumulates is usually better written as <code>std::accumulate</code> or as a range-based <code>for</code>. It is used here to show a reference capture, not as the best tool for summing."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "captures",
+      "title": "4. Captures: By Value, By Reference, Init-Capture and mutable",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A lambda body can use a local variable of the enclosing function only if the variable is <strong>captured</strong>. Capturing <em>by value</em>, <code>[n]</code>, copies the variable into the lambda <strong>at the moment the lambda is created</strong>. Capturing <em>by reference</em>, <code>[&amp;n]</code>, makes the lambda refer to the original variable. A variable that is not captured cannot be used, and the compiler says so: <code>error: 'n' is not captured</code>. Global and <code>static</code> variables need no capture, because they are always visible."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lambda_captures.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <utility>",
+            "",
+            "int main() {",
+            "    int n = 10;",
+            "    auto byValue = [n] { return n; };      // copies n now",
+            "    auto byRef = [&n] { return n; };       // refers to the real n",
+            "    n = 20;",
+            "    std::cout << \"by value: \" << byValue() << '\\n';",
+            "    std::cout << \"by ref:   \" << byRef() << '\\n';",
+            "",
+            "    int count = 0;",
+            "    auto bump = [count]() mutable { return ++count; };   // mutable: may change ITS copy",
+            "    int a = bump();",
+            "    int b = bump();",
+            "    int c = bump();",
+            "    std::cout << \"mutable:  \" << a << ' ' << b << ' ' << c",
+            "              << \"  (original count=\" << count << \")\\n\";",
+            "",
+            "    auto twice = [total = n * 2] { return total; };      // init-capture (C++14)",
+            "    std::cout << \"init:     \" << twice() << '\\n';",
+            "",
+            "    auto up = std::make_unique<int>(7);",
+            "    auto owner = [p = std::move(up)] { return *p; };     // moves the unique_ptr in",
+            "    std::cout << \"moved:    \" << owner() << \" (source is null: \" << (up == nullptr) << \")\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "by value: 10",
+            "by ref:   20",
+            "mutable:  1 2 3  (original count=0)",
+            "init:     40",
+            "moved:    7 (source is null: 1)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first two lines are the heart of the chapter. After <code>n = 20</code>, the by-value lambda still returns 10, because it took a <em>snapshot</em>, while the by-reference lambda sees 20. The third line shows <code>mutable</code>: a by-value capture is <strong>read-only by default</strong>, since the lambda's call operator is <code>const</code>. Adding <code>mutable</code> lets the body change the lambda's own copy, and the original <code>count</code> stays 0. Without <code>mutable</code>, <code>++count</code> is an error: GCC says <code>increment of read-only variable 'count'</code>, Clang says <code>cannot assign to a variable captured by copy in a non-mutable lambda</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Capture list", "Meaning", "Watch out for"],
+          "rows": [
+            ["[]", "Captures nothing", "Converts to a plain function pointer, as section 6 shows."],
+            ["[x]", "x by copy, taken when the lambda is created", "A later change of x is not seen. The copy is read-only unless the lambda is mutable."],
+            ["[&x]", "x by reference", "Dangles if the lambda outlives x."],
+            ["[=]", "Every used local variable by copy", "Hides what is captured. In a member function it also captures this, a pointer, not the members."],
+            ["[&]", "Every used local variable by reference", "Convenient for lambdas that finish inside the current scope. Dangerous for anything that escapes."],
+            ["[&, x]  /  [=, &x]", "A default plus exceptions", "Be explicit when only one or two variables matter."],
+            ["[x = expr]  (C++14)", "A new name initialised by an expression", "Also the way to move an object into a lambda."],
+            ["[this]  /  [*this]", "The object pointer, or a copy of the object (*this needs C++17)", "[this] dangles if the object dies first; [*this] copies the whole object."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "lifetime",
+      "title": "5. State, Copies and the Dangling Capture",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A by-value capture gives a lambda <strong>its own private state</strong>, which makes a lambda a convenient little object. The function below returns a counter. Each call to <code>makeCounter</code> creates a separate lambda with a separate <code>count</code>, and copying a lambda copies its state."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lambda_state.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "auto makeCounter() {",
+            "    int count = 0;",
+            "    return [count]() mutable { return ++count; };   // count is COPIED into the lambda",
+            "}",
+            "",
+            "int main() {",
+            "    auto c1 = makeCounter();",
+            "    auto c2 = makeCounter();",
+            "",
+            "    int a = c1();",
+            "    int b = c1();",
+            "    int c = c1();",
+            "    int d = c2();",
+            "    std::cout << \"c1: \" << a << ' ' << b << ' ' << c << '\\n';",
+            "    std::cout << \"c2: \" << d << '\\n';",
+            "",
+            "    auto c3 = c1;            // copies the lambda AND its current state (3)",
+            "    int e = c3();",
+            "    int f = c1();",
+            "    std::cout << \"copy: \" << e << \", original: \" << f << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "c1: 1 2 3",
+            "c2: 1",
+            "copy: 4, original: 4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last line is the one to remember: after the copy, <code>c3</code> and <code>c1</code> both hold the state 3, and each advances to 4 <strong>independently</strong>. This is why handing a mutable lambda to an algorithm can surprise you. Algorithms take their function object <em>by value</em>, so the state changes happen in the algorithm's copy, not in your variable. If you need to see the result, capture a variable by reference instead, or use the return value of the algorithm when it gives the function object back (<code>std::for_each</code> does)."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The opposite mistake is capturing <em>by reference</em> something that dies before the lambda does. The scope chapter explained that a reference to a dead local is undefined behaviour. A lambda is just another way to hold such a reference:"
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (undefined behaviour)",
+          "label": "lambda_dangling.cpp",
+          "lines": [
+            "#include <functional>",
+            "",
+            "auto makeBad() {",
+            "    int level = 5;",
+            "    return [&] { return level; };       // level is destroyed when makeBad returns",
+            "}",
+            "",
+            "std::function<int()> makeBad2() {",
+            "    int level = 5;",
+            "    return [&level] { return level; };  // the same bug, hidden inside std::function",
+            "}",
+            "",
+            "auto makeGood() {",
+            "    int level = 5;",
+            "    return [level] { return level; };   // capture by value: the lambda owns a copy",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compilers do not reliably warn about the first two functions, and calling the returned lambda may even print 5, because the dead stack memory is often not overwritten at once. That is the worst kind of bug: it works until it does not. The same danger exists when a lambda with reference captures is handed to another thread, stored as a callback, or kept in a container after the function that created it has returned. <strong>The rule:</strong> a lambda that stays inside the current scope may capture by reference; a lambda that <em>escapes</em> (returned, stored, sent to another thread) must capture by value or by move."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "lambda-object",
+      "title": "6. A Lambda Is an Object: auto, Function Pointers and std::function",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every lambda expression has its own <strong>unique, unnamed class type</strong>, called the closure type. Two lambdas with identical text still have different types. That is why you normally store one with <code>auto</code>: you cannot write its type. Captured variables become data members of that class, so a lambda's size depends on what it captures. Two other ways of holding a callable are worth knowing: a plain <strong>function pointer</strong>, which only works for lambdas with an empty capture list, and <strong><code>std::function</code></strong>, a general wrapper that can hold any callable with a matching signature."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lambda_objects.cpp",
+          "lines": [
+            "#include <functional>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    int a = 1, b = 2;",
+            "    auto none = [] {};",
+            "    auto one = [a] { return a; };",
+            "    auto two = [a, b] { return a + b; };",
+            "    std::cout << sizeof(none) << ' ' << sizeof(one) << ' ' << sizeof(two) << '\\n';",
+            "",
+            "    int (*fp)(int) = [](int x) { return x * 2; };   // captureless: converts to a function pointer",
+            "    std::cout << \"fp(21) = \" << fp(21) << '\\n';",
+            "",
+            "    std::vector<std::function<int(int)>> ops;       // one type, three different lambdas",
+            "    int k = 3;",
+            "    ops.push_back([](int x) { return x + 1; });",
+            "    ops.push_back([](int x) { return x * 10; });",
+            "    ops.push_back([k](int x) { return x - k; });",
+            "    for (const auto& op : ops) {",
+            "        std::cout << op(5) << ' ';",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 4 8",
+            "fp(21) = 42",
+            "6 50 2 "
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The sizes <code>1 4 8</code> are what mainstream compilers print on a typical 64-bit system: an empty closure occupies one byte, and each captured <code>int</code> adds four. The standard does not fix these numbers, so never depend on them. The vector holds three lambdas of three different closure types, because <code>std::function&lt;int(int)&gt;</code> <em>erases</em> the type and keeps only the signature. The three results are 5 + 1 = 6, 5 x 10 = 50 and 5 - 3 = 2."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Way to hold a callable", "Accepts", "Cost and limits"],
+          "rows": [
+            ["auto f = lambda;", "Exactly that lambda, with its exact type", "No overhead; the call can be inlined. You cannot put different lambdas in one container."],
+            ["Template parameter: template<class F> void run(F f)", "Any callable", "No overhead, and the compiler sees the body. The function must be a template, usually in a header."],
+            ["Function pointer: int (*)(int)", "Only captureless lambdas and plain functions", "Cannot hold captured state. An error says: cannot convert the lambda to 'int (*)(int)'."],
+            ["std::function<int(int)>", "Any callable with that signature, captures included", "A call goes through an indirection, and a large closure may need a heap allocation. Right for callbacks and containers, a poor default for hot loops."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A good habit: <strong>declare a lambda variable with <code>auto</code>, and accept callables in your own functions as a template parameter</strong>. Use <code>std::function</code> only when you must store callables of different types behind one type, or must keep one in a class member whose type you cannot make a template."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "generic-recursive",
+      "title": "7. Generic, constexpr and Recursive Lambdas",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Since C++14 a lambda parameter can be declared <code>auto</code>. The lambda then behaves like a template: the closure gets a call operator that is instantiated for each argument type you use. Since C++17 a lambda is <code>constexpr</code> automatically whenever its body allows it, so it can be used in constant expressions. And a lambda that must call itself needs one of two tricks, because inside its own body the variable that holds it is not yet fully declared."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (C++17)",
+          "label": "lambda_generic.cpp",
+          "lines": [
+            "#include <functional>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    // Generic lambda: one body, many types.",
+            "    auto add = [](auto a, auto b) { return a + b; };",
+            "    std::cout << add(2, 3) << ' ' << add(1.5, 2.25) << ' '",
+            "              << add(std::string(\"ab\"), std::string(\"cd\")) << '\\n';",
+            "",
+            "    // constexpr lambda: usable at compile time.",
+            "    constexpr auto sq = [](int x) { return x * x; };",
+            "    static_assert(sq(5) == 25, \"evaluated by the compiler\");",
+            "    int arr[sq(3)]{};",
+            "    std::cout << sizeof(arr) / sizeof(arr[0]) << '\\n';",
+            "",
+            "    // Recursive lambda, trick 1: pass the lambda to itself.",
+            "    auto fact = [](auto self, int n) -> long long {",
+            "        return n <= 1 ? 1 : n * self(self, n - 1);",
+            "    };",
+            "    std::cout << fact(fact, 10) << '\\n';",
+            "",
+            "    // Recursive lambda, trick 2: go through a std::function captured by reference.",
+            "    std::function<int(int)> fib = [&fib](int n) { return n < 2 ? n : fib(n - 1) + fib(n - 2); };",
+            "    std::cout << fib(10) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5 3.75 abcd",
+            "9",
+            "3628800",
+            "55"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>add</code> is instantiated three times, for <code>int</code>, <code>double</code> and <code>std::string</code>. The array <code>arr</code> has <code>sq(3)</code> = 9 elements, which proves that the lambda ran at compile time. In the first recursive version the lambda receives itself as the parameter <code>self</code>; the explicit <code>-&gt; long long</code> is needed, because the compiler cannot deduce the return type of a function that calls itself. In the second version <code>fib</code> is captured by reference, which is safe here because the lambda never outlives <code>fib</code>. The recursion chapter's warnings apply to both: watch the depth and the number of calls. In C++23, <em>deducing this</em> lets a lambda call itself directly, where your compiler supports it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "8. Traps: How Lambdas Go Wrong",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Dangling reference capture", "text": " — [&] or [&x] in a lambda that is returned, stored or run on another thread. The captured local is gone when the lambda runs. Capture by value or by move instead." },
+            { "strong": "Forgetting that by-value is a snapshot", "text": " — [n] copies n when the lambda is created, so a later n = 20 is invisible to it. If you need the current value on every call, capture by reference (and watch the lifetime)." },
+            { "strong": "Modifying a by-value capture", "text": " — without mutable the call operator is const. GCC: increment of read-only variable 'count'. Add mutable for a private counter, or capture by reference to change the original." },
+            { "strong": "mutable lambda copied by an algorithm", "text": " — algorithms take the function object by value, so state changes stay in the copy. Capture a variable by reference or use the returned object." },
+            { "strong": "[=] and this", "text": " — inside a member function, [=] does not copy the members. It captures the this pointer, so the lambda reads the live object and dangles if the object dies. C++20 deprecates the implicit this capture through [=] (GCC warns with -Wdeprecated); write [=, this] or [*this] on purpose." },
+            { "strong": "Inconsistent return types", "text": " — a lambda with return 1; in one branch and return 2.0; in another cannot deduce one type: error: inconsistent types 'int' and 'double' deduced for lambda return type. Write -> double." },
+            { "strong": "Capturing a variable that is not needed", "text": " — a captured but unused variable still costs space and can keep an object alive. Clang reports it with -Wunused-lambda-capture." },
+            { "strong": "Using an uncaptured local", "text": " — error: 'n' is not captured. Add it to the capture list, or pass it as a parameter." },
+            { "strong": "Capturing a global or static", "text": " — they are visible without capture and cannot be listed in it; the compiler rejects the attempt. The lambda sees the live value on every call." },
+            { "strong": "Parameter named like a capture", "text": " — [x](int x) {...} is an error, since the two names clash. Rename one." },
+            { "strong": "Structured bindings", "text": " — capturing a name introduced by auto [a, b] = ...; is ill-formed in C++17 and allowed from C++20. Older compilers reject it; copy into a plain variable first or use an init-capture." },
+            { "strong": "Capturing a loop variable by reference and keeping the lambda", "text": " — the variable changes (or dies) after the iteration. Capture by value when storing callbacks in a loop." },
+            { "strong": "std::function everywhere", "text": " — it hides the closure type, adds an indirect call and may allocate. Use auto or a template parameter unless you need type erasure." },
+            { "strong": "A lambda that is too long", "text": " — a 40-line lambda inside a call argument is hard to read and to debug. Give it a name, or make it a function." },
+            { "strong": "break and continue", "text": " — cannot cross the lambda boundary. Inside a lambda, return is your only early exit, and in a for_each lambda it acts like continue." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "choice-versions",
+      "title": "9. Lambda, Function or Functor? And What Each Standard Added",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Need", "Best tool", "Why"],
+          "rows": [
+            ["A one-off rule passed to an algorithm", "Lambda", "The behaviour sits at the call, with access to local variables through captures."],
+            ["Logic used in many places or in several files", "Named function", "A name, a declaration in a header, and a place to document and test it."],
+            ["Callable with its own named state and several member functions", "Class with operator()", "More than a lambda can express; keeps data and behaviour together."],
+            ["A callable stored in a container or a class member, of mixed types", "std::function", "Type erasure: one type for any callable with the signature."],
+            ["Callbacks that outlive the function that creates them", "Lambda capturing by value or by move", "The lambda owns its data, so nothing dangles."],
+            ["A recursive helper inside a function", "A local named function object, or a lambda with the self trick", "Lambdas cannot name themselves; keep the recursion depth in mind."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Lambda expressions, [=], [&], mutable", "C++11", "Return type is deduced; older compilers only allowed deduction for a single return statement."],
+            ["Generic lambdas: (auto x)", "C++14", "Behave like templates, instantiated per argument type."],
+            ["Init-capture: [y = expr]", "C++14", "Moves objects into a lambda and creates names that exist only inside it."],
+            ["Default arguments in lambda parameters", "C++14", "Allowed in the parameter list of a lambda."],
+            ["constexpr lambdas", "C++17", "Implicitly constexpr when the body allows it."],
+            ["[*this] capture", "C++17", "Copies the whole object into the lambda; safe if the object may die first."],
+            ["Template parameter list: []<typename T>(T x)", "C++20", "Gives a generic lambda an explicit type name."],
+            ["Capturing structured bindings; lambdas in unevaluated contexts; pack capture", "C++20", "Compiler support varies; check your toolchain."],
+            ["Implicit capture of this through [=] deprecated", "C++20", "Write [=, this] or [*this] to say what you mean."],
+            ["Deducing this in lambdas, static operator()", "C++23", "Direct self-recursion and slightly smaller captureless lambdas. Support is recent."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "10. Under the Hood: A Lambda Is a Class the Compiler Writes for You",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When the compiler meets a lambda expression, it generates an unnamed class. The captured variables become its data members, the body becomes its <code>operator()</code>, and that operator is <code>const</code> unless the lambda is <code>mutable</code>. The expression itself creates an object of that class. Nothing about lambdas is magic: you could have written the same thing by hand, as the program below shows."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lambda_vs_functor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "// What the compiler generates for [n](int x) { return x + n; }, in spirit:",
+            "struct AddN {",
+            "    int n;                                     // the captured variable",
+            "    int operator()(int x) const { return x + n; }   // const, because not mutable",
+            "};",
+            "",
+            "int main() {",
+            "    int n = 5;",
+            "    auto lam = [n](int x) { return x + n; };",
+            "    AddN fn{n};",
+            "",
+            "    std::cout << lam(10) << ' ' << fn(10) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "15 15"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Several facts follow. A call to a lambda is an ordinary call of a member function whose type is known at compile time, so the optimiser can <strong>inline</strong> it and a <code>std::sort</code> with a lambda comparator is typically as fast as hand-written code. A captureless lambda has no data members, which is why it can be converted to a function pointer and why its size is 1 byte. A by-reference capture is stored as a reference or pointer to the original, which is precisely why it can dangle. And <code>std::function</code> is a separate wrapper on top of this: it stores a copy of the closure, on the heap if it is too big for its small internal buffer, and calls it through an indirection the optimiser can rarely see through."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "11. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom (GCC wording)", "Typical cause", "Fix"],
+          "rows": [
+            ["error: 'n' is not captured", "The body uses a local variable that is not in the capture list", "Add it to the list ([n] or [&n]), or pass it as a parameter."],
+            ["error: increment of read-only variable 'count'  (Clang: cannot assign to a variable captured by copy in a non-mutable lambda)", "A by-value capture modified without mutable", "Add mutable, or capture by reference if the original must change."],
+            ["error: inconsistent types 'int' and 'double' deduced for lambda return type", "Return statements of different types", "Add an explicit return type: -> double."],
+            ["error: cannot convert 'main()::<lambda(int)>' to 'int (*)(int)' in initialization", "A capturing lambda assigned to a function pointer", "Remove the capture, or use std::function or a template parameter."],
+            ["error: use of 'fact' before deduction of 'auto'", "A lambda that names itself inside its own body", "Pass the lambda to itself, or use std::function (C++23: deducing this)."],
+            ["error: lambda parameter 'x' previously declared as a capture", "A parameter with the same name as a capture", "Rename the parameter or the capture."],
+            ["warning: implicit capture of 'this' via '[=]' is deprecated in C++20 [-Wdeprecated]", "[=] used inside a member function that uses members", "Write [=, this] or [*this]."],
+            ["error: no match for call to '(main()::<lambda()>) (int)'", "The lambda is called with arguments it does not take", "Fix the parameter list or the call."],
+            ["Crash or garbage when a stored lambda runs later", "A dangling reference capture", "Capture by value or by move; run AddressSanitizer."],
+            ["A counter lambda 'does not count' inside an algorithm", "The algorithm copied a mutable lambda", "Capture a variable by reference, or use the object that the algorithm returns."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning and error wording differs between GCC, Clang and MSVC and between versions, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code> and <code>-std=c++17</code> or later, and test with <code>-fsanitize=address,undefined</code>. The dangling-capture bug in particular often produces no compile-time warning at all, so a sanitizer run is your safety net."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "12. Try It Yourself: Filter, Rank and Total an Order List",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This small pipeline uses three lambdas, each in the role where lambdas shine. The first removes unpaid orders with the erase-remove idiom. The second sorts by amount, highest first, and breaks ties alphabetically by city. The third captures a search term by reference while accumulating a total. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "orders_pipeline.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <numeric>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "struct Order {",
+            "    std::string city;",
+            "    int amount;",
+            "    bool paid;",
+            "};",
+            "",
+            "int main() {",
+            "    std::vector<Order> orders{",
+            "        {\"Patna\", 1200, true}, {\"Ranchi\", 800, false}, {\"Gaya\", 1200, true},",
+            "        {\"Patna\", 450, true},  {\"Ranchi\", 3000, true}, {\"Gaya\", 99, false}",
+            "    };",
+            "",
+            "    // 1) Drop unpaid orders (erase-remove idiom).",
+            "    orders.erase(std::remove_if(orders.begin(), orders.end(),",
+            "                                [](const Order& o) { return !o.paid; }),",
+            "                 orders.end());",
+            "",
+            "    // 2) Highest amount first; equal amounts ordered by city.",
+            "    std::sort(orders.begin(), orders.end(), [](const Order& a, const Order& b) {",
+            "        if (a.amount != b.amount) return a.amount > b.amount;",
+            "        return a.city < b.city;",
+            "    });",
+            "",
+            "    for (const auto& o : orders) {",
+            "        std::cout << o.city << ' ' << o.amount << '\\n';",
+            "    }",
+            "",
+            "    // 3) Total for one city; the search term is captured by reference.",
+            "    std::string target = \"Patna\";",
+            "    int total = std::accumulate(orders.begin(), orders.end(), 0,",
+            "        [&target](int acc, const Order& o) { return o.city == target ? acc + o.amount : acc; });",
+            "    std::cout << target << \" total = \" << total << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Ranchi 3000",
+            "Gaya 1200",
+            "Patna 1200",
+            "Patna 450",
+            "Patna total = 1650"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Walk through it. After the first lambda, four paid orders remain: Patna 1200, Gaya 1200, Patna 450 and Ranchi 3000. Sorting puts 3000 first. The two orders of 1200 tie on amount, so the second part of the comparator decides, and Gaya comes before Patna alphabetically. The total for Patna is 1200 + 450 = 1650. Notice that the comparator is a <em>strict</em> ordering: it uses <code>&gt;</code> and <code>&lt;</code>, never <code>&gt;=</code>. A comparator that returns true for equal elements breaks the contract of <code>std::sort</code> and can crash it. For a challenge, change the total to be computed for every city in one pass using a <code>std::map&lt;std::string, int&gt;</code> and a <code>for_each</code> lambda that captures the map by reference."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <algorithm>\n#include <iostream>\n#include <numeric>\n#include <string>\n#include <vector>\n\nstruct Order {\n    std::string city;\n    int amount;\n    bool paid;\n};\n\nint main() {\n    std::vector<Order> orders{\n        {\"Patna\", 1200, true}, {\"Ranchi\", 800, false}, {\"Gaya\", 1200, true},\n        {\"Patna\", 450, true},  {\"Ranchi\", 3000, true}, {\"Gaya\", 99, false}\n    };\n\n    // 1) Drop unpaid orders (erase-remove idiom).\n    orders.erase(std::remove_if(orders.begin(), orders.end(),\n                                [](const Order& o) { return !o.paid; }),\n                 orders.end());\n\n    // 2) Highest amount first; equal amounts ordered by city.\n    std::sort(orders.begin(), orders.end(), [](const Order& a, const Order& b) {\n        if (a.amount != b.amount) return a.amount > b.amount;\n        return a.city < b.city;\n    });\n\n    for (const auto& o : orders) {\n        std::cout << o.city << ' ' << o.amount << '\\n';\n    }\n\n    // 3) Total for one city; the search term is captured by reference.\n    std::string target = \"Patna\";\n    int total = std::accumulate(orders.begin(), orders.end(), 0,\n        [&target](int acc, const Order& o) { return o.city == target ? acc + o.amount : acc; });\n    std::cout << target << \" total = \" << total << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "13. Habits That Keep Lambdas Safe and Readable",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "🎯", "title": "Capture Only What You Use", "text": "List the variables explicitly: [limit, &sum]. A reader then sees at once what the lambda depends on, and the compiler catches a missing one." },
+            { "icon": "🚀", "title": "Escaping Lambdas Capture by Value", "text": "If a lambda is returned, stored, or run later or on another thread, use [x] or [p = std::move(p)]. Reference captures are for lambdas that finish inside the scope." },
+            { "icon": "📸", "title": "Remember the Snapshot", "text": "A by-value capture is taken when the lambda is created. If the value must stay current, capture by reference and prove the lifetime." },
+            { "icon": "🏷️", "title": "Declare with auto", "text": "Store a lambda with auto, and accept callables in your own functions as a template parameter. Use std::function only for type erasure." },
+            { "icon": "📏", "title": "Keep Them Short", "text": "A lambda of one to ten lines is easy to read at the call. When it grows, give it a name and move it out." },
+            { "icon": "🔄", "title": "Mind Copies of Stateful Lambdas", "text": "Algorithms copy their function objects. If you need to see state afterwards, capture a variable by reference or use the returned object." },
+            { "icon": "🧭", "title": "Be Explicit About this", "text": "Inside classes write [this] or [*this] on purpose. Avoid [=] there, since it hides that a pointer is captured." },
+            { "icon": "📐", "title": "Strict Comparators Only", "text": "A sort comparator must return false for equal elements. Use < or >, never <= or >=, and keep it consistent." },
+            { "icon": "🧪", "title": "Test with Sanitizers", "text": "Build with -Wall -Wextra and run tests with -fsanitize=address,undefined to turn dangling captures into readable reports." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Lambda questions are now standard in C++ interviews at Indian product companies and in more advanced college vivas, because lambdas appear in almost every modern codebase. Interviewers ask for the syntax, but what separates answers is understanding of <em>captures and lifetime</em>: what is copied, when, and what happens when the lambda outlives its surroundings. The questions below target that."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a lambda expression, and what is its syntax?",
+              "a": "A lambda expression creates an unnamed function object (a closure) at the point where it is written. Its form is [captures](parameters) specifiers -> return_type { body }. Only the capture list and the body are mandatory; the return type is normally deduced. It is mainly used to pass small pieces of behaviour to algorithms, callbacks and threads.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between capturing by value and by reference?",
+              "a": "[x] copies x into the lambda when the lambda is created, so the lambda has its own value and does not see later changes. [&x] stores a reference to the original, so the lambda sees and can change the live variable, but it dangles if the lambda outlives x. Use by-value for lambdas that escape their scope and by-reference for lambdas that are used immediately.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What does mutable do in a lambda?",
+              "a": "The call operator of a lambda is const by default, so by-value captures cannot be modified. Declaring the lambda mutable removes that const and lets the body modify the lambda's own copies. The original variables are not affected, and the changed state persists between calls on the same closure object.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What is the type of a lambda, and why do we write auto?",
+              "a": "Each lambda expression has a unique, compiler-generated closure type that has no name you can write. Even two lambdas with identical code have different types. That is why variables are declared with auto, or the lambda is passed to a template parameter or wrapped in std::function, which erases the exact type.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the difference between a lambda and std::function?",
+              "a": "A lambda is a concrete closure type whose call the compiler can inline. std::function is a wrapper that can hold any callable with a given signature, using type erasure, so different lambdas can live in the same container. The price is an indirect call and possibly a heap allocation for large closures. Prefer auto or templates, and use std::function when you need to store mixed callables.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What does [=] capture inside a member function?",
+              "a": "It captures the used local variables by copy, but members are not copied: using a member inside the lambda captures the this pointer, so the lambda accesses the live object. If the object is destroyed first, the lambda dangles. C++20 deprecates the implicit capture of this through [=]; write [=, this], or [*this] (C++17) to copy the whole object.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What is a generic lambda?",
+              "a": "A lambda with one or more auto parameters (C++14), for example [](auto a, auto b) { return a + b; }. The closure's call operator becomes a template and is instantiated for each combination of argument types used. C++20 adds an explicit form with a template parameter list, [](T x), for cases where you need the type name.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. How can a lambda call itself?",
+              "a": "It cannot name itself inside its own body, because the variable is not yet fully declared. Options are: pass the lambda to itself as a generic auto parameter and call self(self, ...) with an explicit return type; store it in a std::function and capture that by reference; or, in C++23, use deducing this. For anything non-trivial a named function is simpler.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. Can a lambda be converted to a function pointer?",
+              "a": "Only a lambda with an empty capture list can, because a capturing lambda needs somewhere to store the captured data and a plain function pointer has none. The conversion is implicit, as in int (*fp)(int) = [](int x) { return x * 2; };. For capturing lambdas use std::function, a template parameter, or pass the state through a separate parameter.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? auto f = [](int x) { return x * 2; }; std::cout << f(4) << f(5);",
+              "a": "It prints 810. The lambda doubles its argument, so f(4) is 8 and f(5) is 10, written one after the other without a separator.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What are the outputs? int n = 1; auto byVal = [n] { return n; }; auto byRef = [&n] { return n; }; n = 2; std::cout << byVal() << byRef();",
+              "a": "It prints 12. byVal copied n when it was created, so it still returns 1. byRef refers to the live variable, so it returns the current value 2.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Why does auto inc = [c = 0] { ++c; }; not compile, and what are two fixes?",
+              "a": "The captured copy c is read-only, because the call operator of a non-mutable lambda is const. GCC reports increment of read-only variable 'c'. Fix 1: add mutable, as in [c = 0]() mutable { return ++c; }, so the lambda keeps and changes its own counter. Fix 2: capture a variable declared outside by reference, [&c], when the original must change. The two fixes mean different things: the first gives the lambda private state, the second changes shared state.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. A lambda g = [x = 5]() mutable { return ++x; } is called three times and each result is stored in order. What are the three values, and what is x if the lambda is then copied and called once more?",
+              "a": "The three results are 6, 7 and 8, because the lambda's own copy of x starts at 5 and is incremented on every call. A copy of g made after that holds the state 8 and returns 9 when called, while the original g would also return 9 on its next call: both copies advance independently.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Write a lambda that counts the strings in a std::vector<std::string> that are longer than a limit held in a local variable.",
+              "a": "int limit = 4; auto n = std::count_if(words.begin(), words.end(), [limit](const std::string& s) { return s.size() > static_cast<std::size_t>(limit); }); The limit is captured by value because the lambda finishes inside the scope and the value is not meant to change. The cast avoids a signed/unsigned comparison warning; making limit a std::size_t removes the need for it. Taking the string by const reference avoids copying every element.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Why is this wrong, and how do you fix it? std::function<int()> make() { int x = 7; return [&x] { return x; }; }",
+              "a": "The lambda captures x by reference, and x is destroyed when make returns, so calling the returned function reads a dead variable, which is undefined behaviour. It may seem to return 7 for a while. Capture by value instead: return [x] { return x; };. The lambda then owns a copy of x and can safely outlive the function. AddressSanitizer can detect the original bug at run time.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Write a function that takes any callable and a vector<int> and returns the vector of results of applying the callable to each element. Compare a template parameter with a std::function parameter.",
+              "a": "template <class F> std::vector<int> apply(const std::vector<int>& v, F f) { std::vector<int> r; r.reserve(v.size()); for (int x : v) r.push_back(f(x)); return r; } Called as apply(v, [](int x) { return x * x; }). With a template parameter the compiler knows the exact closure type and can inline the call; there is no allocation and no indirection, but the function must be defined in a header. A std::function<int(int)> parameter gives one non-template signature that can be compiled separately, at the cost of an indirect call and a possible allocation for large closures. For algorithm-style helpers the template is normally the better choice.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A lambda is a function written where it is used, and underneath it is an ordinary object: a small class the compiler writes, with captured variables as members and the body as a call operator. Two decisions define every lambda. <strong>What does it capture?</strong> By value gives it a private snapshot, by reference gives it the live variable and a lifetime obligation. <strong>Where does it go?</strong> A lambda that stays inside the scope can be generous with references; one that escapes must own what it needs. Add the rules about mutable, copies of state and the unique closure type, and most lambda bugs explain themselves. When a lambda misbehaves, ask: what does each captured name hold and when was it taken, does the lambda outlive anything it refers to, and was it copied somewhere along the way?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Syntax", "✅ [captures](parameters) -> type { body }; only [] and {} are required"],
+            ["Capture by value", "✅ Snapshot at creation; read-only unless mutable; the lambda owns the copy"],
+            ["Capture by reference", "✅ Sees the live variable; dangles if the lambda outlives it"],
+            ["Init-capture", "✅ [y = expr] creates a new name and is the way to move objects in (C++14)"],
+            ["Closure type", "✅ Unique unnamed class per lambda; store with auto, pass as a template, wrap in std::function only for type erasure"],
+            ["Generic and constexpr", "✅ auto parameters (C++14); implicit constexpr when possible (C++17)"],
+            ["Recursion", "✅ Pass the lambda to itself or use std::function; C++23 deducing this"],
+            ["Typical bugs", "✅ Dangling reference capture, modifying a const copy, copied mutable state, [=] capturing this, inconsistent return types"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Take <code>lambda_dangling.cpp</code> from section 5, call the returned lambda from <code>main</code> and run it with <code>-fsanitize=address</code> to see what a dangling capture looks like. Rewrite the <code>makeCounter</code> example to share one counter between two lambdas by capturing a variable by reference, and compare the output. Then change the order-pipeline comparator to use <code>&gt;=</code> and see why that breaks the contract of <code>std::sort</code>. In the next chapter we move on to arrays, the data that lambdas and algorithms spend most of their time working on."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is a lambda function in C++?",
+        "a": "A lambda is an unnamed function object that you define inline with the syntax [captures](parameters) { body }. It can use variables of the surrounding function through its capture list, and it is most often passed to algorithms such as std::sort or std::find_if, or used as a callback. The compiler turns every lambda into a small class with an operator(), so it is as fast as a hand-written function object."
+      },
+      {
+        "q": "What is the difference between [=] and [&] in a lambda?",
+        "a": "[=] captures every local variable the lambda uses by copy, and [&] captures them all by reference. Copies are safe if the lambda outlives the function but do not see later changes; references see the live values but dangle once the variables are gone. Listing the captures explicitly, such as [limit, &sum], makes the intent clear and is usually the better style."
+      },
+      {
+        "q": "Why can't I modify a captured variable inside a lambda?",
+        "a": "A variable captured by value is stored as a copy inside the lambda, and the call operator is const unless you write mutable, so changing the copy is an error. Add mutable if the lambda should keep and change its own private copy. If you want to change the original variable, capture it by reference instead."
+      },
+      {
+        "q": "Can a lambda return a value, and how is the return type decided?",
+        "a": "Yes. The return type is deduced from the return statements, so [](int x) { return x * 2; } returns int. If several return statements have different types, for example int and double, you must write the type with -> double, otherwise the compiler reports inconsistent deduced types. Without a return statement the lambda returns void."
+      },
+      {
+        "q": "Should I store a lambda in auto or in std::function?",
+        "a": "Use auto by default: it keeps the exact closure type, has no overhead and lets the compiler inline the call. Use std::function when you need to store different callables behind one type, for example callbacks in a container or a class member, accepting an indirect call and a possible heap allocation. For your own functions that take callables, a template parameter is usually better than a std::function parameter."
+      },
+      {
+        "q": "Is it safe to return a lambda from a function?",
+        "a": "Yes, as long as it does not refer to anything that dies when the function returns. A lambda that captures local variables by reference becomes dangerous the moment the function ends. Capture by value, or by move with an init-capture such as [p = std::move(p)], so that the lambda owns everything it needs. The return type of the function can simply be auto."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Scope", "path": "/cpp/cpp-scope/" },
+    "next": { "label": "Next: C++ OOPs →", "path": "/cpp/cpp-oops/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Syntax", "dd": "[captures](params) -> type { body }" },
+      { "dt": "Capture by value", "dd": "[x]: snapshot, read-only unless mutable" },
+      { "dt": "Capture by reference", "dd": "[&x]: live variable, may dangle" },
+      { "dt": "Move into a lambda", "dd": "[p = std::move(p)] (C++14)" },
+      { "dt": "Generic lambda", "dd": "[](auto a, auto b) { return a + b; }" },
+      { "dt": "Type", "dd": "Unique closure class; store with auto" },
+      { "dt": "To function pointer", "dd": "Only with an empty capture list" },
+      { "dt": "Escaping lambda", "dd": "Capture by value or by move, never [&]" }
+    ],
+    "tags": ["C++ Lambda","Lambda Expression","Capture by Value","Capture by Reference","mutable Lambda","Init-Capture","Generic Lambda","std::function","Closure Type","Recursive Lambda","constexpr Lambda","Dangling Capture","this Capture","Lambda with sort","Lambda Interview Questions"]
+  }
+}

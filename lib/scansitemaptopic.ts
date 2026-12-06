@@ -65,28 +65,49 @@ import c_c_variables from '../data/c/c-variables.json';
 import c_c_void_pointer from '../data/c/c-void-pointer.json';
 import c_c_while_loop from '../data/c/c-while-loop.json';
 import c_c_wild_pointer from '../data/c/c-wild-pointer.json';
+import cpp_cpp_abstraction from '../data/cpp/cpp-abstraction.json';
 import cpp_cpp_arrays from '../data/cpp/cpp-arrays.json';
 import cpp_cpp_booleans from '../data/cpp/cpp-booleans.json';
 import cpp_cpp_break_continue from '../data/cpp/cpp-break-continue.json';
+import cpp_cpp_classes_objects from '../data/cpp/cpp-classes-objects.json';
 import cpp_cpp_comments from '../data/cpp/cpp-comments.json';
+import cpp_cpp_constructors from '../data/cpp/cpp-constructors.json';
 import cpp_cpp_data_types from '../data/cpp/cpp-data-types.json';
+import cpp_cpp_destructors from '../data/cpp/cpp-destructors.json';
 import cpp_cpp_do_while_loop from '../data/cpp/cpp-do-while-loop.json';
+import cpp_cpp_encapsulation from '../data/cpp/cpp-encapsulation.json';
 import cpp_cpp_for_loop from '../data/cpp/cpp-for-loop.json';
+import cpp_cpp_friend_function from '../data/cpp/cpp-friend-function.json';
+import cpp_cpp_function_overloading from '../data/cpp/cpp-function-overloading.json';
+import cpp_cpp_function_parameters from '../data/cpp/cpp-function-parameters.json';
+import cpp_cpp_functions from '../data/cpp/cpp-functions.json';
 import cpp_cpp_goto_statement from '../data/cpp/cpp-goto-statement.json';
 import cpp_cpp_home from '../data/cpp/cpp-home.json';
 import cpp_cpp_if_else from '../data/cpp/cpp-if-else.json';
+import cpp_cpp_inheritance from '../data/cpp/cpp-inheritance.json';
+import cpp_cpp_inline_functions from '../data/cpp/cpp-inline-functions.json';
 import cpp_cpp_installation from '../data/cpp/cpp-installation.json';
 import cpp_cpp_intro from '../data/cpp/cpp-intro.json';
+import cpp_cpp_lambda_functions from '../data/cpp/cpp-lambda-functions.json';
 import cpp_cpp_memory_management from '../data/cpp/cpp-memory-management.json';
+import cpp_cpp_method_overriding from '../data/cpp/cpp-method-overriding.json';
+import cpp_cpp_oops from '../data/cpp/cpp-oops.json';
 import cpp_cpp_operators from '../data/cpp/cpp-operators.json';
 import cpp_cpp_pointers from '../data/cpp/cpp-pointers.json';
+import cpp_cpp_polymorphism from '../data/cpp/cpp-polymorphism.json';
+import cpp_cpp_recursion from '../data/cpp/cpp-recursion.json';
 import cpp_cpp_references from '../data/cpp/cpp-references.json';
+import cpp_cpp_scope from '../data/cpp/cpp-scope.json';
+import cpp_cpp_stl from '../data/cpp/cpp-stl.json';
 import cpp_cpp_strings from '../data/cpp/cpp-strings.json';
 import cpp_cpp_switch from '../data/cpp/cpp-switch.json';
 import cpp_cpp_syntax from '../data/cpp/cpp-syntax.json';
+import cpp_cpp_this_pointer from '../data/cpp/cpp-this-pointer.json';
 import cpp_cpp_type_casting from '../data/cpp/cpp-type-casting.json';
 import cpp_cpp_user_input from '../data/cpp/cpp-user-input.json';
 import cpp_cpp_variables from '../data/cpp/cpp-variables.json';
+import cpp_cpp_vector from '../data/cpp/cpp-vector.json';
+import cpp_cpp_virtual_functions from '../data/cpp/cpp-virtual-functions.json';
 import cpp_cpp_while_loop from '../data/cpp/cpp-while-loop.json';
 import css_css_home from '../data/css/css-home.json';
 import django_django_home from '../data/django/django-home.json';
@@ -298,28 +319,49 @@ export const allTopicData: Record<string, any> = {
   "c/c-void-pointer": c_c_void_pointer,
   "c/c-while-loop": c_c_while_loop,
   "c/c-wild-pointer": c_c_wild_pointer,
+  "cpp/cpp-abstraction": cpp_cpp_abstraction,
   "cpp/cpp-arrays": cpp_cpp_arrays,
   "cpp/cpp-booleans": cpp_cpp_booleans,
   "cpp/cpp-break-continue": cpp_cpp_break_continue,
+  "cpp/cpp-classes-objects": cpp_cpp_classes_objects,
   "cpp/cpp-comments": cpp_cpp_comments,
+  "cpp/cpp-constructors": cpp_cpp_constructors,
   "cpp/cpp-data-types": cpp_cpp_data_types,
+  "cpp/cpp-destructors": cpp_cpp_destructors,
   "cpp/cpp-do-while-loop": cpp_cpp_do_while_loop,
+  "cpp/cpp-encapsulation": cpp_cpp_encapsulation,
   "cpp/cpp-for-loop": cpp_cpp_for_loop,
+  "cpp/cpp-friend-function": cpp_cpp_friend_function,
+  "cpp/cpp-function-overloading": cpp_cpp_function_overloading,
+  "cpp/cpp-function-parameters": cpp_cpp_function_parameters,
+  "cpp/cpp-functions": cpp_cpp_functions,
   "cpp/cpp-goto-statement": cpp_cpp_goto_statement,
   "cpp/cpp-home": cpp_cpp_home,
   "cpp/cpp-if-else": cpp_cpp_if_else,
+  "cpp/cpp-inheritance": cpp_cpp_inheritance,
+  "cpp/cpp-inline-functions": cpp_cpp_inline_functions,
   "cpp/cpp-installation": cpp_cpp_installation,
   "cpp/cpp-intro": cpp_cpp_intro,
+  "cpp/cpp-lambda-functions": cpp_cpp_lambda_functions,
   "cpp/cpp-memory-management": cpp_cpp_memory_management,
+  "cpp/cpp-method-overriding": cpp_cpp_method_overriding,
+  "cpp/cpp-oops": cpp_cpp_oops,
   "cpp/cpp-operators": cpp_cpp_operators,
   "cpp/cpp-pointers": cpp_cpp_pointers,
+  "cpp/cpp-polymorphism": cpp_cpp_polymorphism,
+  "cpp/cpp-recursion": cpp_cpp_recursion,
   "cpp/cpp-references": cpp_cpp_references,
+  "cpp/cpp-scope": cpp_cpp_scope,
+  "cpp/cpp-stl": cpp_cpp_stl,
   "cpp/cpp-strings": cpp_cpp_strings,
   "cpp/cpp-switch": cpp_cpp_switch,
   "cpp/cpp-syntax": cpp_cpp_syntax,
+  "cpp/cpp-this-pointer": cpp_cpp_this_pointer,
   "cpp/cpp-type-casting": cpp_cpp_type_casting,
   "cpp/cpp-user-input": cpp_cpp_user_input,
   "cpp/cpp-variables": cpp_cpp_variables,
+  "cpp/cpp-vector": cpp_cpp_vector,
+  "cpp/cpp-virtual-functions": cpp_cpp_virtual_functions,
   "cpp/cpp-while-loop": cpp_cpp_while_loop,
   "css/css-home": css_css_home,
   "django/django-home": django_django_home,

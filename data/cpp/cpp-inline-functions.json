@@ -1,0 +1,1100 @@
+{
+  "meta": {
+    "title": "Inline Functions in C++: inline Keyword, Macros, ODR and Inline Variables | Ashi Coder",
+    "description": "Understand inline functions in C++ with tested examples and real assembly: the two meanings of inline, inline expansion at -O0 and -O2, inline vs macros, implicit inline, the One Definition Rule and multiple definition errors, static locals, inline variables and namespaces, always_inline, LTO and when not to inline.",
+    "keywords": "inline functions in c++, c++ inline keyword, inline function vs macro, inline function advantages and disadvantages, multiple definition error c++ header, c++ one definition rule, inline variable c++17, always_inline, c++ inline interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-inline-functions/",
+    "ogTitle": "Inline Functions in C++: What inline Really Does | Ashi Coder",
+    "ogDescription": "Learn what the inline keyword really means: compiler expansion you can see in the assembly, macros vs inline functions, header definitions and the One Definition Rule, inline variables and the exact linker errors.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-inline-functions/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "21 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4700
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Inline Functions"
+    }
+  ],
+  "articleHeader": {
+    "badge": "⚡ C++ Inline Functions",
+    "title": "Inline Functions in C++ — What the Keyword Really Does",
+    "subtitle": "The inline keyword is two ideas in one: a hint that the compiler may paste a function's body at the call, and a rule that lets the same definition appear in many files. This chapter shows both in real assembly and real linker output, compares inline functions with macros, explains the One Definition Rule, and covers inline variables, always_inline, LTO and when not to inline."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "21 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Intermediate"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-inline",
+      "title": "1. What inline Really Means",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <strong>inline function</strong> is a function declared with the keyword <code>inline</code>. The keyword carries <strong>two meanings</strong>, and mixing them up is behind most confusion. The <em>historical</em> meaning is an optimisation hint: 'please replace the call with the body of the function, so that no call happens'. The <em>modern, binding</em> meaning is about the linker: an inline function may be <strong>defined in more than one translation unit</strong> (more than one <code>.cpp</code> file) as long as all the definitions are identical, which is what makes it possible to put functions in header files."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Today compilers decide for themselves which calls to expand. They inline functions that you never marked <code>inline</code>, and they ignore the keyword on functions that are too large or when optimisation is off. So the answer to 'does <code>inline</code> make my code faster?' is: <strong>usually not by itself</strong>. What the keyword does reliably is change the linkage rules. This chapter separates the two meanings, shows the machine code to prove it, and explains how to use inline functions, inline variables and header-only libraries without linker errors."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A pattern worth recognising in code reviews: a developer reads that function calls are 'slow', and sprinkles <code>inline</code> over functions of fifty lines. The build gets slower, the executable grows, and the benchmark does not move, because the compiler had already inlined the small functions and ignored the large ones. The change that does help is usually elsewhere: a better algorithm, fewer allocations, a data layout friendly to the cache."
+        }
+      ]
+    },
+    {
+      "sectionId": "inline-expansion",
+      "title": "2. Inline Expansion: Seeing What the Compiler Does",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A normal call jumps to the function, passes the arguments, runs the body and returns. For a tiny function such as <code>x * x</code>, that overhead is larger than the work itself. <strong>Inline expansion</strong> removes it by pasting the body at the call site, and it also lets the optimiser see through the call: <code>square(5)</code> can become the constant <code>25</code>. The easiest way to see it is to look at the assembly the compiler produces."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "inline_demo.cpp",
+          "lines": [
+            "inline int square(int x) { return x * x; }      // marked inline",
+            "int cube(int x) { return x * x * x; }           // NOT marked inline",
+            "",
+            "int useSquare(int a) { return square(a) + 1; }",
+            "int useCube(int a)   { return cube(a) + 1; }",
+            "int five()           { return square(5); }"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "compile and inspect",
+          "lines": [
+            "g++ -O0 -S -o - inline_demo.cpp | grep call",
+            "g++ -O2 -S -o - inline_demo.cpp | grep call"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "\tcall\t_Z6squarei",
+            "\tcall\t_Z4cubei",
+            "\tcall\t_Z6squarei"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first command, without optimisation, prints three lines, one for each call in <code>useSquare</code>, <code>useCube</code> and <code>five</code>: with <code>-O0</code> <strong>both</strong> functions are really called, including <code>square</code>, which carries the <code>inline</code> keyword. The second command, with <code>-O2</code>, prints nothing: every call has vanished, including the one to <code>cube</code>, which was never marked <code>inline</code>. The body of the optimised functions (abridged, from <code>g++ -O2 -S</code>) shows what remains:"
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "useSquare(int):    imull  %edi, %edi",
+            "                   leal   1(%rdi), %eax",
+            "                   ret",
+            "",
+            "five():            movl   $25, %eax",
+            "                   ret"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>useSquare</code> is now one multiplication and an addition, and <code>five()</code> is just the constant 25, computed by the compiler. This is the real prize of inlining: not only the saved call, but the <strong>optimisations that become possible</strong> once the caller and callee are one piece of code (constant folding, removing dead branches, keeping values in registers). These listings come from GCC 13 on x86-64; other compilers and versions print different instructions, but the pattern is the same. Note also that the <em>keyword was neither necessary nor sufficient</em> in this experiment."
+        }
+      ]
+    },
+    {
+      "sectionId": "macros-vs-inline",
+      "title": "3. Inline Functions versus Macros",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before inline functions, C programmers got the 'no call overhead' effect with <strong>preprocessor macros</strong>. A macro is a text substitution made before the compiler even looks at your code, so it has no types, no scope and no idea what an argument is. That produces two classic bugs, which an inline function avoids because it is a real function: its arguments are evaluated exactly once, and they are values, not text."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "macro_vs_inline.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "#define SQUARE_MACRO(x) x * x                              // no parentheses around x",
+            "inline int squareFn(int x) { return x * x; }",
+            "",
+            "#define MAX_MACRO(a, b) ((a) > (b) ? (a) : (b))            // parenthesised, but evaluates twice",
+            "inline int maxFn(int a, int b) { return a > b ? a : b; }",
+            "",
+            "int main() {",
+            "    std::cout << SQUARE_MACRO(1 + 2) << ' ' << squareFn(1 + 2) << '\\n';",
+            "",
+            "    int i = 10;",
+            "    int m1 = MAX_MACRO(i++, 5);                            // i++ appears twice in the expansion",
+            "    std::cout << m1 << ' ' << i << '\\n';",
+            "",
+            "    int j = 10;",
+            "    int m2 = maxFn(j++, 5);                                // the argument is evaluated once",
+            "    std::cout << m2 << ' ' << j << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5 9",
+            "11 12",
+            "10 11"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>SQUARE_MACRO(1 + 2)</code> expands to <code>1 + 2 * 1 + 2</code>, which is 5, not 9. <code>MAX_MACRO(i++, 5)</code> expands to <code>((i++) &gt; (5) ? (i++) : (5))</code>, so <code>i</code> is incremented <em>twice</em>, the result is 11 instead of 10, and <code>i</code> ends at 12. The inline function behaves as the call syntax promises: 10 and 11."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Type safety",
+              "text": " — an inline function checks argument types and applies overload resolution; a macro accepts anything and fails with confusing errors after substitution."
+            },
+            {
+              "strong": "Scope and debugging",
+              "text": " — inline functions respect namespaces and appear in debuggers and stack traces; macros leak into every file and vanish before the compiler runs."
+            },
+            {
+              "strong": "Where macros are still needed",
+              "text": " — conditional compilation (#ifdef), include guards, stringising (#x) and capturing __FILE__ and __LINE__. For computing values, use an inline or constexpr function."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "where-inline-applies",
+      "title": "4. Declaring Inline Functions and Implicit inline",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You write <code>inline</code> before the return type: <code>inline int square(int x) { return x * x; }</code>. Some functions are <strong>implicitly inline</strong>, so you never need to write the keyword for them. The most common case is a member function whose body is written inside the class."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "implicit_inline.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Circle {",
+            "public:",
+            "    explicit Circle(double r) : r_(r) {}",
+            "",
+            "    double radius() const { return r_; }                          // defined in the class: implicitly inline",
+            "    double area() const { return 3.14159 * r_ * r_; }             // same",
+            "    double diameter() const;                                      // declared here, defined below",
+            "",
+            "private:",
+            "    double r_;",
+            "};",
+            "",
+            "inline double Circle::diameter() const { return 2 * r_; }         // outside the class: needs the keyword in a header",
+            "",
+            "constexpr int cube(int x) { return x * x * x; }                   // constexpr functions are implicitly inline",
+            "",
+            "int main() {",
+            "    Circle c(2);",
+            "    std::cout << c.radius() << ' ' << c.area() << ' ' << c.diameter() << ' ' << cube(3) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2 12.5664 4 27"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Kind of function",
+            "Implicitly inline?",
+            "In a header, you must ..."
+          ],
+          "rows": [
+            [
+              "Member function defined inside the class body",
+              "Yes",
+              "Nothing: it is already inline."
+            ],
+            [
+              "Member function defined outside the class, in the header",
+              "No",
+              "Write inline on the definition."
+            ],
+            [
+              "constexpr or consteval function",
+              "Yes",
+              "Nothing."
+            ],
+            [
+              "Ordinary free function",
+              "No",
+              "Write inline, or the linker complains about multiple definitions."
+            ],
+            [
+              "Function template",
+              "No, but exempt from the one-definition limit",
+              "Nothing: templates may be defined in every translation unit that uses them."
+            ],
+            [
+              "static free function",
+              "No (internal linkage)",
+              "Nothing, but every file gets its own private copy (see section 5)."
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "main cannot be inline",
+              "text": " — GCC: cannot declare '::main' to be inline."
+            },
+            {
+              "strong": "The keyword goes on the definition",
+              "text": " — the declaration may omit it, but at least the definition, visible in every file that uses the function, must be inline."
+            },
+            {
+              "strong": "Virtual functions can be inline",
+              "text": " — but a call through a base pointer still goes through the vtable. The compiler can expand it only when it knows the exact type, for example for a final class."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "odr-headers",
+      "title": "5. The Real Job: Functions in Headers and the One Definition Rule",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ has the <strong>One Definition Rule</strong> (ODR): a function with external linkage may be defined only once in the whole program. A header is pasted into every <code>.cpp</code> file that includes it, so a normal function body in a header is defined once <em>per file</em>, and the linker reports <code>multiple definition of `twice(int)'</code>. Marking the function <code>inline</code> is the sanctioned fix: the compiler emits the function as a <em>weak</em> symbol in each file that uses it, and the linker keeps one copy."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A good test of this is an inline function with a <code>static</code> local variable. If every file had its own copy of the function, each would also get its own counter. Instead, the standard guarantees that an inline function with external linkage is <strong>one function</strong>, with one static variable, shared by the whole program. The three files below use <code>nextId()</code> from two different translation units."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "counter.h",
+          "lines": [
+            "#pragma once",
+            "",
+            "inline int nextId() {",
+            "    static int id = 0;      // one object shared by every translation unit",
+            "    return ++id;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "a.cpp",
+          "lines": [
+            "#include \"counter.h\"",
+            "",
+            "int fromA() { return nextId(); }"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "main.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include \"counter.h\"",
+            "",
+            "int fromA();",
+            "",
+            "int main() {",
+            "    std::cout << nextId() << ' ' << fromA() << ' ' << nextId() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "build and run",
+          "lines": [
+            "g++ -O0 -std=c++17 a.cpp main.cpp -o app",
+            "./app",
+            "g++ -O0 -c a.cpp -o a.o",
+            "nm -C a.o | grep nextId"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 2 3",
+            "0000000000000000 W nextId()",
+            "0000000000000000 u nextId()::id"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program prints <code>1 2 3</code>: calls from both files advance the same counter. The <code>nm</code> output shows the mechanism. <code>W</code> marks a <em>weak</em> symbol: both <code>a.o</code> and <code>main.o</code> contain a definition of <code>nextId()</code>, and the linker is allowed to merge them. <code>u</code> is a unique global symbol, the shared <code>static</code> variable. The addresses printed will differ on your system."
+        },
+        {
+          "type": "subHeading",
+          "text": "inline versus static in a Header"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Marking a header function <code>static</code> also avoids the linker error, but in a different way: each file receives its <em>own private copy</em> with internal linkage. The program links, yet the function has a different address in every file, any <code>static</code> local inside it exists once per file (the counter above would restart in each file and print <code>1 1 2</code>-style results), and the code is duplicated. Use <code>inline</code> for shared header functions. Use <code>static</code> (or an anonymous namespace) for helpers that live in a single <code>.cpp</code> file."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "All definitions must be identical",
+              "text": " — if two files see different bodies of an inline function (for example because of different macros or include order), the program violates the ODR. Compilers and linkers usually do not diagnose this, and the program picks one version silently."
+            },
+            {
+              "strong": "The definition must be visible where it is used",
+              "text": " — an inline function defined only in a.cpp cannot be used from main.cpp. The call is compiled as an ordinary external call, and the linker fails: undefined reference to `f()' (section 9)."
+            },
+            {
+              "strong": "Include guards still matter",
+              "text": " — inline allows one definition per translation unit, so including the header twice in one file gives: redefinition of 'int f()'. Use #pragma once or an include guard."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "inline-variables",
+      "title": "6. inline Variables and inline Namespaces",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The same ODR problem exists for variables. Before C++17, a global constant in a header needed <code>static const</code> or an <code>extern</code> declaration paired with a definition in one <code>.cpp</code> file. C++17 added <strong>inline variables</strong>: <code>inline const int limit = 10;</code> in a header is one variable for the whole program, however many files include it. The test below compares addresses across two translation units."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "config.h",
+          "lines": [
+            "#pragma once",
+            "",
+            "inline const int limitInline = 10;       // C++17: one object for the whole program",
+            "static const int limitStatic = 20;       // internal linkage: one copy per translation unit"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "cfg_a.cpp",
+          "lines": [
+            "#include \"config.h\"",
+            "",
+            "const int* addrInlineA() { return &limitInline; }",
+            "const int* addrStaticA() { return &limitStatic; }"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "cfg_main.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include \"config.h\"",
+            "",
+            "const int* addrInlineA();",
+            "const int* addrStaticA();",
+            "",
+            "int main() {",
+            "    std::cout << std::boolalpha;",
+            "    std::cout << \"inline variable, same address in both files: \" << (addrInlineA() == &limitInline) << '\\n';",
+            "    std::cout << \"static const,    same address in both files: \" << (addrStaticA() == &limitStatic) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "💻 Terminal",
+          "label": "build and run",
+          "lines": [
+            "g++ -std=c++17 -Wall -Wextra cfg_a.cpp cfg_main.cpp -o cfg",
+            "./cfg"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "inline variable, same address in both files: true",
+            "static const,    same address in both files: false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>static const</code> copies are two different objects: harmless for a number that is only read, but wasteful for a large table, and wrong for anything mutable. The inline variable is a single object. For compile-time constants, the idiom in modern headers is <code>inline constexpr</code>, for example <code>inline constexpr int kMaxUsers = 100;</code>. With <code>-std=c++14</code>, GCC warns: <code>inline variables are only available with '-std=c++17'</code>."
+        },
+        {
+          "type": "subHeading",
+          "text": "inline namespaces (a different feature with the same keyword)"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <code>inline namespace</code> (C++11) is used for <em>versioning</em>: its members are visible as if they belonged to the enclosing namespace, while the older version stays reachable by its full name. Libraries use it to change an API without breaking existing callers."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "inline_namespace.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "namespace lib {",
+            "inline namespace v2 {                      // the default version: lib::version()",
+            "    int version() { return 2; }",
+            "}",
+            "namespace v1 {                             // still available as lib::v1::version()",
+            "    int version() { return 1; }",
+            "}",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << lib::version() << ' ' << lib::v1::version() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2 1"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "who-decides",
+      "title": "7. Who Decides? Compiler Heuristics, always_inline and LTO",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Whether a call is expanded is decided by the compiler's <strong>cost model</strong>, not by your keyword. It weighs the size of the body, how often the call runs (when profile data exists), the optimisation level, and limits such as the maximum growth of the calling function. Typical outcomes: tiny functions are inlined at <code>-O2</code> whether or not they are marked; large functions are not inlined even when marked; at <code>-O0</code> almost nothing is inlined, which is why debugging builds behave step by step."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Typical result",
+            "Why"
+          ],
+          "rows": [
+            [
+              "Tiny function, -O2 or -O3",
+              "Inlined, with or without the keyword",
+              "The cost model sees a small, cheap body."
+            ],
+            [
+              "Any function, -O0",
+              "Not inlined",
+              "Optimisations are off; each call is visible in the debugger."
+            ],
+            [
+              "Large function marked inline",
+              "Usually not inlined",
+              "Expanding it at every call would bloat the program."
+            ],
+            [
+              "Recursive function",
+              "Rarely fully inlined",
+              "Unbounded recursion cannot be expanded away; the compiler may unroll a few levels or convert tail calls to loops."
+            ],
+            [
+              "Call through a function pointer or virtual call",
+              "Inlined only if the target is provable",
+              "The compiler must know which function runs."
+            ],
+            [
+              "Function defined in another .cpp file",
+              "Not inlined without LTO",
+              "The body is not visible while compiling the caller."
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Forcing and forbidding",
+              "text": " — GCC and Clang offer [[gnu::always_inline]] and [[gnu::noinline]] (or __attribute__((always_inline))); MSVC has __forceinline and __declspec(noinline). They are non-portable, and forcing is rarely wise: use them only after profiling, for example in a performance-critical inner loop."
+            },
+            {
+              "strong": "Link-time optimisation",
+              "text": " — compiling and linking with -flto lets the compiler see all translation units together, so it can inline across files even when the body is not in a header. This is often a better answer than moving code into headers just for speed."
+            },
+            {
+              "strong": "Profile-guided optimisation",
+              "text": " — with -fprofile-generate and -fprofile-use the compiler learns which calls are hot and inlines those. Again, this is the data-driven alternative to guessing with the keyword."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "costs-benefits",
+      "title": "8. Costs, Benefits and When to Inline",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Benefit",
+            "Cost or risk"
+          ],
+          "rows": [
+            [
+              "Removes call, return and argument-passing overhead",
+              "Every expansion copies the body: the executable grows (code bloat)"
+            ],
+            [
+              "Enables constant folding, dead-code removal and register reuse",
+              "A larger hot loop may no longer fit in the CPU's instruction cache, so the program can get slower"
+            ],
+            [
+              "Lets header-only libraries exist (the ODR meaning)",
+              "Every change to a header-defined function recompiles all files that include it"
+            ],
+            [
+              "Avoids macro pitfalls: types, scope, single evaluation",
+              "Debugging is harder: breakpoints on an inlined function may map to many places, or none in optimised builds"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A practical rule: <strong>write small functions clearly and let the compiler decide</strong>. Use <code>inline</code> when the function must live in a header (a small utility, a tiny getter defined outside the class, a constant). Do not use it as a speed switch. If a profiler shows that a specific call is expensive, test <code>[[gnu::always_inline]]</code> or LTO on that call and measure again; the result can be a gain, no change or a loss, and only the measurement tells which."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Good candidates",
+              "text": " — one- to five-line functions: accessors, small mathematical helpers, wrappers that forward to another function, comparison functors."
+            },
+            {
+              "strong": "Poor candidates",
+              "text": " — functions with loops over large data, anything with significant branching, recursive functions, functions called from hundreds of places."
+            },
+            {
+              "strong": "Compile-time cost",
+              "text": " — header-only code is parsed again by every file that includes it. In a large project, that is often a bigger problem than call overhead."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "compiler-messages",
+      "title": "9. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Message (GCC wording)",
+            "Typical cause",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "multiple definition of `twice(int)'; ...: first defined here",
+              "A normal function with a body in a header, included by two .cpp files",
+              "Mark it inline, or move the body to one .cpp file."
+            ],
+            [
+              "undefined reference to `f()'",
+              "An inline function defined in a.cpp is used from main.cpp, which only has a declaration",
+              "Put the definition in a header included by both files."
+            ],
+            [
+              "warning: inline function 'int f(int)' used but never defined",
+              "Declared inline, called, but no definition is visible in that file",
+              "Define it in the same file or in an included header."
+            ],
+            [
+              "error: redefinition of 'int f()'",
+              "A header with an inline function included twice in one file",
+              "Add #pragma once or an include guard."
+            ],
+            [
+              "error: cannot declare '::main' to be inline",
+              "inline int main()",
+              "Remove inline."
+            ],
+            [
+              "warning: inline variables are only available with '-std=c++17' or '-std=gnu++17' [-Wc++17-extensions]",
+              "inline const int x = 1; compiled as C++14 or older",
+              "Use -std=c++17 or newer."
+            ],
+            [
+              "no message at all",
+              "Two files see different bodies for the same inline function (ODR violation)",
+              "Make the definition come from one header. Link with -flto and -Wodr to detect some cases."
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last row is the dangerous one: an ODR violation is <em>undefined behaviour without a diagnostic</em>. If a function behaves differently depending on the file, look for a macro that is defined before the include in one file and not in another, or a stale copy of a header."
+        }
+      ]
+    },
+    {
+      "sectionId": "try-it-yourself",
+      "title": "10. Try It Yourself: A Header-Only Utility Library",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program is written the way a small <strong>header-only library</strong> is: everything lives in a namespace, every function is <code>inline</code> (so the code could be pasted into <code>util.h</code> and included from many <code>.cpp</code> files without linker errors), and the constant is an <code>inline constexpr</code> variable. Because <code>isLeapYear</code> is <code>constexpr</code>, it can be checked at <em>compile time</em> with <code>static_assert</code>: if the rule were wrong, the program would not build. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "util_library.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "namespace util {",
+            "",
+            "inline constexpr int kMaxLoginAttempts = 3;              // C++17 inline variable",
+            "",
+            "inline constexpr bool isLeapYear(int year) {             // usable at compile time and at run time",
+            "    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;",
+            "}",
+            "",
+            "inline int clampTo(int value, int low, int high) {",
+            "    return value < low ? low : (value > high ? high : value);",
+            "}",
+            "",
+            "inline double percentOf(double part, double whole) {",
+            "    return whole <= 0 ? 0.0 : part * 100.0 / whole;",
+            "}",
+            "",
+            "}  // namespace util",
+            "",
+            "static_assert(util::isLeapYear(2024), \"2024 is a leap year\");      // checked while compiling",
+            "static_assert(!util::isLeapYear(2100), \"2100 is not a leap year\");",
+            "",
+            "int main() {",
+            "    std::cout << std::boolalpha;",
+            "    std::cout << \"leap 2024: \" << util::isLeapYear(2024) << '\\n';",
+            "    std::cout << \"leap 2100: \" << util::isLeapYear(2100) << '\\n';",
+            "    std::cout << \"clamp(150, 0, 100) = \" << util::clampTo(150, 0, 100) << '\\n';",
+            "    std::cout << \"clamp(-5, 0, 100) = \" << util::clampTo(-5, 0, 100) << '\\n';",
+            "    std::cout << \"percent: \" << util::percentOf(45, 60) << \"%\\n\";",
+            "    std::cout << \"attempts allowed: \" << util::kMaxLoginAttempts << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "leap 2024: true",
+            "leap 2100: false",
+            "clamp(150, 0, 100) = 100",
+            "clamp(-5, 0, 100) = 0",
+            "percent: 75%",
+            "attempts allowed: 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To turn it into a real header-only library, move everything above <code>main</code> into <code>util.h</code> with <code>#pragma once</code>, then include it from two <code>.cpp</code> files and link them together. It builds without a single <code>multiple definition</code> error. Now delete the word <code>inline</code> from <code>clampTo</code> and rebuild: the linker complains, and you have reproduced the ODR problem from section 5 yourself. Extensions to try: add a <code>percentOf</code> overload for integers, or a <code>constexpr</code> function that returns the number of days in a month."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nnamespace util {\n\ninline constexpr int kMaxLoginAttempts = 3;              // C++17 inline variable\n\ninline constexpr bool isLeapYear(int year) {             // usable at compile time and at run time\n    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;\n}\n\ninline int clampTo(int value, int low, int high) {\n    return value < low ? low : (value > high ? high : value);\n}\n\ninline double percentOf(double part, double whole) {\n    return whole <= 0 ? 0.0 : part * 100.0 / whole;\n}\n\n}  // namespace util\n\nstatic_assert(util::isLeapYear(2024), \"2024 is a leap year\");      // checked while compiling\nstatic_assert(!util::isLeapYear(2100), \"2100 is not a leap year\");\n\nint main() {\n    std::cout << std::boolalpha;\n    std::cout << \"leap 2024: \" << util::isLeapYear(2024) << '\\n';\n    std::cout << \"leap 2100: \" << util::isLeapYear(2100) << '\\n';\n    std::cout << \"clamp(150, 0, 100) = \" << util::clampTo(150, 0, 100) << '\\n';\n    std::cout << \"clamp(-5, 0, 100) = \" << util::clampTo(-5, 0, 100) << '\\n';\n    std::cout << \"percent: \" << util::percentOf(45, 60) << \"%\\n\";\n    std::cout << \"attempts allowed: \" << util::kMaxLoginAttempts << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "production-habits",
+      "title": "11. Habits for Using inline Well",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "📌",
+              "title": "Inline Means 'Safe in a Header'",
+              "text": "Treat the keyword as a linkage tool first. Use it for functions and variables that must be defined in headers."
+            },
+            {
+              "icon": "🤝",
+              "title": "Let the Compiler Choose",
+              "text": "At -O2 it inlines small functions without your help. Do not scatter the keyword hoping for speed."
+            },
+            {
+              "icon": "📏",
+              "title": "Keep Inline Functions Tiny",
+              "text": "A few lines, no loops over big data. Large bodies bloat the executable and the instruction cache."
+            },
+            {
+              "icon": "🧱",
+              "title": "Prefer inline constexpr Constants",
+              "text": "In C++17 and later, inline constexpr gives one shared constant per program, with no per-file copies."
+            },
+            {
+              "icon": "🚫",
+              "title": "Replace Function-Like Macros",
+              "text": "Use inline or constexpr functions instead of #define for computations. You get types, scope and single evaluation."
+            },
+            {
+              "icon": "🛡️",
+              "title": "Use Include Guards",
+              "text": "#pragma once on every header prevents redefinition errors."
+            },
+            {
+              "icon": "🔗",
+              "title": "static Is Not a Substitute",
+              "text": "A static function in a header gives each file a private copy, including private static locals. Use inline for shared behaviour."
+            },
+            {
+              "icon": "📊",
+              "title": "Measure Before Forcing",
+              "text": "Try always_inline, LTO or PGO only after a profiler points at the call, and measure again afterwards."
+            },
+            {
+              "icon": "⚠️",
+              "title": "Watch for ODR Violations",
+              "text": "Make every inline function's definition come from one header, and avoid macros that change it from file to file."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Inline functions are a favourite viva topic because the textbook answer ('the compiler replaces the call with the code') is only half true. Interviewers listen for the second half: <em>inline is a request, the compiler decides</em>, and the keyword's binding effect is on linkage and the ODR. Mention macros, header definitions and C++17 inline variables to show depth."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is an inline function in C++?",
+              "a": "A function declared with the inline keyword. It has two roles. As an optimisation hint, it suggests that calls be replaced by the function body to avoid call overhead. As a linkage rule, it allows the function to be defined in several translation units, provided the definitions are identical, which is why functions in headers must be inline. The compiler decides whether to actually expand any call.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Does the inline keyword guarantee that the function is expanded inline?",
+              "a": "No. It is only a request. The compiler may refuse for large, recursive or address-taken functions, or when optimisation is off, and it may inline functions that were never marked inline. Only attributes such as [[gnu::always_inline]] or __forceinline strengthen the request, and even those are compiler-specific.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What are the advantages of inline functions over macros?",
+              "a": "Type checking and overload resolution, respect for scope and namespaces, arguments evaluated exactly once, and debuggability. A macro such as #define SQUARE(x) x*x gives 5 for SQUARE(1+2) and double-evaluates arguments such as i++ in a macro MAX. Macros remain necessary only for conditional compilation, include guards and stringising.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why must a function defined in a header be marked inline?",
+              "a": "The header is included into every .cpp file, so a non-inline function would be defined once per file. The One Definition Rule allows only one definition of a function with external linkage in a program, and the linker reports multiple definition. inline permits identical definitions in several translation units, and the linker keeps one copy.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Which functions are implicitly inline?",
+              "a": "Member functions whose bodies are written inside the class definition, and constexpr and consteval functions. Function templates are not implicitly inline but are exempt from the one-definition limit. An ordinary free function, or a member function defined outside the class in a header, must be declared inline explicitly.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What are the disadvantages of inline functions? Can a virtual or recursive function be inline?",
+              "a": "Code bloat from copying the body at every call, a larger instruction-cache footprint, slower builds when everything sits in headers, and harder debugging. Virtual and recursive functions may be declared inline, but a virtual call through a base pointer uses the vtable, and an unbounded recursion cannot be fully expanded, so the compiler only inlines where it can prove the target or unroll a limited depth.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. What are inline variables in C++17?",
+              "a": "Variables that may be defined in more than one translation unit, like inline functions, and still denote one object in the whole program. inline constexpr int limit = 10; in a header replaces the older static const copies or the extern-plus-definition pattern. static const in a header would create a separate object in every file, with different addresses.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. An inline function is defined in a.cpp and used in main.cpp, which only declares it. What happens?",
+              "a": "The link fails with undefined reference to the function. An inline function must be defined in every translation unit that uses it, normally in a header. Defined only in a.cpp, and not used there, it may not be emitted at all, so no external definition exists for main.cpp's call.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. A header contains inline int nextId() { static int n = 0; return ++n; }. Called from two .cpp files, do they share the counter?",
+              "a": "Yes. An inline function with external linkage is a single function in the program, so its static local variable exists once. Calls from both files advance the same counter. With a static function in the header instead, each file gets its own copy of both the function and the variable.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? #define SQUARE(x) x * x   then   std::cout << SQUARE(1 + 2);",
+              "a": "It prints 5. The macro is textual: SQUARE(1 + 2) becomes 1 + 2 * 1 + 2, and multiplication binds tighter than addition, so the value is 1 + 2 + 2 = 5. Fix the macro with parentheses, #define SQUARE(x) ((x) * (x)), or better, use inline int square(int x) { return x * x; }, which gives 9.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Does writing inline before a function guarantee the compiler will expand it? Who decides?",
+              "a": "No. inline is a request. The compiler decides from its cost model and the optimisation level: it may inline unmarked small functions, and it may ignore the keyword on large or recursive ones, or at -O0. The keyword's reliable effect is on linkage: it allows identical definitions in several translation units.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? #define MAX(a, b) ((a) > (b) ? (a) : (b))   int i = 10;   int m = MAX(i++, 5);   std::cout << m << ' ' << i;",
+              "a": "It prints 11 12. The macro expands to ((i++) > (5) ? (i++) : (5)). The condition evaluates i++ (value 10, i becomes 11), 10 > 5 is true, so the second i++ is evaluated too (value 11, i becomes 12). An inline function maxFn(i++, 5) would evaluate the argument once and give 10 11.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. A header contains int twice(int x) { return x * 2; } and is included in a.cpp and b.cpp. What error appears, and what are two ways to fix it?",
+              "a": "The linker reports multiple definition of `twice(int)'. Fix 1: mark the function inline in the header, so identical definitions in each file are allowed. Fix 2: leave only the declaration, int twice(int);, in the header and put the body in one .cpp file. Making it static also links, but gives every file a private copy.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. a.cpp contains inline int f() { return 1; } and main.cpp contains int f(); followed by a call to f(). What happens at link time?",
+              "a": "The link fails: undefined reference to `f()'. The inline function is not used inside a.cpp, so no out-of-line copy is emitted there, and main.cpp has no definition to emit its own. The definition of an inline function must be visible in every translation unit that calls it, which means putting it in a shared header.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. counter.h has inline int nextId() { static int id = 0; return ++id; }. a.cpp calls it once inside fromA(); main calls nextId(), fromA(), nextId(). What does main print?",
+              "a": "It prints 1 2 3. An inline function with external linkage is one function in the whole program, so its static local is shared by all files. The first call returns 1, the call through fromA() returns 2 and the last call returns 3. If nextId were static in the header, each file would have its own counter and the numbers would be different.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "7. A header has static const int a = 20; and inline const int b = 10; (C++17). Included in two .cpp files, which of a and b has the same address in both?",
+              "a": "Only b. static const has internal linkage, so every translation unit gets its own object with its own address. An inline variable is a single object for the whole program, whatever number of files include the header. That is why modern headers use inline constexpr for shared constants.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The keyword <code>inline</code> is easiest to understand as two ideas wearing one name. The first, 'expand this call', is a hint that the compiler is free to ignore and often does better without. The second, 'this definition may appear in many files', is a rule that makes header-only code, header constants and class member functions work, and it is the part you should rely on. Learn to separate them: use <code>inline</code> for linkage, let the optimiser handle expansion, and use a profiler, LTO or PGO when a particular call matters."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Two meanings",
+              "✅ Optimisation hint (compiler decides) and linkage rule (identical definitions allowed in many files)"
+            ],
+            [
+              "Expansion",
+              "✅ Removes call overhead and enables constant folding; visible in the assembly at -O2"
+            ],
+            [
+              "Macros",
+              "✅ Inline functions are typed, scoped and evaluate arguments once; avoid function-like macros"
+            ],
+            [
+              "Implicit inline",
+              "✅ In-class member definitions and constexpr/consteval functions"
+            ],
+            [
+              "Headers",
+              "✅ Non-inline function bodies in headers give multiple definition errors"
+            ],
+            [
+              "Static locals",
+              "✅ An inline function's static variable is shared across all files; static functions are not shared"
+            ],
+            [
+              "Inline variables",
+              "✅ C++17 inline constexpr: one object per program, ideal for header constants"
+            ],
+            [
+              "Costs",
+              "✅ Code bloat, cache pressure, rebuild time; keep inline functions tiny"
+            ],
+            [
+              "Control",
+              "✅ always_inline, noinline, LTO and PGO, only after measuring"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Build the header-only <code>util.h</code> from the try-it section and include it from two <code>.cpp</code> files. Then run three experiments: remove <code>inline</code> from one function and read the linker error; compile with <code>g++ -O0 -S</code> and <code>g++ -O2 -S</code> and compare the calls; and change a <code>static const</code> constant to an <code>inline constexpr</code> one and compare addresses with a pointer test. In the next chapter we meet functions that call themselves: recursion."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is an inline function in C++?",
+        "a": "An inline function is declared with the inline keyword. It suggests to the compiler that calls be replaced by the function body, and, more importantly, it allows the function to be defined in several translation units as long as the definitions are identical, which makes functions in header files possible."
+      },
+      {
+        "q": "Does inline make C++ code faster?",
+        "a": "Not by itself. Compilers inline small functions at -O2 without the keyword, and ignore it for large functions. Inlining removes call overhead and enables further optimisations, but it also grows the code, which can hurt the instruction cache. Measure with a profiler before and after."
+      },
+      {
+        "q": "What is the difference between an inline function and a macro?",
+        "a": "A macro is textual substitution by the preprocessor, with no types, no scope and repeated evaluation of its arguments. An inline function is a real function: arguments are type-checked and evaluated once, it respects namespaces and overload resolution, and it shows up in the debugger."
+      },
+      {
+        "q": "Why do I get 'multiple definition' errors for a function in my header?",
+        "a": "Each .cpp file that includes the header gets its own definition, and the One Definition Rule allows only one in the program. Mark the function inline so identical definitions are permitted, or declare it in the header and define it in a single .cpp file."
+      },
+      {
+        "q": "What is the difference between static and inline for a function in a header?",
+        "a": "A static function has internal linkage: every file gets a private copy with its own address and its own static locals. An inline function has external linkage and is one function for the whole program; the linker merges the copies. Use inline for shared header functions."
+      },
+      {
+        "q": "What are inline variables in C++17?",
+        "a": "A variable declared inline, such as inline constexpr int kMax = 100;, may be defined in a header included by many files and still names a single object in the program. It replaces the older pattern of static const copies or an extern declaration with a separate definition."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Function Overloading",
+      "path": "/cpp/cpp-function-overloading/"
+    },
+    "next": {
+      "label": "Next: C++ Recursion →",
+      "path": "/cpp/cpp-recursion/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Syntax",
+        "dd": "inline int square(int x) { return x * x; }"
+      },
+      {
+        "dt": "Real effect",
+        "dd": "Allows identical definitions in many files (ODR)"
+      },
+      {
+        "dt": "Optimisation",
+        "dd": "A hint only: the compiler decides"
+      },
+      {
+        "dt": "Implicitly inline",
+        "dd": "In-class members, constexpr, consteval"
+      },
+      {
+        "dt": "Header constant",
+        "dd": "inline constexpr int kMax = 100;  (C++17)"
+      },
+      {
+        "dt": "Force / forbid",
+        "dd": "[[gnu::always_inline]]  /  [[gnu::noinline]]"
+      },
+      {
+        "dt": "See the result",
+        "dd": "g++ -O2 -S file.cpp"
+      },
+      {
+        "dt": "Cross-file inlining",
+        "dd": "-flto"
+      }
+    ],
+    "tags": [
+      "Inline Functions",
+      "inline Keyword",
+      "Inline Expansion",
+      "Macros vs Inline",
+      "One Definition Rule",
+      "Multiple Definition Error",
+      "Header-Only Library",
+      "Inline Variables",
+      "inline constexpr",
+      "Inline Namespace",
+      "always_inline",
+      "LTO",
+      "Code Bloat",
+      "Static Local Variable",
+      "Inline Interview Questions"
+    ]
+  }
+}

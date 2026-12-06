@@ -1,0 +1,897 @@
+{
+  "meta": {
+    "title": "C++ Encapsulation: Data Hiding, Invariants, Getters, Setters & friend | Ashi Coder",
+    "description": "A rigorous introduction to encapsulation in C++: bundling data with behaviour, private data and public interface, class invariants, validation in setters and constructors, derived data, not leaking internal state, hiding representation, friend functions and design guidelines.",
+    "keywords": "c++ encapsulation, data hiding, private members, class invariant, getters and setters, validation c++, constructor invariant, friend function, const correctness, tell don't ask, information hiding, access specifiers, returning reference to private member, c++ oop",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-encapsulation/",
+    "ogTitle": "C++ Encapsulation Explained: Protecting Data with Classes | Ashi Coder",
+    "ogDescription": "Learn how C++ classes hide their data, guarantee valid state through invariants, and expose only a small, safe interface.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-encapsulation/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "12 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2000
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Encapsulation"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔐 C++ Encapsulation",
+    "title": "C++ Encapsulation — Protecting an Object's State",
+    "subtitle": "Encapsulation keeps a class's data hidden and lets outside code reach it only through a small, deliberate interface. This chapter explains why that matters, how to guarantee a valid state, and the common ways in which encapsulation is accidentally broken."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "12 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-encapsulation",
+      "title": "1. What Is Encapsulation?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Encapsulation</strong> has two parts that work together. First, it <em>bundles</em> data with the functions that operate on it inside one class. Second, it <em>restricts access</em> to that data, so that code outside the class can use only the public interface and cannot touch the internal representation directly. The second part is also called <strong>data hiding</strong> or <strong>information hiding</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The goal is not secrecy but <strong>control</strong>. A class that guards its own data can promise that its object is always valid, because every change passes through code that checks the rules. Think of a bank: you do not walk into the vault and change your balance; you ask a teller to deposit or withdraw."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Level",
+            "Visible To",
+            "Typical Use"
+          ],
+          "rows": [
+            [
+              "private",
+              "The class itself (and its friends)",
+              "Data members and internal helpers"
+            ],
+            [
+              "protected",
+              "The class and its derived classes",
+              "Members meant for subclasses"
+            ],
+            [
+              "public",
+              "Everyone",
+              "The interface of the class"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "why",
+      "title": "2. Why Encapsulate?",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Benefit",
+            "How Encapsulation Provides It"
+          ],
+          "rows": [
+            [
+              "Valid state",
+              "Every change goes through code that enforces the class invariant"
+            ],
+            [
+              "Safe change",
+              "The internal representation can be redesigned without breaking users of the class"
+            ],
+            [
+              "Easier debugging",
+              "Only the class's own functions can modify its data, so there are few places to look"
+            ],
+            [
+              "Smaller interface",
+              "Users need to learn operations, not storage details"
+            ],
+            [
+              "Reduced coupling",
+              "Other code depends on the interface, not on how the data is held"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The central idea is the <strong>class invariant</strong>: a condition that must hold for every valid object, such as 'balance is never negative' or 'the denominator is never zero'. The constructor establishes the invariant and every public function preserves it. If data were public, nothing could guarantee it."
+        }
+      ]
+    },
+    {
+      "sectionId": "raw-vs-safe",
+      "title": "3. Public Data Versus a Protected Class",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two types below store the same temperature, but only one can be corrupted. Physics forbids a temperature below absolute zero (-273.15 °C), and the class makes that rule impossible to bypass."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "raw_vs_safe.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct RawTemp {",
+            "    double celsius;                 // public: anyone can write anything",
+            "};",
+            "",
+            "class SafeTemp {",
+            "    double c = 0.0;",
+            "",
+            "public:",
+            "    bool set(double value) {",
+            "        if (value < -273.15) return false;     // reject impossible values",
+            "        c = value;",
+            "        return true;",
+            "    }",
+            "    double get() const { return c; }",
+            "};",
+            "",
+            "int main() {",
+            "    RawTemp r;",
+            "    r.celsius = -500;               // compiles, nonsensical",
+            "",
+            "    SafeTemp s;",
+            "    bool ok = s.set(-500);",
+            "",
+            "    std::cout << r.celsius << ' ' << std::boolalpha << ok << ' ' << s.get() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "-500 false 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For a plain data holder with no rules, a <code>struct</code> with public members is perfectly fine. Encapsulation earns its cost when there is an invariant to protect."
+        }
+      ]
+    },
+    {
+      "sectionId": "getters-setters",
+      "title": "4. Getters, Setters and Derived Data",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <strong>accessor</strong> (getter) reads a value and should be <code>const</code>. A <strong>mutator</strong> (setter) changes it and is the right place to validate. Not every private member needs both: expose only what users genuinely need. Information that can be <em>computed</em> should not be stored, because a stored copy can fall out of step with its source."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "student.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Student {",
+            "    std::string name;",
+            "    int marks = 0;",
+            "",
+            "public:",
+            "    explicit Student(std::string n) : name(std::move(n)) {}",
+            "",
+            "    bool setMarks(int m) {",
+            "        if (m < 0 || m > 100) return false;",
+            "        marks = m;",
+            "        return true;",
+            "    }",
+            "    int getMarks() const { return marks; }",
+            "",
+            "    char grade() const {                     // derived, never stored",
+            "        if (marks >= 80) return 'A';",
+            "        if (marks >= 60) return 'B';",
+            "        return 'C';",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Student s(\"Riya\");",
+            "    bool first = s.setMarks(105);            // rejected",
+            "    bool second = s.setMarks(82);",
+            "",
+            "    std::cout << std::boolalpha << first << ' ' << second << ' '",
+            "              << s.getMarks() << ' ' << s.grade() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "false true 82 A"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A class that offers a plain getter and setter for every member and nothing else gains very little: it is public data with extra typing. Prefer <strong>meaningful operations</strong> such as <code>deposit</code> or <code>enroll</code> over raw <code>setBalance</code>."
+        }
+      ]
+    },
+    {
+      "sectionId": "constructor",
+      "title": "5. Establishing the Invariant in the Constructor",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Validation in setters is not enough if the object can be created in an invalid state. The <strong>constructor</strong> must establish the invariant, and when it cannot, it should <em>throw an exception</em> so that no invalid object ever exists."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "fraction.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <numeric>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "class Fraction {",
+            "    int num;",
+            "    int den;                                  // invariant: den > 0, lowest terms",
+            "",
+            "public:",
+            "    Fraction(int n, int d) : num(n), den(d) {",
+            "        if (d == 0) throw std::invalid_argument(\"denominator is zero\");",
+            "        int g = std::gcd(num, den);",
+            "        num /= g;",
+            "        den /= g;",
+            "        if (den < 0) { num = -num; den = -den; }",
+            "    }",
+            "    std::string str() const {",
+            "        return std::to_string(num) + \"/\" + std::to_string(den);",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    std::cout << Fraction(2, 4).str() << '\\n';",
+            "    std::cout << Fraction(3, -6).str() << '\\n';",
+            "    try {",
+            "        Fraction bad(1, 0);",
+            "    } catch (const std::invalid_argument& e) {",
+            "        std::cout << \"error: \" << e.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1/2",
+            "-1/2",
+            "error: denominator is zero"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the members are private and the constructor normalizes them, every <code>Fraction</code> in the program is in lowest terms with a positive denominator. Code that uses the class can rely on that without checking."
+        }
+      ]
+    },
+    {
+      "sectionId": "leaks",
+      "title": "6. Do Not Leak Internal State",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Encapsulation can be broken <em>from inside</em>. A getter that returns a <strong>non-const reference or pointer</strong> to a private member hands out the very access the class tried to hide. Return a value, or a <code>const</code> reference, instead."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "leak.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "class Team {",
+            "    std::vector<std::string> members;",
+            "",
+            "public:",
+            "    void add(std::string n) { members.push_back(std::move(n)); }",
+            "    std::size_t size() const { return members.size(); }",
+            "",
+            "    std::vector<std::string>& leaky() { return members; }                 // BAD",
+            "    const std::vector<std::string>& view() const { return members; }      // good",
+            "};",
+            "",
+            "int main() {",
+            "    Team t;",
+            "    t.add(\"Asha\");",
+            "    t.leaky().clear();                       // outside code empties the team",
+            "    std::cout << t.size() << '\\n';",
+            "",
+            "    t.add(\"Dev\");",
+            "    const auto& v = t.view();",
+            "    // v.clear();                            // ERROR: view is read-only",
+            "    std::cout << t.size() << ' ' << v.size() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0",
+            "1 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A const reference is safe against modification but can <em>dangle</em> if the object is destroyed while the reference is still in use. When in doubt about lifetime, return a copy."
+        }
+      ]
+    },
+    {
+      "sectionId": "representation",
+      "title": "7. Hiding the Representation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A major payoff of encapsulation is freedom to change. The class below stores its temperature in <strong>kelvin</strong>, while users see Celsius and Fahrenheit. The storage could be switched to Celsius tomorrow and not one line of user code would need to change."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "representation.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Temperature {",
+            "    double kelvin = 273.15;                   // internal representation",
+            "",
+            "public:",
+            "    void setCelsius(double c) { kelvin = c + 273.15; }",
+            "    double celsius() const { return kelvin - 273.15; }",
+            "    double fahrenheit() const { return celsius() * 9.0 / 5.0 + 32.0; }",
+            "};",
+            "",
+            "int main() {",
+            "    Temperature t;",
+            "    t.setCelsius(25);",
+            "    std::cout << t.celsius() << ' ' << t.fahrenheit() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "25 77"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If <code>kelvin</code> had been a public member, every caller would have started depending on it, and changing it would be a breaking change across the whole project."
+        }
+      ]
+    },
+    {
+      "sectionId": "friend",
+      "title": "8. friend: Controlled Exceptions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>friend</code> declaration grants a specific function or class access to the private members. It is part of the class's own interface, written inside the class, and it is not a hole in encapsulation when used sparingly. The most common legitimate use is an <strong>output operator</strong> that must be a non-member so that the stream is on its left."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "friend_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Box {",
+            "    int w, h;",
+            "",
+            "public:",
+            "    Box(int width, int height) : w(width), h(height) {}",
+            "    friend std::ostream& operator<<(std::ostream& out, const Box& b) {",
+            "        return out << \"Box \" << b.w << 'x' << b.h;",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Box b(3, 4);",
+            "    std::cout << b << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Box 3x4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Friendship is not inherited, not mutual and not transitive. If a class has many friends, the design is probably wrong: the friends should be member functions or the interface needs another operation."
+        }
+      ]
+    },
+    {
+      "sectionId": "guidelines",
+      "title": "9. Design Guidelines",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Guideline",
+            "Reason"
+          ],
+          "rows": [
+            [
+              "Make data members private by default",
+              "Public data cannot be protected afterwards"
+            ],
+            [
+              "Expose operations, not fields",
+              "deposit() states intent; setBalance() invites misuse"
+            ],
+            [
+              "Establish invariants in constructors",
+              "No object should ever exist in an invalid state"
+            ],
+            [
+              "Mark readers const",
+              "Documents and enforces that they do not change the object"
+            ],
+            [
+              "Never return non-const handles to internals",
+              "They bypass every rule the class enforces"
+            ],
+            [
+              "Do not store what you can compute",
+              "Duplicated data can become inconsistent"
+            ],
+            [
+              "Keep the interface small",
+              "Every public function is a promise you must keep"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A useful slogan is <strong>'tell, don't ask'</strong>: instead of fetching an object's data, making a decision outside and pushing a new value back, tell the object what to do and let it decide. <code>account.withdraw(50)</code> keeps the rule inside the class, while <code>account.setBalance(account.getBalance() - 50)</code> scatters it among callers."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "10. Encapsulation Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Public data members in a class with rules",
+              "Any code can create an invalid state",
+              "Make them private and add validated operations"
+            ],
+            [
+              "A getter and setter for every field",
+              "Public data in disguise, no real protection",
+              "Offer meaningful operations instead"
+            ],
+            [
+              "Returning a non-const reference to a private member",
+              "Callers can modify it freely",
+              "Return a value or a const reference"
+            ],
+            [
+              "Forgetting const on getters",
+              "error when called on a const object",
+              "Add const after the parameter list"
+            ],
+            [
+              "Validating in the setter but not the constructor",
+              "The object can start invalid",
+              "Validate in both, or only create through the constructor"
+            ],
+            [
+              "Accessing a private member from outside",
+              "error: 'x' is private within this context",
+              "Use the public interface"
+            ],
+            [
+              "Overusing friend",
+              "Hidden coupling and tangled classes",
+              "Prefer member functions"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "11. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict the single output line. Notice that the class refuses nonsense in both directions, so <code>count()</code> can never be negative however the functions are called. Then add a <code>setLimit</code> rule so that <code>add</code> refuses to exceed a maximum capacity."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "inventory.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Inventory {",
+            "    std::string item;",
+            "    int stock = 0;",
+            "",
+            "public:",
+            "    explicit Inventory(std::string i) : item(std::move(i)) {}",
+            "",
+            "    bool add(int n) {",
+            "        if (n <= 0) return false;",
+            "        stock += n;",
+            "        return true;",
+            "    }",
+            "    bool remove(int n) {",
+            "        if (n <= 0 || n > stock) return false;",
+            "        stock -= n;",
+            "        return true;",
+            "    }",
+            "    int count() const { return stock; }",
+            "};",
+            "",
+            "int main() {",
+            "    Inventory pens(\"pen\");",
+            "    pens.add(20);",
+            "",
+            "    std::cout << std::boolalpha",
+            "              << pens.add(-3) << ' '",
+            "              << pens.remove(5) << ' '",
+            "              << pens.remove(50) << ' '",
+            "              << pens.count() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "false true false 15"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nclass Inventory {\n    std::string item;\n    int stock = 0;\n\npublic:\n    explicit Inventory(std::string i) : item(std::move(i)) {}\n\n    bool add(int n) {\n        if (n <= 0) return false;\n        stock += n;\n        return true;\n    }\n    bool remove(int n) {\n        if (n <= 0 || n > stock) return false;\n        stock -= n;\n        return true;\n    }\n    int count() const { return stock; }\n};\n\nint main() {\n    Inventory pens(\"pen\");\n    pens.add(20);\n\n    std::cout << std::boolalpha\n              << pens.add(-3) << ' '\n              << pens.remove(5) << ' '\n              << pens.remove(50) << ' '\n              << pens.count() << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "12. Habits for Well-Encapsulated Classes",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🔒",
+              "title": "Private by Default",
+              "text": "Start with everything private and expose only what users truly need."
+            },
+            {
+              "icon": "🧱",
+              "title": "Guard the Invariant",
+              "text": "Write down the rule that must always hold, then check it in the constructor and every mutator."
+            },
+            {
+              "icon": "🗣️",
+              "title": "Tell, Do Not Ask",
+              "text": "Give the object an operation instead of reading its fields and deciding outside."
+            },
+            {
+              "icon": "🚪",
+              "title": "Return Safe Handles",
+              "text": "Return values or const references, never non-const references to private data."
+            },
+            {
+              "icon": "🔧",
+              "title": "Hide the Representation",
+              "text": "Let users see behaviour, so that you remain free to change the storage."
+            },
+            {
+              "icon": "✂️",
+              "title": "Keep the Interface Small",
+              "text": "Each public function is a commitment. Fewer functions means fewer ways to misuse the class."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is encapsulation?",
+              "a": "Bundling data with the functions that operate on it and restricting direct access to that data, normally by making it private, so that the class controls how its state changes.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between encapsulation and abstraction?",
+              "a": "Encapsulation is about protecting and bundling the data and controlling access. Abstraction is about exposing only the essential operations and hiding complexity. Encapsulation is one way of achieving abstraction.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is a class invariant?",
+              "a": "A condition that must hold for every valid object, established by the constructor and preserved by every public member function.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why not simply make all data public?",
+              "a": "Anyone could set the object into an invalid state, and the internal representation could never be changed without breaking all users.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Do getters and setters always provide encapsulation?",
+              "a": "No. Trivial getters and setters for every field expose the data almost as much as public members do. Real encapsulation exposes meaningful, rule-enforcing operations.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q6. How can a getter break encapsulation?",
+              "a": "By returning a non-const reference or pointer to a private member, which lets callers modify the data directly.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. Does friend violate encapsulation?",
+              "a": "Not inherently. It is a grant declared by the class itself. Used sparingly, as for an output operator, it is part of the interface, but heavy use signals poor design.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. How does encapsulation help maintenance?",
+              "a": "The representation can change freely behind a stable interface, and since only the class's own functions touch the data, bugs are easier to find.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. In a class, are members private or public by default?",
+              "a": "Private. In a struct they are public by default.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Why should a getter usually be declared const?",
+              "a": "It does not change the object, and const makes it callable on const objects and references.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is wrong with: const std::string& name() const { return n + \"!\"; }",
+              "a": "It returns a reference to a temporary that is destroyed at the end of the statement, so the reference dangles. Return std::string by value.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. A class stores both radius and area. What is the risk?",
+              "a": "The two can become inconsistent when one changes. Store the radius and compute the area on demand.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why must a Fraction constructor reject a zero denominator rather than rely on a setter?",
+              "a": "Because the object could otherwise be created invalid. The constructor is the first place the invariant must hold, so it throws when it cannot.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Encapsulation is the discipline of letting a class guard its own state. Keep data private, enforce the invariant in the constructor and in every mutating function, offer meaningful operations instead of raw access, never leak non-const handles to internals, and keep the interface small. The reward is code that stays correct and can change without breaking its users."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Data hiding",
+              "✅ Private data, public interface"
+            ],
+            [
+              "Invariant",
+              "✅ A rule every valid object satisfies"
+            ],
+            [
+              "Constructor",
+              "✅ Establishes the invariant, throws if it cannot"
+            ],
+            [
+              "Getters and setters",
+              "✅ Validate, and prefer meaningful operations"
+            ],
+            [
+              "Leaks",
+              "✅ Never return non-const references to internals"
+            ],
+            [
+              "friend",
+              "✅ Use sparingly, as part of the interface"
+            ],
+            [
+              "Benefit",
+              "✅ The representation can change freely"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a <code>BankAccount</code> class with a private balance, a constructor that rejects a negative opening balance, and <code>deposit</code> and <code>withdraw</code> functions that refuse invalid amounts. Then try to break it from outside."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is encapsulation the same as data hiding?",
+        "a": "Data hiding is the access-restriction part of encapsulation. Encapsulation also includes bundling the data with the functions that use it."
+      },
+      {
+        "q": "Does C++ force me to encapsulate?",
+        "a": "No. A struct with public members is valid. Encapsulation is a design choice that C++ supports through access specifiers."
+      },
+      {
+        "q": "Can private members be accessed at all from outside?",
+        "a": "Not by name. Only the class's own member functions and its declared friends can use them."
+      },
+      {
+        "q": "Should every private member have a getter?",
+        "a": "No. Expose only what users genuinely need, and prefer operations over raw access."
+      },
+      {
+        "q": "Is encapsulation a security feature?",
+        "a": "No. It protects against mistakes, not against deliberate attack. Anyone with access to the process memory is not stopped by private."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Polymorphism",
+      "path": "/cpp/cpp-polymorphism/"
+    },
+    "next": {
+      "label": "Next: C++ Abstraction →",
+      "path": "/cpp/cpp-abstraction/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Hide data",
+        "dd": "private: int value;"
+      },
+      {
+        "dt": "Read safely",
+        "dd": "int get() const;"
+      },
+      {
+        "dt": "Validate",
+        "dd": "bool set(int v) { ... }"
+      },
+      {
+        "dt": "Invariant",
+        "dd": "Set in the constructor"
+      },
+      {
+        "dt": "Grant access",
+        "dd": "friend declaration"
+      },
+      {
+        "dt": "Avoid",
+        "dd": "Returning non-const refs to members"
+      }
+    ],
+    "tags": [
+      "C++ Encapsulation",
+      "Data Hiding",
+      "Information Hiding",
+      "private",
+      "Class Invariant",
+      "Getters and Setters",
+      "Validation",
+      "friend",
+      "const Correctness",
+      "Tell Don't Ask",
+      "Access Specifiers",
+      "OOP"
+    ]
+  }
+}

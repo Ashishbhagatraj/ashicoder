@@ -1,0 +1,929 @@
+{
+  "meta": {
+    "title": "C++ Polymorphism: Virtual Functions, Overriding, Abstract Classes & Dynamic Binding | Ashi Coder",
+    "description": "A rigorous introduction to polymorphism in C++: compile-time versus run-time polymorphism, overloading and templates, virtual functions and overriding, static and dynamic binding, pure virtual functions and interfaces, virtual destructors, dynamic_cast, the vtable idea and the traps with constructors and default arguments.",
+    "keywords": "c++ polymorphism, virtual function, function overriding, dynamic binding, static binding, runtime polymorphism, compile time polymorphism, pure virtual function, abstract class, interface c++, vtable, virtual destructor, dynamic_cast, override keyword, function overloading, templates",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-polymorphism/",
+    "ogTitle": "C++ Polymorphism Explained: Virtual Functions and Dynamic Binding | Ashi Coder",
+    "ogDescription": "Learn how one interface can drive many behaviours in C++: virtual functions, overriding, abstract classes, and the pitfalls that surprise beginners.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-polymorphism/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "14 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 1900
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Polymorphism"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🎭 C++ Polymorphism",
+    "title": "C++ Polymorphism — One Interface, Many Behaviours",
+    "subtitle": "Polymorphism means 'many forms': the same call does different things depending on the type involved. This chapter explains the compile-time and run-time kinds, how virtual functions choose the right code while the program runs, and the traps that catch beginners."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "14 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-polymorphism",
+      "title": "1. What Is Polymorphism?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Polymorphism</strong>, Greek for 'many forms', lets code treat different types through one common interface while each type supplies its own behaviour. A drawing program calls <code>area()</code> on a list of shapes without knowing which are circles and which are rectangles. Adding a new shape does not change that code."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++ offers two kinds. <strong>Compile-time (static) polymorphism</strong> is resolved by the compiler through overloading and templates. <strong>Run-time (dynamic) polymorphism</strong> is resolved while the program runs through <em>virtual functions</em> and inheritance, and it is the subject of most of this chapter."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "Compile-Time",
+            "Run-Time"
+          ],
+          "rows": [
+            [
+              "Mechanism",
+              "Overloading, templates",
+              "Virtual functions"
+            ],
+            [
+              "Decided by",
+              "Static types, at compile time",
+              "Dynamic type of the object, at run time"
+            ],
+            [
+              "Also called",
+              "Early or static binding",
+              "Late or dynamic binding"
+            ],
+            [
+              "Cost",
+              "None at run time",
+              "One indirect call per virtual call"
+            ],
+            [
+              "Flexibility",
+              "Types fixed when compiling",
+              "New types can be added behind a base interface"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "compile-time",
+      "title": "2. Compile-Time Polymorphism",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Function overloading</strong> allows several functions of one name with different parameter lists, and the compiler selects by the arguments. A <strong>template</strong> goes further: one definition works for any type that supports the operations it uses."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "static_poly.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int add(int a, int b) { return a + b; }",
+            "double add(double a, double b) { return a + b; }",
+            "",
+            "template <typename T>",
+            "T biggest(T a, T b) { return a > b ? a : b; }",
+            "",
+            "int main() {",
+            "    std::cout << add(2, 3) << ' ' << add(2.5, 1.5) << ' '",
+            "              << biggest(7, 3) << ' '",
+            "              << biggest(std::string(\"pen\"), std::string(\"ink\")) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5 4 7 pen"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every choice here is fixed before the program starts, so there is no run-time overhead."
+        }
+      ]
+    },
+    {
+      "sectionId": "virtual",
+      "title": "3. Virtual Functions and Dynamic Binding",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a function is declared <code>virtual</code> in a base class, a call through a <em>base reference or pointer</em> runs the version belonging to the <strong>actual object</strong>, not the declared type. A function that is not virtual is bound by the static type. The program below shows both side by side."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "binding.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Animal {",
+            "    std::string who() const { return \"Animal\"; }              // not virtual",
+            "    virtual std::string sound() const { return \"...\"; }       // virtual",
+            "    virtual ~Animal() = default;",
+            "};",
+            "",
+            "struct Dog : Animal {",
+            "    std::string who() const { return \"Dog\"; }                 // hides, does not override",
+            "    std::string sound() const override { return \"Woof\"; }",
+            "};",
+            "",
+            "struct Cat : Animal {",
+            "    std::string sound() const override { return \"Meow\"; }",
+            "};",
+            "",
+            "void describe(const Animal& a) {",
+            "    std::cout << a.who() << \": \" << a.sound() << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    Animal a;",
+            "    Dog d;",
+            "    Cat c;",
+            "    describe(a);",
+            "    describe(d);",
+            "    describe(c);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Animal: ...",
+            "Animal: Woof",
+            "Animal: Meow"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>sound()</code> is virtual, so the Dog and Cat versions run. <code>who()</code> is not, so even for a Dog the Animal version is chosen. Polymorphism works only through <strong>references and pointers</strong>: copying a Dog into an Animal by value would slice it."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Overriding rule",
+              "text": " — the derived function must match the base in name, parameter types and constness. The return type must match or be covariant."
+            },
+            {
+              "strong": "Inherited virtuality",
+              "text": " — a function that overrides a virtual function is itself virtual, even without the keyword. Write override anyway."
+            },
+            {
+              "strong": "Cannot be virtual",
+              "text": " — constructors, and static member functions. Destructors can and often should be."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "pure-virtual",
+      "title": "4. Pure Virtual Functions and Abstract Classes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>pure virtual function</strong>, written <code>= 0</code>, has no implementation in the class that declares it. A class with at least one is <strong>abstract</strong>: it cannot be instantiated and exists only to be derived from. Every concrete derived class must override all the pure virtual functions. Abstract classes define an <strong>interface</strong> that others promise to fulfil."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "shapes.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "class Shape {",
+            "public:",
+            "    virtual double area() const = 0;",
+            "    virtual std::string name() const = 0;",
+            "    virtual ~Shape() = default;",
+            "};",
+            "",
+            "class Rectangle : public Shape {",
+            "    double w, h;",
+            "public:",
+            "    Rectangle(double width, double height) : w(width), h(height) {}",
+            "    double area() const override { return w * h; }",
+            "    std::string name() const override { return \"Rectangle\"; }",
+            "};",
+            "",
+            "class Square : public Shape {",
+            "    double s;",
+            "public:",
+            "    explicit Square(double side) : s(side) {}",
+            "    double area() const override { return s * s; }",
+            "    std::string name() const override { return \"Square\"; }",
+            "};",
+            "",
+            "class Triangle : public Shape {",
+            "    double b, h;",
+            "public:",
+            "    Triangle(double base, double height) : b(base), h(height) {}",
+            "    double area() const override { return 0.5 * b * h; }",
+            "    std::string name() const override { return \"Triangle\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    std::vector<std::unique_ptr<Shape>> shapes;",
+            "    shapes.push_back(std::make_unique<Rectangle>(3, 4));",
+            "    shapes.push_back(std::make_unique<Square>(5));",
+            "    shapes.push_back(std::make_unique<Triangle>(6, 4));",
+            "",
+            "    double total = 0;",
+            "    for (const auto& s : shapes) {",
+            "        std::cout << s->name() << ' ' << s->area() << '\\n';",
+            "        total += s->area();",
+            "    }",
+            "    std::cout << \"Total \" << total << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Rectangle 12",
+            "Square 25",
+            "Triangle 12",
+            "Total 49"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop knows only <code>Shape</code>. A new class such as <code>Circle</code> can be added without touching it. The collection holds <code>std::unique_ptr&lt;Shape&gt;</code> because shapes of different sizes cannot be stored by value, and the virtual destructor makes the final deletion correct."
+        }
+      ]
+    },
+    {
+      "sectionId": "interface",
+      "title": "5. Programming to an Interface",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A class made only of pure virtual functions and a virtual destructor acts as an <strong>interface</strong>. Functions that accept a reference to the interface work with any implementation, which makes code easy to extend and to test with a substitute."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "interface.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Logger {",
+            "    virtual void log(const std::string& msg) = 0;",
+            "    virtual ~Logger() = default;",
+            "};",
+            "",
+            "struct ConsoleLogger : Logger {",
+            "    void log(const std::string& msg) override { std::cout << \"[console] \" << msg << '\\n'; }",
+            "};",
+            "",
+            "class PrefixLogger : public Logger {",
+            "    std::string prefix;",
+            "public:",
+            "    explicit PrefixLogger(std::string p) : prefix(std::move(p)) {}",
+            "    void log(const std::string& msg) override { std::cout << prefix << \": \" << msg << '\\n'; }",
+            "};",
+            "",
+            "void run(Logger& logger) {",
+            "    logger.log(\"started\");",
+            "    logger.log(\"finished\");",
+            "}",
+            "",
+            "int main() {",
+            "    ConsoleLogger c;",
+            "    PrefixLogger p(\"app\");",
+            "    // Logger l;                    // ERROR: Logger is abstract",
+            "    run(c);",
+            "    run(p);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[console] started",
+            "[console] finished",
+            "app: started",
+            "app: finished"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "vtable",
+      "title": "6. How Virtual Calls Work",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The C++ standard does not prescribe how, but virtually all compilers use a <strong>virtual table</strong> (vtable). Each class with virtual functions has one table of function addresses. Each object of such a class carries a hidden pointer, the <em>vptr</em>, to the table of its actual class. A virtual call follows the vptr, finds the address in the table and jumps to it. That is why the right version runs, and why a polymorphic object is slightly larger than an equivalent plain one."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Call",
+            "Resolved When",
+            "Cost"
+          ],
+          "rows": [
+            [
+              "Non-virtual member function",
+              "Compile time",
+              "Direct call, can be inlined"
+            ],
+            [
+              "Virtual function",
+              "Run time",
+              "One extra indirection, normally cannot be inlined"
+            ],
+            [
+              "Template or overloaded function",
+              "Compile time",
+              "Direct call"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The cost is small and rarely matters, but it is the reason C++ does not make every function virtual by default: you pay only for what you use."
+        }
+      ]
+    },
+    {
+      "sectionId": "downcast",
+      "title": "7. Run-Time Type Checks with dynamic_cast",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Sometimes code holds a base pointer and needs a derived feature. <code>dynamic_cast</code> checks the real type at run time and returns <code>nullptr</code> for a pointer when the object is of a different type. It needs a polymorphic base."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "downcast.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Animal { virtual ~Animal() = default; };",
+            "struct Dog : Animal { void fetch() const { std::cout << \"fetching\\n\"; } };",
+            "struct Cat : Animal {};",
+            "",
+            "void act(Animal* a) {",
+            "    if (auto* d = dynamic_cast<Dog*>(a)) {",
+            "        d->fetch();",
+            "    } else {",
+            "        std::cout << \"not a dog\\n\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    Dog dog;",
+            "    Cat cat;",
+            "    act(&dog);",
+            "    act(&cat);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "fetching",
+            "not a dog"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Frequent use of <code>dynamic_cast</code> usually signals that the interface is incomplete. If every derived class can do the action, add a virtual function instead."
+        }
+      ]
+    },
+    {
+      "sectionId": "traps",
+      "title": "8. Two Traps: Constructors and Default Arguments",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Virtual calls in constructors.</strong> While a base constructor runs, the object is only a base object, so a virtual call reaches the base version, never a derived override. The same applies in destructors."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ctor_trap.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    Base() { init(); }",
+            "    virtual void init() { std::cout << \"Base::init\\n\"; }",
+            "    virtual ~Base() = default;",
+            "};",
+            "",
+            "struct Derived : Base {",
+            "    void init() override { std::cout << \"Derived::init\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;          // constructor of Base calls Base::init",
+            "    d.init();           // now the real object is complete",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Base::init",
+            "Derived::init"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Default arguments are not virtual.</strong> The function body is chosen at run time, but the default argument value is taken from the <em>static</em> type."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "default_arg_trap.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct B {",
+            "    virtual void f(int x = 1) const { std::cout << \"B \" << x << '\\n'; }",
+            "    virtual ~B() = default;",
+            "};",
+            "",
+            "struct D : B {",
+            "    void f(int x = 2) const override { std::cout << \"D \" << x << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    D d;",
+            "    B& b = d;",
+            "    b.f();              // D's body, but B's default argument",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "D 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Avoid default arguments on virtual functions, or give them the same value everywhere."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "9. Polymorphism Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Forgetting virtual on the base function",
+              "The base version always runs (hiding)",
+              "Declare it virtual and add override in derived classes"
+            ],
+            [
+              "Writing the override with a different signature",
+              "A new unrelated function; no overriding",
+              "Use the override keyword so the compiler reports it"
+            ],
+            [
+              "Passing a derived object by value",
+              "Slicing: the derived part and behaviour are lost",
+              "Use a reference or a pointer"
+            ],
+            [
+              "No virtual destructor in a polymorphic base",
+              "Undefined behaviour on delete through the base",
+              "virtual ~Base() = default;"
+            ],
+            [
+              "Creating an object of an abstract class",
+              "error: cannot declare variable to be of abstract type",
+              "Create a concrete derived class"
+            ],
+            [
+              "Calling a virtual function in a constructor",
+              "Base version runs",
+              "Finish setup after construction, or use a factory"
+            ],
+            [
+              "Not overriding all pure virtual functions",
+              "The derived class stays abstract",
+              "Implement every pure virtual function"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "10. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the Employee program from the inheritance chapter with one change: <code>pay</code> is now <code>virtual</code>. Predict the three lines first. The second line now shows 85000, because <code>show()</code> calls <code>pay()</code> on the real object, a Manager. Then remove <code>virtual</code> and <code>override</code> and compare."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "employee_virtual.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Employee {",
+            "protected:",
+            "    std::string name;",
+            "    double salary;",
+            "",
+            "public:",
+            "    Employee(std::string n, double s) : name(std::move(n)), salary(s) {}",
+            "    virtual double pay() const { return salary; }",
+            "    void show() const { std::cout << name << \": \" << pay() << '\\n'; }",
+            "    virtual ~Employee() = default;",
+            "};",
+            "",
+            "class Manager : public Employee {",
+            "    double bonus;",
+            "",
+            "public:",
+            "    Manager(std::string n, double s, double b)",
+            "        : Employee(std::move(n), s), bonus(b) {}",
+            "    double pay() const override { return salary + bonus; }",
+            "};",
+            "",
+            "int main() {",
+            "    Employee e(\"Asha\", 50000);",
+            "    Manager m(\"Dev\", 70000, 15000);",
+            "    const Employee& ref = m;",
+            "",
+            "    e.show();",
+            "    m.show();",
+            "    std::cout << ref.pay() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Asha: 50000",
+            "Dev: 85000",
+            "85000"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nclass Employee {\nprotected:\n    std::string name;\n    double salary;\n\npublic:\n    Employee(std::string n, double s) : name(std::move(n)), salary(s) {}\n    virtual double pay() const { return salary; }\n    void show() const { std::cout << name << \": \" << pay() << '\\n'; }\n    virtual ~Employee() = default;\n};\n\nclass Manager : public Employee {\n    double bonus;\n\npublic:\n    Manager(std::string n, double s, double b)\n        : Employee(std::move(n), s), bonus(b) {}\n    double pay() const override { return salary + bonus; }\n};\n\nint main() {\n    Employee e(\"Asha\", 50000);\n    Manager m(\"Dev\", 70000, 15000);\n    const Employee& ref = m;\n\n    e.show();\n    m.show();\n    std::cout << ref.pay() << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "11. Habits for Clean Polymorphic Code",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "✅",
+              "title": "Always Write override",
+              "text": "The compiler then rejects signature mismatches that would silently create a new function."
+            },
+            {
+              "icon": "🧬",
+              "title": "Give Bases a Virtual Destructor",
+              "text": "Required whenever objects may be deleted through a base pointer."
+            },
+            {
+              "icon": "🔌",
+              "title": "Prefer Small Interfaces",
+              "text": "An abstract class with a few focused pure virtual functions is easier to implement and test."
+            },
+            {
+              "icon": "🔗",
+              "title": "Use References and Pointers",
+              "text": "Run-time polymorphism needs them. Store mixed objects as std::unique_ptr<Base>."
+            },
+            {
+              "icon": "🚫",
+              "title": "Do Not Call Virtuals in Constructors",
+              "text": "The derived part does not exist yet, so the base version is called."
+            },
+            {
+              "icon": "⚖️",
+              "title": "Choose the Right Kind",
+              "text": "Use templates when types are known at compile time, and virtual functions when they are decided at run time."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is polymorphism?",
+              "a": "The ability to use different types through a common interface, with each type supplying its own behaviour. C++ supports it at compile time through overloading and templates, and at run time through virtual functions.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is a virtual function?",
+              "a": "A member function declared with virtual in a base class. A call through a base pointer or reference runs the version of the object's actual class.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between overloading and overriding?",
+              "a": "Overloading gives several functions of one name with different parameters in the same scope, resolved at compile time. Overriding replaces a virtual function of a base class in a derived class with the same signature, resolved at run time.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is an abstract class?",
+              "a": "A class with at least one pure virtual function. It cannot be instantiated and serves as an interface for derived classes.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why does a polymorphic base need a virtual destructor?",
+              "a": "So that deleting a derived object through a base pointer runs the derived destructor first. Otherwise the behaviour is undefined.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. What is a vtable?",
+              "a": "A per-class table of virtual function addresses. Each polymorphic object holds a hidden pointer to its class's table, which a virtual call uses to find the right function.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Can a pure virtual function have a body?",
+              "a": "Yes. It can be defined outside the class and called through a qualified name from a derived override. The class remains abstract.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. Why does a virtual call in a constructor not reach the derived override?",
+              "a": "Because during base construction the derived part has not been built yet, so the dynamic type of the object is the base class.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Base has virtual void f(); Derived has void f() const. Does Derived override f?",
+              "a": "No. The const qualifier makes the signatures differ, so Derived::f is a new function. Writing override would produce a compile error.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "2. Why does Animal a = Dog(); a.sound(); call the Animal version although sound is virtual?",
+              "a": "The Dog was copied into an Animal by value and sliced. The object is now a plain Animal, so its dynamic type is Animal.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "3. Can you create an object of an abstract class?",
+              "a": "No. You can only create objects of concrete derived classes, but you can have references and pointers to the abstract type.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Which is faster, a virtual call or a non-virtual call, and why?",
+              "a": "A non-virtual call, as it is resolved at compile time and can be inlined. A virtual call requires an indirect jump through the vtable.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "5. A class has a virtual function but no virtual destructor. What can go wrong?",
+              "a": "Deleting a derived object through a base pointer is undefined behaviour and the derived destructor may be skipped, leaking resources.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Polymorphism lets code depend on an interface instead of on concrete types. Overloading and templates settle the choice at compile time, and virtual functions settle it at run time. Use references and pointers, mark overrides, give polymorphic bases a virtual destructor, and avoid the constructor and default-argument traps."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Compile-time",
+              "✅ Overloading and templates, no run-time cost"
+            ],
+            [
+              "Run-time",
+              "✅ Virtual functions through base references and pointers"
+            ],
+            [
+              "override",
+              "✅ Always write it to catch mistakes"
+            ],
+            [
+              "Pure virtual",
+              "✅ = 0 makes a class abstract and defines an interface"
+            ],
+            [
+              "Virtual destructor",
+              "✅ Needed for deletion through a base pointer"
+            ],
+            [
+              "Slicing",
+              "✅ Never pass polymorphic objects by value"
+            ],
+            [
+              "Traps",
+              "✅ Constructors and default arguments are not polymorphic"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Extend the shapes example with a <code>Circle</code> and a function that finds the shape with the largest area, then confirm that no existing class had to change."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is polymorphism possible without inheritance?",
+        "a": "Yes. Overloading and templates give compile-time polymorphism without any inheritance."
+      },
+      {
+        "q": "Do I need pointers for polymorphism?",
+        "a": "Run-time polymorphism needs a reference or a pointer to the base. A plain value of the base type cannot hold a derived object."
+      },
+      {
+        "q": "Can a constructor be virtual?",
+        "a": "No. A virtual call needs an existing object with a vtable pointer, and the constructor is what creates it."
+      },
+      {
+        "q": "What is the difference between virtual and pure virtual?",
+        "a": "A virtual function has a default implementation that may be overridden. A pure virtual function has none and must be overridden for the class to become concrete."
+      },
+      {
+        "q": "Does virtual make a program much slower?",
+        "a": "Usually not. The cost is one indirect call per use, which only matters in extremely hot loops."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Inheritance",
+      "path": "/cpp/cpp-inheritance/"
+    },
+    "next": {
+      "label": "Next: C++ Encapsulation →",
+      "path": "/cpp/cpp-encapsulation/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Virtual function",
+        "dd": "virtual void f();"
+      },
+      {
+        "dt": "Override",
+        "dd": "void f() override;"
+      },
+      {
+        "dt": "Pure virtual",
+        "dd": "virtual void f() = 0;"
+      },
+      {
+        "dt": "Needs",
+        "dd": "Base reference or pointer"
+      },
+      {
+        "dt": "Base cleanup",
+        "dd": "virtual ~Base() = default;"
+      },
+      {
+        "dt": "Safe downcast",
+        "dd": "dynamic_cast<D*>(basePtr)"
+      }
+    ],
+    "tags": [
+      "C++ Polymorphism",
+      "Virtual Function",
+      "Override",
+      "Dynamic Binding",
+      "Static Binding",
+      "Pure Virtual",
+      "Abstract Class",
+      "Interface",
+      "vtable",
+      "Virtual Destructor",
+      "dynamic_cast",
+      "Function Overloading",
+      "Templates"
+    ]
+  }
+}

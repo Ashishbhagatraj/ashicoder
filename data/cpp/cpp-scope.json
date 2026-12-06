@@ -1,0 +1,941 @@
+{
+  "meta": {
+    "title": "C++ Scope: Block, Global, Namespace and Class Scope, Shadowing and Lifetime | Ashi Coder",
+    "description": "A practical guide to scope in C++: block scope and nesting, variable shadowing, the difference between scope and lifetime, static locals, global variables and the :: operator, scope of if/for/switch variables, namespaces and the unnamed namespace, class scope and member hiding, the static initialization order problem, and the exact warnings and errors you will meet.",
+    "keywords": "c++ scope, variable scope in c++, local vs global variable c++, c++ shadowing, scope resolution operator ::, c++ static local variable, scope vs lifetime c++, c++ namespace scope, unnamed namespace vs static, c++ class scope member hiding, -Wshadow, static initialization order fiasco, c++17 if init statement, c++ scope interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-scope/",
+    "ogTitle": "C++ Scope: Where Your Names Live and Where They Hide | Ashi Coder",
+    "ogDescription": "Learn how C++ decides which variable a name refers to: block and global scope, shadowing, static locals, namespaces, class scope, and the bugs that come from confusing scope with lifetime.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-scope/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "17 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 3900
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Scope" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔭 C++ Scope",
+    "title": "C++ Scope — Where a Name Is Visible, and Why It Matters",
+    "subtitle": "Scope decides which part of the program can use a name. This chapter explains block, global, namespace and class scope, how an inner name can hide an outer one, why scope and lifetime are two different things, how static locals keep their value, and where scope quietly breaks code: accidental shadowing, dangling references and the order in which globals are created."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "17 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-scope",
+      "title": "1. The Bug That Compiles Cleanly",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every name you write, a variable, a function, a class, is valid only inside a region of the source code. That region is its <strong>scope</strong>. Outside it the name does not exist, and inside it the compiler must decide which of possibly several things with that name you mean. Most of the time this is invisible. It becomes important the moment two things share a name, and C++ allows that on purpose."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here is the smallest example I know of a bug caused entirely by scope. The program should find the highest mark in a list. Read it and predict the output before you read on."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "scope_bug.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> marks{72, 91, 85};",
+            "    int best = 0;",
+            "",
+            "    for (int m : marks) {",
+            "        if (m > best) {",
+            "            int best = m;          // a NEW variable: it hides the outer best",
+            "        }",
+            "    }",
+            "",
+            "    std::cout << \"best = \" << best << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "best = 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The answer is 0, not 91. The line <code>int best = m;</code> does not assign to the outer variable. It <em>declares a second variable</em> with the same name, which lives only inside the braces of the <code>if</code> and dies at the closing brace. The outer <code>best</code> is never touched. The program is legal, and without warnings switched on the compiler says nothing. With <code>-Wall</code> GCC does report <code>unused variable 'best'</code>, and with <code>-Wshadow</code> it reports <code>declaration of 'best' shadows a previous local</code>. Note that <strong><code>-Wshadow</code> is not part of <code>-Wall</code> or <code>-Wextra</code></strong>; you have to ask for it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The fix is to remove the type: <code>best = m;</code> is an assignment, <code>int best = m;</code> is a new variable. By the end of this chapter you will be able to look at any name in any function and say which declaration it refers to, which is the skill this bug demands."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "block-scope",
+      "title": "2. Block Scope: Names Live Between Braces",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A name declared inside <code>{ }</code> is visible from the point of its declaration to the closing brace. That is <strong>block scope</strong>, and it is what 'local variable' means. Blocks can be nested, and a name from an enclosing block is visible in the inner one. When an inner block declares a name that already exists outside, the inner one <strong>hides</strong> (shadows) the outer one for as long as the inner block lasts. Name lookup always starts at the innermost scope and moves outward, and it stops at the first match."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "block_scope.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    int x = 10;                        // belongs to the function's outermost block",
+            "    std::cout << \"outer x = \" << x << '\\n';",
+            "",
+            "    {",
+            "        int y = 20;                    // exists only in this block",
+            "        int x = 99;                    // hides the outer x",
+            "        std::cout << \"inner x = \" << x << \", y = \" << y << '\\n';",
+            "        x = 100;                       // changes the inner x only",
+            "    }",
+            "",
+            "    std::cout << \"outer x again = \" << x << '\\n';",
+            "    // std::cout << y;                 // error: 'y' was not declared in this scope",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "outer x = 10",
+            "inner x = 99, y = 20",
+            "outer x again = 10"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The outer <code>x</code> survives untouched: it was hidden, not destroyed. And the moment the inner block ends, <code>y</code> and the inner <code>x</code> are gone. Inside the inner block there is <strong>no way to name the outer local <code>x</code></strong> any more; only a global can still be reached, as the next sections show. This is why accidental shadowing is dangerous: you lose access to the variable you meant."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Declaration point", "text": " — a name is visible only after its declaration. Using it on an earlier line gives: error: 'n' was not declared in this scope." },
+            { "strong": "Blocks are everywhere", "text": " — function bodies, if and else branches, loop bodies, case blocks and bare { } blocks all create a scope." },
+            { "strong": "Cleanup at the closing brace", "text": " — objects with destructors are destroyed when their block ends, in reverse order of construction, as in the earlier chapters." },
+            { "strong": "Minimal scope is a style rule", "text": " — declare a variable as late as you can and in the smallest block that needs it. A short scope means less to read and fewer chances to misuse the name." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scope-vs-lifetime",
+      "title": "3. Scope Is Not Lifetime: static Locals and Dangling References",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two ideas are often mixed up. <strong>Scope</strong> is a compile-time idea: where in the text a name can be used. <strong>Lifetime</strong> is a run-time idea: how long the object exists in memory. For an ordinary local variable the two match, since the object is created when execution reaches the declaration and destroyed at the closing brace. A <code>static</code> local variable separates them: its name is visible only inside the function, but the object lives until the program ends and is initialised only once."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "static_local.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int nextTicket() {",
+            "    static int counter = 0;      // initialised once; the object outlives every call",
+            "    return ++counter;",
+            "}",
+            "",
+            "int plainCounter() {",
+            "    int counter = 0;             // a brand-new variable on every call",
+            "    return ++counter;",
+            "}",
+            "",
+            "int main() {",
+            "    int a = nextTicket();",
+            "    int b = nextTicket();",
+            "    int c = nextTicket();",
+            "    std::cout << \"static: \" << a << ' ' << b << ' ' << c << '\\n';",
+            "",
+            "    int d = plainCounter();",
+            "    int e = plainCounter();",
+            "    int f = plainCounter();",
+            "    std::cout << \"plain:  \" << d << ' ' << e << ' ' << f << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "static: 1 2 3",
+            "plain:  1 1 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both functions contain a variable called <code>counter</code>, and neither name is visible outside its function. That is scope. The first object survives between calls; the second does not. That is lifetime. The reverse situation is the dangerous one: <strong>a name that is out of scope while a pointer or reference to the object still exists</strong>. The object has been destroyed, and using the reference is undefined behaviour."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (undefined behaviour)",
+          "label": "dangling_reference.cpp",
+          "lines": [
+            "int& makeCounter() {",
+            "    int count = 0;",
+            "    return count;          // returns a reference to a variable that dies at the brace",
+            "}",
+            "",
+            "auto makeReader() {",
+            "    int level = 5;",
+            "    return [&] { return level; };   // lambda captured level by reference: dangling too",
+            "}"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "GCC reports the first function with <code>warning: reference to local variable 'count' returned [-Wreturn-local-addr]</code> (for a pointer the wording is <code>address of local variable ... returned</code>). The second one often gets no warning at all. The code may even appear to work, because the dead stack memory has not been overwritten yet, which is the worst kind of bug. The fixes: return <strong>by value</strong>, which is cheap thanks to move semantics and copy elision; capture <strong>by value</strong> (<code>[=]</code> or <code>[level]</code>) in a lambda that outlives its scope; or return a reference to something that really lives longer, such as a member of the object or a <code>static</code> local."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "global-scope",
+      "title": "4. Global Scope and the :: Operator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A name declared outside every function, class and namespace is in the <strong>global namespace</strong>, and it is visible from its declaration to the end of the file. Global objects are created before <code>main</code> starts and destroyed after it ends. A local variable can hide a global one, but the global can still be named with the <strong>scope resolution operator</strong> written with nothing on its left: <code>::name</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "global_scope.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int level = 1;                          // global scope",
+            "",
+            "int main() {",
+            "    std::cout << \"global: \" << level << '\\n';",
+            "",
+            "    int level = 2;                      // hides the global inside main",
+            "    std::cout << \"local:  \" << level << '\\n';",
+            "    std::cout << \"global via ::  \" << ::level << '\\n';",
+            "",
+            "    {",
+            "        int level = 3;",
+            "        std::cout << \"block:  \" << level << '\\n';",
+            "    }",
+            "",
+            "    ::level = 50;                       // assigns to the global",
+            "    std::cout << \"after: local=\" << level << \" global=\" << ::level << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "global: 1",
+            "local:  2",
+            "global via ::  1",
+            "block:  3",
+            "after: local=2 global=50"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice the first line: <code>level</code> is the global because the local one is not declared yet. Scope starts at the point of declaration, so the same name can refer to different variables in different parts of one function. Globals are legal and sometimes right, for constants, for example, but mutable globals have real costs:"
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Hidden dependencies", "text": " — a function that reads a global has an input that does not appear in its parameter list. You cannot test it in isolation." },
+            { "strong": "Any code can change them", "text": " — when the value is wrong, every function in the program is a suspect." },
+            { "strong": "Thread safety", "text": " — two threads writing the same global without synchronisation is a data race, which is undefined behaviour." },
+            { "strong": "Creation order", "text": " — globals in different source files are created in an unspecified order, which section 8 shows to be a trap." },
+            { "strong": "Prefer constants", "text": " — write const or constexpr for global values. A global constant is safe to share, and in C++17 inline constexpr gives it one definition across all files." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "statement-scope",
+      "title": "5. Scope Inside for, if and switch",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A variable declared in the header of a <code>for</code> loop belongs to the loop, as you saw in the for-loop chapter. The body also gets a fresh scope per iteration: a variable declared inside the braces is created and destroyed on every pass. Since C++17, <code>if</code> and <code>switch</code> can carry an <strong>init-statement</strong> in front of the condition, which keeps a helper variable in the smallest possible scope. A variable declared in an <code>if</code> condition or init-statement is visible in the <code>else</code> branch too, because the else is part of the same statement."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (C++17)",
+          "label": "statement_scope.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    int total = 0;",
+            "    for (int i = 1; i <= 3; ++i) {       // i exists only for this loop",
+            "        int square = i * i;               // created fresh on every iteration",
+            "        total += square;",
+            "    }",
+            "    std::cout << \"total=\" << total << '\\n';",
+            "",
+            "    std::map<std::string, int> stock{{\"pen\", 12}, {\"book\", 0}};",
+            "",
+            "    if (auto it = stock.find(\"pen\"); it != stock.end()) {",
+            "        std::cout << it->first << \" has \" << it->second << '\\n';",
+            "    }",
+            "    if (auto it = stock.find(\"lamp\"); it != stock.end()) {",
+            "        std::cout << \"found lamp\\n\";",
+            "    } else {",
+            "        std::cout << \"lamp missing, it == end: \" << (it == stock.end()) << '\\n';",
+            "    }",
+            "",
+            "    switch (int code = 2; code) {",
+            "        case 1: std::cout << \"one\\n\"; break;",
+            "        case 2: std::cout << \"two\\n\"; break;",
+            "        default: std::cout << \"other\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "total=14",
+            "pen has 12",
+            "lamp missing, it == end: 1",
+            "two"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two <code>it</code> variables never collide, because each one ends with its own <code>if</code> statement. Compile this with <code>-std=c++17</code> or later; in older modes the init-statement is a syntax error. One rule catches beginners here: in C++ you may not redeclare the loop variable, or a function parameter, in the <strong>outermost block of the body</strong>. <code>for (int i = 0; i &lt; 3; ++i) { int i = 5; }</code> gives <code>error: redeclaration of 'int i'</code>, and a local with the same name as a parameter gives <code>error: declaration of 'int n' shadows a parameter</code>. A deeper nested block <em>may</em> shadow them, which is legal but is exactly the bug from section 1."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "namespaces",
+      "title": "6. Namespace Scope and the Unnamed Namespace",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>namespace</strong> is a named scope for declarations. Two libraries can both define <code>rate</code> or <code>parse</code> without clashing, because each lives in its own namespace and is reached as <code>billing::rate</code>. The standard library is one big namespace called <code>std</code>, which is why you write <code>std::cout</code>. A <code>using</code> declaration brings one name into the current scope, while a <code>using namespace</code> directive makes <em>all</em> names of a namespace visible. A namespace without a name, the <strong>unnamed namespace</strong>, makes its contents private to the current source file."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "namespace_scope.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "namespace billing {",
+            "    int rate = 18;",
+            "    int tax(int amount) { return amount * rate / 100; }",
+            "}",
+            "",
+            "namespace shipping {",
+            "    int rate = 40;",
+            "    int fee(int kg) { return kg * rate; }",
+            "}",
+            "",
+            "namespace {                              // unnamed: visible only in this file",
+            "    int helperCalls = 0;",
+            "    void note() { ++helperCalls; }",
+            "}",
+            "",
+            "int main() {",
+            "    note();",
+            "    note();",
+            "    std::cout << \"tax(1000) = \" << billing::tax(1000) << '\\n';",
+            "    std::cout << \"fee(3) = \" << shipping::fee(3) << '\\n';",
+            "    std::cout << \"rates: \" << billing::rate << ' ' << shipping::rate << '\\n';",
+            "    std::cout << \"helperCalls = \" << helperCalls << '\\n';",
+            "",
+            "    using shipping::rate;                // brings ONE name into this block",
+            "    std::cout << \"using-declaration: rate = \" << rate << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "tax(1000) = 180",
+            "fee(3) = 120",
+            "rates: 18 40",
+            "helperCalls = 2",
+            "using-declaration: rate = 40"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two namespaces each have a <code>rate</code>, and there is no conflict until you ask for both without qualification. If you wrote <code>using namespace billing; using namespace shipping;</code> and then used plain <code>rate</code>, GCC would say <code>error: reference to 'rate' is ambiguous</code>. For the same reason, <strong>never put <code>using namespace</code> in a header file</strong>: it silently changes name lookup in every file that includes it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The unnamed namespace is the modern way to say 'this helper is private to this file'. The older spelling, <code>static int helperCalls;</code> at namespace level, gives the same <em>internal linkage</em>, and both are still valid. Without either, a global function or variable has <strong>external linkage</strong>: another source file can see it, and two files that define the same name produce a linker error such as <code>multiple definition of 'counter'</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "class-scope",
+      "title": "7. Class Scope: Members, Parameters and this",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Members of a class have <strong>class scope</strong>: inside the member functions they are visible by plain name, and outside you reach them through an object (<code>a.total()</code>) or through the class name (<code>Account::total</code>). One convenient rule: inside a member function body, members declared <em>later</em> in the class are visible too, because the compiler treats the bodies as if they came after the whole class. The usual trouble is a parameter with the same name as a member. The parameter lives in an inner scope and hides the member."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "class_scope.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Account {",
+            "    std::string owner;",
+            "    int balance;",
+            "public:",
+            "    Account(std::string owner, int balance)   // parameters hide the members...",
+            "        : owner(owner), balance(balance) {}   // ...yet name(value) works: left is the member",
+            "",
+            "    void depositBad(int balance) { balance += balance; }        // changes only the parameter",
+            "    void depositOk(int balance) { this->balance += balance; }   // this-> names the member",
+            "",
+            "    int total() const { return balance; }",
+            "    const std::string& name() const { return owner; }",
+            "};",
+            "",
+            "int main() {",
+            "    Account a(\"Anita\", 1000);",
+            "    a.depositBad(500);",
+            "    std::cout << a.name() << \" after depositBad: \" << a.total() << '\\n';",
+            "    a.depositOk(500);",
+            "    std::cout << a.name() << \" after depositOk:  \" << a.total() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Anita after depositBad: 1000",
+            "Anita after depositOk:  1500",
+            "Anita after depositOk:  1500"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In <code>depositBad</code> the statement <code>balance += balance</code> doubles the <em>parameter</em> and throws it away; the account is unchanged. <code>-Wshadow</code> reports this (GCC: <code>declaration of 'balance' shadows a member of 'Account'</code>). In <code>depositOk</code> the expression <code>this-&gt;balance</code> names the member explicitly. The cleaner cure is a naming habit that makes the clash impossible: give members a suffix or prefix (<code>balance_</code>, <code>m_balance</code>) or give parameters distinct names such as <code>amount</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "init-order",
+      "title": "8. Globals, Creation Order and the Function-Local static Fix",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Within one source file, globals are created in the order of their definitions. <strong>Across source files the order is unspecified.</strong> If a global in <code>a.cpp</code> uses a global from <code>b.cpp</code> while it is being constructed, it may see an object that does not exist yet. This is the <em>static initialization order problem</em>, and it produces bugs that appear or disappear when you reorder the files on the linker command line."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard cure is the <strong>construct-on-first-use</strong> idiom: wrap the object in a function that holds it as a <code>static</code> local. The object is created the first time the function is called, always before its first use, and since C++11 this initialisation is guaranteed to be thread-safe."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "construct_on_first_use.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "std::string& appName() {",
+            "    static std::string name = \"Ashi Billing\";   // created on the first call",
+            "    return name;",
+            "}",
+            "",
+            "struct Logger {",
+            "    Logger() { std::cout << \"Logger created for \" << appName() << '\\n'; }",
+            "};",
+            "",
+            "Logger& logger() {",
+            "    static Logger instance;                      // created once, on first use",
+            "    return instance;",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << \"main starts\\n\";",
+            "    logger();",
+            "    logger();                                    // no second construction",
+            "    std::cout << \"main ends\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "main starts",
+            "Logger created for Ashi Billing",
+            "main ends"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Even if <code>Logger</code> were used from another source file during start-up, it would find <code>appName()</code> ready, because calling the function creates the string on demand. The price is that the object is destroyed in reverse order of creation at program exit, so a late destructor that calls <code>logger()</code> can still meet a destroyed object. For most programs the simplest advice applies: <strong>avoid global objects with constructors</strong>, and pass what a function needs as parameters."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "9. Traps: How Scope Goes Wrong",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Accidental shadowing", "text": " — int best = m; instead of best = m; creates a new variable, as in section 1. Compile with -Wshadow, which GCC and Clang support but which neither includes in -Wall or -Wextra." },
+            { "strong": "int x = x;", "text": " — the name is visible right after its declarator, before the initializer runs, so the new x is initialised with its own indeterminate value. GCC may report -Winit-self or -Wuninitialized, Clang says the variable is uninitialized when used within its own initialization. The intended outer value is never read." },
+            { "strong": "Returning a reference or pointer to a local", "text": " — the object dies at the closing brace. Return by value, or return a reference to something that outlives the function. GCC: -Wreturn-local-addr." },
+            { "strong": "Lambdas capturing locals by reference", "text": " — a lambda returned from a function or stored in a thread that outlives the scope has dangling references. Capture by value for anything that escapes." },
+            { "strong": "Redeclaring a parameter or loop variable", "text": " — int i inside the outermost body block of for (int i...) is error: redeclaration of 'int i'. The same applies to parameters." },
+            { "strong": "Using a name after its block", "text": " — a variable declared in an if or a loop body is not visible after it. The error is 'x' was not declared in this scope. Declare the variable before the block if you need it afterwards." },
+            { "strong": "Variables in case labels", "text": " — a declaration with an initializer directly in a case jumps across the next label: jump to case label crosses initialization. Put braces around the case body." },
+            { "strong": "Globals defined in a header", "text": " — int counter = 0; in a header included from two .cpp files gives a linker error: multiple definition of 'counter'. Use extern in the header and one definition in a .cpp, or, since C++17, inline int counter = 0;." },
+            { "strong": "using namespace in a header", "text": " — it changes lookup in every file that includes it and invites ambiguity errors. Keep using directives out of headers." },
+            { "strong": "Order of globals across files", "text": " — unspecified, as in section 8. Use construct-on-first-use or avoid such globals." },
+            { "strong": "A static local that is not thread-safe to use", "text": " — C++11 makes its initialisation thread-safe, not later reads and writes. Two threads incrementing a static counter still race." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "scope-kinds",
+      "title": "10. The Kinds of Scope at a Glance",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Scope", "Where the name is visible", "Typical example"],
+          "rows": [
+            ["Block (local)", "From the declaration to the closing brace of its block", "int total = 0; inside a function or a loop body"],
+            ["Function parameter", "The whole function body (the outermost block may not redeclare it)", "void f(int n)"],
+            ["Function (labels only)", "The whole function, even before the label", "done: used by goto, see the goto chapter"],
+            ["Namespace / global", "From the declaration to the end of the file, or across files through declarations", "int level = 1; or namespace billing { int rate; }"],
+            ["Class", "Inside the class and its member functions; outside via . -> or ::", "balance in class Account"],
+            ["Enumeration", "Only through the enum name for enum class; unscoped enums leak into the enclosing scope", "Color::Red versus a plain Red"],
+            ["Statement (if, for, switch, while)", "The statement itself, including its else branch", "for (int i = 0; ...), if (auto it = ...; ...)"]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["Block, function, namespace and class scope", "C++98", "The core rules have not changed in later standards."],
+            ["static at namespace level for internal linkage", "C++98", "Deprecated in C++03 terms, but the deprecation was removed in C++11. Both static and the unnamed namespace are fine."],
+            ["Thread-safe initialisation of function-local statics", "C++11", "Each static local is initialised exactly once even when several threads reach it together."],
+            ["thread_local", "C++11", "One object per thread, with a name that has the usual scope."],
+            ["Lambda captures [x], [&x], [=], [&]", "C++11", "By-value captures copy the variable; by-reference captures can dangle."],
+            ["Init-captures [y = expr]", "C++14", "Introduces a new name that exists only inside the lambda."],
+            ["if (init; cond) and switch (init; value)", "C++17", "Keeps a helper variable in the smallest scope."],
+            ["inline variables", "C++17", "A header can define a global with inline and every file shares one object."],
+            ["Nested namespace definition namespace a::b { }", "C++17", "A shorter way to write namespace a { namespace b { } }."],
+            ["Init-statement in range-for: for (init; auto& x : r)", "C++20", "Keeps a helper such as a counter inside the loop's scope."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "11. Under the Hood: Scope Costs Nothing at Run Time",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Scope is a <strong>compile-time</strong> notion. The compiler keeps a table of names for each region of the program, resolves every name to one declaration, and then forgets the names. By the time machine code is produced, a local variable is a stack slot or a register, and there is no trace of which block it was declared in. Shadowing therefore costs nothing at run time, and neither does a deeper nesting of braces. The compiler may even give two variables from disjoint blocks the same stack slot, since their lifetimes never overlap."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Lifetime is where memory comes in. Ordinary locals live in the function's <strong>stack frame</strong> and disappear when it is popped. Globals and static locals live in a fixed region of the program image for the whole run: with an initial value they go in the data section, and without one (or with zero) in a zero-filled section called <code>.bss</code>. A dangling reference is simply an address into stack memory that another call will soon overwrite. The compiler can warn about the obvious cases, but it cannot see through every path, so the rule of thumb is a human one: <strong>never let anything refer to an object longer than the object lives</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Name lookup, on the other hand, can get complicated: it follows the nesting of blocks, then enclosing namespaces, and for function calls also looks in the namespaces of the arguments (argument-dependent lookup, which is why <code>std::cout &lt;&lt; x</code> finds a user-defined <code>operator&lt;&lt;</code> in <code>x</code>'s namespace). That happens entirely during compilation. At run time a call is just a call."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "12. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom (GCC wording)", "Typical cause", "Fix"],
+          "rows": [
+            ["error: 'y' was not declared in this scope", "A name used outside its block, before its declaration, or a typo", "Declare it earlier or in an enclosing block; check the spelling and the #include."],
+            ["warning: declaration of 'x' shadows a previous local [-Wshadow]", "An inner variable hides an outer one", "Rename the inner one, or remove the type if you meant an assignment."],
+            ["warning: declaration of 'balance' shadows a member of 'Account' [-Wshadow]", "A parameter or local has the same name as a member", "Rename the parameter, or use this->balance deliberately."],
+            ["error: redeclaration of 'int i'", "The loop variable is declared again in the outermost block of the loop body", "Use another name for the inner variable."],
+            ["error: declaration of 'int n' shadows a parameter", "A local variable with a parameter's name in the function's outermost block", "Rename the local variable."],
+            ["warning: reference to local variable 'count' returned [-Wreturn-local-addr]", "A function returns a reference or pointer to one of its locals", "Return by value, or return a reference to longer-living data."],
+            ["error: reference to 'rate' is ambiguous", "Two using directives make two different names visible", "Qualify the name: billing::rate."],
+            ["error: jump to case label ... crosses initialization of 'int x'", "A case body declares an initialised variable", "Put braces around the case body."],
+            ["multiple definition of 'counter' (linker)", "A non-inline global defined in a header included in several files", "Declare it extern in the header and define it once, or use inline (C++17)."],
+            ["Result changes when you reorder source files", "Static initialization order across files", "Use a function-local static, or remove the global object."],
+            ["Loop or function result is a stale value from earlier", "Shadowing hid the variable you meant to update", "Compile with -Wall -Wextra -Wshadow and read the warnings."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning wording differs between GCC, Clang and MSVC, so treat the table as a guide, not an exact match. A good starting set of flags is <code>-Wall -Wextra -Wshadow</code>, and <code>-fsanitize=address,undefined</code> for tests: AddressSanitizer reports <code>stack-use-after-return</code> and <code>stack-use-after-scope</code> when you touch a dead local, which are the bugs of section 3 made visible (the first one needs <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code> on some older GCC and Clang versions)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "13. Try It Yourself: Which value Is It?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below has four different variables called <code>value</code>. For each <code>show</code> call, decide which declaration the name refers to before you read the output. The rule is mechanical: start at the innermost block and move outward until you find a declaration <strong>that has already appeared above this line</strong>. Predict the output before you run it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "which_value.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int value = 1;                                   // (A) global",
+            "",
+            "void show(const char* tag, int v) {",
+            "    std::cout << tag << '=' << v << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    show(\"g\", value);                            // which one?",
+            "    int value = 2;                               // (B) local to main",
+            "    show(\"l\", value);",
+            "",
+            "    {",
+            "        show(\"outer\", value);",
+            "        int value = 3;                           // (C) local to this block",
+            "        show(\"inner\", value);",
+            "        show(\"global\", ::value);",
+            "    }",
+            "",
+            "    for (int value = 7; value < 9; ++value) {    // (D) belongs to the loop",
+            "        show(\"loop\", value);",
+            "    }",
+            "",
+            "    show(\"end\", value);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "g=1",
+            "l=2",
+            "outer=2",
+            "inner=3",
+            "global=1",
+            "loop=7",
+            "loop=8",
+            "end=2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Walk through it. The first <code>show</code> comes <em>before</em> declaration (B), so lookup falls through to the global (A) and prints 1. After (B), plain <code>value</code> means 2. In the inner block, the <code>show(\"outer\", value)</code> line is above (C), so it still sees (B) and prints 2; only the lines below (C) see 3. Writing <code>::value</code> bypasses every local and reaches (A). The loop variable (D) hides (B) for the loop's lifetime and disappears with it, which is why <code>end</code> prints 2 again. Then try the experiment: change <code>int value = 3;</code> to <code>value = 3;</code> and see how the output changes and which variable is modified."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nint value = 1;                                   // (A) global\n\nvoid show(const char* tag, int v) {\n    std::cout << tag << '=' << v << '\\n';\n}\n\nint main() {\n    show(\"g\", value);                            // which one?\n    int value = 2;                               // (B) local to main\n    show(\"l\", value);\n\n    {\n        show(\"outer\", value);\n        int value = 3;                           // (C) local to this block\n        show(\"inner\", value);\n        show(\"global\", ::value);\n    }\n\n    for (int value = 7; value < 9; ++value) {    // (D) belongs to the loop\n        show(\"loop\", value);\n    }\n\n    show(\"end\", value);\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "14. Habits That Keep Names Under Control",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📏", "title": "Keep Scopes Small", "text": "Declare a variable at the point of first use and in the smallest block that needs it. A short scope means a short search when you read the code." },
+            { "icon": "⚠️", "title": "Turn On -Wshadow", "text": "It is not part of -Wall or -Wextra. Add it to your flags so that a variable that hides another one is reported instead of silently compiled." },
+            { "icon": "🏷️", "title": "Use Distinct Names", "text": "Name parameters differently from members (amount, not balance), and avoid reusing a name in nested blocks. If two things differ, their names should too." },
+            { "icon": "🔒", "title": "Prefer const Globals Only", "text": "Share constants with constexpr or const, and pass everything else as parameters. A mutable global is an input that every function can change." },
+            { "icon": "📤", "title": "Return by Value", "text": "Never return a reference or pointer to a local. Return the object itself; copy elision and move semantics make it cheap." },
+            { "icon": "📥", "title": "Capture by Value When a Lambda Escapes", "text": "Use [x] or [=] for lambdas that are returned, stored or run on another thread. By-reference captures are for lambdas that finish inside the scope." },
+            { "icon": "🗂️", "title": "Put Helpers in an Unnamed Namespace", "text": "File-private functions and variables belong in namespace { }, which prevents link clashes with other files." },
+            { "icon": "🚫", "title": "No using namespace in Headers", "text": "Qualify names or use a using declaration inside a function. A directive in a header changes lookup for everyone who includes it." },
+            { "icon": "🧪", "title": "Test with Sanitizers", "text": "Run tests with -fsanitize=address,undefined to turn use of dead locals into readable reports, and read every shadowing and uninitialised-variable warning." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "15. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Scope appears in every Indian college viva and in the first round of most campus and service-company tests, usually as a 'predict the output' snippet with shadowed names or a static variable. Strong answers separate three ideas clearly: <em>scope</em> (where a name is visible), <em>lifetime</em> (how long the object exists) and <em>linkage</em> (whether other files can see the name). The questions below test that separation."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is scope? Name the main kinds in C++.",
+              "a": "Scope is the region of the program in which a name is visible and can be used. The main kinds are block (local) scope, function parameter scope, namespace or global scope, class scope, and the scope of a statement such as the header of a for loop. Labels used by goto have function scope. Name lookup starts in the innermost scope and moves outward until it finds a match.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between scope and lifetime?",
+              "a": "Scope is a compile-time property: where in the source a name can be used. Lifetime is a run-time property: how long the object exists in memory. For an ordinary local variable they coincide. For a static local variable the name is visible only in its block but the object lives until the program ends. A pointer to an object whose lifetime has ended is dangling even if the pointer's own name is still in scope.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What does the :: operator do when it has nothing on its left?",
+              "a": "It refers to the global namespace, so ::value names the global variable even when a local variable called value hides it. With a name on the left, as in billing::rate or Account::total, it selects a name from that namespace or class. It cannot reach a local variable of an enclosing block that is hidden by an inner one.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. What does int x = 5; { int x = x + 1; std::cout << x; } do?",
+              "a": "It has undefined behaviour. The inner x is in scope from the end of its declarator, so in x + 1 the name already refers to the new, uninitialised x and not to the outer one. The value printed is indeterminate. The compiler may warn with -Winit-self or -Wuninitialized. Name the new variable differently if you need the outer value.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q5. How does a static local variable behave?",
+              "a": "It is initialised once, the first time control passes through its declaration, and it keeps its value between calls because it has static storage duration. Its name is visible only inside the function. Since C++11 the one-time initialisation is thread-safe. Reading and writing it from several threads still needs synchronisation.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is the difference between an unnamed namespace and a static global?",
+              "a": "Both give a name internal linkage, so it is private to the current translation unit. The unnamed namespace is the preferred modern style and also works for types, while static at namespace scope applies only to functions and variables. The earlier deprecation of static in that position was removed in C++11, so both are valid.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. What is the static initialization order fiasco, and how is it avoided?",
+              "a": "Global objects in different translation units are initialised in an unspecified order, so a global that uses another global during its construction may use it before it exists. Avoid global objects with dynamic initialisation, or wrap each one in a function that returns a reference to a static local (construct on first use), which is created at first call and is thread-safe since C++11.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. Why is returning a reference to a local variable a bug, and what are the alternatives?",
+              "a": "The local object is destroyed when the function returns, so the reference or pointer dangles and using it is undefined behaviour. It may seem to work, because the stack memory is not overwritten at once. Return by value (cheap with move semantics and copy elision), return a reference to a longer-lived object such as a member or a static local, or let the caller supply the storage.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q9. Can an if statement's variable be used in its else branch?",
+              "a": "Yes. A variable declared in the condition, or in the C++17 init-statement of an if, is in scope in the whole statement including the else branch, and ends with the statement. A variable declared inside the if's braces is visible only there, so it cannot be used in the else block.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "16. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does this print? int x = 1; { int x = 2; { int x = 3; } std::cout << x; } std::cout << x;",
+              "a": "It prints 21. The innermost block with x = 3 ends without printing. The first output statement sits in the middle block, where x is 2. The last one sits at the outer level, where x is 1.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Why does this not compile? for (int i = 0; i < 3; ++i) { } std::cout << i;",
+              "a": "The variable i was declared in the for header, so its scope ends with the loop. After the closing brace the name does not exist, and the compiler says 'i' was not declared in this scope. Declare int i before the loop if you need its value afterwards.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is printed? void f() { static int n = 0; std::cout << ++n << ' '; } and then f(); f(); f();",
+              "a": "It prints 1 2 3. The static variable n is initialised once to 0 and keeps its value between calls, so each call increments it further. Without static, every call would print 1.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. What does this print? int x = 10; void f() { std::cout << x; } int main() { int x = 20; f(); std::cout << x; }",
+              "a": "It prints 1020. C++ uses lexical scope: f refers to the global x, because that is the declaration visible where f is written, and it makes no difference that main has its own x at the moment of the call. After the call, main prints its local x, which is 20.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why does depositBad(int balance) { balance += balance; } not change the account, and how do you fix it?",
+              "a": "The parameter balance hides the member balance inside the function, so the statement doubles the parameter and the change disappears when the function returns. Fix it by renaming the parameter (amount) and writing balance += amount; or by writing this->balance += balance;. Compiling with -Wshadow reports the hiding.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. int n = 5; if (int n = 2; n > 1) { std::cout << n; } std::cout << n; What is printed, and is it legal?",
+              "a": "It is legal in C++17 and prints 25. The n in the init-statement is a new variable that hides the outer one inside the if statement, so the first output is 2. After the statement it is gone, and the second output shows the outer n, which is 5. With -Wshadow the compiler warns, and renaming the inner variable would make the code clearer.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Two source files each have a global object whose constructor uses a global from the other file. Explain the problem and give a fix. What would you change in your design?",
+              "a": "The order of dynamic initialisation across translation units is unspecified, so one constructor may run before the object it uses has been constructed, and the result can change with the link order. Fix it by wrapping each global in a function with a static local, for example Config& config() { static Config c; return c; }, which is constructed on first call and is thread-safe since C++11. A better design avoids global objects with constructors altogether and passes dependencies explicitly, for example from main.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "17. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Scope rests on one lookup rule: <strong>a name refers to the nearest declaration that has already appeared, starting in the innermost block and moving outward</strong>. Everything else follows from it. An inner declaration hides an outer one without changing it, a local ends at its closing brace, a global can be reached through <code>::</code>, and a namespace or a class gives names their own region. Scope is not lifetime: a static local outlives its block, and a reference to a dead local outlives its object. When code with several same-named variables misbehaves, ask three questions: which declaration does each name resolve to, how long does that object really live, and could a warning like <code>-Wshadow</code> have caught it?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Block scope", "✅ A name is visible from its declaration to the closing brace; inner names hide outer ones"],
+            ["Shadowing", "✅ Hides, does not change, the outer variable; int best = m; creates a new variable, best = m; assigns"],
+            ["Scope vs lifetime", "✅ Scope is compile-time visibility; lifetime is run-time existence; static locals separate them"],
+            ["Global scope", "✅ Reach a hidden global with ::name; prefer const globals and parameters over mutable ones"],
+            ["Statement scope", "✅ for, if and switch variables end with the statement; C++17 init-statements keep helpers local"],
+            ["Namespaces", "✅ Qualify names, keep using namespace out of headers, put file-private helpers in an unnamed namespace"],
+            ["Class scope", "✅ A parameter hides a member of the same name; use distinct names or this->"],
+            ["Typical bugs", "✅ Accidental shadowing, dangling reference to a local, x = x init, globals defined in headers, initialisation order"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Compile <code>scope_bug.cpp</code> from section 1 with <code>-Wall -Wextra</code> and then with <code>-Wshadow</code> added, and read both sets of warnings. Fix it, then deliberately reintroduce shadowing in a class member function and see which message GCC gives. Next, write a function that returns a reference to a local, compile it with warnings, and run it with <code>-fsanitize=address</code>. Finally, rewrite the <code>Logger</code> example with an ordinary global object and think about what would go wrong if <code>appName</code> lived in another source file. In the next chapter we move on to arrays, the first data structure that most of these loops and scopes were built to work with."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between local and global scope in C++?",
+        "a": "A local variable is declared inside a block and is visible only from its declaration to the closing brace; it normally lives only while that block runs. A global variable is declared outside every function, class and namespace, is visible from its declaration to the end of the file (and in other files through declarations), and lives for the whole run of the program. If both have the same name, the local one hides the global one, which can still be named as ::name."
+      },
+      {
+        "q": "What is variable shadowing and why is it a problem?",
+        "a": "Shadowing means that a variable in an inner scope has the same name as one in an outer scope, so the inner one hides the outer one. The outer variable is not changed, but you cannot reach it by name in the inner scope. The problem appears when you did not intend it, for example writing int best = m; instead of best = m; inside an if. Compile with -Wshadow to get a warning."
+      },
+      {
+        "q": "How do I access a global variable when a local one has the same name?",
+        "a": "Use the scope resolution operator with nothing on its left: ::name refers to the global variable. This works only for the global namespace. A local variable of an enclosing block that is hidden by an inner declaration cannot be named from inside the inner block, so rename one of them or keep a reference to the outer variable under a different name before the inner declaration."
+      },
+      {
+        "q": "Is a variable declared inside a loop recreated on every iteration?",
+        "a": "Yes, in terms of the language. An object declared in the loop body is constructed when execution reaches its declaration and destroyed at the end of the iteration, so its constructor and destructor run every time. The compiler normally reuses the same stack slot, so the cost is small for simple types. If construction is expensive, such as a large std::string or vector, declare it before the loop and reuse it."
+      },
+      {
+        "q": "Are global variables bad in C++?",
+        "a": "Mutable globals are risky: they create hidden dependencies, make functions hard to test, allow any code to change them, are not thread-safe by default, and have unspecified initialisation order across files. Global constants (const, constexpr) are fine. When you need shared state, pass it as a parameter or wrap it in an object, and if a global is unavoidable, use a function-local static so it is created on first use."
+      },
+      {
+        "q": "What is the difference between a static local variable and a global variable?",
+        "a": "Both have static storage duration: they exist for the whole run of the program. The difference is scope. A static local variable is visible only inside its function and is initialised the first time control reaches its declaration, while a global is visible throughout the file and is initialised before main starts. A static local is therefore a global with a limited name, which is why it is the standard fix for initialisation order problems."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Recursion", "path": "/cpp/cpp-recursion/" },
+    "next": { "label": "Next: C++ Lambda Functions →", "path": "/cpp/cpp-lambda-functions/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Block scope", "dd": "From the declaration to the closing brace" },
+      { "dt": "Lookup rule", "dd": "Innermost scope first, then outward" },
+      { "dt": "Shadowing", "dd": "Inner name hides the outer one" },
+      { "dt": "Reach a global", "dd": "::name" },
+      { "dt": "static local", "dd": "Name local, object lives to program end" },
+      { "dt": "Namespace member", "dd": "billing::rate" },
+      { "dt": "Find shadowing", "dd": "-Wshadow (not in -Wall)" },
+      { "dt": "if with init (C++17)", "dd": "if (auto it = m.find(k); it != m.end())" }
+    ],
+    "tags": ["C++ Scope","Local vs Global","Block Scope","Variable Shadowing","Scope Resolution Operator","static Local Variable","Scope vs Lifetime","Namespace","Unnamed Namespace","Class Scope","this Pointer","Dangling Reference","Static Initialization Order","-Wshadow","Scope Interview Questions"]
+  }
+}

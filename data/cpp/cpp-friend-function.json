@@ -1,0 +1,893 @@
+{
+  "meta": {
+    "title": "C++ Friend Function: Syntax, Operator Overloading, Hidden Friends & ADL | Ashi Coder",
+    "description": "A rigorous introduction to friend functions in C++: what friendship is, syntax and properties, accessing private members, friend operators, comparison functions for algorithms, friends of two classes, friend member functions, hidden friends and argument-dependent lookup, and when a friend is better than a member or a getter.",
+    "keywords": "c++ friend function, friend keyword, friend operator overloading, friend vs member function, hidden friend, argument dependent lookup, ADL, friend member function, friend class, access private members, operator<< friend, encapsulation and friend, friendship not inherited",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-friend-function/",
+    "ogTitle": "C++ Friend Functions Explained with Examples | Ashi Coder",
+    "ogDescription": "Learn how a C++ class can grant a function access to its private members, when that is the right design, and how hidden friends work.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-friend-function/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "12 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2100
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Friend Function"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🤝 C++ Friend Function",
+    "title": "C++ Friend Functions — Granting Selective Access",
+    "subtitle": "Private members are normally off limits outside the class. A friend declaration is the class's own decision to let one specific function in. This chapter explains how it works, when it is the right tool, and how it relates to encapsulation."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "12 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-friend",
+      "title": "1. What Is a Friend Function?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>friend function</strong> is an ordinary function that is <em>not</em> a member of a class but has been given permission to use that class's <code>private</code> and <code>protected</code> members. The permission is granted by the class itself, with a <code>friend</code> declaration inside its body. Nobody outside can give themselves access: the class decides who its friends are."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This does not break encapsulation as long as it is used with care. A friend is part of the class's <em>design</em>, written next to the other members, and is maintained together with them. It simply says that a closely related function needs more access than the public interface offers."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "Member Function",
+            "Friend Function"
+          ],
+          "rows": [
+            [
+              "Declared in the class",
+              "Yes",
+              "Yes, with the word friend"
+            ],
+            [
+              "Is a member",
+              "Yes",
+              "No"
+            ],
+            [
+              "Has a this pointer",
+              "Yes",
+              "No: the object is passed as a parameter"
+            ],
+            [
+              "Called with",
+              "obj.f()",
+              "f(obj)"
+            ],
+            [
+              "Access to private members",
+              "Yes",
+              "Yes"
+            ],
+            [
+              "Left operand can be another type",
+              "No",
+              "Yes"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "properties",
+      "title": "2. Syntax and Properties of Friendship",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The declaration <code>friend return-type name(parameters);</code> appears inside the class, and the function is defined normally outside it. Because the function is not a member, the access specifiers <code>public</code> and <code>private</code> do not apply to where the declaration is placed: it can go anywhere in the class body."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Property",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Granted, not taken",
+              "Only the class can declare its friends"
+            ],
+            [
+              "Not mutual",
+              "If A befriends B, A does not automatically get access to B's private members"
+            ],
+            [
+              "Not transitive",
+              "A friend of my friend is not my friend"
+            ],
+            [
+              "Not inherited",
+              "A friend of a base class has no special access to a derived class's own private members"
+            ],
+            [
+              "Not a member",
+              "No this pointer, no virtual dispatch, not affected by access specifiers"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last row has a consequence: a friend function cannot be <code>virtual</code>. When polymorphic behaviour is needed, the usual pattern is a friend operator that calls a virtual member function, as shown in the overriding chapter."
+        }
+      ]
+    },
+    {
+      "sectionId": "basic",
+      "title": "3. A First Friend Function",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The function <code>area</code> below reads the private dimensions of <code>Rect</code> directly. It is not a member, so it is called as <code>area(r)</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "basic_friend.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Rect {",
+            "    double w, h;",
+            "",
+            "public:",
+            "    Rect(double width, double height) : w(width), h(height) {}",
+            "    friend double area(const Rect& r);",
+            "};",
+            "",
+            "double area(const Rect& r) {",
+            "    return r.w * r.h;                // allowed: area is a friend",
+            "}",
+            "",
+            "int main() {",
+            "    Rect r(3, 4);",
+            "    std::cout << area(r) << '\\n';",
+            "    // std::cout << r.w;            // ERROR: w is private for everyone else",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "12"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In this particular case a public <code>area()</code> member would be a more natural design. The remaining sections show where a friend is genuinely the better choice."
+        }
+      ]
+    },
+    {
+      "sectionId": "operators",
+      "title": "4. The Main Use: Operators with a Foreign Left Operand",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A binary operator written as a <em>member</em> always has the class object on its left. That is impossible for <code>2 * v</code> (a <code>double</code> on the left) and for <code>std::cout &lt;&lt; v</code> (a stream on the left). These must be non-member functions, and when they need the private data, friends are the natural solution."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "vec2_friend.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Vec2 {",
+            "    double x, y;",
+            "",
+            "public:",
+            "    Vec2(double a, double b) : x(a), y(b) {}",
+            "",
+            "    friend Vec2 operator+(const Vec2& a, const Vec2& b) {",
+            "        return {a.x + b.x, a.y + b.y};",
+            "    }",
+            "    friend Vec2 operator*(double k, const Vec2& v) {",
+            "        return {k * v.x, k * v.y};",
+            "    }",
+            "    friend std::ostream& operator<<(std::ostream& out, const Vec2& v) {",
+            "        return out << '(' << v.x << \", \" << v.y << ')';",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Vec2 a(1, 2), b(3, 4);",
+            "    std::cout << a + b << ' ' << 2 * a << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "(4, 6) (2, 4)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here the three functions are defined <em>inside</em> the class body. They are still non-members; the definition simply sits next to the declaration. Such functions are called <strong>hidden friends</strong>, and the next sections return to them."
+        }
+      ]
+    },
+    {
+      "sectionId": "comparison",
+      "title": "5. Comparison Functions for Algorithms",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Standard algorithms such as <code>std::sort</code> use <code>operator&lt;</code> by default. A friend comparison can read the private fields it needs without exposing them through getters that would otherwise exist only for this purpose."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "sort_friend.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "class Student {",
+            "    std::string name;",
+            "    int marks;",
+            "",
+            "public:",
+            "    Student(std::string n, int m) : name(std::move(n)), marks(m) {}",
+            "    const std::string& getName() const { return name; }",
+            "",
+            "    friend bool operator<(const Student& a, const Student& b) {",
+            "        return a.marks > b.marks;               // higher marks first",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    std::vector<Student> v = {{\"Asha\", 70}, {\"Dev\", 90}, {\"Mira\", 55}};",
+            "    std::sort(v.begin(), v.end());",
+            "",
+            "    for (const Student& s : v) std::cout << s.getName() << ' ';",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Dev Asha Mira "
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Defining <code>operator&lt;</code> so that it means 'ranks before' is acceptable for a domain type like this, but for general-purpose types the natural ordering should match what readers expect."
+        }
+      ]
+    },
+    {
+      "sectionId": "two-classes",
+      "title": "6. One Function, Two Classes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A friend can serve as a <strong>bridge</strong> between two unrelated classes, needing the private data of both. Each class declares the same function as its friend. A forward declaration of the second class makes this possible."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "two_class_friend.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Fahrenheit;                                   // forward declaration",
+            "",
+            "class Celsius {",
+            "    double c;",
+            "",
+            "public:",
+            "    explicit Celsius(double v) : c(v) {}",
+            "    friend bool sameTemp(const Celsius&, const Fahrenheit&);",
+            "};",
+            "",
+            "class Fahrenheit {",
+            "    double f;",
+            "",
+            "public:",
+            "    explicit Fahrenheit(double v) : f(v) {}",
+            "    friend bool sameTemp(const Celsius&, const Fahrenheit&);",
+            "};",
+            "",
+            "bool sameTemp(const Celsius& c, const Fahrenheit& f) {",
+            "    return c.c * 9.0 / 5.0 + 32.0 == f.f;           // exact only for these values",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << std::boolalpha",
+            "              << sameTemp(Celsius(100), Fahrenheit(212)) << ' '",
+            "              << sameTemp(Celsius(0), Fahrenheit(33)) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "true false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Comparing floating-point numbers with <code>==</code> is reliable here only because these particular values are exactly representable. Real code should compare against a tolerance."
+        }
+      ]
+    },
+    {
+      "sectionId": "member-friend",
+      "title": "7. A Member Function of Another Class as Friend",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Instead of befriending a whole class, you may name a single <em>member function</em> of another class. This gives the narrowest useful grant. The other class must be defined first, and its member must be declared but may be defined later, after the class that grants access."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "member_friend.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Engine;                                       // forward declaration",
+            "",
+            "class Mechanic {",
+            "public:",
+            "    void inspect(const Engine& e) const;            // declared here, defined below",
+            "};",
+            "",
+            "class Engine {",
+            "    int rpm = 3000;",
+            "    friend void Mechanic::inspect(const Engine&) const;",
+            "};",
+            "",
+            "void Mechanic::inspect(const Engine& e) const {",
+            "    std::cout << \"rpm \" << e.rpm << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    Engine engine;",
+            "    Mechanic m;",
+            "    m.inspect(engine);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "rpm 3000"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When many member functions of another class need access, a <strong>friend class</strong> declaration <code>friend class Mechanic;</code> grants it to all of them at once. That is a much wider grant, so use it only for classes that are truly designed together."
+        }
+      ]
+    },
+    {
+      "sectionId": "hidden",
+      "title": "8. Hidden Friends and Argument-Dependent Lookup",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A friend function that is defined <em>only inside</em> the class has no declaration at namespace level. It cannot be found by ordinary lookup, only through <strong>argument-dependent lookup</strong> (ADL): the compiler also searches the namespaces and classes of the arguments. Such a <strong>hidden friend</strong> is invisible unless an argument of the class type is involved."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "hidden_friend.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "namespace geo {",
+            "",
+            "class Point {",
+            "    int x;",
+            "",
+            "public:",
+            "    explicit Point(int v) : x(v) {}",
+            "    friend int getX(const Point& p) { return p.x; }    // hidden friend",
+            "};",
+            "",
+            "}  // namespace geo",
+            "",
+            "int main() {",
+            "    geo::Point p(5);",
+            "    std::cout << getX(p) << '\\n';                      // found through ADL",
+            "    // std::cout << geo::getX(p);                      // ERROR: not a namespace member",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Hidden friends are the recommended style for operators: they keep the namespace uncluttered, cannot be selected by accident for unrelated types, and speed up overload resolution because they take part only when the class is involved. The standard library uses them for many operators."
+        }
+      ]
+    },
+    {
+      "sectionId": "when",
+      "title": "9. Friend, Member or Getter?",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Best Choice"
+          ],
+          "rows": [
+            [
+              "The operation naturally acts on one object",
+              "Member function"
+            ],
+            [
+              "Left operand is another type (2 * v, cout << v)",
+              "Friend or non-member operator"
+            ],
+            [
+              "Symmetric binary operator such as + or ==",
+              "Friend (hidden friend)"
+            ],
+            [
+              "Operation needs private data of two classes",
+              "Friend of both, or a better design"
+            ],
+            [
+              "A function needs only values already public",
+              "Plain non-member function"
+            ],
+            [
+              "Several outside functions need constant access",
+              "Reconsider the design; a friend class or a new interface may be needed"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Friends should be <strong>few</strong>. A class with many friends has weak encapsulation, because changing its private members now means checking every friend. If you find yourself adding friends only to avoid writing getters, ask whether the class exposes the wrong operations. Often the real fix is a better public interface."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "10. Friend Function Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Calling a friend like a member: obj.area()",
+              "error: 'class Rect' has no member named 'area'",
+              "Call it as a function: area(obj)"
+            ],
+            [
+              "Using this inside a friend function",
+              "error: 'this' is unavailable",
+              "Use the object parameter"
+            ],
+            [
+              "Expecting friendship to be inherited",
+              "Access to derived members is refused",
+              "Declare the friend in the derived class too"
+            ],
+            [
+              "Assuming mutual friendship",
+              "A is not a friend of B just because B is a friend of A",
+              "Declare each direction separately"
+            ],
+            [
+              "Missing forward declaration of the second class",
+              "error: 'Fahrenheit' has not been declared",
+              "Add class Fahrenheit; before the first class"
+            ],
+            [
+              "Friend defined only in the class, called with a qualified name",
+              "error: not a member of the namespace",
+              "Call it unqualified so that ADL finds it, or also declare it at namespace scope"
+            ],
+            [
+              "Too many friends",
+              "Encapsulation is effectively lost",
+              "Redesign the public interface"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "11. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict the output line before running. The friend <code>transfer</code> needs write access to <em>two</em> objects at once, which neither object's own member function could express as cleanly. Then add a transaction counter as a private <code>static</code> member that the friend increments on every successful transfer."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "transfer.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Account {",
+            "    double balance;",
+            "",
+            "public:",
+            "    explicit Account(double b) : balance(b) {}",
+            "    double getBalance() const { return balance; }",
+            "",
+            "    friend bool transfer(Account& from, Account& to, double amount) {",
+            "        if (amount <= 0 || amount > from.balance) return false;",
+            "        from.balance -= amount;",
+            "        to.balance += amount;",
+            "        return true;",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Account a(100), b(0);",
+            "",
+            "    bool first = transfer(a, b, 150);",
+            "    bool second = transfer(a, b, 30);",
+            "",
+            "    std::cout << std::boolalpha << first << ' ' << second << ' '",
+            "              << a.getBalance() << ' ' << b.getBalance() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "false true 70 30"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n\nclass Account {\n    double balance;\n\npublic:\n    explicit Account(double b) : balance(b) {}\n    double getBalance() const { return balance; }\n\n    friend bool transfer(Account& from, Account& to, double amount) {\n        if (amount <= 0 || amount > from.balance) return false;\n        from.balance -= amount;\n        to.balance += amount;\n        return true;\n    }\n};\n\nint main() {\n    Account a(100), b(0);\n\n    bool first = transfer(a, b, 150);\n    bool second = transfer(a, b, 30);\n\n    std::cout << std::boolalpha << first << ' ' << second << ' '\n              << a.getBalance() << ' ' << b.getBalance() << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "12. Habits for Using friend Well",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🎯",
+              "title": "Use Friends Sparingly",
+              "text": "Every friend can see every private member, so keep the list short."
+            },
+            {
+              "icon": "➕",
+              "title": "Choose Them for Symmetric Operators",
+              "text": "operator+, operator== and stream operators are the classic good uses."
+            },
+            {
+              "icon": "🕶️",
+              "title": "Prefer Hidden Friends",
+              "text": "Define operator friends inside the class so they are found only through ADL."
+            },
+            {
+              "icon": "🔍",
+              "title": "Grant the Narrowest Access",
+              "text": "Name one function instead of a whole class when one function is enough."
+            },
+            {
+              "icon": "🏗️",
+              "title": "Redesign Before Befriending",
+              "text": "If a friend exists only to avoid a getter, improve the public interface instead."
+            },
+            {
+              "icon": "📚",
+              "title": "Document Why",
+              "text": "State in a comment why the function needs access, so later maintainers can judge it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a friend function?",
+              "a": "A non-member function that a class has granted access to its private and protected members through a friend declaration inside the class.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Is a friend function a member of the class?",
+              "a": "No. It has no this pointer and is called as an ordinary function, with the object passed as an argument.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Does friend violate encapsulation?",
+              "a": "It widens access, but the class grants it deliberately and the friend is maintained with the class. Used sparingly it is part of the class's interface; used heavily it weakens encapsulation.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Is friendship inherited, mutual or transitive?",
+              "a": "None of them. A friend of the base has no special access to a derived class's own members, A befriending B does not give A access to B, and a friend of a friend is not a friend.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. Why must operator<< for streams be a non-member?",
+              "a": "Because the stream must be the left operand, and a member function always has its own class on the left. If it needs private data it is declared a friend.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is a hidden friend?",
+              "a": "A friend function defined inside the class body only. It has no namespace-level declaration and is found only through argument-dependent lookup.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. Can a friend function be virtual?",
+              "a": "No, because it is not a member. For polymorphism, make the friend call a virtual member function.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. What is the difference between a friend function and a friend class?",
+              "a": "A friend function grants access to one function. A friend class grants access to all member functions of another class, which is a much wider grant.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Why can't you write 2 * v with only a member operator*(double) in Vec2?",
+              "a": "A member operator has the object on its left, so it supports v * 2 only. 2 * v needs a non-member operator*(double, const Vec2&), typically a friend.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "2. Class B is a friend of A. Can A's member functions read B's private data?",
+              "a": "No. Friendship is not mutual. B must grant it separately.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Does a friend of Base have access to private members of Derived?",
+              "a": "Not to the members that Derived adds. It can access the Base part, including through a Derived object, since that part belongs to Base.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "4. Which is better for operator== on a value class: a member or a friend?",
+              "a": "A friend (often hidden) is usually better, since it treats both operands symmetrically and allows implicit conversions on either side.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why does geo::getX(p) fail for a function defined inside class geo::Point as a friend?",
+              "a": "A hidden friend is not a member of the namespace geo. It is found only through ADL when called unqualified with an argument of the class type.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A friend function is a deliberate exception to access control, granted by the class to a specific non-member. It earns its place for operators whose left operand is another type, for symmetric comparisons and for functions that genuinely need the private state of two classes. Prefer hidden friends for operators, grant the narrowest access that works, and keep the list of friends short."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Declaration",
+              "✅ friend inside the class; definition outside or inline"
+            ],
+            [
+              "Not a member",
+              "✅ No this pointer; called as f(obj)"
+            ],
+            [
+              "Properties",
+              "✅ Not mutual, not transitive, not inherited"
+            ],
+            [
+              "Operators",
+              "✅ Needed when the left operand is another type"
+            ],
+            [
+              "Hidden friend",
+              "✅ Defined in the class, found through ADL"
+            ],
+            [
+              "Scope of grant",
+              "✅ One function, one member function, or a whole class"
+            ],
+            [
+              "Design",
+              "✅ Few friends; improve the interface first"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a <code>Money</code> class with a private amount and hidden friends for <code>operator+</code>, <code>operator==</code> and <code>operator&lt;&lt;</code>, then try calling each through a qualified name to see what ADL does."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Where should the friend declaration be placed in the class?",
+        "a": "Anywhere. Access specifiers do not affect it, but it is conventionally placed at the top or the bottom of the class."
+      },
+      {
+        "q": "Can a friend function be defined inside the class?",
+        "a": "Yes. It is then implicitly inline and is a hidden friend, still not a member."
+      },
+      {
+        "q": "Do I need a forward declaration for friend functions?",
+        "a": "Only if the function's parameters use a class that is not yet declared, as with the two-class example."
+      },
+      {
+        "q": "Can a friend function be a template?",
+        "a": "Yes. A function template can be declared a friend, including all its specializations or a specific one."
+      },
+      {
+        "q": "Is friend used in real C++ libraries?",
+        "a": "Yes, widely. The standard library and many libraries use hidden friends for comparison and stream operators."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Method Overriding",
+      "path": "/cpp/cpp-method-overriding/"
+    },
+    "next": {
+      "label": "Next: C++ This Pointer →",
+      "path": "/cpp/cpp-this-pointer/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Declare",
+        "dd": "friend R name(Params);"
+      },
+      {
+        "dt": "Call",
+        "dd": "name(obj), not obj.name()"
+      },
+      {
+        "dt": "this pointer",
+        "dd": "Not available"
+      },
+      {
+        "dt": "Hidden friend",
+        "dd": "Defined inside the class"
+      },
+      {
+        "dt": "Not inherited",
+        "dd": "Nor mutual nor transitive"
+      },
+      {
+        "dt": "Best use",
+        "dd": "Operators with a foreign left operand"
+      }
+    ],
+    "tags": [
+      "C++ Friend Function",
+      "friend",
+      "Friend Operators",
+      "operator<<",
+      "Hidden Friend",
+      "ADL",
+      "Friend Member Function",
+      "Friend Class",
+      "Encapsulation",
+      "Access Control",
+      "Forward Declaration",
+      "Operator Overloading"
+    ]
+  }
+}

@@ -1,0 +1,951 @@
+{
+  "meta": {
+    "title": "C++ Inheritance: Base and Derived Classes, Access Modes, Constructors & Diamond Problem | Ashi Coder",
+    "description": "A rigorous introduction to inheritance in C++: base and derived classes, public, protected and private inheritance, constructor and destructor order, inheriting constructors, function hiding, multiple inheritance and the diamond problem with virtual bases, object slicing, override and final, and when to prefer composition.",
+    "keywords": "c++ inheritance, base class derived class, public protected private inheritance, protected members, constructor order inheritance, using Base::Base, function hiding, multiple inheritance, diamond problem, virtual inheritance, object slicing, override final, composition vs inheritance, is-a relationship",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-inheritance/",
+    "ogTitle": "C++ Inheritance Explained: Base, Derived, Access Modes and Diamond | Ashi Coder",
+    "ogDescription": "Learn how one C++ class reuses and extends another: access rules, construction order, hiding, multiple inheritance, slicing, and when composition is the better tool.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-inheritance/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "14 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2000
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Inheritance"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🧬 C++ Inheritance",
+    "title": "C++ Inheritance — Building Classes on Classes",
+    "subtitle": "Inheritance lets a new class take over the members of an existing one and then add to them or change them. This chapter explains the access rules, the order of construction, how names are hidden, what multiple inheritance brings, and when inheritance is the wrong tool."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "14 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-inheritance",
+      "title": "1. What Is Inheritance?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Inheritance</strong> creates a new class, the <strong>derived class</strong>, from an existing one, the <strong>base class</strong>. The derived class receives the members of the base and may add new ones or change behaviour. It models an <strong>is-a</strong> relationship: a <code>Dog</code> <em>is an</em> <code>Animal</code>, a <code>Manager</code> <em>is an</em> <code>Employee</code>. Code written for the base class can then work with any derived object, which is the basis of polymorphism."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The syntax is <code>class Derived : public Base { ... };</code>. The word <code>public</code> chooses the inheritance mode, discussed below, and in practice it is almost always the right choice."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Term",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Base class (parent)",
+              "The class being extended",
+              "Animal"
+            ],
+            [
+              "Derived class (child)",
+              "The class that inherits",
+              "Dog"
+            ],
+            [
+              "is-a relationship",
+              "Every derived object can be used as a base object",
+              "A Dog is an Animal"
+            ],
+            [
+              "Overriding",
+              "A derived class replaces a virtual function of the base",
+              "Dog::sound()"
+            ],
+            [
+              "Hiding",
+              "A derived name conceals a base name of the same name",
+              "Derived::show()"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "basic",
+      "title": "2. A First Derived Class",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The derived class gets all the accessible members of the base. Constructors are not inherited by default, but a <strong>using-declaration</strong> <code>using Base::Base;</code> (C++11) brings them in."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "basic_inheritance.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Animal {",
+            "protected:",
+            "    std::string name;",
+            "",
+            "public:",
+            "    explicit Animal(std::string n) : name(std::move(n)) {}",
+            "    void eat() const { std::cout << name << \" eats\\n\"; }",
+            "};",
+            "",
+            "class Dog : public Animal {",
+            "public:",
+            "    using Animal::Animal;                      // inherit the constructor",
+            "    void bark() const { std::cout << name << \" barks\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Dog d(\"Rex\");",
+            "    d.eat();                                   // from Animal",
+            "    d.bark();                                  // from Dog",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Rex eats",
+            "Rex barks"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>Dog</code> uses <code>name</code> directly because it is <code>protected</code>, which is the access level designed for inheritance."
+        }
+      ]
+    },
+    {
+      "sectionId": "access",
+      "title": "3. Access Control and Inheritance Modes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three access levels matter. <code>public</code> members are visible everywhere, <code>protected</code> members are visible to the class and its derived classes, and <code>private</code> members are visible to the class alone. A derived class <strong>cannot</strong> access the private members of its base, although they are still part of every derived object."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "access_rules.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Base {",
+            "public:",
+            "    int pub = 1;",
+            "protected:",
+            "    int prot = 2;",
+            "private:",
+            "    int priv = 3;",
+            "",
+            "public:",
+            "    int getPriv() const { return priv; }",
+            "};",
+            "",
+            "class Derived : public Base {",
+            "public:",
+            "    int sum() const {",
+            "        // return priv;                // ERROR: private in Base",
+            "        return pub + prot + getPriv();",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    std::cout << d.sum() << ' ' << d.pub << '\\n';",
+            "    // std::cout << d.prot;            // ERROR: protected outside the class",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "6 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <strong>inheritance mode</strong> sets the maximum access that inherited members keep in the derived class."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mode",
+            "Public Base Member Becomes",
+            "Protected Base Member Becomes",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "public",
+              "public",
+              "protected",
+              "Is-a: the normal case"
+            ],
+            [
+              "protected",
+              "protected",
+              "protected",
+              "Rare; implementation detail"
+            ],
+            [
+              "private",
+              "private",
+              "private",
+              "Implemented-in-terms-of; prefer composition"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For a <code>class</code> the default mode is private, and for a <code>struct</code> it is public, so always write the mode explicitly."
+        }
+      ]
+    },
+    {
+      "sectionId": "ctor-order",
+      "title": "4. Construction and Destruction Order",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A base class subobject is built <em>before</em> the derived part, and destroyed <em>after</em> it. If the base has no default constructor, the derived constructor must call a suitable one in its initializer list."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ctor_order.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Vehicle {",
+            "    int wheels;",
+            "",
+            "public:",
+            "    explicit Vehicle(int w) : wheels(w) { std::cout << \"Vehicle \" << wheels << '\\n'; }",
+            "    ~Vehicle() { std::cout << \"~Vehicle\\n\"; }",
+            "};",
+            "",
+            "class Car : public Vehicle {",
+            "    std::string model;",
+            "",
+            "public:",
+            "    explicit Car(std::string m) : Vehicle(4), model(std::move(m)) {",
+            "        std::cout << \"Car \" << model << '\\n';",
+            "    }",
+            "    ~Car() { std::cout << \"~Car\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Car c(\"Nexon\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Vehicle 4",
+            "Car Nexon",
+            "~Car",
+            "~Vehicle"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "During the base constructor the object is only a base object, so a virtual call made there reaches the base version, never a derived override. Construction goes from the most general part to the most specific, and destruction runs in exactly the opposite direction."
+        }
+      ]
+    },
+    {
+      "sectionId": "hiding",
+      "title": "5. Function Hiding and the Scope Operator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A member of the same <strong>name</strong> in a derived class <em>hides every overload</em> of that name in the base, even with a different parameter list. The base version is still reachable through the scope resolution operator, and a <code>using</code> declaration restores the hidden overloads."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "hiding.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    void show() const { std::cout << \"Base::show\\n\"; }",
+            "    void show(int x) const { std::cout << \"Base::show \" << x << '\\n'; }",
+            "};",
+            "",
+            "struct Derived : Base {",
+            "    void show() const { std::cout << \"Derived::show\\n\"; }",
+            "};",
+            "",
+            "struct Derived2 : Base {",
+            "    using Base::show;                          // bring back show(int)",
+            "    void show() const { std::cout << \"Derived2::show\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    d.show();",
+            "    d.Base::show();",
+            "    // d.show(5);                              // ERROR: hidden by Derived::show",
+            "",
+            "    Derived2 e;",
+            "    e.show(5);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Derived::show",
+            "Base::show",
+            "Base::show 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Hiding is <em>not</em> overriding. Without <code>virtual</code>, the function that runs is chosen by the static type of the expression, as the practice program in this chapter shows."
+        }
+      ]
+    },
+    {
+      "sectionId": "multiple",
+      "title": "6. Multiple Inheritance and the Diamond Problem",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A class may have more than one base: <code>class Copier : public Scanner, public Printer</code>. This is legal and useful for combining interfaces, but it creates the <strong>diamond problem</strong> when both bases share a common ancestor. Without precaution the final object contains <em>two</em> copies of that ancestor, and access to its members is ambiguous. Declaring the inheritance <code>virtual</code> makes all paths share <strong>one</strong> subobject."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "diamond.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Device {",
+            "    int id = 0;",
+            "    Device() { std::cout << \"Device\\n\"; }",
+            "};",
+            "",
+            "struct Scanner : virtual Device {};",
+            "struct Printer : virtual Device {};",
+            "struct Copier : Scanner, Printer {};",
+            "",
+            "int main() {",
+            "    Copier c;",
+            "    c.id = 7;                                  // unambiguous: one Device",
+            "    std::cout << c.id << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Device",
+            "7"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "With a virtual base, the <strong>most derived</strong> class is responsible for constructing the shared base. Virtual inheritance has a small run-time cost and should be used deliberately. In many designs the problem disappears if only one of the bases carries data and the others are pure interfaces."
+        }
+      ]
+    },
+    {
+      "sectionId": "slicing",
+      "title": "7. Object Slicing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Copying a derived object <em>by value</em> into a base object keeps only the base part: the rest is <strong>sliced</strong> off, and so is the derived behaviour. Pass and store polymorphic objects by reference, by pointer or in smart pointers."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "slicing.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Animal {",
+            "    virtual std::string sound() const { return \"...\"; }",
+            "    virtual ~Animal() = default;",
+            "};",
+            "",
+            "struct Dog : Animal {",
+            "    std::string sound() const override { return \"Woof\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Dog d;",
+            "    Animal byValue = d;                        // sliced copy",
+            "    Animal& byRef = d;",
+            "",
+            "    std::cout << byValue.sound() << ' ' << byRef.sound() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "... Woof"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::vector&lt;Animal&gt;</code> slices every element it receives. Use <code>std::vector&lt;std::unique_ptr&lt;Animal&gt;&gt;</code> for a collection of mixed animals."
+        }
+      ]
+    },
+    {
+      "sectionId": "override-final",
+      "title": "8. override and final",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Marking a function <code>override</code> asks the compiler to verify that it really overrides a virtual function of a base class. A mismatch in name, constness or parameters becomes an error instead of a silent new function. <code>final</code> forbids further overriding, or, on a class, further derivation."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "override_final.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    virtual void run() const { std::cout << \"base\\n\"; }",
+            "    virtual ~Base() = default;",
+            "};",
+            "",
+            "struct Mid final : Base {",
+            "    void run() const override { std::cout << \"mid\\n\"; }",
+            "    // void run() override {}                  // ERROR: signature differs (not const)",
+            "};",
+            "",
+            "// struct Low : Mid {};                        // ERROR: Mid is final",
+            "",
+            "int main() {",
+            "    Mid m;",
+            "    Base& b = m;",
+            "    b.run();",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "mid"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A base class meant for polymorphic use needs a <code>virtual</code> destructor, as the previous chapter showed."
+        }
+      ]
+    },
+    {
+      "sectionId": "composition",
+      "title": "9. Inheritance or Composition?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Inheritance is the strongest coupling C++ offers: a derived class depends on the base's interface and, through <code>protected</code>, on part of its internals. Use it only for a genuine <strong>is-a</strong> relationship that satisfies the <em>Liskov substitution principle</em>: anywhere a base object is expected, a derived object must behave correctly. For a <strong>has-a</strong> relationship, or merely to reuse code, hold an object as a member instead."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Question",
+            "Inheritance",
+            "Composition"
+          ],
+          "rows": [
+            [
+              "Relationship",
+              "Is-a",
+              "Has-a"
+            ],
+            [
+              "Example",
+              "Dog is an Animal",
+              "Car has an Engine"
+            ],
+            [
+              "Coupling",
+              "Tight",
+              "Loose"
+            ],
+            [
+              "Substitutable for the base",
+              "Yes",
+              "No"
+            ],
+            [
+              "Can be changed at run time",
+              "No",
+              "Yes, if a pointer is held"
+            ],
+            [
+              "Typical advice",
+              "For true specialization",
+              "The default choice for reuse"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A common mistake is deriving <code>Stack</code> from <code>std::vector</code> to reuse its storage. A stack <em>is not</em> a vector, because it must not allow inserting in the middle. Make the vector a private member instead."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "10. Inheritance Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Base without a default constructor, derived does not call one",
+              "error: no matching function for call to 'Base::Base()'",
+              "Call Base(args) in the initializer list"
+            ],
+            [
+              "Deleting a derived object through a non-virtual base pointer",
+              "Undefined behaviour",
+              "Make the base destructor virtual"
+            ],
+            [
+              "Redefining a non-virtual function and expecting overriding",
+              "Hiding: the static type decides",
+              "Declare it virtual and use override"
+            ],
+            [
+              "Accessing a private base member",
+              "error: 'x' is private within this context",
+              "Add a protected or public accessor"
+            ],
+            [
+              "Passing a derived object to a base by value",
+              "Slicing",
+              "Use a reference or a pointer"
+            ],
+            [
+              "Deriving to reuse code only",
+              "Wrong abstraction and tight coupling",
+              "Use composition"
+            ],
+            [
+              "Diamond without virtual inheritance",
+              "Ambiguous member and two subobjects",
+              "Inherit virtually from the shared base"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "11. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict the three lines before running. The surprise is in the second line: <code>m.show()</code> is inherited from <code>Employee</code>, and inside it the call to <code>pay()</code> is bound to <code>Employee::pay</code>, because <code>pay</code> is <em>not virtual</em>. Only the direct call <code>m.pay()</code> reaches the Manager version. Make <code>pay</code> virtual, mark the override, and watch the second line change to 85000."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "employee.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Employee {",
+            "protected:",
+            "    std::string name;",
+            "    double salary;",
+            "",
+            "public:",
+            "    Employee(std::string n, double s) : name(std::move(n)), salary(s) {}",
+            "    double pay() const { return salary; }",
+            "    void show() const { std::cout << name << \": \" << pay() << '\\n'; }",
+            "};",
+            "",
+            "class Manager : public Employee {",
+            "    double bonus;",
+            "",
+            "public:",
+            "    Manager(std::string n, double s, double b)",
+            "        : Employee(std::move(n), s), bonus(b) {}",
+            "    double pay() const { return Employee::pay() + bonus; }",
+            "};",
+            "",
+            "int main() {",
+            "    Employee e(\"Asha\", 50000);",
+            "    Manager m(\"Dev\", 70000, 15000);",
+            "",
+            "    e.show();",
+            "    m.show();",
+            "    std::cout << m.pay() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Asha: 50000",
+            "Dev: 70000",
+            "85000"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nclass Employee {\nprotected:\n    std::string name;\n    double salary;\n\npublic:\n    Employee(std::string n, double s) : name(std::move(n)), salary(s) {}\n    double pay() const { return salary; }\n    void show() const { std::cout << name << \": \" << pay() << '\\n'; }\n};\n\nclass Manager : public Employee {\n    double bonus;\n\npublic:\n    Manager(std::string n, double s, double b)\n        : Employee(std::move(n), s), bonus(b) {}\n    double pay() const { return Employee::pay() + bonus; }\n};\n\nint main() {\n    Employee e(\"Asha\", 50000);\n    Manager m(\"Dev\", 70000, 15000);\n\n    e.show();\n    m.show();\n    std::cout << m.pay() << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "12. Habits for Sound Hierarchies",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🧭",
+              "title": "Use Inheritance for Is-A Only",
+              "text": "If you cannot say derived is a base, use a member instead."
+            },
+            {
+              "icon": "📝",
+              "title": "Write the Mode Explicitly",
+              "text": "Always write public, protected or private after the colon, since class and struct defaults differ."
+            },
+            {
+              "icon": "🧬",
+              "title": "Give Bases a Virtual Destructor",
+              "text": "Do it whenever objects are deleted through base pointers."
+            },
+            {
+              "icon": "✅",
+              "title": "Always Mark override",
+              "text": "The compiler then catches signature mismatches. Use final to close a hierarchy."
+            },
+            {
+              "icon": "🔗",
+              "title": "Keep Hierarchies Shallow",
+              "text": "Two or three levels are easier to understand than a deep tree."
+            },
+            {
+              "icon": "📦",
+              "title": "Never Store Polymorphic Objects by Value",
+              "text": "Use pointers, references or std::unique_ptr to avoid slicing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is inheritance and what does it model?",
+              "a": "It lets a derived class acquire the members of a base class. It models an is-a relationship and enables code reuse and polymorphism.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between public, protected and private inheritance?",
+              "a": "They limit the access that inherited members keep. Public keeps public as public and protected as protected. Protected makes both protected. Private makes both private. Only public inheritance models is-a.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. In what order are constructors and destructors called?",
+              "a": "Constructors run base first, then members, then the derived body. Destructors run in exact reverse: derived body, members, then base.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is the difference between hiding and overriding?",
+              "a": "Overriding replaces a virtual function and is resolved at run time by the dynamic type. Hiding conceals a base name of the same name, whatever the signature, and is resolved at compile time by the static type.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the diamond problem and how is it solved?",
+              "a": "Two classes derive from one base and a fourth derives from both, giving two copies of the base and ambiguous access. Virtual inheritance makes them share a single base subobject.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is object slicing?",
+              "a": "Copying a derived object into a base object by value discards the derived part and its behaviour. Use references, pointers or smart pointers to avoid it.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. Are constructors inherited?",
+              "a": "Not automatically. A using Base::Base; declaration inherits them, and the derived class otherwise defines its own constructors that call the base.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. When should you prefer composition over inheritance?",
+              "a": "When the relationship is has-a, or when you only want to reuse implementation. Composition gives looser coupling and can be changed more easily.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Class B derives publicly from A. A has a private int x. Can B's member functions use x?",
+              "a": "No. Private members are inaccessible in derived classes. A must offer a protected or public accessor.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. A has constructor A(int) only. Why does class B : public A { B() {} }; fail?",
+              "a": "B() implicitly calls A(), which does not exist. Write B() : A(0) {}.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. In what order are the messages printed for a Derived object with a Base and a member Part?",
+              "a": "Base constructor, Part constructor, Derived constructor body; then Derived destructor body, Part destructor, Base destructor.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. A has show() and show(int). B derives from A and defines show(). Why does b.show(3) fail?",
+              "a": "B::show hides all overloads of show in A. Add using A::show; to B or call b.A::show(3).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why is a Square derived from Rectangle a classic design problem?",
+              "a": "A Rectangle allows setting width and height independently, but a Square cannot. Code that relies on that breaks when given a Square, violating the Liskov substitution principle.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Inheritance lets one class extend another and underpins polymorphism, but it is a strong commitment. Use public inheritance for true is-a relationships, call base constructors explicitly, give polymorphic bases a virtual destructor, mark overrides, avoid slicing, and choose composition whenever the relationship is only has-a."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Syntax",
+              "✅ class D : public B { };"
+            ],
+            [
+              "Access",
+              "✅ Private members are never accessible in the derived class"
+            ],
+            [
+              "Order",
+              "✅ Base is constructed first and destroyed last"
+            ],
+            [
+              "Hiding",
+              "✅ A derived name hides all base overloads"
+            ],
+            [
+              "Multiple inheritance",
+              "✅ Use virtual bases to avoid the diamond problem"
+            ],
+            [
+              "Slicing",
+              "✅ Never copy polymorphic objects by value"
+            ],
+            [
+              "Design",
+              "✅ Is-a means inheritance, has-a means composition"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Model a Shape hierarchy with Circle and Rectangle, first without virtual functions to observe hiding, then with <code>virtual</code> and <code>override</code>. The next chapter on polymorphism builds on exactly this step."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can a class inherit from more than one class?",
+        "a": "Yes, C++ supports multiple inheritance. Be careful with shared ancestors and use virtual inheritance when needed."
+      },
+      {
+        "q": "Does a derived class inherit private members?",
+        "a": "They exist in every derived object but cannot be accessed by name in the derived class."
+      },
+      {
+        "q": "Is a destructor inherited?",
+        "a": "No, but a derived destructor automatically calls the base destructor after its own body."
+      },
+      {
+        "q": "Can I inherit from a struct, or a class from a struct?",
+        "a": "Yes. A struct and a class differ only in default access and default inheritance mode."
+      },
+      {
+        "q": "Can I stop other classes from inheriting from mine?",
+        "a": "Yes. Declare the class final."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Destructors",
+      "path": "/cpp/cpp-destructors/"
+    },
+    "next": {
+      "label": "Next: C++ Polymorphism →",
+      "path": "/cpp/cpp-polymorphism/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Syntax",
+        "dd": "class D : public B { };"
+      },
+      {
+        "dt": "Inherit constructors",
+        "dd": "using B::B;"
+      },
+      {
+        "dt": "Call base constructor",
+        "dd": "D() : B(args) {}"
+      },
+      {
+        "dt": "Call hidden base member",
+        "dd": "obj.B::name()"
+      },
+      {
+        "dt": "Diamond fix",
+        "dd": "class S : virtual public Base"
+      },
+      {
+        "dt": "Stop derivation",
+        "dd": "class X final { };"
+      }
+    ],
+    "tags": [
+      "C++ Inheritance",
+      "Base Class",
+      "Derived Class",
+      "protected",
+      "Inheritance Modes",
+      "Constructor Order",
+      "using Base::Base",
+      "Function Hiding",
+      "Multiple Inheritance",
+      "Diamond Problem",
+      "Virtual Inheritance",
+      "Object Slicing",
+      "override",
+      "final",
+      "Composition"
+    ]
+  }
+}

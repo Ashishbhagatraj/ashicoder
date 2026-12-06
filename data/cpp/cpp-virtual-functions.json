@@ -1,0 +1,980 @@
+{
+  "meta": {
+    "title": "C++ Virtual Functions: Overriding, vtable, Covariant Returns, final & NVI | Ashi Coder",
+    "description": "A rigorous introduction to virtual functions in C++: the virtual keyword and dynamic dispatch, rules for overriding, override and final, signature mismatches, calling the base version, covariant return types, the vtable and vptr, the non-virtual interface idiom, pure virtual functions with a body, constructors and destructors, and the cost of virtual calls.",
+    "keywords": "c++ virtual functions, virtual keyword, dynamic dispatch, function overriding rules, override keyword, final virtual function, covariant return type, vtable and vptr, non-virtual interface, private virtual function, pure virtual function with body, virtual destructor, virtual call cost, clone idiom, devirtualization",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-virtual-functions/",
+    "ogTitle": "C++ Virtual Functions Explained: Overriding, vtable and Rules | Ashi Coder",
+    "ogDescription": "Learn exactly how virtual functions work in C++: the rules for overriding, covariant returns, final, private virtuals, and what a virtual call costs.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-virtual-functions/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "13 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2400
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Virtual Functions"
+    }
+  ],
+  "articleHeader": {
+    "badge": "⚙️ C++ Virtual Functions",
+    "title": "C++ Virtual Functions — The Machinery Behind Run-Time Dispatch",
+    "subtitle": "A virtual function is the mechanism that lets a call through a base pointer run the derived class's code. This chapter looks closely at its rules, its keywords, how the compiler implements it and the idioms that make it safe to use."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "13 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-virtual",
+      "title": "1. What Is a Virtual Function?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>virtual function</strong> is a member function whose call is resolved by the <em>dynamic type</em> of the object, not by the static type of the pointer or reference used to call it. You declare it with the keyword <code>virtual</code> in a base class, and derived classes may <strong>override</strong> it to supply their own behaviour. The selection of the function happens while the program runs, which is called <strong>dynamic dispatch</strong> or <strong>late binding</strong>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The previous chapter on polymorphism showed what virtual functions achieve. This chapter explains how they are specified: the exact rules for overriding, the keywords <code>override</code> and <code>final</code>, covariant return types, the vtable that implements them, and a few idioms that experienced C++ programmers rely on."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Term",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "Dynamic dispatch",
+              "The function that runs is chosen from the object's real type at run time"
+            ],
+            [
+              "Overriding",
+              "A derived function with the same signature replaces a base virtual function"
+            ],
+            [
+              "Static type",
+              "The declared type of the pointer or reference"
+            ],
+            [
+              "Dynamic type",
+              "The real type of the object it refers to"
+            ],
+            [
+              "vtable / vptr",
+              "The per-class function table and the hidden per-object pointer to it"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "dispatch",
+      "title": "2. Declaring and Calling Virtual Functions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Only the <em>base</em> declaration needs the word <code>virtual</code>. A call through a pointer or reference to the base then reaches the most derived override. A derived function can still call the base version explicitly with the scope operator, which suppresses dynamic dispatch for that call."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "dispatch.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Vehicle {",
+            "    virtual std::string wheels() const { return \"4 wheels\"; }",
+            "    virtual ~Vehicle() = default;",
+            "};",
+            "",
+            "struct Bike : Vehicle {",
+            "    std::string wheels() const override { return \"2 wheels\"; }",
+            "};",
+            "",
+            "struct Truck : Vehicle {",
+            "    std::string wheels() const override {",
+            "        return \"heavy: \" + Vehicle::wheels();       // explicit base call",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Vehicle v;",
+            "    Bike b;",
+            "    Truck t;",
+            "    const Vehicle* all[] = {&v, &b, &t};",
+            "",
+            "    for (const Vehicle* p : all) {",
+            "        std::cout << p->wheels() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "4 wheels",
+            "2 wheels",
+            "heavy: 4 wheels"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "All three calls use the same expression <code>p-&gt;wheels()</code>, yet three different functions run. Dispatch needs a <strong>pointer or reference</strong>; calling through an object of the base type uses that type's own function, and copying a derived object into a base object slices it."
+        }
+      ]
+    },
+    {
+      "sectionId": "rules",
+      "title": "3. The Rules of Overriding",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A derived function overrides a base virtual function only when it matches exactly. If anything differs, it is silently a <em>new, unrelated</em> function and dynamic dispatch does not apply. The compiler will not complain unless you ask it to with <code>override</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "Requirement for Overriding"
+          ],
+          "rows": [
+            [
+              "Name",
+              "Identical"
+            ],
+            [
+              "Parameter types",
+              "Identical (default argument values do not count)"
+            ],
+            [
+              "Constness",
+              "Identical: f() const and f() are different functions"
+            ],
+            [
+              "Reference qualifiers",
+              "Identical (&amp; and &amp;&amp; qualifiers if used)"
+            ],
+            [
+              "Return type",
+              "Identical, or covariant (see below)"
+            ],
+            [
+              "Access",
+              "May differ: a private override of a public virtual is allowed"
+            ],
+            [
+              "Virtual in derived",
+              "Implied; the keyword is optional but override is recommended"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program below shows the classic silent bug. <code>B::f(long)</code> has a different parameter type than <code>A::f(int)</code>, so it does <em>not</em> override. It also hides the base version when called on a <code>B</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "silent_bug.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct A {",
+            "    virtual void f(int) const { std::cout << \"A::f(int)\\n\"; }",
+            "    virtual ~A() = default;",
+            "};",
+            "",
+            "struct B : A {",
+            "    void f(long) const { std::cout << \"B::f(long)\\n\"; }     // NOT an override",
+            "    // void f(long) const override {}                       // would be a compile error",
+            "};",
+            "",
+            "int main() {",
+            "    B b;",
+            "    A& r = b;",
+            "    r.f(1);                      // dynamic dispatch finds only A::f(int)",
+            "    b.f(1);                      // B::f(long) hides A::f, int converts to long",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "A::f(int)",
+            "B::f(long)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Recent GCC and Clang versions can warn about this with <code>-Woverloaded-virtual</code>. With <code>override</code> written on <code>B::f</code>, the mistake becomes a hard error at the point where it is made. <strong>Always write <code>override</code>.</strong>"
+        }
+      ]
+    },
+    {
+      "sectionId": "covariant",
+      "title": "4. Covariant Return Types and the clone Idiom",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An override may return a <em>more derived</em> pointer or reference than the base declaration. This is a <strong>covariant return type</strong>. It is the basis of the <strong>clone idiom</strong>: copying an object through a base pointer without knowing its real type, since a constructor cannot be virtual."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "clone.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "#include <string>",
+            "",
+            "struct Animal {",
+            "    virtual Animal* clone() const { return new Animal(*this); }",
+            "    virtual std::string name() const { return \"Animal\"; }",
+            "    virtual ~Animal() = default;",
+            "};",
+            "",
+            "struct Dog : Animal {",
+            "    Dog* clone() const override { return new Dog(*this); }   // covariant",
+            "    std::string name() const override { return \"Dog\"; }",
+            "    void fetch() const { std::cout << \"fetch\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Dog d;",
+            "    std::unique_ptr<Dog> c1(d.clone());          // static type Dog*, can call fetch",
+            "    c1->fetch();",
+            "",
+            "    const Animal& a = d;",
+            "    std::unique_ptr<Animal> c2(a.clone());       // copy made without knowing the type",
+            "    std::cout << c2->name() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "fetch",
+            "Dog"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The copy <code>c2</code> is a real <code>Dog</code> even though the code only had an <code>Animal</code> reference. Covariance applies to pointers and references to classes, not to value returns, and the derived class must be complete at that point."
+        }
+      ]
+    },
+    {
+      "sectionId": "vtable",
+      "title": "5. How the Compiler Implements Virtual Calls",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard does not mandate an implementation, but mainstream compilers all use the same idea. Each class with virtual functions gets one <strong>vtable</strong>, an array of pointers to its virtual functions. Each object of such a class begins with a hidden <strong>vptr</strong> pointing to the vtable of its actual class. A virtual call loads the vptr, indexes the table and jumps. The vptr is set up during construction, which is why constructors cannot be virtual."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "vptr_size.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Plain {",
+            "    int x;",
+            "    int get() const { return x; }",
+            "};",
+            "",
+            "struct Polymorphic {",
+            "    int x;",
+            "    virtual int get() const { return x; }",
+            "    virtual ~Polymorphic() = default;",
+            "};",
+            "",
+            "int main() {",
+            "    std::cout << std::boolalpha",
+            "              << (sizeof(Polymorphic) > sizeof(Plain)) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "true"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On typical 64-bit platforms <code>Plain</code> is 4 bytes and <code>Polymorphic</code> is 16, because of the vptr and padding. Exact sizes are implementation-defined, so never write code that depends on them."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Operation",
+            "Cost"
+          ],
+          "rows": [
+            [
+              "Non-virtual call",
+              "Direct jump; can be inlined"
+            ],
+            [
+              "Virtual call",
+              "Load vptr, load function address, indirect jump; normally cannot be inlined"
+            ],
+            [
+              "Memory",
+              "One vptr per object, one vtable per class"
+            ],
+            [
+              "Object size",
+              "Grows by roughly the size of one pointer"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Compilers can remove the indirection when the dynamic type is known at compile time, a process called <strong>devirtualization</strong>. Using <code>final</code> on a class or function often enables it."
+        }
+      ]
+    },
+    {
+      "sectionId": "nvi",
+      "title": "6. The Non-Virtual Interface Idiom",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A virtual function may be <code>private</code>, and a derived class may still override it. This enables the <strong>non-virtual interface</strong> (NVI) idiom: the public function is <em>not</em> virtual and fixes the algorithm, such as checks before and after, while the customization point is a private virtual function. Callers cannot bypass the surrounding steps, and the base class keeps control."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "nvi.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Report {",
+            "public:",
+            "    void print() const {                         // public, non-virtual",
+            "        std::cout << \"== \";",
+            "        body();",
+            "        std::cout << \" ==\\n\";",
+            "    }",
+            "    virtual ~Report() = default;",
+            "",
+            "private:",
+            "    virtual void body() const = 0;               // customization point",
+            "};",
+            "",
+            "class Sales : public Report {",
+            "private:",
+            "    void body() const override { std::cout << \"sales\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Sales s;",
+            "    s.print();",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "== sales =="
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the same idea as the template method pattern in the abstraction chapter, applied at the level of a single function. Access control does not affect overriding: access is checked at the point of the call, against the static type."
+        }
+      ]
+    },
+    {
+      "sectionId": "pure-body",
+      "title": "7. Pure Virtual Functions with a Body",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A pure virtual function can be defined, but the definition must be written <em>outside</em> the class. It cannot be called through dispatch from a base object, since none exists, but a derived override can call it explicitly. This provides shared default behaviour while still forcing every derived class to make a deliberate choice."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "pure_body.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    virtual void hello() = 0;",
+            "    virtual ~Base() = default;",
+            "};",
+            "",
+            "void Base::hello() { std::cout << \"default hello\\n\"; }",
+            "",
+            "struct Derived : Base {",
+            "    void hello() override {",
+            "        Base::hello();                           // reuse the shared default",
+            "        std::cout << \"Derived hello\\n\";",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    d.hello();",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "default hello",
+            "Derived hello"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A pure virtual <em>destructor</em> is a special case: it must always have a definition, because every derived destructor calls it."
+        }
+      ]
+    },
+    {
+      "sectionId": "final",
+      "title": "8. final, Constructors and Destructors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>final</code> on a virtual function forbids any further override in classes derived from it, and on a class it forbids derivation altogether. It documents a design decision and gives the compiler the chance to devirtualize."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "final_virtual.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Base {",
+            "    virtual void step() const { std::cout << \"base\\n\"; }",
+            "    virtual ~Base() = default;",
+            "};",
+            "",
+            "struct Mid : Base {",
+            "    void step() const override final { std::cout << \"mid final\\n\"; }",
+            "};",
+            "",
+            "struct Leaf : Mid {",
+            "    // void step() const override {}             // ERROR: Mid::step is final",
+            "};",
+            "",
+            "int main() {",
+            "    Leaf l;",
+            "    const Base& b = l;",
+            "    b.step();",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "mid final"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Constructors",
+              "text": " — cannot be virtual. During a base constructor the object is a base object, so a virtual call there reaches the base version, never a derived one."
+            },
+            {
+              "strong": "Destructors",
+              "text": " — should be virtual in any class that is deleted through a base pointer. Calls to virtual functions inside a destructor also reach the version of the class being destroyed."
+            },
+            {
+              "strong": "Static functions",
+              "text": " — cannot be virtual, as they have no object."
+            },
+            {
+              "strong": "Templates",
+              "text": " — a member function template cannot be virtual, because the set of virtual functions must be known when the vtable is built."
+            },
+            {
+              "strong": "Default arguments",
+              "text": " — are bound by the static type and are not dispatched, so avoid them on virtual functions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "cost",
+      "title": "9. When to Use Virtual Functions, and When Not To",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A virtual function is the right tool when the exact type is not known until run time and callers should not care: heterogeneous collections, plug-ins, callbacks into framework code. It is the wrong tool when the type is known at compile time, where a template or a plain overload is faster and simpler, or when a class is a small value type that will never be a base."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Better Choice"
+          ],
+          "rows": [
+            [
+              "Different types behind one interface, chosen at run time",
+              "Virtual functions"
+            ],
+            [
+              "Types known at compile time, performance critical",
+              "Templates"
+            ],
+            [
+              "A single varying operation",
+              "std::function or a lambda"
+            ],
+            [
+              "A closed set of types known in advance",
+              "std::variant with std::visit"
+            ],
+            [
+              "A value type, copied freely",
+              "No virtual functions at all"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "10. Virtual Function Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Forgetting virtual on the base function",
+              "The base version is chosen by static type",
+              "Declare it virtual in the base"
+            ],
+            [
+              "Different constness or parameter type in the derived function",
+              "A new function, no override, often with hiding",
+              "Write override so the compiler checks it"
+            ],
+            [
+              "No virtual destructor on a polymorphic base",
+              "Undefined behaviour when deleting through the base",
+              "virtual ~Base() = default;"
+            ],
+            [
+              "Calling a virtual function in a constructor or destructor",
+              "The current class's version runs",
+              "Do not rely on it; finish setup in a factory"
+            ],
+            [
+              "Default arguments on virtual functions",
+              "The default comes from the static type",
+              "Avoid them, or repeat the same value"
+            ],
+            [
+              "Declaring a constructor virtual",
+              "Compile error",
+              "Use a clone() function or a factory"
+            ],
+            [
+              "Calling through an object instead of a reference or pointer",
+              "No dynamic dispatch (and possible slicing)",
+              "Use a reference or pointer"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "11. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict the three lines before running. <code>play()</code> is not virtual, but it calls two virtual functions, so it picks up each class's overrides automatically. Notice that <code>Flute</code> overrides only <code>sound</code>, so its name is inherited. Then add <code>override</code> to a misspelled function in <code>Flute</code> and read the compiler error."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "instrument.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "struct Instrument {",
+            "    virtual std::string name() const { return \"Instrument\"; }",
+            "    virtual std::string sound() const { return \"noise\"; }",
+            "    std::string play() const { return name() + \" says \" + sound(); }",
+            "    virtual ~Instrument() = default;",
+            "};",
+            "",
+            "struct Drum : Instrument {",
+            "    std::string name() const override { return \"Drum\"; }",
+            "    std::string sound() const override { return \"boom\"; }",
+            "};",
+            "",
+            "struct Flute : Instrument {",
+            "    std::string sound() const override { return \"tweet\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Instrument i;",
+            "    Drum d;",
+            "    Flute f;",
+            "    const Instrument* all[] = {&i, &d, &f};",
+            "",
+            "    for (const Instrument* p : all) {",
+            "        std::cout << p->play() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Instrument says noise",
+            "Drum says boom",
+            "Instrument says tweet"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nstruct Instrument {\n    virtual std::string name() const { return \"Instrument\"; }\n    virtual std::string sound() const { return \"noise\"; }\n    std::string play() const { return name() + \" says \" + sound(); }\n    virtual ~Instrument() = default;\n};\n\nstruct Drum : Instrument {\n    std::string name() const override { return \"Drum\"; }\n    std::string sound() const override { return \"boom\"; }\n};\n\nstruct Flute : Instrument {\n    std::string sound() const override { return \"tweet\"; }\n};\n\nint main() {\n    Instrument i;\n    Drum d;\n    Flute f;\n    const Instrument* all[] = {&i, &d, &f};\n\n    for (const Instrument* p : all) {\n        std::cout << p->play() << '\\n';\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "12. Habits for Safe Virtual Functions",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "✅",
+              "title": "Always Write override",
+              "text": "The compiler then rejects any function that does not really override."
+            },
+            {
+              "icon": "🧬",
+              "title": "Virtual Destructor in Polymorphic Bases",
+              "text": "Required for safe deletion through a base pointer."
+            },
+            {
+              "icon": "🔒",
+              "title": "Prefer Private Virtuals (NVI)",
+              "text": "Keep the public interface non-virtual and let derived classes customize through private hooks."
+            },
+            {
+              "icon": "🛑",
+              "title": "Use final to Close Hierarchies",
+              "text": "It documents intent and lets the compiler devirtualize."
+            },
+            {
+              "icon": "🚫",
+              "title": "Avoid Default Arguments on Virtuals",
+              "text": "They are resolved statically and cause surprising results."
+            },
+            {
+              "icon": "⚖️",
+              "title": "Use Virtuals Only Where Needed",
+              "text": "Every virtual function costs an indirection and blocks inlining. Choose templates when types are known at compile time."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a virtual function?",
+              "a": "A member function declared with virtual whose call is resolved at run time by the dynamic type of the object, so that a base pointer or reference reaches the derived override.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What conditions make a derived function override a base virtual function?",
+              "a": "Same name, same parameter types, same constness and reference qualifier, and an identical or covariant return type. Otherwise it is a different function.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What does the override keyword do?",
+              "a": "It asks the compiler to check that the function really overrides a virtual function of a base class and to report an error if it does not.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is a covariant return type?",
+              "a": "A return type of an override that is a pointer or reference to a class derived from the base declaration's return class. It enables the clone idiom.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q5. How are virtual functions implemented?",
+              "a": "Typically with a per-class vtable of function pointers and a hidden per-object vptr set during construction. A virtual call goes through the vptr to the table.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Why can't constructors be virtual?",
+              "a": "A virtual call needs a vptr, and the constructor is what sets the vptr up. The object's type must be known when it is created.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What is the non-virtual interface idiom?",
+              "a": "A public non-virtual function that implements the fixed algorithm and calls private virtual functions as customization points, so derived classes cannot bypass the base's steps.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. Can a private virtual function be overridden?",
+              "a": "Yes. Access control applies to calling, not to overriding, so a derived class may override a private virtual function.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Base declares virtual void f() const; Derived declares void f(). Does Derived override it?",
+              "a": "No. The missing const makes the signatures different, so Derived::f is a new function that hides the base one. override would give a compile error.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "2. Why does a virtual call from a constructor run the base version?",
+              "a": "During base construction the derived part has not been built, so the object's dynamic type is the base class and the vptr points to the base table.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "3. What is the output when the base default argument is 1, the derived is 2, and b.f() is called through a base reference to a derived object?",
+              "a": "The derived body runs with the base's default argument 1, because default arguments use the static type.",
+              "difficulty": "Hard"
+            },
+            {
+              "q": "4. Can a virtual function be inline or a template?",
+              "a": "It can be declared inline, but a call through dispatch is not inlined unless the compiler can devirtualize. A member function template cannot be virtual.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. How does final help performance?",
+              "a": "It tells the compiler no further override exists, so a call on a final class or function can often be resolved at compile time and inlined.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Virtual functions give C++ run-time dispatch at the price of one indirect call per use. Declare the function virtual in the base, match the signature exactly, write <code>override</code>, give polymorphic bases a virtual destructor, consider private virtual functions behind a non-virtual public interface, and use <code>final</code> when a hierarchy should stop. Reach for templates when the types are already known at compile time."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "virtual",
+              "✅ Dispatch by the object's dynamic type"
+            ],
+            [
+              "Overriding rules",
+              "✅ Exact signature match, including const"
+            ],
+            [
+              "override / final",
+              "✅ Always write override; final closes a hierarchy"
+            ],
+            [
+              "Covariant return",
+              "✅ Enables clone() returning the derived type"
+            ],
+            [
+              "vtable / vptr",
+              "✅ One table per class, one pointer per object"
+            ],
+            [
+              "NVI",
+              "✅ Public non-virtual, private virtual hooks"
+            ],
+            [
+              "Constructors",
+              "✅ Cannot be virtual; virtual calls in them reach the base"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Add a <code>clone()</code> function with a covariant return to a small hierarchy, then write a function that copies a <code>std::vector&lt;std::unique_ptr&lt;Base&gt;&gt;</code> using it. This exercises dispatch, covariance and ownership together."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is the virtual keyword needed in the derived class?",
+        "a": "No. A function that overrides a virtual function is itself virtual. Writing override documents and checks the intent."
+      },
+      {
+        "q": "Do virtual functions work on objects, or only pointers and references?",
+        "a": "Dispatch needs a pointer or reference. A call on an object of the base type uses that type's own function."
+      },
+      {
+        "q": "Does every polymorphic class need a virtual destructor?",
+        "a": "If it is deleted through a base pointer, yes. Otherwise a protected non-virtual destructor in the base is also a safe choice."
+      },
+      {
+        "q": "Can a virtual function be called in a constructor?",
+        "a": "Yes, but it runs the version belonging to the class under construction, not any more-derived override."
+      },
+      {
+        "q": "How much slower is a virtual call?",
+        "a": "Slightly: one extra indirection and usually no inlining. The cost rarely matters except in very hot loops."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Abstraction",
+      "path": "/cpp/cpp-abstraction/"
+    },
+    "next": {
+      "label": "Next: C++ Method Overriding →",
+      "path": "/cpp/cpp-method-overriding/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Declare",
+        "dd": "virtual void f();"
+      },
+      {
+        "dt": "Override",
+        "dd": "void f() override;"
+      },
+      {
+        "dt": "Stop overriding",
+        "dd": "void f() override final;"
+      },
+      {
+        "dt": "Covariant clone",
+        "dd": "Derived* clone() const override;"
+      },
+      {
+        "dt": "Implementation",
+        "dd": "vtable per class, vptr per object"
+      },
+      {
+        "dt": "Never",
+        "dd": "Virtual constructors or templates"
+      }
+    ],
+    "tags": [
+      "C++ Virtual Functions",
+      "virtual",
+      "override",
+      "final",
+      "Dynamic Dispatch",
+      "vtable",
+      "vptr",
+      "Covariant Return",
+      "clone",
+      "Non-Virtual Interface",
+      "Pure Virtual with Body",
+      "Virtual Destructor",
+      "Devirtualization"
+    ]
+  }
+}

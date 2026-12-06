@@ -1,0 +1,913 @@
+{
+  "meta": {
+    "title": "C++ Destructors: Cleanup, RAII, Virtual Destructors & Object Lifetime | Ashi Coder",
+    "description": "A rigorous introduction to C++ destructors: syntax and when they run, destruction order, RAII, dynamic objects with new and delete, smart pointers, member and base class destruction, virtual destructors, the Rule of Three, Five and Zero, destructors and exceptions, and common mistakes.",
+    "keywords": "c++ destructors, destructor syntax, RAII, virtual destructor, destruction order, delete and delete[], unique_ptr, rule of three, rule of five, rule of zero, stack unwinding, noexcept destructor, resource leak, object lifetime",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-destructors/",
+    "ogTitle": "C++ Destructors and RAII Explained with Examples | Ashi Coder",
+    "ogDescription": "Learn how C++ objects clean up after themselves: when destructors run, in what order, why base classes need virtual destructors, and how RAII prevents leaks.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-destructors/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "12 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2000
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Destructors"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🧹 C++ Destructors",
+    "title": "C++ Destructors — How Objects Clean Up",
+    "subtitle": "A destructor runs automatically when an object's lifetime ends. This chapter explains when that happens, in what order, how it makes resource management safe through RAII, and why base classes often need a virtual destructor."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "12 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-destructor",
+      "title": "1. What Is a Destructor?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>destructor</strong> is a special member function that runs automatically when an object is destroyed. Its name is the class name preceded by a tilde, <code>~ClassName()</code>. It takes <em>no parameters</em>, has <em>no return type</em> and cannot be overloaded, so a class has at most one. Where a constructor acquires resources, the destructor releases them: memory, files, locks, network connections."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This pairing is what makes C++ different from languages with a garbage collector. Cleanup happens at a <strong>precisely defined moment</strong>, not at some later time chosen by a runtime. That determinism is the foundation of <strong>RAII</strong>, covered below."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Property",
+            "Constructor",
+            "Destructor"
+          ],
+          "rows": [
+            [
+              "Name",
+              "ClassName",
+              "~ClassName"
+            ],
+            [
+              "Parameters",
+              "Any number",
+              "None"
+            ],
+            [
+              "Overloading",
+              "Allowed",
+              "Not allowed"
+            ],
+            [
+              "Called",
+              "When the object is created",
+              "When the object's lifetime ends"
+            ],
+            [
+              "Typical job",
+              "Acquire resources, establish invariants",
+              "Release resources"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "when-called",
+      "title": "2. When Is a Destructor Called?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The destructor runs when an object's lifetime ends. For a <strong>local (automatic)</strong> object that is the closing brace of its block. For a <strong>dynamic</strong> object it is the <code>delete</code> expression, and for a <strong>static</strong> object it is the end of the program. A temporary is destroyed at the end of the full expression that created it. Local objects are destroyed in the <em>reverse</em> order of their construction."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lifetime.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Noisy {",
+            "    const char* name;",
+            "",
+            "public:",
+            "    explicit Noisy(const char* n) : name(n) { std::cout << '+' << name << '\\n'; }",
+            "    ~Noisy() { std::cout << '-' << name << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    Noisy a(\"A\");",
+            "    {",
+            "        Noisy b(\"B\");",
+            "        Noisy c(\"C\");",
+            "    }",
+            "    Noisy d(\"D\");",
+            "    std::cout << \"end\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "+A",
+            "+B",
+            "+C",
+            "-C",
+            "-B",
+            "+D",
+            "end",
+            "-D",
+            "-A"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The inner block ends first, so <code>C</code> and <code>B</code> go out of scope in reverse order. At the end of <code>main</code>, <code>D</code> and then <code>A</code> follow."
+        }
+      ]
+    },
+    {
+      "sectionId": "raii",
+      "title": "3. RAII: Resource Acquisition Is Initialization",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>RAII</strong> ties the life of a resource to the life of an object. The constructor acquires the resource, the destructor releases it, and the compiler guarantees that the destructor runs on <em>every</em> way out of the scope: normal flow, an early <code>return</code> or a thrown exception. You cannot forget to clean up because you never write the cleanup call at the use site."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "raii_return.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Connection {",
+            "    std::string name;",
+            "",
+            "public:",
+            "    explicit Connection(std::string n) : name(std::move(n)) {",
+            "        std::cout << \"open \" << name << '\\n';",
+            "    }",
+            "    ~Connection() { std::cout << \"close \" << name << '\\n'; }",
+            "};",
+            "",
+            "bool process(int value) {",
+            "    Connection c(\"db\");",
+            "    if (value < 0) {",
+            "        std::cout << \"invalid\\n\";",
+            "        return false;                 // destructor still runs",
+            "    }",
+            "    std::cout << \"processed \" << value << '\\n';",
+            "    return true;",
+            "}",
+            "",
+            "int main() {",
+            "    process(5);",
+            "    process(-1);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "open db",
+            "processed 5",
+            "close db",
+            "open db",
+            "invalid",
+            "close db"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "RAII and Exceptions"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When an exception is thrown, the program leaves each scope on the way to a matching <code>catch</code> and destroys the local objects of those scopes. This is called <strong>stack unwinding</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "raii_exception.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "class Lock {",
+            "public:",
+            "    Lock()  { std::cout << \"lock\\n\"; }",
+            "    ~Lock() { std::cout << \"unlock\\n\"; }",
+            "};",
+            "",
+            "void risky() {",
+            "    Lock guard;",
+            "    throw std::runtime_error(\"failed\");",
+            "}",
+            "",
+            "int main() {",
+            "    try {",
+            "        risky();",
+            "    } catch (const std::exception& e) {",
+            "        std::cout << \"caught \" << e.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "lock",
+            "unlock",
+            "caught failed"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard library is built on this idea: <code>std::string</code> and <code>std::vector</code> free their memory, <code>std::fstream</code> closes its file, and <code>std::lock_guard</code> releases its mutex, all in destructors."
+        }
+      ]
+    },
+    {
+      "sectionId": "dynamic",
+      "title": "4. Dynamic Objects, new and delete",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An object created with <code>new</code> lives until <code>delete</code> is applied to its pointer, and only then is its destructor called. Forgetting <code>delete</code> leaks the object and skips its cleanup. A <strong>smart pointer</strong> such as <code>std::unique_ptr</code> applies RAII to a heap object: its destructor calls <code>delete</code> for you."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "dynamic_obj.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <memory>",
+            "",
+            "class Tracer {",
+            "    const char* name;",
+            "",
+            "public:",
+            "    explicit Tracer(const char* n) : name(n) { std::cout << \"create \" << name << '\\n'; }",
+            "    ~Tracer() { std::cout << \"destroy \" << name << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    Tracer* raw = new Tracer(\"raw\");",
+            "    std::cout << \"before delete\\n\";",
+            "    delete raw;",
+            "    std::cout << \"after delete\\n\";",
+            "",
+            "    {",
+            "        auto smart = std::make_unique<Tracer>(\"smart\");",
+            "        std::cout << \"in scope\\n\";",
+            "    }",
+            "    std::cout << \"done\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "create raw",
+            "before delete",
+            "destroy raw",
+            "after delete",
+            "create smart",
+            "in scope",
+            "destroy smart",
+            "done"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "delete versus delete[]",
+              "text": " — memory obtained with new[] must be released with delete[], and single objects with delete. Mixing them is undefined behaviour."
+            },
+            {
+              "strong": "Double delete",
+              "text": " — deleting the same pointer twice is undefined behaviour. Setting a pointer to nullptr after delete makes a second delete harmless."
+            },
+            {
+              "strong": "Prefer smart pointers",
+              "text": " — in modern C++ write std::make_unique instead of new, and avoid owning raw pointers."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "members-bases",
+      "title": "5. Destruction of Members and Base Classes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A destructor body runs first, and <em>afterwards</em> the members are destroyed automatically, in the <strong>reverse order of their declaration</strong>. Then the destructor of each base class runs. Destruction is therefore the exact mirror of construction."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "order.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Part {",
+            "    const char* name;",
+            "    explicit Part(const char* n) : name(n) { std::cout << \"part \" << name << \" up\\n\"; }",
+            "    ~Part() { std::cout << \"part \" << name << \" down\\n\"; }",
+            "};",
+            "",
+            "struct Base {",
+            "    Base()  { std::cout << \"Base up\\n\"; }",
+            "    ~Base() { std::cout << \"Base down\\n\"; }",
+            "};",
+            "",
+            "struct Derived : Base {",
+            "    Part first{\"first\"};",
+            "    Part second{\"second\"};",
+            "    Derived()  { std::cout << \"Derived up\\n\"; }",
+            "    ~Derived() { std::cout << \"Derived down\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Derived d;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Base up",
+            "part first up",
+            "part second up",
+            "Derived up",
+            "Derived down",
+            "part second down",
+            "part first down",
+            "Base down"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You never call a base destructor or a member destructor yourself; the compiler does it. Your own destructor only needs to release what the <em>class itself</em> owns directly."
+        }
+      ]
+    },
+    {
+      "sectionId": "virtual",
+      "title": "6. Virtual Destructors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If a class is meant to be used as a base class and objects may be deleted through a base pointer, its destructor must be <strong><code>virtual</code></strong>. Without it, <code>delete basePtr</code> calls only the base destructor, which is <strong>undefined behaviour</strong> and typically skips the derived cleanup."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "virtual_dtor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Shape {",
+            "    virtual ~Shape() { std::cout << \"~Shape\\n\"; }",
+            "};",
+            "",
+            "struct Circle : Shape {",
+            "    ~Circle() override { std::cout << \"~Circle\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    Shape* s = new Circle;",
+            "    delete s;                      // runs ~Circle, then ~Shape",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "~Circle",
+            "~Shape"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Rule:</strong> a class with any virtual function should have a virtual destructor, and a class that is not meant for inheritance should be <code>final</code> or simply have no virtual functions. A virtual destructor adds a small run-time cost, so do not add it to every class."
+        }
+      ]
+    },
+    {
+      "sectionId": "rules",
+      "title": "7. The Rule of Three, Five and Zero",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If a class needs a custom destructor, it almost always owns a resource, and then the compiler-generated copy operations are wrong: they copy the handle but not the resource, so two objects will release the same thing. This gives the <strong>Rule of Three</strong>: if you define a destructor, a copy constructor or a copy assignment operator, you probably need all three. With move semantics it grows to five (add the move constructor and move assignment)."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The better answer is the <strong>Rule of Zero</strong>: let standard types own the resources, and write none of the five. The compiler-generated versions are then correct."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "rule_of_zero.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "class Buffer {",
+            "    std::vector<int> data;                 // owns the memory",
+            "",
+            "public:",
+            "    explicit Buffer(std::size_t n) : data(n, 0) {}",
+            "    std::size_t size() const { return data.size(); }",
+            "    // no destructor, copy or move functions needed",
+            "};",
+            "",
+            "int main() {",
+            "    Buffer a(4);",
+            "    Buffer b = a;                          // safe deep copy",
+            "    std::cout << a.size() << ' ' << b.size() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "4 4"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "exceptions-keywords",
+      "title": "8. Destructors, Exceptions and Special Forms",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A destructor is implicitly <code>noexcept</code>. If it exits by throwing an exception while another is already unwinding the stack, the program calls <code>std::terminate</code>. Therefore a destructor must <strong>never let an exception escape</strong>: catch and handle failures inside it, for example while closing a file."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "= default",
+              "text": " — asks for the compiler-generated destructor, for example to make a destructor virtual without writing a body: virtual ~Base() = default;."
+            },
+            {
+              "strong": "= delete",
+              "text": " — forbids destroying objects of the type in most contexts, which is rarely useful."
+            },
+            {
+              "strong": "Private or protected destructor",
+              "text": " — prevents creation of ordinary local or static objects; it can force heap allocation or protect a base class from deletion through a base pointer."
+            },
+            {
+              "strong": "Explicit call",
+              "text": " — writing obj.~Type() is legal but only needed with placement new. An object destroyed this way must not be destroyed again."
+            },
+            {
+              "strong": "Order across translation units",
+              "text": " — destructors of static objects run in reverse order of construction at program exit, but order between different source files is not defined for construction."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the destructor of a base class runs after the derived part is gone, a virtual function called from a destructor resolves to the version of the class that is <em>currently</em> being destroyed, not to a further-derived override. Avoid relying on this."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "9. Destructor Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Non-virtual destructor in a polymorphic base",
+              "delete through a base pointer is undefined behaviour; derived cleanup may be skipped",
+              "Declare virtual ~Base() = default;"
+            ],
+            [
+              "Owning raw pointer with no destructor",
+              "Memory leak",
+              "Use std::unique_ptr or std::vector"
+            ],
+            [
+              "Owning raw pointer with the default copy operations",
+              "Two objects delete the same memory",
+              "Follow the Rule of Three, or the Rule of Zero"
+            ],
+            [
+              "delete used on memory from new[]",
+              "Undefined behaviour",
+              "Use delete[], or std::vector"
+            ],
+            [
+              "Deleting the same pointer twice",
+              "Undefined behaviour, often a crash",
+              "Use smart pointers; reset to nullptr after delete"
+            ],
+            [
+              "Throwing from a destructor",
+              "std::terminate during stack unwinding",
+              "Catch inside the destructor"
+            ],
+            [
+              "Returning a pointer or reference to a local object",
+              "Dangling access after its destructor ran",
+              "Return by value"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "10. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict all seven output lines before running the program. Then add a <code>Guard four(\"four\");</code> after the inner block and decide where its <code>leave</code> line will appear."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "guard.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Guard {",
+            "    std::string name;",
+            "",
+            "public:",
+            "    explicit Guard(std::string n) : name(std::move(n)) {",
+            "        std::cout << \"enter \" << name << '\\n';",
+            "    }",
+            "    ~Guard() { std::cout << \"leave \" << name << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    Guard one(\"one\");",
+            "    Guard two(\"two\");",
+            "    {",
+            "        Guard three(\"three\");",
+            "    }",
+            "    std::cout << \"exit main\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "enter one",
+            "enter two",
+            "enter three",
+            "leave three",
+            "exit main",
+            "leave two",
+            "leave one"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nclass Guard {\n    std::string name;\n\npublic:\n    explicit Guard(std::string n) : name(std::move(n)) {\n        std::cout << \"enter \" << name << '\\n';\n    }\n    ~Guard() { std::cout << \"leave \" << name << '\\n'; }\n};\n\nint main() {\n    Guard one(\"one\");\n    Guard two(\"two\");\n    {\n        Guard three(\"three\");\n    }\n    std::cout << \"exit main\\n\";\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "11. Habits for Safe Cleanup",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🧱",
+              "title": "Wrap Every Resource",
+              "text": "Put each resource in an object whose destructor releases it. Never rely on remembering to call cleanup."
+            },
+            {
+              "icon": "0️⃣",
+              "title": "Prefer the Rule of Zero",
+              "text": "Use std::vector, std::string and smart pointers so that you need no hand-written destructor."
+            },
+            {
+              "icon": "🧬",
+              "title": "Make Polymorphic Bases Virtual",
+              "text": "Give a base class a public virtual destructor, or a protected non-virtual one."
+            },
+            {
+              "icon": "🔕",
+              "title": "Never Throw from a Destructor",
+              "text": "Handle errors inside it. Destructors are implicitly noexcept."
+            },
+            {
+              "icon": "🗑️",
+              "title": "Avoid Naked new and delete",
+              "text": "Use std::make_unique and std::make_shared to create dynamic objects."
+            },
+            {
+              "icon": "🔎",
+              "title": "Trace Lifetimes When Learning",
+              "text": "A destructor that prints a message is the quickest way to see when objects really die."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a destructor and when does it run?",
+              "a": "A special member function ~ClassName() with no parameters or return type. It runs automatically when the object's lifetime ends: at the end of its scope, at delete, or at program exit for static objects.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Can a destructor be overloaded or take arguments?",
+              "a": "No. A class has exactly one destructor, and it takes no parameters.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. In what order are objects destroyed?",
+              "a": "Local objects in reverse order of construction. Within an object, the destructor body runs first, then members in reverse declaration order, then base classes.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why does a base class need a virtual destructor?",
+              "a": "So that deleting a derived object through a base pointer calls the derived destructor first. Otherwise the behaviour is undefined.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is RAII?",
+              "a": "A technique in which a resource is acquired in a constructor and released in the destructor, so that cleanup is automatic on every exit path, including exceptions.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. What is the Rule of Three?",
+              "a": "If a class needs a user-defined destructor, copy constructor or copy assignment operator, it likely needs all three, because it manages a resource that the default copy would duplicate incorrectly.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What happens if a destructor throws?",
+              "a": "Destructors are implicitly noexcept, so an escaping exception calls std::terminate. Even in older code, throwing during stack unwinding terminated the program.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q8. Can you call a destructor explicitly?",
+              "a": "Yes, obj.~T(), but it is needed almost only with placement new. The object must not be destroyed again afterwards.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Why is no destructor needed for a class that holds only a std::string and an int?",
+              "a": "The members clean up themselves. The compiler-generated destructor destroys them, so no hand-written one is needed.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Objects a, b and c are created in that order in a function. In what order are their destructors called?",
+              "a": "c, then b, then a: reverse order of construction.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is wrong with: Base* p = new Derived; delete p; when Base has no virtual destructor?",
+              "a": "Deleting a derived object through a non-virtual base pointer is undefined behaviour; the Derived destructor will not run. Make ~Base virtual.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Why does the default copy of a class holding int* data lead to a crash?",
+              "a": "Both copies hold the same pointer, so both destructors delete the same memory: a double delete. Write a deep copy or use std::vector.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. How can a private destructor be useful?",
+              "a": "It stops callers from creating automatic or static objects, which can force heap creation through a controlled function, or prevent deletion through a base pointer.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Destructors give C++ its predictable, deterministic cleanup. They run exactly when lifetimes end, in the reverse order of construction, and on every exit path. Wrap resources in objects, prefer standard types and smart pointers so that you rarely write a destructor yourself, and make base-class destructors virtual when objects are deleted polymorphically."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Syntax",
+              "✅ ~Name(), no parameters, no return type"
+            ],
+            [
+              "Timing",
+              "✅ End of scope, delete, or program exit"
+            ],
+            [
+              "Order",
+              "✅ Reverse of construction"
+            ],
+            [
+              "RAII",
+              "✅ Constructor acquires, destructor releases"
+            ],
+            [
+              "Virtual destructor",
+              "✅ Required for deletion through a base pointer"
+            ],
+            [
+              "Rule of Zero",
+              "✅ Let standard types own resources"
+            ],
+            [
+              "Exceptions",
+              "✅ Never let one escape a destructor"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small <code>ScopedTimer</code> class that records the time in its constructor and prints the elapsed time in its destructor, then place it at the top of a function you want to measure."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is a destructor mandatory?",
+        "a": "No. The compiler provides one that destroys the members. Write your own only when the class directly manages a resource."
+      },
+      {
+        "q": "Does delete free memory or call the destructor?",
+        "a": "Both. It first calls the destructor and then releases the memory."
+      },
+      {
+        "q": "Do I need to call a destructor myself?",
+        "a": "Almost never. It runs automatically, and calling it manually on an ordinary object would destroy it twice."
+      },
+      {
+        "q": "Can a destructor be virtual?",
+        "a": "Yes, and it should be in any base class that is deleted through a base pointer. A constructor cannot be virtual."
+      },
+      {
+        "q": "Is C++ garbage collected?",
+        "a": "No. Objects are destroyed deterministically, so use RAII and smart pointers for ownership."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Constructors",
+      "path": "/cpp/cpp-constructors/"
+    },
+    "next": {
+      "label": "Next: C++ Inheritance →",
+      "path": "/cpp/cpp-inheritance/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Syntax",
+        "dd": "~ClassName() { ... }"
+      },
+      {
+        "dt": "Called",
+        "dd": "End of scope, delete, program exit"
+      },
+      {
+        "dt": "Order",
+        "dd": "Reverse of construction"
+      },
+      {
+        "dt": "Polymorphic base",
+        "dd": "virtual ~Base() = default;"
+      },
+      {
+        "dt": "Pattern",
+        "dd": "RAII: acquire in ctor, release in dtor"
+      },
+      {
+        "dt": "Modern habit",
+        "dd": "Rule of Zero, smart pointers"
+      }
+    ],
+    "tags": [
+      "C++ Destructors",
+      "RAII",
+      "Object Lifetime",
+      "Destruction Order",
+      "new and delete",
+      "unique_ptr",
+      "Virtual Destructor",
+      "Rule of Three",
+      "Rule of Five",
+      "Rule of Zero",
+      "Stack Unwinding",
+      "noexcept",
+      "Resource Leak"
+    ]
+  }
+}

@@ -1,0 +1,893 @@
+{
+  "meta": {
+    "title": "C++ Constructors: Default, Parameterized, Copy, Move, Delegating & explicit | Ashi Coder",
+    "description": "A rigorous introduction to C++ constructors: default and parameterized constructors, overloading, member initializer lists and initialization order, default member initializers, delegating constructors, copy and move constructors, explicit, = default and = delete, initializer_list constructors and common mistakes.",
+    "keywords": "c++ constructors, default constructor, parameterized constructor, copy constructor, move constructor, member initializer list, delegating constructor, explicit constructor, initializer_list constructor, = default, = delete, rule of three, rule of five, constructor overloading, deep copy",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-constructors/",
+    "ogTitle": "C++ Constructors: Every Type Explained with Examples | Ashi Coder",
+    "ogDescription": "Learn how C++ objects are born: default, parameterized, copy, move and delegating constructors, initialization order, and the keywords that control them.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-constructors/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "11 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 1800
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Constructors"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🏁 C++ Constructors",
+    "title": "C++ Constructors — How Objects Are Born",
+    "subtitle": "A constructor runs at the moment an object is created and decides what state it starts in. This chapter explains each kind of constructor, the order in which members are initialized, and how copying and moving of objects are controlled."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-06",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "11 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-constructor",
+      "title": "1. What Is a Constructor?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>constructor</strong> is a special member function that initializes a new object. It has the <em>same name as the class</em>, has <em>no return type</em> (not even <code>void</code>), and is called automatically whenever an object of the class is created. Its job is to establish the class <strong>invariant</strong>, the condition that must always hold for a valid object, so that no code ever sees a half-built object."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Kind",
+            "Signature",
+            "Used When"
+          ],
+          "rows": [
+            [
+              "Default constructor",
+              "Name()",
+              "An object is created with no arguments"
+            ],
+            [
+              "Parameterized constructor",
+              "Name(int a, int b)",
+              "Initial values are supplied"
+            ],
+            [
+              "Copy constructor",
+              "Name(const Name&)",
+              "A new object is created from an existing one"
+            ],
+            [
+              "Move constructor",
+              "Name(Name&&) noexcept",
+              "A new object takes over a temporary's resources"
+            ],
+            [
+              "Delegating constructor",
+              "Name() : Name(0) {}",
+              "One constructor reuses another"
+            ],
+            [
+              "Initializer-list constructor",
+              "Name(std::initializer_list<T>)",
+              "An object is created from {a, b, c}"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "default",
+      "title": "2. The Default Constructor",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A constructor callable without arguments is a <strong>default constructor</strong>. If a class declares <em>no</em> constructors, the compiler generates one. As soon as you declare any constructor, this automatic one disappears; request it back with <code>= default</code>. <strong>Default member initializers</strong> give each member a starting value directly in the class."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "default_ctor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Player {",
+            "    std::string name = \"Guest\";",
+            "    int level = 1;",
+            "",
+            "public:",
+            "    Player() = default;",
+            "    explicit Player(std::string n) : name(std::move(n)) {}",
+            "",
+            "    void show() const { std::cout << name << \" L\" << level << '\\n'; }",
+            "};",
+            "",
+            "int main() {",
+            "    Player a;                 // default constructor",
+            "    Player b(\"Riya\");         // parameterized constructor",
+            "    a.show();",
+            "    b.show();",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Guest L1",
+            "Riya L1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Without a default member initializer, a member of fundamental type such as <code>int</code> is left <em>indeterminate</em> in a default-initialized local object. Always give such members a value."
+        }
+      ]
+    },
+    {
+      "sectionId": "parameterized",
+      "title": "3. Parameterized Constructors and Overloading",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Constructors can be <strong>overloaded</strong>: several versions may coexist if their parameter lists differ. The compiler picks the best match for the arguments given."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "overload_ctor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Rect {",
+            "    double w, h;",
+            "",
+            "public:",
+            "    Rect() : w(1), h(1) {}",
+            "    explicit Rect(double side) : w(side), h(side) {}",
+            "    Rect(double width, double height) : w(width), h(height) {}",
+            "",
+            "    double area() const { return w * h; }",
+            "};",
+            "",
+            "int main() {",
+            "    Rect a;",
+            "    Rect b(4);",
+            "    Rect c(3, 5);",
+            "    std::cout << a.area() << ' ' << b.area() << ' ' << c.area() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 16 15"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "init-list",
+      "title": "4. The Member Initializer List and Initialization Order",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The list after the colon initializes members <em>before</em> the constructor body runs. It is the only way to initialize <code>const</code> members, reference members and members without a default constructor. Members are initialized in the order of their <strong>declaration in the class</strong>, no matter how the list is written."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "init_order.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "struct Member {",
+            "    explicit Member(const char* n) { std::cout << \"member \" << n << '\\n'; }",
+            "};",
+            "",
+            "class Holder {",
+            "    Member first;",
+            "    Member second;",
+            "",
+            "public:",
+            "    Holder() : first(\"first\"), second(\"second\") {",
+            "        std::cout << \"body\\n\";",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Holder h;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "member first",
+            "member second",
+            "body"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If the list were written as <code>second(...), first(...)</code>, the output would not change, and GCC and Clang would warn about the mismatch under <code>-Wall</code>. This matters when one member's initializer uses another member: declare the dependency first."
+        }
+      ]
+    },
+    {
+      "sectionId": "delegating",
+      "title": "5. Delegating Constructors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A constructor can call another constructor of the same class in its initializer list. This keeps validation and setup in one place. When delegation is used, the delegating constructor has no other initializers."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "delegating.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Ticket {",
+            "    std::string route;",
+            "    int seats;",
+            "",
+            "public:",
+            "    Ticket() : Ticket(\"Unknown\", 1) {}",
+            "    explicit Ticket(std::string r) : Ticket(std::move(r), 1) {}",
+            "    Ticket(std::string r, int s) : route(std::move(r)), seats(s > 0 ? s : 1) {",
+            "        std::cout << \"built \" << route << \" x\" << seats << '\\n';",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Ticket a;",
+            "    Ticket b(\"Delhi-Pune\");",
+            "    Ticket c(\"Goa\", -4);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "built Unknown x1",
+            "built Delhi-Pune x1",
+            "built Goa x1"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "copy-move",
+      "title": "6. Copy and Move Constructors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>copy constructor</strong> builds a new object as a copy of an existing one. If you do not write one, the compiler copies each member. That is fine for plain values but wrong for a class that <em>owns</em> memory: two objects would hold the same pointer and both would free it. Such a class needs a <strong>deep copy</strong>. A <strong>move constructor</strong> instead steals the resources of a temporary or of an object marked with <code>std::move</code>, leaving the source valid but empty."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "copy_move.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <utility>",
+            "",
+            "class Buffer {",
+            "    int n;",
+            "    int* data;",
+            "",
+            "public:",
+            "    Buffer(int size, int value) : n(size), data(new int[size]) {",
+            "        for (int i = 0; i < n; ++i) data[i] = value;",
+            "    }",
+            "    Buffer(const Buffer& o) : n(o.n), data(new int[o.n]) {",
+            "        std::cout << \"copy\\n\";",
+            "        for (int i = 0; i < n; ++i) data[i] = o.data[i];",
+            "    }",
+            "    Buffer(Buffer&& o) noexcept : n(o.n), data(o.data) {",
+            "        std::cout << \"move\\n\";",
+            "        o.n = 0;",
+            "        o.data = nullptr;",
+            "    }",
+            "    ~Buffer() { delete[] data; }",
+            "",
+            "    Buffer& operator=(const Buffer&) = delete;     // omitted here for brevity",
+            "    void set(int i, int v) { data[i] = v; }",
+            "    int get(int i) const { return data[i]; }",
+            "    int size() const { return n; }",
+            "};",
+            "",
+            "int main() {",
+            "    Buffer a(3, 7);",
+            "    Buffer b = a;                       // copy",
+            "    b.set(0, 99);",
+            "    std::cout << a.get(0) << ' ' << b.get(0) << '\\n';",
+            "",
+            "    Buffer c = std::move(a);            // move",
+            "    std::cout << a.size() << ' ' << c.size() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "copy",
+            "7 99",
+            "move",
+            "0 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A class that defines a destructor, copy constructor or copy assignment usually needs all of them: the <strong>Rule of Three</strong>, extended to five with the move operations. Better still is the <strong>Rule of Zero</strong>: hold resources in members like <code>std::vector</code> or <code>std::unique_ptr</code>, and let the compiler-generated functions do the right thing."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The copy assignment operator is deleted above only to keep the example short. Real code must define or delete it deliberately; the next chapters cover assignment in detail. The compiler may also <em>elide</em> a copy or move entirely, and since C++17 it is required to do so when initializing from a prvalue (a temporary)."
+        }
+      ]
+    },
+    {
+      "sectionId": "initializer-list",
+      "title": "7. initializer_list Constructors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A constructor taking <code>std::initializer_list&lt;T&gt;</code> lets a class be created from a braced list of values. During brace initialization the compiler <strong>prefers</strong> such a constructor when it is viable, which is why braces and parentheses can mean different things."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "init_list_ctor.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "#include <vector>",
+            "",
+            "class Bag {",
+            "    std::vector<int> items;",
+            "",
+            "public:",
+            "    Bag(std::initializer_list<int> list) : items(list) {}",
+            "    Bag(int count, int value) : items(count, value) {}",
+            "    std::size_t size() const { return items.size(); }",
+            "};",
+            "",
+            "int main() {",
+            "    Bag a{3, 7};        // initializer_list: two items, 3 and 7",
+            "    Bag b(3, 7);        // (int, int): three items equal to 7",
+            "    std::cout << a.size() << ' ' << b.size() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2 3"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "explicit-delete",
+      "title": "8. explicit, = default and = delete",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A constructor callable with one argument also acts as an implicit conversion. Marking it <code>explicit</code> forbids that, so the conversion must be written out. <code>= delete</code> removes a function from the class, turning misuse into a compile-time error, and <code>= default</code> asks for the compiler's own version."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "explicit_delete.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class Celsius {",
+            "    double t;",
+            "",
+            "public:",
+            "    explicit Celsius(double v) : t(v) {}",
+            "    Celsius(const Celsius&) = delete;               // not copyable",
+            "    Celsius& operator=(const Celsius&) = delete;",
+            "    double value() const { return t; }",
+            "};",
+            "",
+            "void show(const Celsius& c) {",
+            "    std::cout << c.value() << \" C\\n\";",
+            "}",
+            "",
+            "int main() {",
+            "    Celsius body{36.6};",
+            "    show(body);",
+            "    // show(36.6);          // ERROR: constructor is explicit",
+            "    // Celsius copy = body; // ERROR: copy constructor is deleted",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "36.6 C"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Rule of thumb:</strong> make every single-argument constructor <code>explicit</code> unless you deliberately want the implicit conversion, as <code>std::string</code> from a literal does."
+        }
+      ]
+    },
+    {
+      "sectionId": "private-ctor",
+      "title": "9. Controlling Creation with Private Constructors",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A constructor may be <code>private</code>. Then only the class itself, or its friends, can create objects, which is how a <em>factory function</em> can guarantee that every object is built validly."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "factory.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <optional>",
+            "",
+            "class Percent {",
+            "    int value;",
+            "    explicit Percent(int v) : value(v) {}",
+            "",
+            "public:",
+            "    static std::optional<Percent> make(int v) {",
+            "        if (v < 0 || v > 100) return std::nullopt;",
+            "        return Percent(v);",
+            "    }",
+            "    int get() const { return value; }",
+            "};",
+            "",
+            "int main() {",
+            "    auto ok = Percent::make(85);",
+            "    auto bad = Percent::make(140);",
+            "    std::cout << std::boolalpha << ok.has_value() << ' ' << bad.has_value() << ' ' << ok->get() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "true false 85"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "10. Constructor Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Player p();",
+              "Declares a function (most vexing parse)",
+              "Write Player p; or Player p{};"
+            ],
+            [
+              "Declaring only a parameterized constructor, then Player p;",
+              "error: no matching function for call to 'Player::Player()'",
+              "Add a default constructor or = default"
+            ],
+            [
+              "Assigning members in the body",
+              "Members are first default-initialized, then assigned",
+              "Use the initializer list"
+            ],
+            [
+              "Initializer list in a different order than declaration",
+              "Warning -Wreorder; order follows declaration",
+              "Match the declaration order"
+            ],
+            [
+              "Shallow copy of a raw pointer member",
+              "Double free or shared data",
+              "Write a deep copy, or use std::vector or smart pointers"
+            ],
+            [
+              "Writing return type on a constructor",
+              "Compile error",
+              "Constructors have no return type"
+            ],
+            [
+              "Calling a virtual function from a constructor",
+              "Base version runs, not the derived one",
+              "Avoid it; finish setup in a factory"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "11. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Predict the output before running the program. Notice which constructor each of the three objects uses, and what the negative quantity becomes."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "item_ctor.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "class Item {",
+            "    std::string name;",
+            "    int qty;",
+            "",
+            "public:",
+            "    Item() : Item(\"none\", 0) {}",
+            "    Item(std::string n, int q) : name(std::move(n)), qty(q < 0 ? 0 : q) {",
+            "        std::cout << \"ctor \" << name << ' ' << qty << '\\n';",
+            "    }",
+            "    Item(const Item& o) : name(o.name + \"-copy\"), qty(o.qty) {",
+            "        std::cout << \"copy \" << name << '\\n';",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Item a;",
+            "    Item b(\"pen\", -5);",
+            "    Item c = b;",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "ctor none 0",
+            "ctor pen 0",
+            "copy pen-copy"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <string>\n\nclass Item {\n    std::string name;\n    int qty;\n\npublic:\n    Item() : Item(\"none\", 0) {}\n    Item(std::string n, int q) : name(std::move(n)), qty(q < 0 ? 0 : q) {\n        std::cout << \"ctor \" << name << ' ' << qty << '\\n';\n    }\n    Item(const Item& o) : name(o.name + \"-copy\"), qty(o.qty) {\n        std::cout << \"copy \" << name << '\\n';\n    }\n};\n\nint main() {\n    Item a;\n    Item b(\"pen\", -5);\n    Item c = b;\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "12. Habits for Reliable Constructors",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🎯",
+              "title": "Always Initialize",
+              "text": "Give every member a value, either in the initializer list or with a default member initializer."
+            },
+            {
+              "icon": "🔐",
+              "title": "Mark Single-Argument Constructors explicit",
+              "text": "This prevents surprising implicit conversions."
+            },
+            {
+              "icon": "🔁",
+              "title": "Delegate, Do Not Duplicate",
+              "text": "Let simpler constructors call the fullest one so that validation exists in one place."
+            },
+            {
+              "icon": "0️⃣",
+              "title": "Prefer the Rule of Zero",
+              "text": "Hold resources in standard types and let the compiler generate copy, move and destruction."
+            },
+            {
+              "icon": "🚦",
+              "title": "Make Moves noexcept",
+              "text": "Containers such as std::vector use a move only when it cannot throw."
+            },
+            {
+              "icon": "🧪",
+              "title": "Reject Invalid State",
+              "text": "Validate arguments in the constructor, or hide it behind a factory that can report failure."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a constructor and how does it differ from an ordinary function?",
+              "a": "A constructor initializes a new object. It has the class name, no return type, and is called automatically at creation. It cannot be called like a normal member function on an existing object.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. When does the compiler generate a default constructor?",
+              "a": "Only when the class declares no constructors at all. Declaring any constructor suppresses it, but = default restores it.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why use an initializer list rather than assignment in the body?",
+              "a": "The list initializes members directly. Assignment in the body first default-initializes and then assigns, which is slower and impossible for const, reference and non-default-constructible members.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. In what order are members initialized?",
+              "a": "In the order they are declared in the class, regardless of the order in the initializer list.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. When is the copy constructor called?",
+              "a": "When a new object is created from an existing one of the same type, when an object is passed or returned by value (unless elided), or when it is explicitly requested.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What is a deep copy and why is it needed?",
+              "a": "A copy that duplicates the owned resource instead of the pointer. Without it, two objects share one allocation and both try to free it.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What does explicit do on a constructor?",
+              "a": "It blocks implicit conversions and copy-initialization through that constructor, so the conversion must be requested directly.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Why mark a move constructor noexcept?",
+              "a": "std::vector and other containers fall back to copying during reallocation if the move constructor might throw, so noexcept enables the cheaper path.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. Can a constructor be virtual?",
+              "a": "No. A virtual call needs a fully constructed object with a vtable, and a constructor is what creates it.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "2. A class has only the constructor Box(int). Why does Box b; fail?",
+              "a": "Declaring a constructor removed the implicit default constructor. Add Box() or Box() = default.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. A class declares members a then b, but its constructor writes the initializer list as : b(2), a(1). Which member is initialized first?",
+              "a": "Member a is initialized first, because members follow declaration order, not list order. Compilers warn about the mismatch with -Wreorder.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Why does a class with a raw owning pointer need a custom copy constructor?",
+              "a": "The generated one copies the pointer value, so both objects delete the same memory, causing a double free.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. How can you make a class non-copyable?",
+              "a": "Declare the copy constructor and copy assignment operator as = delete.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "6. What is the difference between Bag{3, 7} and Bag(3, 7) when an initializer_list constructor exists?",
+              "a": "Braces prefer the initializer_list constructor, producing two elements 3 and 7. Parentheses call the (int, int) constructor if one exists.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Constructors define the first moment of an object's life. Good ones initialize every member, enforce the class invariant, and make copying and moving explicit. Use initializer lists, delegate to avoid repetition, mark conversions <code>explicit</code>, and prefer standard types so that the compiler generates correct copy and move behaviour for you."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Default constructor",
+              "✅ Disappears once any constructor is declared; use = default"
+            ],
+            [
+              "Initializer list",
+              "✅ Runs before the body; order follows declaration"
+            ],
+            [
+              "Delegating",
+              "✅ One constructor reuses another"
+            ],
+            [
+              "Copy constructor",
+              "✅ Deep copy for owned resources"
+            ],
+            [
+              "Move constructor",
+              "✅ Steal resources; mark noexcept"
+            ],
+            [
+              "explicit",
+              "✅ Stops accidental conversions"
+            ],
+            [
+              "= delete",
+              "✅ Forbid operations at compile time"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a class that owns a dynamic array, first with a bug (shallow copy), then fix it with a deep copy, and finally replace the raw array with <code>std::vector</code> to see why the Rule of Zero is best."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Can a class have more than one constructor?",
+        "a": "Yes. Constructors can be overloaded as long as their parameter lists differ."
+      },
+      {
+        "q": "Is a constructor mandatory?",
+        "a": "No. The compiler supplies a default one when you declare none, but your own constructor is the reliable way to guarantee a valid state."
+      },
+      {
+        "q": "What is the difference between copy initialization and direct initialization?",
+        "a": "T a = b; is copy-initialization and cannot use explicit constructors. T a(b); and T a{b}; are direct and can."
+      },
+      {
+        "q": "Can constructors throw exceptions?",
+        "a": "Yes. If a constructor throws, the object is not created and its destructor does not run, but already-built members are destroyed."
+      },
+      {
+        "q": "Does a constructor return a value?",
+        "a": "No. It has no return type. The object being created is the result."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Classes and Objects",
+      "path": "/cpp/cpp-classes-objects/"
+    },
+    "next": {
+      "label": "Next: C++ Destructors →",
+      "path": "/cpp/cpp-destructors/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Default",
+        "dd": "Name() = default;"
+      },
+      {
+        "dt": "Parameterized",
+        "dd": "Name(int a) : member(a) {}"
+      },
+      {
+        "dt": "Copy",
+        "dd": "Name(const Name&)"
+      },
+      {
+        "dt": "Move",
+        "dd": "Name(Name&&) noexcept"
+      },
+      {
+        "dt": "Delegate",
+        "dd": "Name() : Name(0) {}"
+      },
+      {
+        "dt": "Forbid",
+        "dd": "Name(const Name&) = delete;"
+      }
+    ],
+    "tags": [
+      "C++ Constructors",
+      "Default Constructor",
+      "Parameterized Constructor",
+      "Copy Constructor",
+      "Move Constructor",
+      "Initializer List",
+      "Delegating Constructor",
+      "explicit",
+      "= default",
+      "= delete",
+      "Rule of Three",
+      "Rule of Zero",
+      "Deep Copy"
+    ]
+  }
+}

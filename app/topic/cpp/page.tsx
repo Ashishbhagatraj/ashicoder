@@ -50,9 +50,9 @@ export const cppTopicsData = [
   },
 
   {
-    heading: "C++ OOP",
+    heading: "C++ OOPs",
     topics: [
-      { label: "C++ OOP",               path: "/cpp/cpp-oop/" },
+      { label: "C++ OOPs",               path: "/cpp/cpp-oops/" },
       { label: "C++ Classes Objects",   path: "/cpp/cpp-classes-objects/" },
       { label: "C++ Constructors",      path: "/cpp/cpp-constructors/" },
       { label: "C++ Destructors",       path: "/cpp/cpp-destructors/" },
