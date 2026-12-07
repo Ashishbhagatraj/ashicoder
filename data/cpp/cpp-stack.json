@@ -1,0 +1,840 @@
+{
+  "meta": {
+    "title": "C++ Stack: LIFO, std::stack, the Call Stack, Balanced Brackets, RPN and Monotonic Stacks | Ashi Coder",
+    "description": "A thorough guide to stacks in C++: the LIFO idea, std::stack as a container adapter, the difference between the stack data structure and the call stack, recursion and stack overflow, iterative depth-first search, balanced brackets, postfix evaluation, monotonic stacks, undo and redo, and the exact messages you will meet.",
+    "keywords": "c++ stack, std::stack, lifo, c++ call stack, stack overflow recursion, balanced parentheses c++, postfix evaluation c++, reverse polish notation, monotonic stack, next greater element, iterative dfs stack, undo redo stack, stack vs queue, c++ stack interview questions, stack underlying container vector",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-stack/",
+    "ogTitle": "C++ Stack: LIFO, Call Stack, Recursion, Brackets, RPN and Monotonic Stacks | Ashi Coder",
+    "ogDescription": "Learn std::stack and the call stack together: how last-in first-out works, why deep recursion crashes, how to replace it with an explicit stack, and the classic stack algorithms asked in interviews.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-stack/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "19 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-07",
+    "schemaDateModified": "2026-12-07",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 4000
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Stack" }
+  ],
+
+  "articleHeader": {
+    "badge": "🥞 C++ Stack",
+    "title": "C++ Stack — Last In, First Out, and the Stack Your Program Already Uses",
+    "subtitle": "A stack hands things back in reverse order: the last element pushed is the first one popped. std::stack offers exactly that, and the same discipline runs underneath every function call you make. This chapter connects the two, then uses the stack to do real work: iterative depth-first search, bracket matching, expression evaluation, next-greater-element problems and undo/redo."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-07", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "19 min" },
+    { "icon": "🎯", "label": "Level", "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-stack",
+      "title": "1. A Pile of Plates, and a Program That Crashed on One",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Picture a pile of plates in a canteen. You put a clean plate on top, and you take the next plate from the top, so the plate you added last is the first one used. That is <strong>LIFO</strong>, last in, first out, and a <code>std::stack</code> enforces it: you can <em>push</em> onto the top, look at the top, and <em>pop</em> the top, and nothing else. Whenever the most recent item must be handled first, a stack is the natural fit: the history of a text editor, the brackets of an expression waiting to be closed, the pages you can go 'back' through in a browser."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The word 'stack' carries a second meaning in C++, and mixing the two up caused one of my more memorable incidents. A bundle-expansion routine for an e-commerce client in Bengaluru expanded product bundles into their components by calling itself once per nesting level. It worked for years, because real bundles nest three or four deep. Then a machine-generated import produced a bundle nested 61,000 levels deep, and the service died with <code>Segmentation fault (core dumped)</code> and no useful message. Each recursive call had consumed a slice of the program's <strong>call stack</strong>, a fixed-size region of memory, and 61,000 slices did not fit. The repair was to hold the pending work in a <code>std::stack</code> object instead, which keeps its elements on the heap and can grow until memory runs out. Section 4 explains the difference, and section 5 shows the rewrite."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stack-basics",
+      "title": "2. The Stack Interface",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::stack</code> lives in <code>&lt;stack&gt;</code>. Its interface is small, and every operation takes constant time."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Operation", "Meaning", "Cost", "On an empty stack"],
+          "rows": [
+            ["push(x) / emplace(args...)", "Place an element on top", "O(1) amortized", "Fine"],
+            ["top()", "Reference to the newest element", "O(1)", "Undefined behaviour"],
+            ["pop()", "Remove the top element; returns nothing", "O(1)", "Undefined behaviour"],
+            ["empty() / size()", "Whether it holds anything / how many", "O(1)", "true / 0"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "stack_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stack>",
+            "",
+            "int main() {",
+            "    std::stack<int> s;",
+            "    s.push(10);",
+            "    s.push(20);",
+            "    s.push(30);",
+            "",
+            "    std::cout << s.top() << ' ' << s.size() << '\\n';",
+            "",
+            "    s.pop();                                   // 30 leaves first",
+            "    std::cout << s.top() << '\\n';",
+            "",
+            "    while (!s.empty()) {                       // drain: the order is reversed",
+            "        std::cout << s.top() << ' ';",
+            "        s.pop();",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "30 3",
+            "20",
+            "20 10"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Draining a stack prints its contents in the <em>reverse</em> of the order they went in, which is the property behind every algorithm in this chapter. Two warnings apply here exactly as they do for <code>std::queue</code>. <code>pop()</code> returns <code>void</code>, so take the value from <code>top()</code> <em>before</em> you pop: <code>int v = s.top(); s.pop();</code>. A reference obtained from <code>top()</code> dangles the moment the element is popped. And <code>top()</code> or <code>pop()</code> on an empty stack is undefined behaviour; building with <code>-D_GLIBCXX_ASSERTIONS</code> turns it into <code>Assertion '!this-&gt;empty()' failed.</code> A stack has no iterators, no <code>operator[]</code> (<code>no match for 'operator[]' (operand types are 'std::stack&lt;int&gt;' and 'int')</code>), no <code>clear()</code> and no initializer-list constructor; to empty one, assign a fresh stack: <code>s = std::stack&lt;int&gt;();</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "adapter-container",
+      "title": "3. Under the Hood: An Adapter, and a Better Choice Than the Default",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Like the queue, <code>std::stack&lt;T, Container = std::deque&lt;T&gt;&gt;</code> is a <strong>container adapter</strong>: it holds another container and forwards <code>push</code> to <code>push_back</code>, <code>pop</code> to <code>pop_back</code> and <code>top</code> to <code>back</code>. Because a stack only touches the back, it is happy with more containers than a queue is: <code>std::deque</code>, <code>std::vector</code> and <code>std::list</code> all qualify."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "stack_container.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <list>",
+            "#include <stack>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::stack<int> a;                         // default: std::deque<int>",
+            "    std::stack<int, std::vector<int>> b;       // vector underneath",
+            "    std::stack<int, std::list<int>> c;         // list underneath",
+            "",
+            "    a.push(1);",
+            "    b.push(1);",
+            "    c.push(1);",
+            "    std::cout << sizeof(a) << ' ' << sizeof(b) << ' ' << sizeof(c) << '\\n';",
+            "",
+            "    std::vector<int> items{1, 2, 3};",
+            "    std::stack<int, std::vector<int>> d(items);   // copies the vector; its LAST element is the top",
+            "    std::cout << d.top() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "80 24 24",
+            "3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The sizes are from libstdc++ on a 64-bit system and show that the adapter adds nothing of its own. My practical advice differs from the library's default: <strong>for an ordinary stack I choose <code>std::vector</code> as the container</strong>. Pushing and popping at the end of a vector is the operation vectors do best, its storage is contiguous and cache-friendly, and a vector object is 24 bytes against a deque's 80. The default <code>deque</code> never moves existing elements when it grows, which matters only if you hold references into the stack (you should not), and it allocates in fixed blocks, which is slightly slower for tiny stacks. A <code>list</code> is the worst choice: one allocation per push."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A vector-backed stack has one hidden benefit. The adapter itself offers no <code>reserve</code>, but you can pre-size the storage through the container: <code>std::vector&lt;int&gt; storage; storage.reserve(100000); std::stack&lt;int, std::vector&lt;int&gt;&gt; s(std::move(storage));</code>. The move keeps the vector's capacity, so a stack that you know will reach a large depth never reallocates on the way up."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "call-stack",
+      "title": "4. Two Meanings of 'Stack': The Data Structure and the Call Stack",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every running program has a region of memory called <strong>the stack</strong> (or call stack). When a function is called, the machine pushes a <em>stack frame</em> onto it: the return address, the function's parameters and its local variables. When the function returns, that frame is popped. Because the most recently called function always finishes first, a stack is exactly the right structure, and the hardware implements it with a single pointer that moves up and down. The program below makes this visible by printing a line when a call starts and when it ends."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "call_stack_trace.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "void descend(int n) {",
+            "    if (n == 0) return;                        // the base case ends the descent",
+            "    std::cout << \"enter \" << n << '\\n';",
+            "    descend(n - 1);                            // pushes another frame",
+            "    std::cout << \"exit \" << n << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    descend(3);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "enter 3",
+            "enter 2",
+            "enter 1",
+            "exit 1",
+            "exit 2",
+            "exit 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The calls are entered in the order 3, 2, 1 and left in the order 1, 2, 3: last in, first out, with each pending call waiting inside its own frame. The catch is that this region has a <strong>fixed size</strong>, set when the program starts, and when recursion fills it the program is killed. The size depends on the platform."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Platform", "Typical main-thread stack", "How you see an overflow"],
+          "rows": [
+            ["Linux (check with ulimit -s)", "8 MB (the command prints 8192, in kilobytes)", "Segmentation fault (core dumped); under AddressSanitizer: ERROR: AddressSanitizer: stack-overflow on address ..."],
+            ["macOS", "8 MB for the main thread; less for other threads", "Segmentation fault or bus error"],
+            ["Windows (MSVC)", "1 MB, adjustable with the /STACK linker option", "Unhandled exception: Stack overflow, code 0xC00000FD"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A rough estimate shows how little 'a lot of recursion' is. If a frame takes 64 bytes (a realistic figure for a small function; large locals make it far bigger), an 8 MB stack holds about 8,388,608 / 64 = 131,072 nested calls, and a 1 MB Windows stack only 16,384. A recursion that follows <em>user-controlled depth</em>, such as a nested structure of arbitrary depth, or a recursion with a missing or unreachable base case, will therefore eventually crash. GCC 12 and later can catch the second kind at compile time: <code>warning: infinite recursion detected [-Winfinite-recursion]</code>; MSVC reports <code>C4717: recursive on all control paths, function will cause runtime stack overflow</code>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two stacks differ in where they live. The call stack is a small, fast, fixed-size region that the compiler manages through function calls. A <code>std::stack</code> object keeps its elements in dynamically allocated memory (on the <strong>heap</strong>, whatever name the data structure has), so it is limited only by available memory. That is exactly why replacing recursion with an explicit <code>std::stack</code> removes the crash."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "iterative-dfs",
+      "title": "5. Replacing Recursion With a Stack: Iterative Depth-First Search",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Depth-first search (DFS)</strong> follows one path as far as it can before backing up and trying the next. Written recursively, the call stack keeps track of where to resume. To do the same without recursion, you keep those 'resume points' in your own stack. The graph below has five nodes; node 0 leads to 1 and 2, node 1 to 3, and node 2 to 3 and 4."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "iterative_dfs.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stack>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<std::vector<int>> adj{",
+            "        {1, 2},       // 0 -> 1, 2",
+            "        {3},          // 1 -> 3",
+            "        {3, 4},       // 2 -> 3, 4",
+            "        {},           // 3",
+            "        {}            // 4",
+            "    };",
+            "",
+            "    std::vector<bool> seen(adj.size(), false);",
+            "    std::stack<int> pending;",
+            "    pending.push(0);",
+            "",
+            "    while (!pending.empty()) {",
+            "        int v = pending.top();",
+            "        pending.pop();",
+            "        if (seen[v]) continue;                 // may have been pushed more than once",
+            "        seen[v] = true;                        // DFS marks a node when it is popped",
+            "        std::cout << v << ' ';",
+            "",
+            "        for (auto it = adj[v].rbegin(); it != adj[v].rend(); ++it) {",
+            "            if (!seen[*it]) pending.push(*it); // reverse order, so the first neighbour is on top",
+            "        }",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 1 3 2 4"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace it. Pop 0, visit it, push 2 then 1, so 1 is on top. Pop 1, visit, push 3. Pop 3, visit. Pop 2, visit, push 4 then 3. Pop 3: already seen, skip. Pop 4, visit. The order 0, 1, 3, 2, 4 is exactly what the recursive version would produce. Neighbours are pushed in <em>reverse</em> so that the first neighbour ends up on top and is explored first; push them in forward order and you get a valid DFS in a different order."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There is a subtle contrast with the queue-based BFS of the previous chapter. BFS marks a cell as seen when it is <em>pushed</em>; this iterative DFS marks it when it is <em>popped</em>. Marking at push time would visit node 3 through its first discoverer (node 1) only, and the stack would then pop nodes in an order that no longer matches recursive DFS. The cost of marking at pop time is that a node can sit in the stack several times (node 3 above), which is why the <code>if (seen[v]) continue;</code> line is essential. The memory used lives on the heap, so a path 61,000 levels deep, the case that crashed the Bengaluru service, is no problem."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "balanced-brackets",
+      "title": "6. Matching Brackets",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Checking that every opening bracket in a piece of text has a matching closing bracket, in the right order, is the textbook stack problem. The most recently opened bracket must be the first one closed, which is LIFO again. Scan the text: push each opening bracket; for each closing bracket, the top of the stack must be its partner, and if so pop it. At the end the stack must be empty."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "balanced.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "#include <stack>",
+            "#include <string>",
+            "",
+            "bool balanced(const std::string& text) {",
+            "    std::stack<char> open;",
+            "    for (char ch : text) {",
+            "        if (ch == '(' || ch == '[' || ch == '{') {",
+            "            open.push(ch);",
+            "        } else if (ch == ')' || ch == ']' || ch == '}') {",
+            "            if (open.empty()) return false;         // a closer with nothing open",
+            "            char top = open.top();",
+            "            open.pop();",
+            "            if ((ch == ')' && top != '(') ||",
+            "                (ch == ']' && top != '[') ||",
+            "                (ch == '}' && top != '{')) return false;   // wrong partner",
+            "        }",
+            "    }",
+            "    return open.empty();                            // leftovers mean unclosed brackets",
+            "}",
+            "",
+            "int main() {",
+            "    std::cout << std::boolalpha;",
+            "    for (const char* t : {\"{[()]}\", \"([)]\", \"((\", \"a(b)c]\"}) {",
+            "        std::cout << t << \" -> \" << balanced(t) << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "{[()]} -> true",
+            "([)] -> false",
+            "(( -> false",
+            "a(b)c] -> false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each of the four inputs fails or passes for a different reason. <code>{[()]}</code> nests properly. <code>([)]</code> closes a square bracket while a round one is still open on top, the wrong-partner case. <code>((</code> ends with two brackets left on the stack, so <code>open.empty()</code> is false. <code>a(b)c]</code> meets a closer when nothing is open. The algorithm is O(n) in time and O(n) in the worst case for space, and it is the core of every syntax checker, from compilers to JSON validators."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "monotonic-stack",
+      "title": "7. The Monotonic Stack: Next Warmer Day in One Pass",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Some problems ask, for every element, for the nearest later element that is larger (or smaller). Checking each pair takes O(n²). A <strong>monotonic stack</strong> solves it in O(n): keep a stack of the <em>indices whose answer is still unknown</em>, kept in order so that the values they refer to decrease from bottom to top. When a new element arrives that is bigger than the top's value, it is the answer for the top, so pop and record; repeat until the top is no longer smaller, then push the new index. The problem here is a classic: given daily temperatures, for each day report how many days you must wait for a warmer one, or 0 if none comes."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "warmer_days.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <stack>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<int> temps{31, 32, 33, 29, 28, 30, 34, 31};",
+            "    std::vector<int> wait(temps.size(), 0);",
+            "",
+            "    std::stack<std::size_t> pending;           // days still waiting for a warmer one",
+            "    for (std::size_t i = 0; i < temps.size(); ++i) {",
+            "        while (!pending.empty() && temps[pending.top()] < temps[i]) {",
+            "            std::size_t j = pending.top();     // today is warmer than day j",
+            "            pending.pop();",
+            "            wait[j] = static_cast<int>(i - j);",
+            "        }",
+            "        pending.push(i);",
+            "    }",
+            "",
+            "    for (int w : wait) std::cout << w << ' ';",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 1 4 2 1 1 0 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Day 0 (31) finds 32 the next day, day 1 finds 33, and day 2 (33) must wait until day 6 (34), four days. Days 3 and 4 (29 and 28) are both answered by day 5 (30), waiting 2 and 1 days. Day 6 (34) is never beaten, nor is the last day, so both stay 0. The nested loops look quadratic, but each index is pushed exactly once and popped at most once, so the total work is O(n). That <em>amortized</em> argument is the standard way to explain monotonic stacks in an interview, and the same template solves 'largest rectangle in a histogram', 'stock span' and 'trapping rain water'."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "undo-redo",
+      "title": "8. Undo and Redo: Two Stacks Working Together",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A text editor's undo history is a stack: the last change is the first to be reversed. Redo needs a second stack that holds what you just undid. The rules are simple. A new edit pushes the previous state onto <em>undo</em> and <strong>clears</strong> <em>redo</em>, because the old future no longer applies. Undo moves the current state to <em>redo</em> and restores the top of <em>undo</em>. Redo does the reverse."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "undo_redo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stack>",
+            "#include <string>",
+            "",
+            "class Editor {",
+            "    std::string text_;",
+            "    std::stack<std::string> undo_;             // earlier states, newest on top",
+            "    std::stack<std::string> redo_;             // states that were undone",
+            "public:",
+            "    void type(const std::string& s) {",
+            "        undo_.push(text_);",
+            "        text_ += s;",
+            "        redo_ = std::stack<std::string>();     // a new edit discards the redo history",
+            "    }",
+            "    void undo() {",
+            "        if (undo_.empty()) return;",
+            "        redo_.push(text_);",
+            "        text_ = undo_.top();",
+            "        undo_.pop();",
+            "    }",
+            "    void redo() {",
+            "        if (redo_.empty()) return;",
+            "        undo_.push(text_);",
+            "        text_ = redo_.top();",
+            "        redo_.pop();",
+            "    }",
+            "    const std::string& text() const { return text_; }",
+            "};",
+            "",
+            "int main() {",
+            "    Editor ed;",
+            "    ed.type(\"A\"); ed.type(\"B\"); ed.type(\"C\");",
+            "    ed.undo(); ed.undo(); ed.redo();",
+            "    std::cout << ed.text() << '\\n';",
+            "",
+            "    ed.type(\"D\");",
+            "    std::cout << ed.text() << '\\n';",
+            "",
+            "    ed.redo();                                 // nothing to redo: typing cleared it",
+            "    std::cout << ed.text() << '\\n';",
+            "",
+            "    ed.undo();",
+            "    std::cout << ed.text() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "AB",
+            "ABD",
+            "ABD",
+            "AB"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Walk through the first line: three edits give ABC; two undos return to AB and then A; one redo brings AB back. Typing D then produces ABD and throws the redo history away, so the following redo does nothing, and one more undo returns to AB. Storing whole-text snapshots keeps the example short; a real editor stores small <em>commands</em> that can be applied and reversed, using the same two-stack structure. The same pattern drives the back and forward buttons of a browser."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "messages-and-versions",
+      "title": "9. Messages and Standard Versions",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC / libstdc++ wording)", "Cause", "Fix"],
+          "rows": [
+            ["Assertion '!this->empty()' failed. (with -D_GLIBCXX_ASSERTIONS)", "top() or pop() on an empty stack", "Test empty() first; keep the flag on in test builds."],
+            ["error: could not convert '{1, 2, 3}' from '<brace-enclosed initializer list>' to 'std::stack<int>'", "stack has no initializer-list constructor", "Construct from a container: std::stack<int, std::vector<int>> s(std::vector<int>{1, 2, 3});"],
+            ["error: no match for 'operator[]' (operand types are 'std::stack<int>' and 'int')", "Indexing a stack", "Use a vector (or deque) if you need indexing."],
+            ["ERROR: AddressSanitizer: heap-use-after-free", "A reference from top() used after pop()", "Copy or move the value out before popping."],
+            ["Segmentation fault (core dumped)  /  ERROR: AddressSanitizer: stack-overflow on address ...", "Recursion too deep, or a base case that is never reached", "Add or fix the base case; replace deep recursion with an explicit std::stack."],
+            ["warning: infinite recursion detected [-Winfinite-recursion] (GCC 12 and later)", "A function that always calls itself", "Provide a reachable base case."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Which Standard Gives You What"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["stack with push, pop, top, size, empty", "C++98", "The core interface."],
+            ["emplace, swap, move construction and assignment", "C++11", "emplace builds the element in place."],
+            ["emplace returns a reference to the new element", "C++17", "Pass -std=c++17."],
+            ["Constructors taking an iterator pair, push_range, from_range", "C++23", "Compiler support is still arriving; check before using."],
+            ["std::stacktrace (header <stacktrace>)", "C++23", "Captures the current call stack as a printable object; needs recent compiler support and sometimes an extra linker library."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "10. Try It Yourself: A Postfix (RPN) Calculator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Postfix notation</strong>, also called reverse Polish notation, writes the operator <em>after</em> its operands: <code>3 4 +</code> means 3 + 4. It needs no parentheses and no precedence rules, and a stack evaluates it in one left-to-right pass: push each number; on an operator, pop two operands, apply it, and push the result. Compilers and calculators convert ordinary (infix) expressions to this form because it is so easy to evaluate. The converter, the <em>shunting-yard algorithm</em>, uses a second stack to hold operators waiting for their turn, ordered by precedence."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "rpn_calculator.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <stack>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "int evalRpn(const std::string& expr) {",
+            "    std::stack<int> st;",
+            "    std::istringstream in(expr);",
+            "    std::string tok;",
+            "",
+            "    while (in >> tok) {",
+            "        if (tok == \"+\" || tok == \"-\" || tok == \"*\" || tok == \"/\") {",
+            "            if (st.size() < 2) throw std::runtime_error(\"malformed expression\");",
+            "            int b = st.top(); st.pop();            // the right operand comes off first",
+            "            int a = st.top(); st.pop();",
+            "            if (tok == \"+\") st.push(a + b);",
+            "            else if (tok == \"-\") st.push(a - b);   // order matters for - and /",
+            "            else if (tok == \"*\") st.push(a * b);",
+            "            else {",
+            "                if (b == 0) throw std::runtime_error(\"division by zero\");",
+            "                st.push(a / b);",
+            "            }",
+            "        } else {",
+            "            st.push(std::stoi(tok));               // a number",
+            "        }",
+            "    }",
+            "",
+            "    if (st.size() != 1) throw std::runtime_error(\"malformed expression\");",
+            "    return st.top();",
+            "}",
+            "",
+            "int main() {",
+            "    for (const char* e : {\"3 4 + 2 *\", \"5 1 2 + 4 * + 3 -\", \"20 4 / 3 -\", \"3 +\"}) {",
+            "        try {",
+            "            std::cout << evalRpn(e) << '\\n';",
+            "        } catch (const std::exception& ex) {",
+            "            std::cout << \"error: \" << ex.what() << '\\n';",
+            "        }",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "14",
+            "14",
+            "2",
+            "error: malformed expression"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>3 4 + 2 *</code> is (3 + 4) × 2 = 14. <code>5 1 2 + 4 * + 3 -</code> is 5 + ((1 + 2) × 4) − 3 = 14: the stack holds 5, then 5 1 2, the plus leaves 5 3, then 5 3 4, the star leaves 5 12, the plus 17, and the minus 14. <code>20 4 / 3 -</code> gives 5 − 3 = 2. The last input has an operator with only one operand on the stack, so the guard throws instead of reading from an empty stack. Two things to remember: the <em>second</em> operand is popped first, which is why subtraction and division need <code>a</code> and <code>b</code> in that order, and an unknown token such as <code>abc</code> makes <code>std::stoi</code> throw <code>std::invalid_argument</code>, which a more careful version would also catch. Extend it with the <code>%</code> operator, or with unary minus, to see how far the design stretches."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <iostream>\n#include <sstream>\n#include <stack>\n#include <stdexcept>\n#include <string>\n\nint evalRpn(const std::string& expr) {\n    std::stack<int> st;\n    std::istringstream in(expr);\n    std::string tok;\n\n    while (in >> tok) {\n        if (tok == \"+\" || tok == \"-\" || tok == \"*\" || tok == \"/\") {\n            if (st.size() < 2) throw std::runtime_error(\"malformed expression\");\n            int b = st.top(); st.pop();\n            int a = st.top(); st.pop();\n            if (tok == \"+\") st.push(a + b);\n            else if (tok == \"-\") st.push(a - b);\n            else if (tok == \"*\") st.push(a * b);\n            else {\n                if (b == 0) throw std::runtime_error(\"division by zero\");\n                st.push(a / b);\n            }\n        } else {\n            st.push(std::stoi(tok));\n        }\n    }\n\n    if (st.size() != 1) throw std::runtime_error(\"malformed expression\");\n    return st.top();\n}\n\nint main() {\n    for (const char* e : {\"3 4 + 2 *\", \"5 1 2 + 4 * + 3 -\", \"20 4 / 3 -\", \"3 +\"}) {\n        try {\n            std::cout << evalRpn(e) << '\\n';\n        } catch (const std::exception& ex) {\n            std::cout << \"error: \" << ex.what() << '\\n';\n        }\n    }\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stack-habits",
+      "title": "11. Eight Habits for Working With Stacks",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📤", "title": "Copy the Top Before You Pop", "text": "int v = s.top(); s.pop(); A reference from top() dangles once the element is popped, exactly as with queue's front()." },
+            { "icon": "🛑", "title": "Check empty() Before top() or pop()", "text": "Both are undefined on an empty stack. In an algorithm such as bracket matching, an empty stack is a meaningful answer: handle it explicitly." },
+            { "icon": "🥇", "title": "Choose vector as the Container", "text": "std::stack<T, std::vector<T>> is smaller and faster than the deque default for ordinary stacks. Keep the default only when you need stable element addresses." },
+            { "icon": "📏", "title": "Reserve Through the Container", "text": "The adapter has no reserve. Reserve a vector, then move it into the stack, and a stack of known depth never reallocates." },
+            { "icon": "🏗️", "title": "Use an Explicit Stack for Unbounded Depth", "text": "Any recursion whose depth follows user data can overflow the 1 to 8 MB call stack. Keep the pending work in a std::stack on the heap." },
+            { "icon": "⚖️", "title": "Know Which Algorithm Marks When", "text": "BFS marks nodes as seen when it pushes them; iterative DFS marks them when it pops them. Mixing the rules gives a different traversal order." },
+            { "icon": "📈", "title": "Reach for a Monotonic Stack", "text": "Whenever the question is 'nearest greater or smaller element', stack the indices of unresolved elements. It turns O(n²) into O(n)." },
+            { "icon": "🔔", "title": "Compile With Recursion Warnings", "text": "-Wall -Wextra on GCC 12 and later includes -Winfinite-recursion. Add -fsanitize=address in tests to get a readable stack-overflow report." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "12. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Stack problems are a mainstay of the written and online tests that Indian service companies use to filter freshers, where offers commonly sit around 3.5 to 4.5 LPA: balanced brackets, postfix evaluation, next greater element and 'min stack' appear with remarkable regularity. Product-company interviews, at much higher packages, build on them with the monotonic-stack family and with C++ questions about the adapter and about recursion depth. The list below runs from the first level to the second."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What are the two meanings of 'stack' in a C++ program, and where do the elements of a std::stack live?",
+              "a": "The call stack is the fixed-size region of memory in which function frames (return addresses, parameters, locals) are pushed and popped automatically; it holds a few megabytes and overflows if recursion is too deep. std::stack is a library data structure with LIFO operations. Its elements are not on the call stack: it is an adapter over a deque (or vector, or list), whose elements live in dynamically allocated heap memory, so it is limited only by available memory.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between a stack and a queue? Give a use for each.",
+              "a": "A stack is last in, first out: insertion and removal happen at the same end (the top). A queue is first in, first out: elements are added at the back and removed from the front. Stacks model nesting and undo (function calls, bracket matching, depth-first search); queues model fair waiting (task lists, buffering, breadth-first search).",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why does std::stack::pop() return void, and how do you take the top element safely?",
+              "a": "If pop() returned the element by value, a copy that threw an exception after the element was removed would lose it. Splitting the operation into top() and pop() keeps the stack intact when reading fails. Take the value first, for example int v = s.top(); (or std::move(s.top()) for a large object) and then call s.pop(); a reference kept from top() dangles after the pop.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Which underlying container would you choose for std::stack, and why?",
+              "a": "The default is std::deque, but std::vector is usually better for a plain stack: contiguous memory, cheaper push and pop at the back, and a smaller object (24 bytes against 80 with libstdc++). A deque guarantees that existing elements are never moved when the stack grows, which matters only if you hold references into it. A std::list works but costs one allocation per element.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What causes a stack overflow, and how do you avoid it?",
+              "a": "Each function call pushes a frame onto the fixed-size call stack (about 8 MB on Linux, 1 MB on Windows by default). Recursion that is too deep, a missing or unreachable base case, or very large local arrays exhaust it, and the process is terminated with a segmentation fault or a stack-overflow exception. Avoid it by ensuring a reachable base case, keeping locals small, replacing recursion of unbounded depth with an explicit std::stack on the heap (or a loop), and using tail-style iteration where possible.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. How does a stack check balanced brackets, and what are the time and space costs?",
+              "a": "Scan the string. Push every opening bracket. For a closing bracket, fail if the stack is empty or if the top is not its partner; otherwise pop. At the end the stack must be empty. Time is O(n) and space is O(n) in the worst case, for instance a string of only opening brackets.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q7. How do you evaluate a postfix expression, and how would you convert infix to postfix?",
+              "a": "Scan the tokens: push operands; on an operator, pop the right operand then the left, apply the operator and push the result. The final stack holds the answer. To convert from infix, use the shunting-yard algorithm: output operands directly, keep operators on a stack, and before pushing an operator pop and output any stacked operators of higher or equal precedence (for left-associative operators); handle parentheses by pushing the open one and popping to output until it is matched.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Design a stack that returns the minimum element in O(1). What is its space cost?",
+              "a": "Keep a second stack of running minimums: on push(x), push x on the main stack and push min(x, mins.top()) (or x if empty) on the minimum stack; on pop, pop both. getMin() is mins.top() in O(1), and every operation is O(1). The extra space is O(n) in the worst case. A refinement stores a value on the second stack only when it is less than or equal to the current minimum.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. Why is the monotonic-stack 'next greater element' algorithm O(n) despite the nested loops?",
+              "a": "Each index is pushed exactly once and popped at most once. The inner while loop pops elements that the outer loop pushed, so the total number of pops across the whole run cannot exceed n. The total work is therefore at most 2n operations, an amortized O(n), and the stack uses O(n) space.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q10. Implement a stack using a single queue. What are the complexities?",
+              "a": "On push(x), enqueue x and then rotate the queue by dequeuing and re-enqueuing every earlier element, so that x ends up at the front. Then pop() is a simple dequeue and top() is front(). push costs O(n) and pop and top cost O(1). (The alternative is to rotate on pop instead, giving O(1) push and O(n) pop.) The exercise shows that the LIFO order can be built from FIFO storage, at a price.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "13. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. For std::stack<int> s; s.push(1); s.push(2); s.push(3); s.pop(); s.push(4); what does the stack hold from bottom to top, and what is top()?",
+              "a": "From bottom to top it holds 1, 2, 4, and top() is 4. The pop removed 3, the most recent element, and push(4) placed 4 on top of 2.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. This function is called on an empty stack: int peek(std::stack<int>& s) { return s.top(); } What happens, and how do you make it safe?",
+              "a": "top() on an empty stack is undefined behaviour: it reads memory that is not an element and may crash or return garbage (with -D_GLIBCXX_ASSERTIONS it aborts with Assertion '!this->empty()' failed). Make the function check first: return std::optional<int>{} when s.empty(), or throw, or document and assert the precondition. The caller should test empty() before calling.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Evaluate the postfix expression 2 3 4 * + 5 - and show the stack after each token.",
+              "a": "The result is 9. The stack after each token is: 2 | 2 3 | 2 3 4 | 2 12 (after *) | 14 (after +) | 14 5 | 9 (after -). That is 2 + (3 × 4) − 5 = 9.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Is {[}] balanced? At which character does the algorithm decide, and why?",
+              "a": "No. After reading { and [ the stack holds { [ with [ on top. The next character is }, a closing curly bracket, but the top is [, which is not its partner, so the algorithm returns false immediately at the third character, before examining the rest of the string.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A min-stack receives push 5, push 3, push 7, push 3, then three pops. Give the minimum after each operation.",
+              "a": "The running minimums stored are 5, 3, 3, 3. After the four pushes the minimum is 3. After the first pop (removing a 3) the stack holds 5, 3, 7 and the minimum is still 3. After the second pop (removing 7) it holds 5, 3 and the minimum is 3. After the third pop (removing the remaining 3) it holds only 5 and the minimum is 5.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Reverse the string \"Delhi\" using a stack, and give the time and space cost. What is better if the string may be modified in place?",
+              "a": "Push each character, then pop them all into the result: the output is \"ihleD\". Time is O(n) and extra space is O(n) for the stack. If the string may be changed in place, swap characters from both ends with two indices (or call std::reverse), which is O(n) time and O(1) extra space.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "7. A recursive function uses roughly 96 bytes per call. About how deep can it recurse on a default 8 MB Linux stack and on a 1 MB Windows stack, and what is the fix for unbounded depth?",
+              "a": "About 8,388,608 / 96 = 87,381 calls on Linux and 1,048,576 / 96 = 10,922 calls on Windows (real frames also hold saved registers and alignment padding, so the true limits are lower). For unbounded depth, replace the recursion with an explicit std::stack (or loop) so that the pending work lives on the heap, or increase the stack size only as a last resort.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "8. Implement a stack with one queue. After push 1, push 2, push 3 using the rotate-on-push method, show the queue contents (front first) after each push, and what pop() returns.",
+              "a": "After push 1: [1]. After push 2: enqueue 2 to get [1, 2], then rotate the one earlier element behind it: [2, 1]. After push 3: [2, 1, 3], rotate two elements: [3, 2, 1]. pop() dequeues the front and returns 3, the most recently pushed element, as a stack must. Each push costs O(n) because of the rotation.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "14. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A stack remembers things in reverse: whatever you put on last comes off first. That single rule explains the function-call mechanism that every C++ program relies on, and it solves a family of problems in which the most recent unfinished thing must be dealt with first: closing brackets, operators waiting for operands, nodes waiting to be explored, earlier days waiting for a warmer one, edits waiting to be undone. <code>std::stack</code> is a thin adapter, so choose a vector underneath for ordinary use, take the value from <code>top()</code> before popping, and test <code>empty()</code> before every read. And keep the two meanings apart: the call stack is small and automatic, the <code>std::stack</code> lives on the heap, and the second is what you reach for when recursion could go deeper than the first can hold."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Order", "✅ LIFO: push, top and pop all work at the same end, all O(1)"],
+            ["Safety", "✅ pop returns void; copy top() first; test empty(); a kept reference dangles"],
+            ["Container", "✅ An adapter; prefer vector as the underlying container; elements live on the heap"],
+            ["Call stack", "✅ Fixed size (about 8 MB Linux, 1 MB Windows); deep or endless recursion overflows it"],
+            ["Recursion to iteration", "✅ Keep pending work in a std::stack; iterative DFS marks nodes at pop, BFS at push"],
+            ["Brackets and RPN", "✅ The stack matches the most recent opener and holds operands until their operator arrives"],
+            ["Monotonic stack", "✅ Stack the unresolved indices; each is pushed and popped once, so the pass is O(n)"],
+            ["Undo and redo", "✅ Two stacks; a new edit clears the redo stack"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Extend the RPN calculator into a full infix calculator: write the shunting-yard converter with an operator stack, then feed its output to <code>evalRpn</code>, and test it on <code>(3 + 4) * 2</code>, <code>10 - 4 - 3</code> (to check left associativity) and <code>2 * (3 + 4) * 5</code>. Then deliberately write a recursive function with no base case and compile it with <code>-Wall -Wextra</code> and again with <code>-fsanitize=address</code>, and compare what the compiler and the sanitizer each tell you. In the next chapter we move from sequences to <code>std::map</code>, the container that finds things by key."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between a stack and a queue in C++?",
+        "a": "A std::stack is last in, first out: you push and pop at the same end, the top. A std::queue is first in, first out: you push at the back and pop from the front. Use a stack when the newest item must be handled first (nesting, undo, depth-first search) and a queue when items must be handled in arrival order (task lists, breadth-first search)."
+      },
+      {
+        "q": "Can I iterate over a std::stack or print all its elements?",
+        "a": "Not directly: a stack has no begin() or end(), and no operator[]. To print every element without losing the stack, copy it and drain the copy with top() and pop(); the elements come out in reverse order of insertion. If you need to inspect elements regularly, keep the data in a std::vector, which also supports push_back and pop_back."
+      },
+      {
+        "q": "Are the elements of a std::stack stored on the stack memory?",
+        "a": "No. The name refers to the LIFO behaviour, not the memory region. std::stack is an adapter over a deque or vector, and those containers allocate their elements on the heap, so a std::stack can hold millions of elements. The call stack, in contrast, is a small fixed-size region used for function calls and local variables."
+      },
+      {
+        "q": "How do I clear a std::stack?",
+        "a": "std::stack has no clear() member. Assign a freshly constructed empty stack, s = std::stack<int>();, or swap with an empty one, std::stack<int>().swap(s);. Popping in a loop until empty() also works but is longer and slower."
+      },
+      {
+        "q": "Why does my recursive function crash with a segmentation fault?",
+        "a": "Probably a stack overflow: each recursive call uses part of the fixed-size call stack, and either the recursion has no reachable base case or it is simply too deep for the available 1 to 8 MB. Check the base case first, compile with -Wall -Wextra (GCC 12 and later warns about infinite recursion) and run once with -fsanitize=address to see a stack-overflow report. For legitimately deep recursion, rewrite it with an explicit std::stack."
+      },
+      {
+        "q": "Is std::stack thread-safe?",
+        "a": "No. Concurrent push, pop or top calls from different threads are a data race and undefined behaviour. Protect every access with one std::mutex, and make the check-and-remove step a single critical section, as the blocking queue of the previous chapter does. For a shared work pile consider a thread-safe wrapper or a library container designed for concurrency."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Queue", "path": "/cpp/cpp-queue/" },
+    "next": { "label": "Next: C++ Set →", "path": "/cpp/cpp-set/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header", "dd": "#include <stack>" },
+      { "dt": "Order", "dd": "LIFO: last in, first out" },
+      { "dt": "Add / remove", "dd": "push(x)  and  pop()  (pop returns void)" },
+      { "dt": "Look at", "dd": "top()  (undefined if empty)" },
+      { "dt": "Safe pop", "dd": "int v = s.top(); s.pop();" },
+      { "dt": "Best container", "dd": "std::stack<T, std::vector<T>>" },
+      { "dt": "Call stack limit", "dd": "About 8 MB Linux, 1 MB Windows" },
+      { "dt": "Deep recursion", "dd": "Replace with an explicit std::stack" }
+    ],
+    "tags": ["C++ Stack","std::stack","LIFO","Call Stack","Stack Overflow","Recursion","Iterative DFS","Balanced Brackets","Postfix Evaluation","RPN","Monotonic Stack","Next Greater Element","Undo Redo","Container Adapter","Stack Interview Questions"]
+  }
+}

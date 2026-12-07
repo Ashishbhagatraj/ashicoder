@@ -1,0 +1,850 @@
+{
+  "meta": {
+    "title": "C++ Queue: std::queue, FIFO, BFS, Circular Queue and Thread-Safe Queues | Ashi Coder",
+    "description": "A complete guide to queues in C++: the FIFO idea, std::queue as a container adapter over deque, why pop returns void and what that means for front(), why a queue cannot be iterated, breadth-first search, a fixed-size circular queue, a blocking producer-consumer queue with mutex and condition_variable, and the messages you will meet.",
+    "keywords": "c++ queue, std::queue, fifo queue c++, queue front pop dangling, queue underlying container deque, bfs using queue c++, circular queue c++, ring buffer, thread safe queue c++, condition_variable queue, queue using two stacks, queue vs deque vs priority_queue, c++ queue interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-queue/",
+    "ogTitle": "C++ Queue: FIFO, std::queue, BFS, Ring Buffer and Thread-Safe Queues | Ashi Coder",
+    "ogDescription": "Learn how std::queue works and why: first-in first-out order, the adapter design, the front-and-pop trap, breadth-first search, a circular queue and a blocking queue for threads.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-queue/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "18 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 3900
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Queue" }
+  ],
+
+  "articleHeader": {
+    "badge": "🚶 C++ Queue",
+    "title": "C++ Queue — First In, First Out",
+    "subtitle": "A queue serves things in the order they arrived: the first element added is the first one removed. std::queue gives you that discipline in four operations and nothing else. This chapter explains its design as an adapter, the one mistake that makes it dangerous, and what you can build with it: breadth-first search, a circular buffer, a producer-consumer pipeline and a service-counter simulation."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "18 min" },
+    { "icon": "🎯", "label": "Level", "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-queue",
+      "title": "1. The Line at the Counter: What a Queue Guarantees",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Think of the line at a railway reservation counter. People join at the back, the person at the front is served next, and nobody jumps ahead. That discipline is called <strong>FIFO</strong>, first in, first out, and a <code>std::queue</code> enforces it by exposing only two ends: you <em>push</em> at the back and you read and <em>pop</em> at the front. There is no way to reach the middle, and that restriction is the point. Whenever the order of arrival must equal the order of processing, such as print jobs, incoming messages, requests waiting for a worker thread or the frontier of a graph search, a queue states the intent and prevents accidental reordering."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A mistake with queues taught me something about the C++ design. For an OTP-dispatch service at a payments client in Noida, a worker took the next message with <code>const auto&amp; msg = q.front(); q.pop(); send(msg);</code>. It looked innocent and passed every test, but in production roughly one message in forty thousand went out with garbage text, and now and then the process crashed. The reference <code>msg</code> pointed at an element that <code>pop()</code> had just destroyed, so the later <code>send</code> read freed memory. Whether the bytes were still intact depended on timing, which is why only heavy load exposed it. The fix was to copy or move the value out of the queue <em>before</em> popping, and section 3 explains why the library forces you into that two-step dance."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "queue-basics",
+      "title": "2. The Four Operations",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::queue</code> lives in the header <code>&lt;queue&gt;</code>. Its entire public interface fits in one table, and every operation runs in constant time."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Operation", "Meaning", "Cost", "On an empty queue"],
+          "rows": [
+            ["push(x) / emplace(args...)", "Add an element at the back", "O(1)", "Fine"],
+            ["front()", "Reference to the oldest element (next to leave)", "O(1)", "Undefined behaviour"],
+            ["back()", "Reference to the newest element", "O(1)", "Undefined behaviour"],
+            ["pop()", "Remove the oldest element; returns nothing", "O(1)", "Undefined behaviour"],
+            ["empty() / size()", "Whether it holds anything / how many", "O(1)", "true / 0"]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "queue_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <queue>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::queue<std::string> q;",
+            "    q.push(\"Asha\");",
+            "    q.push(\"Ravi\");",
+            "    q.emplace(\"Meera\");                       // constructs the string in place",
+            "",
+            "    std::cout << q.front() << ' ' << q.back() << ' ' << q.size() << '\\n';",
+            "",
+            "    q.pop();                                   // Asha leaves",
+            "    std::cout << q.front() << '\\n';",
+            "",
+            "    while (!q.empty()) {                       // serve everyone in arrival order",
+            "        std::cout << q.front() << ' ';",
+            "        q.pop();",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Asha Meera 3",
+            "Ravi",
+            "Ravi Meera"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The drain loop at the end is the idiom you will write most often: test <code>empty()</code>, use <code>front()</code>, then <code>pop()</code>. Calling <code>front()</code>, <code>back()</code> or <code>pop()</code> on an empty queue is undefined behaviour, so every consumer loop must test first. Building with <code>-D_GLIBCXX_ASSERTIONS</code> turns that mistake into an immediate, readable failure: <code>Assertion '!this-&gt;empty()' failed.</code> A <code>std::queue</code> also has no <code>clear()</code> and no initializer-list constructor. To empty one, assign a fresh queue (<code>q = std::queue&lt;std::string&gt;();</code>) or swap with an empty one. To fill one from values, construct it from a container: <code>std::queue&lt;int&gt; q(std::deque&lt;int&gt;{1, 2, 3});</code>. The tempting <code>std::queue&lt;int&gt; q = {1, 2, 3};</code> fails with <code>could not convert '{1, 2, 3}' from '&lt;brace-enclosed initializer list&gt;' to 'std::queue&lt;int&gt;'</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "pop-and-front",
+      "title": "3. Why pop() Returns Nothing, and the Safe Way to Take an Element",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Programmers coming from other languages expect <code>pop()</code> to hand back the removed element. In C++ it returns <code>void</code>, and the reason is exception safety. If <code>pop()</code> returned the element <em>by value</em>, the copy would be made after the element was already removed from the container. If that copy then threw an exception (a string running out of memory, say), the element would be lost: gone from the queue and never delivered. Splitting the operation into <code>front()</code> to look and <code>pop()</code> to remove means a failed copy leaves the queue untouched. The price is that <em>you</em> must take the value out of the queue before you destroy it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "safe_dequeue.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <queue>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "int main() {",
+            "    std::queue<std::string> outbox;",
+            "    outbox.push(\"otp-4821\");",
+            "    outbox.push(\"otp-7390\");",
+            "",
+            "    // WRONG: const auto& msg = outbox.front(); outbox.pop(); send(msg);   // msg dangles",
+            "",
+            "    std::string msg = std::move(outbox.front());   // take the value first (moved, no copy)",
+            "    outbox.pop();                                  // then destroy the now-empty element",
+            "",
+            "    std::cout << msg << ' ' << outbox.size() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "otp-4821 1"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "front() returns a reference", "text": " — to an element that lives inside the queue. Once pop() runs, that element is destroyed and the reference dangles. AddressSanitizer reports the later use as heap-use-after-free." },
+            { "strong": "Copy or move first", "text": " — std::string msg = q.front(); copies; std::string msg = std::move(q.front()); steals the contents, which is cheaper and safe because the element is about to be popped anyway. With C++17 structured bindings, auto [a, b] = q.front(); also copies, which is why the BFS in section 6 can pop immediately afterwards." },
+            { "strong": "Check empty() first", "text": " — the consumer's loop condition is while (!q.empty()), and a single-thread program needs nothing more. In a multi-threaded program the test and the pop must be atomic, which is the subject of section 8." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "adapter-design",
+      "title": "4. Under the Hood: A Queue Is an Adapter",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::queue</code> is not a data structure of its own. It is a <strong>container adapter</strong>: a thin wrapper that holds another container, by default a <code>std::deque</code>, and exposes only a restricted interface to it. The full declaration is <code>std::queue&lt;T, Container = std::deque&lt;T&gt;&gt;</code>. The adapter simply forwards <code>push</code> to <code>push_back</code>, <code>pop</code> to <code>pop_front</code>, and <code>front</code> and <code>back</code> to the same-named members of the container."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "queue_container.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <list>",
+            "#include <queue>",
+            "",
+            "int main() {",
+            "    std::queue<int> a;                       // default: built on std::deque<int>",
+            "    std::queue<int, std::list<int>> b;       // built on std::list<int> instead",
+            "",
+            "    a.push(1);",
+            "    b.push(1);",
+            "",
+            "    std::cout << sizeof(a) << ' ' << sizeof(b) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "80 24"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two sizes (from GCC's libstdc++ on a 64-bit system; other libraries differ) show that the adapter's whole footprint is its inner container: a <code>std::deque</code> object is 80 bytes, a <code>std::list</code> object 24. A deque is the default for good reasons. It supports O(1) insertion at the back and removal at the front, it never copies existing elements when it grows (a vector would), and it hands memory back block by block as elements are consumed. A queue that is constantly filled at one end and drained at the other, as most are, keeps its memory use proportional to its current length."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Allowed containers", "text": " — any container that offers back(), push_back(), pop_front(), front(), size() and empty(). That means std::deque and std::list." },
+            { "strong": "std::vector is rejected", "text": " — a vector has no pop_front, so std::queue<int, std::vector<int>> compiles until you call pop(), and then fails inside the library with: 'class std::vector<int>' has no member named 'pop_front'. Removing from the front of a vector would cost O(n) anyway." },
+            { "strong": "Pick list only for a reason", "text": " — a list allocates one node per element, which costs more memory and time per push. It makes sense only when you must splice elements out of the queue, which a queue does not expose, so in practice the default deque is right." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "no-iteration",
+      "title": "5. Why You Cannot Loop Over a Queue",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A queue has no <code>begin()</code> and no <code>end()</code>, so <code>for (int x : q)</code> does not compile (the error complains that <code>std::queue</code> has no <code>begin</code> member), and <code>q[2]</code> fails with <code>no match for 'operator[]' (operand types are 'std::queue&lt;int&gt;' and 'int')</code>. This is deliberate: the adapter guarantees that elements leave in arrival order, and an interface that let you peek into or modify the middle would break that guarantee. If you must look at every element without losing the queue, <strong>copy it and drain the copy</strong>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "queue_snapshot.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <queue>",
+            "",
+            "int main() {",
+            "    std::queue<int> jobs;",
+            "    for (int id : {101, 102, 103}) jobs.push(id);",
+            "",
+            "    std::queue<int> snapshot = jobs;          // a full copy: O(n)",
+            "    while (!snapshot.empty()) {               // destroys only the copy",
+            "        std::cout << snapshot.front() << ' ';",
+            "        snapshot.pop();",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    std::cout << jobs.size() << ' ' << (jobs == snapshot) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "101 102 103",
+            "3 0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The original still holds three jobs, and comparing it with the now-empty snapshot gives <code>false</code> (0). Queues compare with <code>==</code> and <code>&lt;</code> by comparing their elements in order. Copying is O(n), so doing it in a hot path is a design smell: if you need to inspect, search or iterate, then the underlying structure you really want is a <code>std::deque</code>, which gives you a queue's push-back and pop-front <em>plus</em> iterators and indexing. Use <code>std::queue</code> when the restriction is worth having, and a deque when it is not."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "bfs",
+      "title": "6. Breadth-First Search: The Queue's Signature Algorithm",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Breadth-first search (BFS)</strong> explores a graph or grid in rings: first everything one step from the start, then everything two steps away, and so on. A queue produces exactly that order, because cells discovered earlier (closer to the start) are removed earlier. As a result, the first time BFS reaches the target it has found a <em>shortest path</em> in an unweighted graph. A stack, which would dive down one branch first, makes no such promise. The program below finds the length of the shortest path through a small maze, where <code>#</code> is a wall and moves are up, down, left or right."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "maze_bfs.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <queue>",
+            "#include <string>",
+            "#include <utility>",
+            "#include <vector>",
+            "",
+            "int shortest(const std::vector<std::string>& g, int sr, int sc, int tr, int tc) {",
+            "    const int rows = static_cast<int>(g.size());",
+            "    const int cols = static_cast<int>(g[0].size());",
+            "",
+            "    std::vector<std::vector<int>> dist(rows, std::vector<int>(cols, -1));   // -1 = not seen",
+            "    std::queue<std::pair<int, int>> q;",
+            "",
+            "    dist[sr][sc] = 0;",
+            "    q.push({sr, sc});",
+            "",
+            "    const int dr[] = {1, -1, 0, 0};",
+            "    const int dc[] = {0, 0, 1, -1};",
+            "",
+            "    while (!q.empty()) {",
+            "        auto [r, c] = q.front();              // copies the pair, so popping is safe",
+            "        q.pop();",
+            "        if (r == tr && c == tc) return dist[r][c];",
+            "",
+            "        for (int k = 0; k < 4; ++k) {",
+            "            int nr = r + dr[k], nc = c + dc[k];",
+            "            if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;",
+            "            if (g[nr][nc] == '#' || dist[nr][nc] != -1) continue;",
+            "            dist[nr][nc] = dist[r][c] + 1;    // mark when pushed, not when popped",
+            "            q.push({nr, nc});",
+            "        }",
+            "    }",
+            "    return -1;                                // the queue ran dry: unreachable",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<std::string> maze{",
+            "        \"S..#.\",",
+            "        \"##.##\",",
+            "        \".....\",",
+            "        \".###.\",",
+            "        \"....E\"",
+            "    };",
+            "",
+            "    std::cout << shortest(maze, 0, 0, 4, 4) << '\\n';",
+            "    std::cout << shortest(maze, 0, 0, 0, 4) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "8",
+            "-1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The shortest route from <code>S</code> to <code>E</code> goes along the top row, down the gap in the second row, across the open third row and down the right-hand side: eight steps, which equals the Manhattan distance, so nothing can be shorter. The top-right cell is walled in on both open sides, so the queue empties without ever reaching it and the function returns -1. Two details matter. First, a cell is marked as seen (<code>dist != -1</code>) when it is <em>pushed</em>, not when it is popped; marking at pop time lets the same cell be queued several times and can blow the queue up exponentially. Second, <code>auto [r, c] = q.front();</code> without an <code>&amp;</code> copies the pair, which is exactly the copy-before-pop rule from section 3. The cost is O(rows × cols), since each cell enters the queue at most once. This pattern, with the grid replaced by a graph's adjacency lists, solves shortest paths in a maze, minimum steps in a puzzle, nearest-hospital style problems and level-by-level tree traversal, and it is among the most frequently asked interview algorithms."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "circular-queue",
+      "title": "7. A Fixed-Size Circular Queue (Ring Buffer)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::queue</code> grows without limit and allocates memory as it does. In embedded software (a serial port's receive buffer, an audio stream, a sensor log) neither is acceptable: memory must be fixed, and allocation must never happen inside an interrupt handler or a real-time loop. The standard solution is a <strong>circular queue</strong>, also called a ring buffer: a fixed array plus a <em>head</em> index and an element <em>count</em>. When the end of the array is reached, the indices wrap around to the start with the modulo operator, so freed slots at the front are reused."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ring_queue.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "",
+            "template <std::size_t N>",
+            "class RingQueue {",
+            "    int buf_[N];",
+            "    std::size_t head_ = 0;       // index of the oldest element",
+            "    std::size_t count_ = 0;      // how many elements are stored",
+            "public:",
+            "    bool push(int v) {",
+            "        if (count_ == N) return false;              // full: refuse, do not overwrite",
+            "        buf_[(head_ + count_) % N] = v;             // the slot just after the newest",
+            "        ++count_;",
+            "        return true;",
+            "    }",
+            "    bool pop(int& out) {",
+            "        if (count_ == 0) return false;              // empty",
+            "        out = buf_[head_];",
+            "        head_ = (head_ + 1) % N;                    // advance and wrap",
+            "        --count_;",
+            "        return true;",
+            "    }",
+            "    std::size_t size() const { return count_; }",
+            "};",
+            "",
+            "int main() {",
+            "    RingQueue<4> q;",
+            "    for (int v : {10, 20, 30, 40}) q.push(v);",
+            "",
+            "    std::cout << q.push(50) << ' ';                 // full: 0",
+            "    int x = 0;",
+            "    q.pop(x);",
+            "    std::cout << x << ' ';                          // 10",
+            "    std::cout << q.push(50) << '\\n';                // 1: the freed slot is reused (wrap-around)",
+            "",
+            "    while (q.pop(x)) std::cout << x << ' ';",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 10 1",
+            "20 30 40 50"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After the first <code>pop</code> the oldest element sits at index 1 and slot 0 is free; the second <code>push(50)</code> computes <code>(1 + 3) % 4 = 0</code> and lands there, so the data physically wraps even though it is still read in order. Storing a <em>count</em> instead of a <em>tail</em> index solves the classic ambiguity of ring buffers: with only head and tail indices, 'head equals tail' could mean either empty or full, and implementers usually sacrifice one slot to tell them apart. With a count, all N slots are usable. When the buffer is full this version refuses new data; some systems instead overwrite the oldest element, which is a one-line change to <code>push</code> that moves <code>head_</code> forward and does not increase the count."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "thread-safe-queue",
+      "title": "8. A Queue Between Threads: Producer and Consumer",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Queues are the standard way to hand work from one thread to another: a <em>producer</em> pushes jobs, a <em>consumer</em> takes them. But <code>std::queue</code> is <strong>not thread-safe</strong>. Two threads calling <code>push</code> and <code>pop</code> concurrently is a data race, and ThreadSanitizer reports it as <code>WARNING: ThreadSanitizer: data race</code>. Even with a mutex around each individual call, the usual consumer pattern <code>if (!q.empty()) { x = q.front(); q.pop(); }</code> is broken: another consumer can remove the element between the <code>empty()</code> test and the <code>pop()</code>. The test, the read and the removal must happen under one lock. A consumer should also <em>sleep</em> while the queue is empty rather than spin, and that is the job of a <code>std::condition_variable</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "blocking_queue.cpp",
+          "lines": [
+            "#include <condition_variable>",
+            "#include <iostream>",
+            "#include <mutex>",
+            "#include <queue>",
+            "#include <thread>",
+            "#include <utility>",
+            "",
+            "template <typename T>",
+            "class BlockingQueue {",
+            "    std::queue<T> q_;",
+            "    std::mutex m_;",
+            "    std::condition_variable cv_;",
+            "public:",
+            "    void push(T v) {",
+            "        {",
+            "            std::lock_guard<std::mutex> lock(m_);",
+            "            q_.push(std::move(v));",
+            "        }                                           // release the lock before notifying",
+            "        cv_.notify_one();",
+            "    }",
+            "",
+            "    T pop() {                                       // waits until an element exists",
+            "        std::unique_lock<std::mutex> lock(m_);",
+            "        cv_.wait(lock, [this] { return !q_.empty(); });   // predicate guards spurious wakeups",
+            "        T v = std::move(q_.front());                // test, read and remove under ONE lock",
+            "        q_.pop();",
+            "        return v;",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    BlockingQueue<int> jobs;",
+            "    int total = 0;",
+            "",
+            "    std::thread consumer([&] {",
+            "        for (;;) {",
+            "            int v = jobs.pop();",
+            "            if (v < 0) break;                       // a negative value is the stop signal",
+            "            total += v;",
+            "        }",
+            "    });",
+            "",
+            "    for (int i = 1; i <= 5; ++i) jobs.push(i);      // the producer is the main thread",
+            "    jobs.push(-1);",
+            "",
+            "    consumer.join();",
+            "    std::cout << total << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "15"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Merged pop", "text": " — the class offers a single pop() that returns the value, safely, because the lock makes the removal atomic and the value is moved out before any other thread can interfere. The exception-safety argument from section 3 is handled here by moving, which for most types cannot throw." },
+            { "strong": "The predicate", "text": " — cv_.wait(lock, pred) re-checks the condition after every wakeup. Condition variables may wake up spuriously, and without the predicate a consumer could pop an empty queue." },
+            { "strong": "A stop signal", "text": " — the consumer needs some way to end. A sentinel value (here -1), or a boolean 'closed' flag guarded by the same mutex, lets it leave its loop and be joined." },
+            { "strong": "Build flag", "text": " — compile with -pthread (GCC and Clang on Linux) and add -fsanitize=thread in a test build to catch races. Reading total after join() is safe because join() orders the two threads." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "queue-family",
+      "title": "9. Queue, Deque, Priority Queue and Stack: Which One?",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Container", "Order of removal", "Ends you can use", "Iteration", "Typical use"],
+          "rows": [
+            ["std::queue", "Oldest first (FIFO)", "Add at the back, remove from the front", "None", "Work lists, BFS, message buffers"],
+            ["std::stack", "Newest first (LIFO)", "Add and remove at the top", "None", "Undo history, DFS, expression evaluation"],
+            ["std::priority_queue", "Largest (or smallest) first", "Add anywhere; remove the top", "None", "Schedulers, Dijkstra, top-k"],
+            ["std::deque", "Whatever you choose", "Add and remove at both ends; index anywhere", "Yes", "Sliding windows; a queue you also need to inspect"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A quick decision rule: if the next item to process must be the one that has waited longest, use a <code>queue</code>. If it must be the most urgent, use a <code>priority_queue</code>, which was covered in the STL chapter and costs O(log n) per push and pop. If you find yourself wanting to look through a queue, remove from the middle or scan it for a value, you picked the wrong container; use a <code>deque</code> (or a <code>list</code> if you need removals from the middle) and keep the queue discipline as a convention."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A classic interview exercise connects two of these containers: <strong>implement a queue using two stacks</strong>. Keep an <em>in</em> stack and an <em>out</em> stack. Push onto <em>in</em>. To pop, if <em>out</em> is empty, pour all of <em>in</em> into it (which reverses the order, so the oldest element ends up on top), then pop from <em>out</em>. Each element is moved at most once from one stack to the other, so push and pop are O(1) <em>amortized</em>, even though a single pop can cost O(n)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "messages-and-versions",
+      "title": "10. Messages and Standard Versions",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC / libstdc++ wording)", "Cause", "Fix"],
+          "rows": [
+            ["Assertion '!this->empty()' failed. (with -D_GLIBCXX_ASSERTIONS)", "front(), back() or pop() on an empty queue", "Test empty() first; keep the flag on in test builds."],
+            ["error: could not convert '{1, 2, 3}' from '<brace-enclosed initializer list>' to 'std::queue<int>'", "queue has no initializer-list constructor", "Construct from a deque: std::queue<int> q(std::deque<int>{1, 2, 3});"],
+            ["error: no match for 'operator[]' (operand types are 'std::queue<int>' and 'int')", "Indexing a queue", "Use a deque if you need indexing."],
+            ["error: 'class std::vector<int>' has no member named 'pop_front'", "std::queue<int, std::vector<int>> and a call to pop()", "Use the default deque, or a list."],
+            ["ERROR: AddressSanitizer: heap-use-after-free", "A reference taken with front() used after pop()", "Copy or move the value out before popping."],
+            ["WARNING: ThreadSanitizer: data race", "Two threads sharing a std::queue without a mutex", "Guard every access with one mutex; use a blocking queue with a condition_variable."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Which Standard Gives You What"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["queue with push, pop, front, back, size, empty", "C++98", "The core interface."],
+            ["emplace, swap, move construction and assignment", "C++11", "emplace builds the element in place."],
+            ["emplace returns a reference to the new element", "C++17", "Pass -std=c++17."],
+            ["Constructors taking an iterator pair, and push_range / from_range", "C++23", "Compiler support is still arriving; check before relying on them."],
+            ["std::condition_variable, std::mutex, std::thread", "C++11", "Needed for blocking queues; link with -pthread on Linux."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "11. Try It Yourself: Waiting Time at a Single Service Counter",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A railway ticket counter serves customers strictly in order of arrival, one at a time. Each customer has an arrival time and a service duration (in minutes). The program uses a queue to replay the day and reports how long each person waited. If the counter is free when a customer arrives, the wait is zero; if the previous customer is still being served, the new one waits until the counter is free. Work it out on paper before running it."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "service_counter.cpp",
+          "lines": [
+            "#include <initializer_list>",
+            "#include <iostream>",
+            "#include <queue>",
+            "",
+            "struct Customer {",
+            "    char id;",
+            "    int arrival;      // minute at which the customer joined the line",
+            "    int service;      // minutes needed at the counter",
+            "};",
+            "",
+            "int main() {",
+            "    std::queue<Customer> line;",
+            "    for (Customer c : {Customer{'A', 0, 5}, Customer{'B', 2, 3},",
+            "                       Customer{'C', 4, 4}, Customer{'D', 15, 2}}) {",
+            "        line.push(c);",
+            "    }",
+            "",
+            "    int clock = 0;",
+            "    int totalWait = 0;",
+            "    int served = 0;",
+            "",
+            "    while (!line.empty()) {",
+            "        Customer c = line.front();                // copy first ...",
+            "        line.pop();                               // ... then pop",
+            "",
+            "        if (clock < c.arrival) clock = c.arrival; // the counter idles until the customer arrives",
+            "        int wait = clock - c.arrival;",
+            "        totalWait += wait;",
+            "        clock += c.service;",
+            "        ++served;",
+            "",
+            "        std::cout << c.id << \" waited \" << wait << '\\n';",
+            "    }",
+            "",
+            "    std::cout << \"average \" << static_cast<double>(totalWait) / served << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "A waited 0",
+            "B waited 3",
+            "C waited 4",
+            "D waited 0",
+            "average 1.75"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A is served from minute 0 to 5. B arrived at 2 and starts at 5, so it waits 3 and finishes at 8. C arrived at 4, starts at 8, waits 4 and finishes at 12. D arrives at 15, after the counter has been idle for three minutes, so it waits nothing. The total wait is 7 minutes over 4 customers, an average of 1.75. The simulation is a faithful model of a real FIFO service system, and changing the data answers practical questions. Try adding a second counter, or changing D's arrival to 10, and observe how the average moves; the same structure is the starting point for queueing-theory exercises and for load-testing a server's request queue."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <initializer_list>\n#include <iostream>\n#include <queue>\n\nstruct Customer {\n    char id;\n    int arrival;\n    int service;\n};\n\nint main() {\n    std::queue<Customer> line;\n    for (Customer c : {Customer{'A', 0, 5}, Customer{'B', 2, 3},\n                       Customer{'C', 4, 4}, Customer{'D', 15, 2}}) {\n        line.push(c);\n    }\n\n    int clock = 0;\n    int totalWait = 0;\n    int served = 0;\n\n    while (!line.empty()) {\n        Customer c = line.front();\n        line.pop();\n\n        if (clock < c.arrival) clock = c.arrival;\n        int wait = clock - c.arrival;\n        totalWait += wait;\n        clock += c.service;\n        ++served;\n\n        std::cout << c.id << \" waited \" << wait << '\\n';\n    }\n\n    std::cout << \"average \" << static_cast<double>(totalWait) / served << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "queue-habits",
+      "title": "12. Six Habits for Working With Queues",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "📥", "title": "Take the Value Before You Pop", "text": "std::string msg = std::move(q.front()); q.pop(); never keep a reference from front() across a pop. It is the one dangerous idiom in the whole interface." },
+            { "icon": "🛑", "title": "Test empty() in Every Consumer Loop", "text": "front(), back() and pop() on an empty queue are undefined. while (!q.empty()) is the whole safeguard in single-threaded code." },
+            { "icon": "🔄", "title": "Use a Queue for Level-by-Level Work", "text": "BFS, tree level order and shortest paths in unweighted graphs all need FIFO order. A stack here gives a correct-looking but wrong answer." },
+            { "icon": "🏷️", "title": "Mark Visited When You Push", "text": "In BFS, set the visited flag or distance at push time. Marking at pop time lets cells be queued many times." },
+            { "icon": "🔒", "title": "Never Share a Bare std::queue Between Threads", "text": "Wrap it with a mutex, make the empty test, read and pop one atomic step, and wait on a condition_variable with a predicate." },
+            { "icon": "🔁", "title": "Switch to deque or a Ring Buffer When You Must", "text": "Need to inspect elements? Use deque. Need fixed memory and no allocation? Use a ring buffer. Do not fight the adapter's restrictions." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "13. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Queue questions fill the data-structure rounds of Indian campus drives: 'implement a queue using stacks', 'circular queue', 'BFS of a graph' and 'reverse the first k elements of a queue' are perennial favourites, and at service companies, where fresher packages commonly sit around 3.5 to 4.5 LPA, they are often the question that decides the shortlist. Product-company rounds, at much higher bands, ask the C++-specific follow-ups: why pop returns void, which container backs the adapter and how to make a queue thread-safe. The list below covers both."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is a queue, and how does it differ from a stack?",
+              "a": "A queue is first in, first out: elements are added at the back and removed from the front, so the oldest element leaves first. A stack is last in, first out: elements are added and removed at the same end, the top. Queues model waiting lines and are used for BFS and scheduling; stacks model nesting and are used for recursion, undo and DFS.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Why does std::queue::pop() return void instead of the removed element?",
+              "a": "For exception safety. Returning the element by value would require copying it after it has already been removed; if that copy threw an exception, the element would be lost. Splitting the operation into front() and pop() guarantees that a failure while reading leaves the queue unchanged. The consequence is that you must copy or move the value out of front() before calling pop(), because the reference becomes dangling afterwards.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q3. Which container does std::queue use internally, and which others can it use?",
+              "a": "By default std::deque, as in std::queue<T, std::deque<T>>. Any container with back(), push_back(), pop_front(), front(), size() and empty() works, so std::list is allowed too. std::vector is not, because it has no pop_front; the code fails to compile as soon as pop() is instantiated. The deque is the default because it supports O(1) operations at both ends without copying existing elements.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Implement a queue using two stacks. What are the complexities?",
+              "a": "Keep two stacks, in and out. push puts the element on in. pop checks out: if it is empty, move every element from in to out (reversing the order), then pop from out. Each element crosses between the stacks at most once, so push and pop are amortized O(1), although a single pop that triggers the transfer is O(n).",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. Why does breadth-first search use a queue, and why does it find shortest paths?",
+              "a": "BFS must visit vertices in increasing distance from the source. A FIFO queue does that: the neighbours of earlier (closer) vertices are enqueued first and therefore dequeued first. In an unweighted graph the first time BFS reaches a vertex is along a path with the fewest edges, so the recorded distance is minimal. Marking a vertex visited when it is enqueued prevents duplicates and keeps the running time O(V + E).",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. In a circular queue, how do you tell a full queue from an empty one?",
+              "a": "With only head and tail indices, head == tail is ambiguous. Solutions: keep a separate count of stored elements (all slots stay usable), keep a boolean full flag, or sacrifice one slot so that 'full' means (tail + 1) % N == head. The wrap-around itself uses the modulo operator on the index.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Is std::queue thread-safe? How do you build a safe producer-consumer queue?",
+              "a": "No; concurrent modification from several threads is a data race. Protect the queue with a std::mutex, and make the check for emptiness, the read of front() and the pop() one critical section, because a check and a pop under separate locks can interleave with another consumer. Use a std::condition_variable with a predicate so consumers sleep while the queue is empty and are not woken spuriously into an empty pop.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. When would you choose std::deque instead of std::queue?",
+              "a": "When you need the same push-back and pop-front behaviour but also need to iterate, index, or inspect elements, which std::queue deliberately hides. A deque also allows push_front and pop_back. A queue is preferable when you want the interface to enforce strict FIFO use, so that no code can disturb the order.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q9. How do you print or search all elements of a std::queue without losing them?",
+              "a": "A queue has no iterators, so copy it and drain the copy: std::queue<T> tmp = q; while (!tmp.empty()) { use(tmp.front()); tmp.pop(); }. The copy is O(n) and doubles the memory temporarily. If you need this often, the data should live in a deque instead of a queue.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "14. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. For std::queue<int> q; q.push(1); q.push(2); q.push(3); q.pop(); q.push(4); give front(), back() and size().",
+              "a": "front() is 2, back() is 4 and size() is 3. The queue held 1 2 3, pop removed the oldest (1) leaving 2 3, and push(4) appended at the back, giving 2 3 4.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is wrong with: const auto& m = q.front(); q.pop(); process(m); and how do you correct it?",
+              "a": "front() returns a reference into the queue, and pop() destroys that element, so m dangles and process(m) reads freed memory, which is undefined behaviour and shows up in AddressSanitizer as heap-use-after-free. Copy or move the element before popping: auto m = std::move(q.front()); q.pop(); process(m);",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "3. Why does std::queue<int, std::vector<int>> q; q.push(1); q.pop(); fail to compile, and what are two valid alternatives?",
+              "a": "pop() is implemented with the underlying container's pop_front, which std::vector does not have; GCC reports that 'class std::vector<int>' has no member named 'pop_front'. Use the default std::queue<int> (deque), or std::queue<int, std::list<int>>.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Using the two-stack queue, trace: push 1, push 2, push 3, pop, push 4, pop. What values come out, and what do the stacks hold at the end?",
+              "a": "The pops return 1 and then 2. After pushes 1, 2, 3 the in stack is [1, 2, 3] (3 on top). The first pop moves everything to out, which becomes [3, 2, 1] with 1 on top, and returns 1, leaving out = [3, 2]. push(4) goes to in = [4]. The second pop finds out non-empty and returns 2 without any transfer. At the end out = [3] and in = [4].",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. A circular queue has capacity 4. Operations: push 1, push 2, push 3, pop, pop, push 4, push 5, push 6, push 7. Which operation fails and what is the order of removal for the remaining elements?",
+              "a": "push 7 fails because the queue is full: after the two pops it held one element (3), and pushes 4, 5 and 6 bring it to four. The slots used are index 2 for 3, then 3, 0 and 1 for 4, 5 and 6, so the data wraps. Removal order is 3, 4, 5, 6.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. In BFS, why mark a cell as visited when it is pushed instead of when it is popped?",
+              "a": "A cell can be discovered from several neighbours before it is popped. If you mark at pop time, each discovery pushes it again, so it enters the queue many times; the queue grows far beyond V entries and, on dense graphs, running time and memory can blow up. Marking at push time guarantees each cell enters the queue once, keeping the cost at O(V + E).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. A multi-threaded consumer does: { std::lock_guard<std::mutex> l(m); empty = q.empty(); } if (!empty) { { std::lock_guard<std::mutex> l(m); x = q.front(); q.pop(); } } Explain why this is still wrong and how to fix it.",
+              "a": "The emptiness test and the removal are in separate critical sections. Between them another consumer can pop the last element, so the second section calls front() and pop() on an empty queue: undefined behaviour. The test, the read and the pop must be one critical section, for instance a pop() member that holds one unique_lock and waits on a condition_variable with the predicate !q.empty() before removing the element.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "15. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A queue is a promise about order: whatever arrives first leaves first. <code>std::queue</code> keeps that promise by hiding everything except the two ends, and it does so as an adapter over a deque, so push, pop, front and back are all O(1). The design choices have consequences you now know: <code>pop()</code> returns nothing, so you take the value from <code>front()</code> before you pop; there are no iterators, so inspection means copying or choosing another container; and nothing is synchronized, so threads need a mutex and a condition variable. The same few operations drive breadth-first search, ring buffers, schedulers and simulations."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Order", "✅ FIFO: push at the back, front() and pop() at the front, all O(1)"],
+            ["pop and front", "✅ pop returns void; copy or move front() before popping; a kept reference dangles"],
+            ["Design", "✅ An adapter over deque (or list); vector is not allowed; sizeof is the inner container's"],
+            ["Inspection", "✅ No iterators or indexing; copy and drain, or use a deque"],
+            ["BFS", "✅ A queue visits cells by distance; mark visited when pushing; shortest path in unweighted graphs"],
+            ["Ring buffer", "✅ Fixed array, head and count, modulo wrap-around; no allocation"],
+            ["Threads", "✅ std::queue is not thread-safe; one lock for test, read and pop; condition_variable with a predicate"],
+            ["Choice", "✅ queue for FIFO, priority_queue for urgency, stack for LIFO, deque when you must inspect"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Extend the service-counter simulation with two counters: each customer goes to whichever counter becomes free first, and you report the new average wait. Then add a level-order traversal of a small binary tree using a queue, and finally write the two-stack queue from the interview section and test it against <code>std::queue</code> on a thousand random operations. Build all three with <code>-Wall -Wextra -D_GLIBCXX_ASSERTIONS -fsanitize=address</code>. In the next chapter we turn to the priority queue, where the next element out is decided by urgency rather than by arrival."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "What is the difference between std::queue and std::deque?",
+        "a": "A deque is a full container: you can add and remove at both ends, index any element and iterate over it. std::queue is an adapter that wraps a deque (by default) and exposes only push at the back and front, back and pop at the front, so that elements can only be processed in arrival order. Use a queue when you want that restriction enforced, and a deque when you need more freedom."
+      },
+      {
+        "q": "Can I iterate over a std::queue with a for loop?",
+        "a": "No. A queue provides no begin() or end(), so a range-based for loop does not compile. To visit every element without losing the queue, copy it and drain the copy with front() and pop(). If you need to iterate regularly, store the data in a std::deque, which supports iteration and the same push_back and pop_front operations."
+      },
+      {
+        "q": "How do I clear a std::queue?",
+        "a": "std::queue has no clear() member. Assign a freshly constructed empty queue, q = std::queue<int>();, or swap with an empty one, std::queue<int>().swap(q);. Both destroy the old elements. A loop that pops until empty() also works but is longer."
+      },
+      {
+        "q": "Why does pop() not return the element it removes?",
+        "a": "If it returned the element by value, the copy would happen after the removal, and an exception thrown by the copy would lose the element. Separating front() (read) from pop() (remove) keeps the queue intact when reading fails. The practical rule is to copy or move the value out of front() before calling pop(), and never to keep a reference to it afterwards."
+      },
+      {
+        "q": "Is std::queue thread-safe?",
+        "a": "No. Concurrent calls to push and pop from different threads are a data race and undefined behaviour. Protect the queue with a std::mutex, make the check-and-remove step a single critical section, and use a std::condition_variable so that consumer threads wait while the queue is empty. The BlockingQueue in section 8 is a minimal, correct pattern."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ List", "path": "/cpp/cpp-list/" },
+    "next": { "label": "Next: C++ Stack →", "path": "/cpp/cpp-stack/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header", "dd": "#include <queue>" },
+      { "dt": "Order", "dd": "FIFO: first in, first out" },
+      { "dt": "Add / remove", "dd": "push(x)  and  pop()  (pop returns void)" },
+      { "dt": "Look at", "dd": "front()  and  back()" },
+      { "dt": "Safe dequeue", "dd": "auto v = std::move(q.front()); q.pop();" },
+      { "dt": "Built on", "dd": "std::deque by default; also std::list" },
+      { "dt": "Empty it", "dd": "q = std::queue<T>();  (no clear())" },
+      { "dt": "Threads", "dd": "Not thread-safe: mutex + condition_variable" }
+    ],
+    "tags": ["C++ Queue","std::queue","FIFO","Container Adapter","front and pop","BFS","Breadth-First Search","Circular Queue","Ring Buffer","Blocking Queue","condition_variable","Queue using Two Stacks","deque vs queue","Queue Simulation","Queue Interview Questions"]
+  }
+}

@@ -1,0 +1,1080 @@
+{
+  "meta": {
+    "title": "C++ File Handling: ifstream, ofstream, Binary Files, Stream State and std::filesystem | Ashi Coder",
+    "description": "A practical guide to file handling in C++: ofstream, ifstream and fstream, open modes (trunc, app, ate, binary), reading line by line and word by word, the while (!eof) bug, stream state flags and exceptions, binary read and write with seekg and tellg, parsing CSV with stringstream, std::filesystem, buffering and flush, text mode on Windows, and the exact compiler errors and runtime symptoms you will meet.",
+    "keywords": "c++ file handling, ifstream ofstream fstream, c++ read file line by line, c++ write to file, c++ append to file, while not eof bug c++, c++ binary file read write, c++ seekg tellg, c++ std::filesystem, c++ file open modes, c++ stream state failbit eofbit, c++ csv parsing getline, c++ endl vs newline flush, c++ file handling interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-file-handling/",
+    "ogTitle": "C++ File Handling: Reading and Writing Files Without Surprises | Ashi Coder",
+    "ogDescription": "Learn how C++ file streams really work: open modes, the eof trap, stream state, binary records, std::filesystem, buffering, and the bugs that compile without a warning.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-file-handling/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "20 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-07",
+    "schemaDateModified": "2026-12-07",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 4300
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ File Handling" }
+  ],
+
+  "articleHeader": {
+    "badge": "📁 C++ File Handling",
+    "title": "C++ File Handling — Making Data Outlive the Program",
+    "subtitle": "Variables vanish when a program ends; files do not. This chapter shows how C++ reads and writes files through streams, what the open modes really do, why while (!in.eof()) is a bug, how to read the stream state, how to store raw binary records, how to use std::filesystem, and where file code quietly fails: a wrong working directory, unflushed data and silent write errors."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-07", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "20 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-files",
+      "title": "1. Why Files: Data That Survives the Last Line of main",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Everything you have stored so far lives in memory and disappears when the program ends. Marks, orders, settings and logs all need a place that survives a restart, and the simplest place is a <strong>file</strong>. C++ treats a file as just another <em>stream</em>, the same idea as <code>std::cin</code> and <code>std::cout</code>. Once you know <code>&lt;&lt;</code>, <code>&gt;&gt;</code> and <code>std::getline</code>, you already know most of file handling: you only add the step of connecting a stream to a file on disk."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "files_intro.cpp",
+          "lines": [
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    {",
+            "        std::ofstream out(\"notes.txt\");          // create (or empty) the file",
+            "        if (!out) {",
+            "            std::cerr << \"cannot create notes.txt\\n\";",
+            "            return 1;",
+            "        }",
+            "        out << \"Patna\\n\" << \"Ranchi\\n\" << \"Gaya\\n\";",
+            "    }                                          // out is destroyed here: flushed and closed",
+            "",
+            "    std::ifstream in(\"notes.txt\");",
+            "    if (!in) {",
+            "        std::cerr << \"cannot open notes.txt\\n\";",
+            "        return 1;",
+            "    }",
+            "",
+            "    std::string line;",
+            "    int n = 0;",
+            "    while (std::getline(in, line)) {",
+            "        ++n;",
+            "        std::cout << n << \": \" << line << '\\n';",
+            "    }",
+            "    std::cout << \"lines=\" << n << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1: Patna",
+            "2: Ranchi",
+            "3: Gaya",
+            "lines=3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Notice three habits that this small program already shows. The output stream lives in its own block, so its <strong>destructor closes the file</strong> before we read it back. Every open is followed by a check, because a stream that failed to open does not throw by default: it just silently does nothing. And the read loop uses <code>while (std::getline(in, line))</code>, which tests the result of the read itself, the pattern section 4 defends. Run it twice and you will see that nothing changes, because <code>std::ofstream</code> empties an existing file by default. That default is the first of several surprises in the next sections."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stream-classes",
+      "title": "2. The Three Stream Classes and Where the File Is Looked For",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Include <code>&lt;fstream&gt;</code> and you get three class templates, each tied to a file. <code>std::ofstream</code> is an <em>output</em> file stream (write), <code>std::ifstream</code> is an <em>input</em> file stream (read) and <code>std::fstream</code> can do both. They derive from <code>std::ostream</code>, <code>std::istream</code> and <code>std::iostream</code>, so every operation you use on <code>cout</code> and <code>cin</code>, including manipulators such as <code>std::setw</code> and <code>std::fixed</code>, works on files. A function that takes <code>std::ostream&amp;</code> can therefore write to the screen, to a file or to a <code>std::ostringstream</code> without any change."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Class", "Direction", "Default open mode", "Typical use"],
+          "rows": [
+            ["std::ofstream", "Write", "out (which also truncates)", "Reports, logs, exports."],
+            ["std::ifstream", "Read", "in", "Configuration, data files, input to parse."],
+            ["std::fstream", "Read and write", "in | out", "Update a file in place, especially binary records."],
+            ["std::ostringstream / istringstream", "In-memory string, not a file", "out / in", "Build or parse text with the same syntax. Section 4 uses it to split a CSV line."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A relative name such as <code>\"notes.txt\"</code> is looked up in the <strong>current working directory of the process</strong>, which is where the program was <em>started from</em> and not necessarily where the executable or the source file lives. Running from an IDE, from a terminal in another folder, or from a scheduled task can each use a different directory. This is the single most common reason for 'the file is not found even though I can see it'. When in doubt, print <code>std::filesystem::current_path()</code> (section 7) or use an absolute path."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Opening", "text": " — pass the name to the constructor, or call open(). Since C++11 the name may be a std::string; before that you needed name.c_str()." },
+            { "strong": "Checking", "text": " — if (!out) or if (out.is_open()). A stream converts to false when its fail state is set, which includes a failed open." },
+            { "strong": "Closing", "text": " — close() is optional, because the destructor closes the file. Close explicitly when the file must be complete before the next statement, or when you want to check for write errors." },
+            { "strong": "No copying", "text": " — streams cannot be copied. Pass them by reference, or move them (C++11)." },
+            { "strong": "One stream per file connection", "text": " — two streams may open the same file, but what each of them sees depends on buffering (section 10)." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "open-modes",
+      "title": "3. Open Modes: What Opening a File Actually Does",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The second argument of the constructor and of <code>open()</code> is a set of flags from <code>std::ios</code>, combined with <code>|</code>. The defaults matter more than the flags: <strong>an <code>ofstream</code> opened with no flags deletes the old contents of an existing file</strong>. Many lost log files are lost because someone wanted to append and forgot <code>std::ios::app</code>."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Flag", "Meaning", "Notes"],
+          "rows": [
+            ["std::ios::in", "Open for reading", "The file must exist, or the open fails."],
+            ["std::ios::out", "Open for writing", "On its own, it creates the file or truncates an existing one."],
+            ["std::ios::app", "Append: every write goes to the end", "Creates the file if it is missing. Seeking does not change where writes land."],
+            ["std::ios::ate", "Go to the end right after opening", "Unlike app, you may seek away afterwards. Handy for finding the file size."],
+            ["std::ios::trunc", "Empty the file on opening", "Implied by out when neither in nor app is given."],
+            ["std::ios::binary", "No newline translation", "Makes no difference on Linux and macOS. On Windows it stops \\n from becoming \\r\\n."],
+            ["std::ios::in | std::ios::out", "Read and write an existing file", "Does not create the file and does not truncate it. The file must exist."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If you know the C <code>fopen</code> modes, the table maps like this: <code>\"w\"</code> is <code>out</code>, <code>\"a\"</code> is <code>app</code>, <code>\"r\"</code> is <code>in</code>, <code>\"r+\"</code> is <code>in | out</code> and <code>\"w+\"</code> is <code>in | out | trunc</code>. The program below opens the same file three times and counts the lines after each step."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "open_modes.cpp",
+          "lines": [
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int countLines(const std::string& path) {",
+            "    std::ifstream in(path);",
+            "    int n = 0;",
+            "    std::string s;",
+            "    while (std::getline(in, s)) ++n;",
+            "    return n;",
+            "}",
+            "",
+            "int main() {",
+            "    const std::string path = \"log_demo.txt\";",
+            "",
+            "    {",
+            "        std::ofstream out(path);                     // out: truncates",
+            "        out << \"first run\\n\";",
+            "    }",
+            "    std::cout << \"after run 1: \" << countLines(path) << '\\n';",
+            "",
+            "    {",
+            "        std::ofstream out(path, std::ios::app);      // app: keeps old content",
+            "        out << \"second run\\n\";",
+            "    }",
+            "    std::cout << \"after append: \" << countLines(path) << '\\n';",
+            "",
+            "    {",
+            "        std::ofstream out(path);                     // plain open: truncates again",
+            "        out << \"third run\\n\";",
+            "    }",
+            "    std::cout << \"after plain open: \" << countLines(path) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "after run 1: 1",
+            "after append: 2",
+            "after plain open: 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last line is the lesson: a plain <code>std::ofstream out(path);</code> destroyed the second line. For a log file that must grow, <code>std::ios::app</code> is the right choice, and it has a second benefit, because appends from several processes are normally added at the end instead of overwriting each other (though portable guarantees for concurrent writers are weak, so use a logging library for serious work)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "reading",
+      "title": "4. Reading Text: Three Patterns and the while (!eof) Bug",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There are three everyday ways to read a text file. <strong>Word by word</strong> with <code>&gt;&gt;</code>, which skips whitespace and converts to the type of the variable. <strong>Line by line</strong> with <code>std::getline</code>, which keeps spaces and removes the newline. <strong>Everything at once</strong> by streaming the file's buffer into a string stream. The program below uses all three on one file."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "read_patterns.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    {",
+            "        std::ofstream out(\"marks.txt\");",
+            "        out << \"Anita 72\\nRahul 91\\nMeera 85\\n\";",
+            "    }",
+            "",
+            "    {   // 1) Word by word: >> skips whitespace and converts.",
+            "        std::ifstream in(\"marks.txt\");",
+            "        std::string name;",
+            "        int mark = 0, sum = 0;",
+            "        while (in >> name >> mark) {              // the read IS the loop condition",
+            "            std::cout << name << '=' << mark << '\\n';",
+            "            sum += mark;",
+            "        }",
+            "        std::cout << \"sum=\" << sum << '\\n';",
+            "    }",
+            "",
+            "    {   // 2) Line by line: spaces are kept, the newline is removed.",
+            "        std::ifstream in(\"marks.txt\");",
+            "        std::string line, first;",
+            "        int lines = 0;",
+            "        while (std::getline(in, line)) {",
+            "            if (lines == 0) first = line;",
+            "            ++lines;",
+            "        }",
+            "        std::cout << \"lines=\" << lines << \" first=\\\"\" << first << \"\\\"\\n\";",
+            "    }",
+            "",
+            "    {   // 3) The whole file in one string.",
+            "        std::ifstream in(\"marks.txt\");",
+            "        std::ostringstream buffer;",
+            "        buffer << in.rdbuf();",
+            "        std::string content = buffer.str();",
+            "        std::cout << \"characters=\" << content.size() << '\\n';",
+            "    }",
+            "",
+            "    std::remove(\"marks.txt\");                     // tidy up the demo file",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Anita=72",
+            "Rahul=91",
+            "Meera=85",
+            "sum=248",
+            "lines=3 first=\"Anita 72\"",
+            "characters=27"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each of the three lines of the file has 9 characters (8 visible ones plus the newline), so the whole file has 27. Reading in text mode on Windows also gives 27, because the <code>\\r\\n</code> pairs on disk are translated back to <code>\\n</code> on input. Choose the pattern by the shape of the data: <code>&gt;&gt;</code> for records of simple values, <code>getline</code> when a line is the unit (or when fields can contain spaces), and <code>rdbuf()</code> when you want the whole text, for example to hand it to a parser."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Now the classic bug. Beginners write <code>while (!in.eof())</code> because it <em>reads</em> like English: 'while we have not reached the end'. But the end-of-file flag is set only <strong>after a read has tried to go past the end</strong>, so one iteration too many runs."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "eof_bug.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    {",
+            "        std::ofstream out(\"nums.txt\");",
+            "        out << \"10\\n20\\n30\\n\";",
+            "    }",
+            "",
+            "    int x = 0, count = 0, sum = 0;",
+            "",
+            "    std::ifstream a(\"nums.txt\");",
+            "    while (!a.eof()) {                  // WRONG: eof is not set until a read fails",
+            "        a >> x;",
+            "        ++count;",
+            "        sum += x;",
+            "    }",
+            "    std::cout << \"wrong:   count=\" << count << \" sum=\" << sum << '\\n';",
+            "",
+            "    std::ifstream b(\"nums.txt\");",
+            "    count = 0;",
+            "    sum = 0;",
+            "    while (b >> x) {                    // RIGHT: test the read itself",
+            "        ++count;",
+            "        sum += x;",
+            "    }",
+            "    std::cout << \"correct: count=\" << count << \" sum=\" << sum << '\\n';",
+            "",
+            "    std::remove(\"nums.txt\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "wrong:   count=4 sum=90",
+            "correct: count=3 sum=60"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace the wrong loop. After the third read, the stream has consumed <code>30</code> but stopped at the final newline, so <code>eof()</code> is still false and the loop runs a fourth time. That read finds only whitespace and then the end of the file, fails, and <strong>leaves <code>x</code> unchanged</strong> at 30. The program adds 30 again: the last value is counted twice. The correct loop lets the read decide, because <code>b &gt;&gt; x</code> evaluates to the stream, and a stream whose last operation failed converts to <code>false</code>. The same rule applies to <code>std::getline</code>, which is why the first program used <code>while (std::getline(in, line))</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stream-state",
+      "title": "5. Stream State: good, eof, fail, bad and Exceptions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every stream carries four status flags that you can query. <code>eof()</code> means a read reached the end of the data. <code>fail()</code> means an operation failed in a recoverable way, typically bad format or a missing file. <code>bad()</code> means something went wrong with the stream itself (a hardware or I/O error). <code>good()</code> is true only when none of the three is set. The conversion used by <code>if (!in)</code> and <code>while (in &gt;&gt; x)</code> tests <code>fail()</code> (which is also true when <code>bad()</code> is), not <code>eof()</code>. Once a flag is set, <strong>every later operation is skipped</strong> until you call <code>clear()</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "stream_state.cpp",
+          "lines": [
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "void state(const std::ifstream& s, const char* tag) {",
+            "    std::cout << tag << \": good=\" << s.good() << \" eof=\" << s.eof()",
+            "              << \" fail=\" << s.fail() << \" bad=\" << s.bad() << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    {",
+            "        std::ofstream out(\"mixed.txt\");",
+            "        out << \"12 abc 7\";                    // no newline at the end, on purpose",
+            "    }",
+            "",
+            "    std::ifstream in(\"mixed.txt\");",
+            "    int a = 0, b = -1;",
+            "",
+            "    in >> a;",
+            "    state(in, \"after 12\");",
+            "",
+            "    in >> b;                                // \"abc\" is not a number",
+            "    state(in, \"after abc\");",
+            "    std::cout << \"b=\" << b << '\\n';          // set to 0 on failure since C++11",
+            "",
+            "    in.clear();                             // reset the flags; the text is still there",
+            "    state(in, \"after clear\");",
+            "",
+            "    std::string word;",
+            "    in >> word >> a;",
+            "    std::cout << \"word=\" << word << \" a=\" << a << '\\n';",
+            "    state(in, \"after 7\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "after 12: good=1 eof=0 fail=0 bad=0",
+            "after abc: good=0 eof=0 fail=1 bad=0",
+            "b=0",
+            "after clear: good=1 eof=0 fail=0 bad=0",
+            "word=abc a=7",
+            "after 7: good=0 eof=1 fail=0 bad=0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three things to notice. Reading <code>abc</code> into an <code>int</code> set <code>failbit</code>, and the offending text stayed in the buffer, so after <code>clear()</code> it could be read as a string. The final read of <code>7</code> succeeded, yet <code>eof</code> is now set, because the file had no trailing newline and the number was terminated by the end of the data. That is <strong>success with eof set and fail clear</strong>, the reason <code>while (!in.eof())</code> is unreliable in both directions: it can run one time too many, and a loop that stops at <code>eof()</code> could drop a perfectly good last value."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If you prefer exceptions to flag checks, call <code>exceptions()</code> with a mask. A failed open then throws <code>std::ios_base::failure</code>. But be careful which bits you include in the mask for <em>reading</em>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "stream_exceptions.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::ifstream plain(\"missing_file.txt\");",
+            "    if (!plain) std::cout << \"plain check: cannot open\\n\";",
+            "",
+            "    std::ifstream strict;",
+            "    strict.exceptions(std::ios::failbit | std::ios::badbit);",
+            "    try {",
+            "        strict.open(\"missing_file.txt\");",
+            "        std::cout << \"opened\\n\";",
+            "    } catch (const std::ios_base::failure&) {",
+            "        std::cout << \"exception check: cannot open\\n\";",
+            "    }",
+            "",
+            "    {",
+            "        std::ofstream out(\"one.txt\");",
+            "        out << \"only line\\n\";",
+            "    }",
+            "    std::ifstream f(\"one.txt\");",
+            "    f.exceptions(std::ios::failbit | std::ios::badbit);   // failbit in the mask: see below",
+            "    std::string line;",
+            "    try {",
+            "        while (std::getline(f, line)) {",
+            "            std::cout << \"read: \" << line << '\\n';",
+            "        }",
+            "        std::cout << \"loop ended normally\\n\";",
+            "    } catch (const std::ios_base::failure&) {",
+            "        std::cout << \"failbit at end of file threw\\n\";",
+            "    }",
+            "",
+            "    std::remove(\"one.txt\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "plain check: cannot open",
+            "exception check: cannot open",
+            "read: only line",
+            "failbit at end of file threw"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The last line surprises most people. The loop is correct, yet with <code>failbit</code> in the mask, the final <code>getline</code> that finds no more data sets <code>failbit</code> and therefore <strong>throws</strong>, so the normal end of the file looks like an error. The usual compromise: enable only <code>std::ios::badbit</code> for read loops and keep checking the loop condition. The text of <code>what()</code> in an <code>ios_base::failure</code> is implementation-defined (and varies between GCC and MSVC), so catch the type and do not parse the message."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "binary-files",
+      "title": "6. Binary Files, seekg and tellg",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Text files store numbers as characters, so <code>72.5</code> takes 4 bytes and has to be parsed again. A <strong>binary file</strong> stores the raw bytes of the object, which gives fixed-size records and direct access by position. You open the file with <code>std::ios::binary</code>, write with <code>write(const char*, count)</code> and read with <code>read(char*, count)</code>. Because the functions take <code>char*</code>, you convert the object's address with <code>reinterpret_cast</code>. The position functions are <code>tellg()</code> and <code>seekg()</code> for reading, and <code>tellp()</code> and <code>seekp()</code> for writing."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "binary_records.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "",
+            "struct Record {                       // trivially copyable: no pointers, no std::string",
+            "    int id;",
+            "    double score;",
+            "};",
+            "",
+            "int main() {",
+            "    const char* path = \"records.bin\";",
+            "    const Record data[3] = {{1, 72.5}, {2, 91.0}, {3, 85.25}};",
+            "",
+            "    {",
+            "        std::ofstream out(path, std::ios::binary);",
+            "        out.write(reinterpret_cast<const char*>(data), sizeof(data));",
+            "    }",
+            "",
+            "    std::ifstream f(path, std::ios::binary | std::ios::ate);   // ate: start at the end",
+            "    std::cout << \"sizeof(Record) = \" << sizeof(Record) << '\\n';",
+            "    std::size_t bytes = static_cast<std::size_t>(f.tellg());",
+            "    std::cout << \"file size = \" << bytes << \" bytes, records = \" << bytes / sizeof(Record) << '\\n';",
+            "",
+            "    Record r{};",
+            "    f.seekg(1 * sizeof(Record));                               // jump straight to record 2",
+            "    f.read(reinterpret_cast<char*>(&r), sizeof r);",
+            "    std::cout << \"record 2: id=\" << r.id << \" score=\" << r.score << '\\n';",
+            "",
+            "    f.seekg(0);",
+            "    double total = 0;",
+            "    while (f.read(reinterpret_cast<char*>(&r), sizeof r)) {    // the read is the condition",
+            "        std::cout << \"id=\" << r.id << \" score=\" << r.score << '\\n';",
+            "        total += r.score;",
+            "    }",
+            "    std::cout << \"total=\" << total << '\\n';",
+            "",
+            "    f.close();",
+            "    std::remove(path);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "sizeof(Record) = 16",
+            "file size = 48 bytes, records = 3",
+            "record 2: id=2 score=91",
+            "id=1 score=72.5",
+            "id=2 score=91",
+            "id=3 score=85.25",
+            "total=248.75"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The 16 bytes are typical for a 64-bit system: 4 bytes for the <code>int</code>, 4 bytes of <strong>padding</strong> that the compiler inserts so the <code>double</code> is aligned, then 8 bytes for the <code>double</code>. The standard does not fix these numbers. With <code>std::ios::ate</code> the read position starts at the end, so <code>tellg()</code> is the file size; then <code>seekg(16)</code> jumps over one record, which is the whole point of fixed-size records: record <em>k</em> lives at byte <code>k * sizeof(Record)</code>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Only trivially copyable types", "text": " — a struct with std::string, std::vector or a pointer stores addresses, not the data. Reading it back later gives dangling pointers and undefined behaviour. Write fields one by one, or use a format designed for it." },
+            { "strong": "Padding bytes", "text": " — writing a whole struct also writes padding, whose content is unspecified. The file is then not byte-for-byte reproducible, and tools that compare or hash files may complain." },
+            { "strong": "Portability", "text": " — int sizes, the order of bytes (endianness) and the layout of the struct can differ between machines and compilers. A binary file is safe to share only between programs built the same way, unless you define the format yourself, with fixed-width types such as std::uint32_t and explicit byte order." },
+            { "strong": "Always the binary flag", "text": " — without std::ios::binary, a Windows text-mode stream translates bytes that look like newlines and treats Ctrl+Z as end of file, which corrupts binary data." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "filesystem",
+      "title": "7. std::filesystem (C++17): Paths, Sizes and Cleaning Up",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The stream classes read and write <em>contents</em>. They cannot tell you whether a file exists before you open it, how big it is, or delete it. For that, C++17 added <code>&lt;filesystem&gt;</code> (namespace <code>std::filesystem</code>, usually abbreviated <code>fs</code>). A <code>fs::path</code> is a portable file name that handles the directory separator for you. Most functions come in two forms: one that <strong>throws</strong> <code>fs::filesystem_error</code> on failure, and one that takes a <code>std::error_code&amp;</code> and reports the problem through it. Use the second form when failure is an expected outcome."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (C++17)",
+          "label": "filesystem_basics.cpp",
+          "lines": [
+            "#include <filesystem>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <system_error>",
+            "",
+            "namespace fs = std::filesystem;",
+            "",
+            "int main() {",
+            "    fs::path p = \"fs_demo.txt\";",
+            "    {",
+            "        std::ofstream out(p);                    // streams accept a path since C++17",
+            "        out << \"hello\";                          // 5 bytes, no newline",
+            "    }",
+            "",
+            "    std::cout << \"exists: \" << fs::exists(p) << '\\n';",
+            "    std::cout << \"size: \" << fs::file_size(p) << \" bytes\\n\";",
+            "    std::cout << \"extension: \" << p.extension().string() << '\\n';",
+            "",
+            "    std::error_code ec;",
+            "    bool removed = fs::remove(p, ec);",
+            "    std::cout << \"removed: \" << removed << '\\n';",
+            "    std::cout << \"exists after remove: \" << fs::exists(p) << '\\n';",
+            "",
+            "    fs::file_size(\"no_such_file.bin\", ec);       // error_code overload: does not throw",
+            "    std::cout << \"file_size of a missing file failed: \" << static_cast<bool>(ec) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "exists: 1",
+            "size: 5 bytes",
+            "extension: .txt",
+            "removed: 1",
+            "exists after remove: 0",
+            "file_size of a missing file failed: 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three practical notes. Writing a <code>fs::path</code> straight to <code>std::cout</code> prints it <em>in quotes</em>, so use <code>.string()</code> when you need plain text. The throwing form of <code>fs::file_size</code> would have ended the program with an uncaught <code>filesystem_error</code> for the missing file. And on older GCC versions (before 9) you must link with <code>-lstdc++fs</code>; on Clang with an older libc++ the library is <code>-lc++fs</code>. Other functions you will use soon are <code>fs::create_directories</code>, <code>fs::copy_file</code>, <code>fs::rename</code>, <code>fs::current_path()</code> and <code>fs::directory_iterator</code> for listing a folder."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "8. Traps: How File Code Goes Wrong",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Not checking the open", "text": " — a failed open sets failbit and nothing else happens. The program then 'reads' zero lines or 'writes' into the void and carries on. Check if (!in) immediately after opening." },
+            { "strong": "Wrong working directory", "text": " — a relative path depends on where the process was started, not where the file or the program is. Print fs::current_path() or use an absolute path." },
+            { "strong": "while (!in.eof())", "text": " — runs one iteration too many and can process a stale value twice (section 4). Put the read in the condition: while (in >> x) or while (std::getline(in, s))." },
+            { "strong": "Forgetting append mode", "text": " — a plain ofstream empties the file on open. Use std::ios::app for logs and any file that must keep its history." },
+            { "strong": "Writing, then reading while the file is still open", "text": " — the data may still sit in the stream's buffer and not be on disk. Close or flush the writer first (section 10)." },
+            { "strong": "Not checking that the write succeeded", "text": " — a full disk or a lost network drive sets failbit or badbit on the output stream, and the destructor hides it. For important data call out.close() (or flush()) and then check if (!out)." },
+            { "strong": "Mixing >> and getline", "text": " — after in >> n, the newline is still in the buffer, so the next getline returns an empty line. Call in.ignore(std::numeric_limits<std::streamsize>::max(), '\\n') in between, as in the strings chapter." },
+            { "strong": "Failed read leaves stale data", "text": " — after a failure the old value in the variable may be used by mistake. Always test the read before using the variable." },
+            { "strong": "Forgetting clear()", "text": " — once failbit is set, every further read is skipped. To retry, call clear() and discard the bad input with ignore()." },
+            { "strong": "Binary data written without ios::binary", "text": " — on Windows this corrupts bytes that look like newlines. Open binary files in binary mode, for reading and for writing." },
+            { "strong": "Writing a std::string or a vector as raw bytes", "text": " — out.write(reinterpret_cast<const char*>(&s), sizeof s) stores the string's internal pointer, not its characters. Write the size and then s.data()." },
+            { "strong": "Passing a stream by value", "text": " — streams cannot be copied: error: use of deleted function. Pass std::istream& or std::ostream&." },
+            { "strong": "Deleting or renaming an open file", "text": " — it fails on Windows while a stream still has the file open. Close the stream first." },
+            { "strong": "Windows line endings", "text": " — a file created on Windows has \\r\\n. Read in binary mode on Linux and the \\r becomes part of every line. Strip a trailing '\\r' when you read files from unknown origins." },
+            { "strong": "Reading a huge file into memory", "text": " — rdbuf() into a string on a 4 GB log needs 4 GB of RAM. Process large files line by line or in chunks." },
+            { "strong": "Hard-coded paths", "text": " — C:\\\\Users\\\\... breaks on every other machine. Take the path from arguments or configuration, and use fs::path for building paths." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "choice-versions",
+      "title": "9. Choosing the Right Approach, and What Each Standard Added",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Need", "Use", "Why"],
+          "rows": [
+            ["Human-readable data, logs, configuration, exports", "Text file with ofstream / ifstream", "You can open it in any editor, and diffs and tools work."],
+            ["Fixed-size records with direct access by position", "Binary file with fstream, read, write, seekg", "Record k is at byte k * sizeof(Record), no parsing needed."],
+            ["Parsing one line into fields", "std::istringstream plus getline with a delimiter", "The same syntax as for files, on a string in memory."],
+            ["Whole file as one string", "ostringstream << in.rdbuf()", "Simple and fast for files that fit in memory."],
+            ["Does it exist? How big? Copy, rename, delete, list a folder", "std::filesystem (C++17)", "Streams cannot do these jobs."],
+            ["Data shared between different programs or machines", "A defined format (CSV, JSON, a database) and a library", "Raw struct dumps are not portable."],
+            ["Very large files", "Read in chunks or by line; consider memory mapping through the OS", "Avoids loading everything into RAM."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["ifstream, ofstream, fstream, open modes, seekg, tellg", "C++98", "The core model has not changed in later standards."],
+            ["Constructors and open() taking std::string", "C++11", "Before that, pass name.c_str()."],
+            ["Movable streams, std::ios_base::failure derived from system_error", "C++11", "Return an ofstream from a function by value; the failure exception carries an error code."],
+            ["std::filesystem, fs::path accepted by stream constructors", "C++17", "Older GCC needs -lstdc++fs; check your toolchain."],
+            ["std::string_view, std::from_chars", "C++17", "Fast parsing of text you have already read, without allocation."],
+            ["std::format", "C++20", "A type-safe alternative to chained << for building lines; library support arrived late."],
+            ["std::print, std::println to a FILE*", "C++23", "Formatted output to a C FILE*. Support is recent; check your toolchain."],
+            ["std::ios::noreplace open mode", "C++23", "Fails to open for writing if the file already exists. Support varies."],
+            ["std::ranges::views::istream and std::views::split", "C++20", "Range-style reading and splitting; library support varies."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "10. Under the Hood: Buffers, flush and Text Mode",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A file stream is a thin interface over a <code>std::basic_filebuf</code>, which owns a <strong>buffer</strong> in memory (a few kilobytes, implementation-defined) and talks to the operating system. When you write <code>out &lt;&lt; \"text\"</code>, the characters go into that buffer. They reach the OS only when the buffer is full, when you call <code>flush()</code> or <code>close()</code>, when you write <code>std::endl</code> or <code>std::flush</code>, or when the stream is destroyed. Reading works the other way round: the library fetches a whole block and hands it out piece by piece. One system call per few thousand characters is why stream I/O is fast."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This explains three behaviours. <strong>Data can be lost on a crash:</strong> if the program is killed (or aborts through <code>std::terminate</code>) before the buffer is written, the last text never reaches the file. For a log that must survive crashes, flush after important lines. <strong><code>std::endl</code> is '\\n' plus a flush</strong>, so writing a million lines with <code>endl</code> forces a million flushes and is dramatically slower than writing <code>'\\n'</code>. Use <code>'\\n'</code> by default and flush deliberately. <strong>Two streams on one file can disagree:</strong> a reader opened while a writer still holds unflushed data sees the old content."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Text mode and binary mode.</strong> On Linux and macOS they are identical, because a line ends with the single byte <code>\\n</code>. On Windows a text-mode stream writes <code>\\n</code> as <code>\\r\\n</code> and converts it back when reading, and it treats byte 26 (Ctrl+Z) as the end of the input. That is why <code>fs::file_size</code> of a text file with 3 lines can be 3 bytes larger on Windows than the number of characters you wrote, and why binary data needs <code>std::ios::binary</code>. Finally, the destructor of a file stream flushes and closes, but it <strong>cannot report a failure</strong>: the error flags are set on an object that is about to disappear. For data that matters, close explicitly and test the stream afterwards."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "11. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom (GCC wording)", "Typical cause", "Fix"],
+          "rows": [
+            ["error: 'ofstream' is not a member of 'std'  /  error: 'ifstream' was not declared in this scope", "Missing #include <fstream>, or the std:: prefix", "Add #include <fstream> and write std::ofstream."],
+            ["error: variable 'std::ofstream out' has initializer but incomplete type", "Only <iosfwd> or another header that forward-declares the class is included", "Include <fstream> in the file that creates the stream."],
+            ["error: no matching function for call to 'std::basic_ifstream<char>::basic_ifstream(std::string&)'", "Compiling in C++98 mode, where the name must be a const char*", "Use -std=c++11 or later, or pass name.c_str()."],
+            ["error: use of deleted function 'std::basic_ofstream<char>::basic_ofstream(const std::basic_ofstream<char>&)'", "Passing or returning a stream by copy", "Pass std::ostream& or move the stream with std::move."],
+            ["error: invalid static_cast from type 'Record*' to type 'char*'", "Using static_cast to give a struct's address to read() or write()", "Use reinterpret_cast<char*>(&r) (const char* for write)."],
+            ["warning: comparison of integer expressions of different signedness: 'std::streamsize' {aka 'long int'} and 'long unsigned int' [-Wsign-compare]", "Comparing gcount() or tellg() with sizeof or size()", "Cast one side explicitly to the type of the other."],
+            ["error: 'filesystem' is not a member of 'std'", "Compiling below C++17 or a missing include", "Add #include <filesystem> and compile with -std=c++17."],
+            ["undefined reference to `std::filesystem::...` (linker, older GCC)", "GCC before version 9 keeps filesystem in a separate library", "Link with -lstdc++fs, or upgrade the compiler."],
+            ["terminate called after throwing an instance of 'std::filesystem::__cxx11::filesystem_error'  what():  filesystem error: cannot get file size: No such file or directory", "The throwing overload of a filesystem function failed and nothing caught it", "Catch fs::filesystem_error, or use the std::error_code overload."],
+            ["Program runs, but the file is empty or missing", "Wrong working directory, failed open that was not checked, or output still in the buffer when the program crashed", "Print fs::current_path(), check the open, close or flush before the end."],
+            ["Last value or line appears twice", "while (!in.eof()) loop", "Test the read itself: while (in >> x)."],
+            ["Every line has a stray invisible character at the end", "A file with Windows \\r\\n read on a system that does not translate it", "Remove a trailing '\\r' after getline, or normalise the file."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning and error wording differs between GCC, Clang and MSVC and between versions, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code> and test with <code>-fsanitize=address,undefined</code>, which catches reads of binary data into the wrong type and buffer overruns. Most file bugs produce <em>no compile-time message at all</em>, because they depend on what is in a file and where the program runs, so test with an empty file, a file with a missing last newline, a file with one bad line, and a file that does not exist."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "12. Try It Yourself: A Marks Report That Survives Bad Lines",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program writes a small CSV file, reads it back, and builds a report. The file has a header, two good rows and three problem rows: a mark that is not a number, a row without a second field, and a good last row. Each line is split with <code>std::getline</code> using a comma as the delimiter on a string stream, the mark is converted with <code>std::stoi</code>, and a bad row is <strong>reported and skipped</strong> instead of ending the program. The file is closed and removed at the end. Predict the output before you run it. If your online editor blocks file access, run it locally."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "marks_report.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iomanip>",
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    const std::string path = \"marks_demo.csv\";",
+            "",
+            "    {",
+            "        std::ofstream out(path);",
+            "        if (!out) {",
+            "            std::cerr << \"cannot create \" << path << '\\n';",
+            "            return 1;",
+            "        }",
+            "        out << \"name,marks\\n\"",
+            "            << \"Anita,72\\n\"",
+            "            << \"Rahul,91\\n\"",
+            "            << \"Meera,abc\\n\"",
+            "            << \"Karan\\n\"",
+            "            << \"Isha,85\\n\";",
+            "    }",
+            "",
+            "    std::ifstream in(path);",
+            "    if (!in) {",
+            "        std::cerr << \"cannot open \" << path << '\\n';",
+            "        return 1;",
+            "    }",
+            "",
+            "    std::string line;",
+            "    std::getline(in, line);                        // skip the header",
+            "    int lineNo = 1, rows = 0, skipped = 0;",
+            "    long total = 0;",
+            "",
+            "    while (std::getline(in, line)) {",
+            "        ++lineNo;",
+            "        std::istringstream fields(line);",
+            "        std::string name, markText;",
+            "        if (!std::getline(fields, name, ',') || !std::getline(fields, markText)) {",
+            "            std::cout << \"line \" << lineNo << \": missing field\\n\";",
+            "            ++skipped;",
+            "            continue;",
+            "        }",
+            "        try {",
+            "            std::size_t used = 0;",
+            "            int mark = std::stoi(markText, &used);",
+            "            if (used != markText.size()) throw std::invalid_argument(\"trailing text\");",
+            "            std::cout << name << \": \" << mark << '\\n';",
+            "            total += mark;",
+            "            ++rows;",
+            "        } catch (const std::exception&) {",
+            "            std::cout << \"line \" << lineNo << \": '\" << markText << \"' is not a number\\n\";",
+            "            ++skipped;",
+            "        }",
+            "    }",
+            "",
+            "    std::cout << std::fixed << std::setprecision(2);",
+            "    std::cout << \"rows=\" << rows << \" skipped=\" << skipped;",
+            "    if (rows > 0) std::cout << \" average=\" << static_cast<double>(total) / rows;",
+            "    std::cout << '\\n';",
+            "",
+            "    in.close();                                    // required on Windows before removing",
+            "    std::cout << \"cleanup: \" << (std::remove(path.c_str()) == 0 ? \"removed\" : \"failed\") << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Anita: 72",
+            "Rahul: 91",
+            "line 4: 'abc' is not a number",
+            "line 5: missing field",
+            "Isha: 85",
+            "rows=3 skipped=2 average=82.67",
+            "cleanup: removed"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Walk through the two bad rows. For <code>Meera,abc</code>, the line splits into two fields, and <code>stoi</code> throws <code>invalid_argument</code>, which the handler turns into a report. For <code>Karan</code>, the first <code>getline</code> reads the whole line and hits the end of the string stream, so the second <code>getline</code> fails, and the row is reported as having a missing field. Line numbers count the header, so Meera is line 4 and Karan is line 5. The average is (72 + 91 + 85) / 3 = 82.666..., printed as 82.67. Two design points: the loop never stops for a bad row, because on real data files some rows are always bad, and the average is guarded by <code>rows &gt; 0</code>, so an empty file cannot cause a division by zero. For a challenge, accept quoted fields such as <code>\"Kumar, Anita\",72</code>, which a plain comma split cannot handle, and see why real CSV libraries exist."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cstdio>\n#include <fstream>\n#include <iomanip>\n#include <iostream>\n#include <sstream>\n#include <stdexcept>\n#include <string>\n\nint main() {\n    const std::string path = \"marks_demo.csv\";\n\n    {\n        std::ofstream out(path);\n        if (!out) {\n            std::cerr << \"cannot create \" << path << '\\n';\n            return 1;\n        }\n        out << \"name,marks\\n\"\n            << \"Anita,72\\n\"\n            << \"Rahul,91\\n\"\n            << \"Meera,abc\\n\"\n            << \"Karan\\n\"\n            << \"Isha,85\\n\";\n    }\n\n    std::ifstream in(path);\n    if (!in) {\n        std::cerr << \"cannot open \" << path << '\\n';\n        return 1;\n    }\n\n    std::string line;\n    std::getline(in, line);                        // skip the header\n    int lineNo = 1, rows = 0, skipped = 0;\n    long total = 0;\n\n    while (std::getline(in, line)) {\n        ++lineNo;\n        std::istringstream fields(line);\n        std::string name, markText;\n        if (!std::getline(fields, name, ',') || !std::getline(fields, markText)) {\n            std::cout << \"line \" << lineNo << \": missing field\\n\";\n            ++skipped;\n            continue;\n        }\n        try {\n            std::size_t used = 0;\n            int mark = std::stoi(markText, &used);\n            if (used != markText.size()) throw std::invalid_argument(\"trailing text\");\n            std::cout << name << \": \" << mark << '\\n';\n            total += mark;\n            ++rows;\n        } catch (const std::exception&) {\n            std::cout << \"line \" << lineNo << \": '\" << markText << \"' is not a number\\n\";\n            ++skipped;\n        }\n    }\n\n    std::cout << std::fixed << std::setprecision(2);\n    std::cout << \"rows=\" << rows << \" skipped=\" << skipped;\n    if (rows > 0) std::cout << \" average=\" << static_cast<double>(total) / rows;\n    std::cout << '\\n';\n\n    in.close();                                    // required on Windows before removing\n    std::cout << \"cleanup: \" << (std::remove(path.c_str()) == 0 ? \"removed\" : \"failed\") << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "13. Habits That Keep File Code Safe",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "✅", "title": "Check Every Open", "text": "Test if (!in) or is_open() right after opening, and report the file name. A failed open is silent unless you look." },
+            { "icon": "📖", "title": "Put the Read in the Loop Condition", "text": "Use while (in >> x) and while (std::getline(in, line)). Never while (!in.eof()), which processes a stale value one extra time." },
+            { "icon": "🧰", "title": "Let RAII Close the File", "text": "Declare the stream in the smallest block that needs it. Its destructor flushes and closes the file on every exit path, including exceptions." },
+            { "icon": "💾", "title": "Close and Check Important Writes", "text": "For data that must not be lost, call out.close() and then test the stream. The destructor cannot report a full disk." },
+            { "icon": "➕", "title": "Use ios::app for Logs", "text": "A plain ofstream empties the file. Say std::ios::app whenever the old content must stay." },
+            { "icon": "⚡", "title": "Use '\\n', Not std::endl", "text": "endl flushes every time. Write '\\n' and flush deliberately, after the lines that must survive a crash." },
+            { "icon": "🔢", "title": "Keep Binary Files Simple", "text": "Use ios::binary, trivially copyable records and fixed-width types. Never dump a struct with std::string or pointers." },
+            { "icon": "🗂️", "title": "Use std::filesystem for the File Itself", "text": "Existence, size, copy, rename and delete belong to fs, with the error_code overloads when failure is likely." },
+            { "icon": "🧪", "title": "Test with Hostile Files", "text": "Try a missing file, an empty file, a missing last newline, one bad line and Windows line endings. Run with -fsanitize=address,undefined." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "File handling is a fixed part of Indian college practicals and vivas, and it appears in interviews as 'read this file and compute something' or as 'spot the bug' snippets. Candidates who only memorised the classes struggle with the follow-ups: what each open mode does, why the last line is read twice, and what flushing means. The questions below target those."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. Which classes does C++ provide for file handling, and what is the header?",
+              "a": "The header is <fstream>. std::ifstream reads from a file, std::ofstream writes to a file, and std::fstream does both. They derive from std::istream, std::ostream and std::iostream, so the same operators (<<, >>) and functions (getline, read, write) work as for cin and cout. Streams close their file in the destructor.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What do the open modes ios::in, out, app, ate, trunc and binary mean?",
+              "a": "in opens for reading and requires the file to exist. out opens for writing and, on its own, creates or truncates the file. app appends: every write goes to the end. ate moves to the end right after opening but allows seeking. trunc empties the file. binary disables newline translation (relevant on Windows). in | out opens an existing file for both, without truncating.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why is while (!file.eof()) wrong, and what is the correct loop?",
+              "a": "eofbit is set only after a read attempt hits the end of the file, so after the last successful read the loop runs once more. That read fails, leaves the variable unchanged, and the old value is processed again. The correct form tests the read itself: while (file >> x) or while (std::getline(file, line)), because the stream converts to false when the operation failed.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q4. How do you check that a file opened successfully?",
+              "a": "Test the stream right after opening: if (!file) or if (!file.is_open()). A failed open sets failbit but does not throw by default. Alternatively call file.exceptions(std::ios::failbit | std::ios::badbit) before open() to get a std::ios_base::failure exception, but do not include failbit in the mask for read loops, because the normal end of file would throw.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. What is the difference between text mode and binary mode?",
+              "a": "In text mode on Windows, the library translates \\n to \\r\\n when writing and back when reading, and treats Ctrl+Z as the end of the input. Binary mode transfers bytes unchanged. On Linux and macOS the two behave identically. Binary data, such as raw records, must always be opened with std::ios::binary.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. What do seekg, tellg, seekp and tellp do?",
+              "a": "tellg() returns the current read position and seekg(pos) or seekg(offset, direction) moves it; tellp() and seekp() do the same for the write position. With fixed-size binary records, seekg(k * sizeof(Record)) jumps straight to record k. For an fstream used for both reading and writing, a seek or flush is required between switching from reading to writing and back.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What is the difference between '\\n' and std::endl?",
+              "a": "'\\n' only writes a newline character. std::endl writes a newline and then flushes the stream. Flushing forces buffered data to the operating system, which is slow if done for every line. Use '\\n' normally and flush only where the data must reach the file immediately, for example after a critical log entry.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. Why is it unsafe to write a struct containing a std::string to a binary file with write()?",
+              "a": "std::string is not trivially copyable in the sense needed here: the object holds a pointer to its characters (or a small internal buffer) and a size. write() stores those raw bytes, so the file contains an address that is meaningless in another run, and reading it back gives a dangling pointer and undefined behaviour. Serialise the length and the characters instead, and keep binary structs to trivially copyable members.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. When are the contents of a file stream actually written to disk?",
+              "a": "File streams buffer their output. The data is passed to the operating system when the buffer fills, when flush() or std::flush or std::endl is used, when close() is called, or when the stream is destroyed. If the program terminates abnormally before that, buffered data is lost. Note also that the OS has its own cache, so a true guarantee of data on the physical disk needs OS-level calls such as fsync.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does the file a.txt contain at the end? { std::ofstream o(\"a.txt\"); o << \"x\"; } { std::ofstream o(\"a.txt\", std::ios::app); o << \"y\"; }",
+              "a": "It contains xy. The first block creates the file with x and closes it. The second block opens it in append mode, so y is added at the end. Without std::ios::app the second open would truncate the file, and it would contain only y.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is printed? std::ifstream in(\"missing.txt\"); std::cout << in.is_open() << in.fail() << static_cast<bool>(in);",
+              "a": "It prints 010. The file does not exist, so is_open() is false (0). The failed open sets failbit, so fail() is true (1). The stream converts to bool as the opposite of fail(), so it is false (0).",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. A file contains the numbers 5, 6, 7 on separate lines. The code is int x, n = 0; while (!in.eof()) { in >> x; ++n; } What is n, and how do you fix the loop?",
+              "a": "n is 4, because after reading 7 the stream stops at the final newline without setting eofbit, so the loop runs once more, and that read fails and leaves x at 7. Fix it by putting the read in the condition: while (in >> x) ++n; which gives 3.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Write a function that returns the number of lines and the number of words in a text file, or -1 for both if the file cannot be opened.",
+              "a": "struct Counts { long lines; long words; }; Counts countFile(const std::string& path) { std::ifstream in(path); if (!in) return {-1, -1}; Counts c{0, 0}; std::string line; while (std::getline(in, line)) { ++c.lines; std::istringstream ws(line); std::string w; while (ws >> w) ++c.words; } return c; } Each getline counts one line, and the inner string stream splits it into whitespace-separated words. An empty file gives 0 and 0, while a missing file gives -1 and -1, so the caller can tell them apart. Needs <fstream>, <sstream> and <string>.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Write a function that copies a file in binary mode. What must you check, and what is the edge case with an empty file?",
+              "a": "bool copyFile(const std::string& src, const std::string& dst) { std::ifstream in(src, std::ios::binary); std::ofstream out(dst, std::ios::binary); if (!in || !out) return false; out << in.rdbuf(); out.flush(); return static_cast<bool>(out); } Check both opens and the state of the output at the end, since a full disk shows up only there. The edge case: for an empty source file, out << in.rdbuf() inserts no characters and sets failbit on out, so the function would wrongly report failure. Handle it by testing in.peek() == EOF before copying, or use std::filesystem::copy_file, which does the job without streams.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Why does out.write(reinterpret_cast<const char*>(&name), sizeof name) not save a std::string name, and how would you save and load it correctly?",
+              "a": "A std::string object holds a size and a pointer (or a small internal buffer), not the characters themselves, so write() stores those internals and the file is useless in another run. Save the length, then the characters: std::uint32_t n = name.size(); out.write(reinterpret_cast<const char*>(&n), sizeof n); out.write(name.data(), n); To load, read n, then name.resize(n) and in.read(name.data(), n) (data() is non-const from C++17). Check each read, and use fixed-width types so the format is the same on every machine.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. A binary file stores Record structs. Write code that changes the score of record k in place. Which open mode do you need, and what are the pitfalls?",
+              "a": "std::fstream f(path, std::ios::in | std::ios::out | std::ios::binary); if (!f) return false; f.seekp(k * sizeof(Record)); f.write(reinterpret_cast<const char*>(&r), sizeof r); f.flush(); The mode in | out opens an existing file without truncating it, so the file must exist; adding trunc would destroy it. Pitfalls: check that k is below the record count before seeking, because seeking and writing past the end silently extends the file with unspecified bytes; when you switch between reading and writing on the same fstream you must seek or flush in between; and the record layout (padding, int size, byte order) must match the one that wrote the file.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "File handling rests on one idea: <strong>a file is a stream, and a stream remembers whether its last operation succeeded</strong>. Open it with the right mode (the default <code>ofstream</code> truncates), check the open, put the read inside the loop condition, and let the destructor close the file. Understand the four state flags, because a failed read leaves the stream unusable until <code>clear()</code>. Use <code>std::ios::binary</code> with simple fixed-size records for binary data, <code>std::filesystem</code> for everything about the file rather than its content, and remember that output is buffered: data you wrote is safe only after a flush or close, and a failed write is visible only if you look. When file code misbehaves, ask three questions: did the open succeed and in which directory, which state flag is set right now, and has the data actually left the buffer?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Stream classes", "✅ ifstream reads, ofstream writes, fstream does both; same operators as cin and cout; the destructor closes the file"],
+            ["Open modes", "✅ A plain ofstream truncates; app appends; in | out needs an existing file; binary for raw data"],
+            ["Opening", "✅ Check every open; relative paths use the process's working directory"],
+            ["Reading", "✅ while (in >> x) or while (getline(in, s)); never while (!in.eof())"],
+            ["Stream state", "✅ good, eof, fail, bad; a set flag blocks later reads until clear(); success can coexist with eof"],
+            ["Binary files", "✅ ios::binary, read and write with reinterpret_cast, trivially copyable records, seekg(k * sizeof(Record))"],
+            ["Filesystem", "✅ exists, file_size, remove, copy_file; error_code overloads for expected failures; C++17"],
+            ["Buffering", "✅ Data reaches the OS on flush, close or destruction; '\\n' does not flush, endl does; check the stream after important writes"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small notes program: append one line per run to <code>notes.txt</code> with <code>std::ios::app</code>, then print the file with line numbers and report the file size with <code>std::filesystem::file_size</code>. Next, reproduce the <code>while (!in.eof())</code> bug on your own file and fix it. Then save five <code>Record</code> objects to a binary file, update the third one in place with <code>fstream</code> and <code>seekp</code>, and read all five back. Finally, feed your marks reader a file with Windows line endings, an empty file, and a missing file, and make sure each case produces a clear message. In the next chapter we move on to arrays, the in-memory counterpart of the records you have just stored in files."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "How do I read a file line by line in C++?",
+        "a": "Open an std::ifstream, check that it opened, and loop with while (std::getline(in, line)). getline removes the newline and keeps spaces, and the loop ends when a read fails, which includes the normal end of the file. Do not use while (!in.eof()), which processes one extra, stale iteration."
+      },
+      {
+        "q": "How do I append to a file instead of overwriting it?",
+        "a": "Open it with std::ios::app: std::ofstream out(\"log.txt\", std::ios::app);. A plain ofstream uses the mode out, which truncates an existing file. With app, every write goes to the end of the file, and the file is created if it does not exist."
+      },
+      {
+        "q": "Why does my program say the file is not found when I can see it in the folder?",
+        "a": "A relative file name is resolved against the current working directory of the running process, which is often not the folder of the source file or the executable. IDEs, terminals and schedulers may each start the program elsewhere. Print std::filesystem::current_path() to see where it looks, or use an absolute path."
+      },
+      {
+        "q": "What is the difference between ifstream, ofstream and fstream?",
+        "a": "ifstream is for input and defaults to reading, ofstream is for output and defaults to truncating write, and fstream supports both directions and defaults to in | out, which needs an existing file. All three come from <fstream> and share the stream interface of cin and cout, including operators, manipulators and state flags."
+      },
+      {
+        "q": "Do I need to call close() on a file stream?",
+        "a": "Not usually: the destructor flushes and closes the file when the stream goes out of scope. Call close() explicitly when the file must be complete before the next statement (for example before reading it with another stream, or before deleting it on Windows), or when you want to check afterwards whether all the data was written, since the destructor cannot report an error."
+      },
+      {
+        "q": "How do I check whether a file exists in C++?",
+        "a": "Since C++17, use std::filesystem::exists(path). Before that, you can try to open the file with an ifstream and test it, though that tells you only that you could open it, not that it exists, and it can fail for permission reasons. For a race-free design, simply try to open the file and handle the failure."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Throw", "path": "/cpp/cpp-throw/" },
+    "next": { "label": "Next: C++ Read Files →", "path": "/cpp/cpp-read-files/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header", "dd": "#include <fstream>" },
+      { "dt": "Write", "dd": "std::ofstream out(\"f.txt\");" },
+      { "dt": "Append", "dd": "std::ofstream out(\"f.txt\", std::ios::app);" },
+      { "dt": "Read a line", "dd": "while (std::getline(in, line))" },
+      { "dt": "Check the open", "dd": "if (!in) { ... }" },
+      { "dt": "Binary", "dd": "std::ios::binary + read / write" },
+      { "dt": "Size and delete", "dd": "std::filesystem (C++17)" },
+      { "dt": "Never", "dd": "while (!in.eof())" }
+    ],
+    "tags": ["C++ File Handling","ifstream","ofstream","fstream","Open Modes","ios::app","Binary Files","seekg and tellg","Stream State","eof Bug","std::filesystem","getline","CSV Parsing","Flush and Buffering","File Handling Interview Questions"]
+  }
+}

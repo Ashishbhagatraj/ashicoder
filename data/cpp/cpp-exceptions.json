@@ -1,0 +1,1120 @@
+{
+  "meta": {
+    "title": "C++ Exceptions: try, catch, throw, Stack Unwinding, noexcept & Exception Safety | Ashi Coder",
+    "description": "A rigorous introduction to exception handling in C++: try, catch and throw, stack unwinding and RAII, the standard exception hierarchy, catching by const reference and handler order, rethrowing, custom exception classes, exceptions in constructors, exception safety guarantees, noexcept, std::terminate and alternatives such as std::optional.",
+    "keywords": "c++ exceptions, try catch throw, exception handling c++, stack unwinding, std::exception, std::runtime_error, std::logic_error, custom exception class, rethrow throw;, noexcept, exception safety, strong guarantee, std::terminate, catch by const reference, constructor exception, std::optional error handling, std::invalid_argument, std::out_of_range",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-exceptions/",
+    "ogTitle": "C++ Exceptions Explained: try, catch, throw and Safe Cleanup | Ashi Coder",
+    "ogDescription": "Learn how C++ reports and handles errors with exceptions: how control flows, why RAII matters, how to design custom exceptions and how to keep code exception safe.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-exceptions/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "15 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-07",
+    "schemaDateModified": "2026-12-07",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2500
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Exceptions"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🚨 C++ Exceptions",
+    "title": "C++ Exceptions — Handling Errors Without Losing Control",
+    "subtitle": "An exception is a way to report that a function cannot do what it promised and to let a caller that knows what to do about it take over. This chapter explains how control flows during a throw, how cleanup happens automatically, how to design exception types and how to write code that stays correct when something fails."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-07",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "15 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-exception",
+      "title": "1. What Is an Exception?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Programs meet situations they cannot handle at the point where they occur: a file that does not exist, a number that cannot be parsed, memory that cannot be allocated, an argument that makes no sense. The function that detects the problem usually does not know what to do about it. The <strong>caller</strong>, or the caller's caller, might. An <strong>exception</strong> carries the error from the place where it is detected to the place where it can be handled, <em>skipping every layer in between</em>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Three keywords do the work. <code>throw</code> raises an exception. <code>try</code> marks a block in which exceptions are watched for. <code>catch</code> defines a handler for a particular type of exception."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Approach",
+            "How the Error Travels",
+            "Weakness"
+          ],
+          "rows": [
+            [
+              "Return an error code",
+              "Every caller must check and pass it up",
+              "Easy to forget; clutters the code"
+            ],
+            [
+              "Global error flag (errno)",
+              "Caller must read it at the right time",
+              "Easily overwritten; invisible in signatures"
+            ],
+            [
+              "Exception",
+              "Automatically skips frames until a handler matches",
+              "Needs RAII for cleanup; unsuitable for expected, frequent failures"
+            ],
+            [
+              "std::optional or a result type",
+              "Returned as part of the value",
+              "Carries little information about the failure"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "basics",
+      "title": "2. try, throw and catch",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a <code>throw</code> executes, normal execution stops at once. The program looks for the nearest enclosing <code>try</code> block with a <code>catch</code> that matches the type of the thrown object, and continues in that handler. The statements after the <code>throw</code> inside the <code>try</code> block are <strong>never executed</strong>. After the handler finishes, execution continues <em>after the whole try-catch</em>, not at the throw."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "basic_exception.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "double divide(double a, double b) {",
+            "    if (b == 0) throw std::invalid_argument(\"division by zero\");",
+            "    return a / b;",
+            "}",
+            "",
+            "int main() {",
+            "    try {",
+            "        std::cout << divide(10, 4) << '\\n';",
+            "        std::cout << divide(1, 0) << '\\n';          // throws here",
+            "        std::cout << \"not reached\\n\";",
+            "    } catch (const std::invalid_argument& e) {",
+            "        std::cout << \"Error: \" << e.what() << '\\n';",
+            "    }",
+            "    std::cout << \"program continues\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2.5",
+            "Error: division by zero",
+            "program continues"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A thrown object can be of any copyable type, even an <code>int</code>, but the convention, and good practice, is to throw objects of a class derived from <code>std::exception</code>. Its <code>what()</code> member returns a description."
+        }
+      ]
+    },
+    {
+      "sectionId": "unwinding",
+      "title": "3. Stack Unwinding and RAII",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When an exception leaves a function, that function's local objects are destroyed, in reverse order of creation, before control reaches the caller. This process is called <strong>stack unwinding</strong>. It continues frame by frame until a matching handler is found. Because destructors run during unwinding, any resource held by an object, such as memory, a file or a lock, is released automatically. That is the reason C++ relies on <strong>RAII</strong> instead of <code>finally</code> blocks."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "unwinding.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "struct Guard {",
+            "    const char* name;",
+            "    explicit Guard(const char* n) : name(n) { std::cout << \"enter \" << name << '\\n'; }",
+            "    ~Guard() { std::cout << \"leave \" << name << '\\n'; }",
+            "};",
+            "",
+            "void c() {",
+            "    Guard g(\"c\");",
+            "    throw std::runtime_error(\"boom\");",
+            "}",
+            "",
+            "void b() {",
+            "    Guard g(\"b\");",
+            "    c();",
+            "    std::cout << \"never printed\\n\";",
+            "}",
+            "",
+            "void a() {",
+            "    Guard g(\"a\");",
+            "    b();",
+            "}",
+            "",
+            "int main() {",
+            "    try {",
+            "        a();",
+            "    } catch (const std::exception& e) {",
+            "        std::cout << \"caught \" << e.what() << '\\n';",
+            "    }",
+            "    std::cout << \"after\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "enter a",
+            "enter b",
+            "enter c",
+            "leave c",
+            "leave b",
+            "leave a",
+            "caught boom",
+            "after"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every <code>leave</code> line is printed before the handler runs. If a <code>Guard</code> were a raw pointer instead, nothing would release it, which is why raw <code>new</code> and <code>delete</code> do not mix well with exceptions. Use smart pointers and containers."
+        }
+      ]
+    },
+    {
+      "sectionId": "catching",
+      "title": "4. Choosing Handlers: Order, Hierarchy and const Reference",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The standard library throws a family of related types derived from <code>std::exception</code>. A handler for a base class also catches every derived class. Handlers are tried <strong>in order</strong>, and the first match wins, so put the <em>most specific</em> handler first and the most general last. <code>catch (...)</code> catches anything and belongs at the very end."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Exception Type",
+            "Typical Cause",
+            "Header"
+          ],
+          "rows": [
+            [
+              "std::exception",
+              "Base class of all standard exceptions",
+              "<exception>"
+            ],
+            [
+              "std::logic_error",
+              "Mistakes in program logic that could in principle be avoided",
+              "<stdexcept>"
+            ],
+            [
+              "std::invalid_argument",
+              "Argument has an unacceptable value (std::stoi(\"abc\"))",
+              "<stdexcept>"
+            ],
+            [
+              "std::out_of_range",
+              "Index or key outside the valid range (vector::at, map::at)",
+              "<stdexcept>"
+            ],
+            [
+              "std::length_error",
+              "Attempt to exceed a size limit",
+              "<stdexcept>"
+            ],
+            [
+              "std::runtime_error",
+              "Errors only detectable at run time",
+              "<stdexcept>"
+            ],
+            [
+              "std::overflow_error, range_error",
+              "Arithmetic or range failures",
+              "<stdexcept>"
+            ],
+            [
+              "std::bad_alloc",
+              "Memory allocation failed",
+              "<new>"
+            ],
+            [
+              "std::bad_optional_access, bad_variant_access",
+              "Wrong access to optional or variant",
+              "<optional>, <variant>"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "handler_order.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "void test(int k) {",
+            "    try {",
+            "        if (k == 0) {",
+            "            int n = std::stoi(\"abc\");               // throws std::invalid_argument",
+            "            (void)n;",
+            "        } else if (k == 1) {",
+            "            std::vector<int> v(3);",
+            "            (void)v.at(10);                         // throws std::out_of_range",
+            "        } else if (k == 2) {",
+            "            throw std::length_error(\"too long\");",
+            "        } else {",
+            "            throw 42;                               // not derived from std::exception",
+            "        }",
+            "    } catch (const std::invalid_argument&) {",
+            "        std::cout << \"invalid_argument\\n\";",
+            "    } catch (const std::out_of_range&) {",
+            "        std::cout << \"out_of_range\\n\";",
+            "    } catch (const std::logic_error& e) {            // base of the two above",
+            "        std::cout << \"logic_error: \" << e.what() << '\\n';",
+            "    } catch (...) {",
+            "        std::cout << \"unknown\\n\";",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    for (int k = 0; k < 4; ++k) test(k);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "invalid_argument",
+            "out_of_range",
+            "logic_error: too long",
+            "unknown"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If <code>std::logic_error</code> had been placed first, it would have caught all three standard exceptions and the specific handlers would never run. Compilers can warn about such unreachable handlers."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Always catch by <code>const</code> reference.</strong> Catching by value copies the exception and <em>slices</em> it: a derived object caught as a base class loses its derived part, and with it its behaviour. A reference avoids both the copy and the slicing."
+        }
+      ]
+    },
+    {
+      "sectionId": "rethrow",
+      "title": "5. Rethrowing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A handler that cannot fully deal with an exception may do part of the work, such as logging or releasing something, and then pass it on with a plain <code>throw;</code>. This rethrows the <em>original</em> object. Writing <code>throw e;</code> instead would throw a <em>copy</em> of whatever static type <code>e</code> has, which slices a derived exception."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "rethrow.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "void level2() {",
+            "    throw std::runtime_error(\"disk full\");",
+            "}",
+            "",
+            "void level1() {",
+            "    try {",
+            "        level2();",
+            "    } catch (const std::exception& e) {",
+            "        std::cout << \"level1 logging: \" << e.what() << '\\n';",
+            "        throw;                                       // pass the same exception on",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    try {",
+            "        level1();",
+            "    } catch (const std::exception& e) {",
+            "        std::cout << \"main handled: \" << e.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "level1 logging: disk full",
+            "main handled: disk full"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Handle an error at the level that has enough information to do something useful about it. Catching and merely logging at every level, then continuing as if nothing happened, hides bugs."
+        }
+      ]
+    },
+    {
+      "sectionId": "custom",
+      "title": "6. Custom Exception Classes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Define your own exception when callers need to <em>distinguish</em> a failure or need <em>data</em> about it. Derive from <code>std::runtime_error</code> or another standard type, so that generic handlers still work, and store whatever the handler needs as ordinary members. Inheriting the constructors with <code>using</code> saves boilerplate."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "custom_exception.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "class AppError : public std::runtime_error {",
+            "public:",
+            "    using std::runtime_error::runtime_error;        // inherit the constructors",
+            "};",
+            "",
+            "class InsufficientFunds : public AppError {",
+            "    double balance_, requested_;",
+            "",
+            "public:",
+            "    InsufficientFunds(double balance, double requested)",
+            "        : AppError(\"insufficient funds\"), balance_(balance), requested_(requested) {}",
+            "    double balance() const { return balance_; }",
+            "    double shortfall() const { return requested_ - balance_; }",
+            "};",
+            "",
+            "class Account {",
+            "    double balance = 30;",
+            "",
+            "public:",
+            "    void withdraw(double amount) {",
+            "        if (amount > balance) throw InsufficientFunds(balance, amount);",
+            "        balance -= amount;",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    Account acc;",
+            "    try {",
+            "        acc.withdraw(100);",
+            "    } catch (const InsufficientFunds& e) {",
+            "        std::cout << e.what() << \": need \" << e.shortfall()",
+            "                  << \" more (balance \" << e.balance() << \")\\n\";",
+            "    } catch (const AppError& e) {",
+            "        std::cout << \"app error: \" << e.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "insufficient funds: need 70 more (balance 30)"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Keep exception classes small and cheap to copy. The <code>what()</code> text is for people, so do not make program logic depend on parsing it. Use the type, or a member, to tell failures apart."
+        }
+      ]
+    },
+    {
+      "sectionId": "constructors",
+      "title": "7. Exceptions and Object Lifetime",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A constructor has no return value, so an exception is the standard way for it to report failure. If a constructor throws, the object <strong>never finishes existing</strong>: its destructor does <em>not</em> run, but every member and base that was already fully constructed is destroyed, in reverse order. This makes RAII members important: each member cleans up after itself."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ctor_throws.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "struct Part {",
+            "    const char* name;",
+            "    explicit Part(const char* n) : name(n) { std::cout << \"Part \" << name << \" up\\n\"; }",
+            "    ~Part() { std::cout << \"Part \" << name << \" down\\n\"; }",
+            "};",
+            "",
+            "class Widget {",
+            "    Part a, b;",
+            "",
+            "public:",
+            "    explicit Widget(bool fail) : a(\"a\"), b(\"b\") {",
+            "        if (fail) throw std::runtime_error(\"ctor failed\");",
+            "    }",
+            "    ~Widget() { std::cout << \"~Widget\\n\"; }",
+            "};",
+            "",
+            "int main() {",
+            "    try {",
+            "        Widget w(true);",
+            "    } catch (const std::exception& e) {",
+            "        std::cout << \"caught: \" << e.what() << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Part a up",
+            "Part b up",
+            "Part b down",
+            "Part a down",
+            "caught: ctor failed"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The line <code>~Widget</code> never appears, because the widget was never completely built. A destructor, in contrast, must <strong>not</strong> let an exception escape: destructors are implicitly <code>noexcept</code>, and an exception that leaves one terminates the program. If cleanup can fail, catch the failure inside the destructor."
+        }
+      ]
+    },
+    {
+      "sectionId": "safety",
+      "title": "8. Exception Safety Guarantees",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Code is <strong>exception safe</strong> if it behaves correctly when something it calls throws. Four levels are commonly distinguished."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Guarantee",
+            "Promise",
+            "Example"
+          ],
+          "rows": [
+            [
+              "No guarantee",
+              "Anything may happen: leaks, corrupt state",
+              "Code that mixes raw new with throwing calls"
+            ],
+            [
+              "Basic",
+              "No leaks; the object stays valid but may have changed",
+              "A vector after a failed insert in the middle"
+            ],
+            [
+              "Strong",
+              "All or nothing: on failure the state is exactly as before",
+              "std::vector::push_back with a nothrow move"
+            ],
+            [
+              "Nothrow",
+              "The operation never throws",
+              "Swapping pointers, std::swap of integers"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The usual technique for the strong guarantee is <em>do the risky work first, commit last</em>: build the new state on the side, and only when nothing more can fail, change the real object with operations that cannot throw. The program contrasts a careless function with a careful one."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "strong_guarantee.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "struct Wallet {",
+            "    int balance = 100;",
+            "};",
+            "",
+            "void payBad(Wallet& w, int amount) {",
+            "    w.balance -= amount;                            // modifies first",
+            "    if (w.balance < 0) throw std::runtime_error(\"insufficient\");",
+            "}",
+            "",
+            "void payGood(Wallet& w, int amount) {",
+            "    int updated = w.balance - amount;               // compute on the side",
+            "    if (updated < 0) throw std::runtime_error(\"insufficient\");",
+            "    w.balance = updated;                            // commit last",
+            "}",
+            "",
+            "int main() {",
+            "    Wallet a, b;",
+            "    try { payBad(a, 150); } catch (const std::exception&) {}",
+            "    try { payGood(b, 150); } catch (const std::exception&) {}",
+            "    std::cout << \"bad: \" << a.balance << '\\n';",
+            "    std::cout << \"good: \" << b.balance << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "bad: -50",
+            "good: 100"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "After the failed call, <code>payBad</code> has left the wallet in an invalid state, while <code>payGood</code> leaves it untouched. The <em>copy-and-swap</em> idiom applies the same idea to assignment operators."
+        }
+      ]
+    },
+    {
+      "sectionId": "noexcept",
+      "title": "9. noexcept and std::terminate",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The specifier <code>noexcept</code> promises that a function will not throw. It is part of the interface: callers and library code can use it to choose faster strategies. For example, <code>std::vector</code> moves its elements during reallocation only if the move constructor is <code>noexcept</code>, and copies them otherwise. The operator <code>noexcept(expr)</code> reports at compile time whether an expression is declared not to throw."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "noexcept_demo.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "int safe() noexcept { return 1; }",
+            "int risky() { return 2; }",
+            "",
+            "int main() {",
+            "    std::cout << std::boolalpha",
+            "              << noexcept(safe()) << ' '",
+            "              << noexcept(risky()) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "true false"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "If an exception tries to leave a <code>noexcept</code> function, or is thrown with no matching handler anywhere, the program calls <code>std::terminate</code>, which by default aborts. The stack may not even be unwound, so destructors may not run. Wrapping the body of <code>main</code> in a <code>try</code> block with a final <code>catch (...)</code> lets you report the failure and exit cleanly. Mark functions <code>noexcept</code> only when you are certain: move operations, swap and destructors are the typical cases."
+        }
+      ]
+    },
+    {
+      "sectionId": "alternatives",
+      "title": "10. When Not to Use Exceptions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Exceptions are for <strong>exceptional</strong> situations, where a function cannot meet its promise. A failure that is <em>expected and frequent</em>, such as a user typing text where a number was wanted, is usually better returned as a normal value. A throw and catch costs far more than an ordinary return, and the control flow is harder to follow."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "optional_alternative.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <optional>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "std::optional<int> parseInt(const std::string& text) {",
+            "    try {",
+            "        return std::stoi(text);",
+            "    } catch (const std::invalid_argument&) {",
+            "        return std::nullopt;                        // not a number",
+            "    } catch (const std::out_of_range&) {",
+            "        return std::nullopt;                        // too big for int",
+            "    }",
+            "}",
+            "",
+            "int main() {",
+            "    for (const char* text : {\"42\", \"abc\", \"99999999999\"}) {",
+            "        auto value = parseInt(text);",
+            "        if (value) std::cout << *value << '\\n';",
+            "        else std::cout << \"none\\n\";",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "42",
+            "none",
+            "none"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Prefer"
+          ],
+          "rows": [
+            [
+              "A constructor cannot establish its invariant",
+              "Exception"
+            ],
+            [
+              "A rare, serious failure that most callers cannot handle locally",
+              "Exception"
+            ],
+            [
+              "Failure is common and expected (parsing, lookup)",
+              "std::optional, error code or result type"
+            ],
+            [
+              "Violation of a precondition: a bug in the caller",
+              "assert, or terminate; not a recoverable exception"
+            ],
+            [
+              "Real-time or very hot code where throw cost is unacceptable",
+              "Error codes or std::expected (C++23)"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::stoi(\"12abc\")</code> succeeds and returns 12, because it stops at the first unsuitable character. If the whole string must be a number, check the position that <code>stoi</code> can report through its second argument."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "11. Exception Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "catch (std::exception e) by value",
+              "Slicing: derived information and behaviour are lost",
+              "Catch by const reference"
+            ],
+            [
+              "General handler placed before specific ones",
+              "The specific handlers are unreachable",
+              "Order handlers from most to least specific"
+            ],
+            [
+              "throw e; inside a handler",
+              "Throws a copy, possibly sliced",
+              "Use plain throw; to rethrow the original"
+            ],
+            [
+              "Throwing from a destructor",
+              "std::terminate during unwinding",
+              "Catch and handle inside the destructor"
+            ],
+            [
+              "Raw new/delete in code that can throw",
+              "Memory leak when an exception skips delete",
+              "Use smart pointers and containers"
+            ],
+            [
+              "Catching and ignoring an exception: catch (...) {}",
+              "Errors are silently swallowed",
+              "Handle it, log it, or let it propagate"
+            ],
+            [
+              "Using exceptions for normal control flow",
+              "Slow and hard to read",
+              "Return a value or std::optional"
+            ],
+            [
+              "Throwing an int or a string literal",
+              "No what(), cannot be matched meaningfully",
+              "Throw a class derived from std::exception"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "12. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The loop tries two inputs. Predict the three lines before running. The result is computed <em>before</em> printing: had the call been written inside the <code>&lt;&lt;</code> chain, the text <code>sqrt(-4) = </code> would already have been sent to the output when the exception was thrown. Notice also that the second iteration does not stop the loop: the handler runs and the loop proceeds normally. Then add a third input, <code>25.0</code>, and move the <code>try</code> block <em>outside</em> the loop to see how one failure now ends the whole loop."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "safe_sqrt.cpp",
+          "lines": [
+            "#include <cmath>",
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "",
+            "double safeSqrt(double x) {",
+            "    if (x < 0) throw std::domain_error(\"negative input\");",
+            "    return std::sqrt(x);",
+            "}",
+            "",
+            "int main() {",
+            "    for (double x : {16.0, -4.0}) {",
+            "        try {",
+            "            double r = safeSqrt(x);                  // may throw before anything is printed",
+            "            std::cout << \"sqrt(\" << x << \") = \" << r << '\\n';",
+            "        } catch (const std::exception& e) {",
+            "            std::cout << \"error: \" << e.what() << '\\n';",
+            "        }",
+            "    }",
+            "    std::cout << \"done\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "sqrt(16) = 4",
+            "error: negative input",
+            "done"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cmath>\n#include <iostream>\n#include <stdexcept>\n\ndouble safeSqrt(double x) {\n    if (x < 0) throw std::domain_error(\"negative input\");\n    return std::sqrt(x);\n}\n\nint main() {\n    for (double x : {16.0, -4.0}) {\n        try {\n            double r = safeSqrt(x);                  // may throw before anything is printed\n            std::cout << \"sqrt(\" << x << \") = \" << r << '\\n';\n        } catch (const std::exception& e) {\n            std::cout << \"error: \" << e.what() << '\\n';\n        }\n    }\n    std::cout << \"done\\n\";\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "13. Habits for Robust Error Handling",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🧊",
+              "title": "Catch by const Reference",
+              "text": "It avoids copying and slicing, and works with the whole hierarchy."
+            },
+            {
+              "icon": "🧱",
+              "title": "Rely on RAII",
+              "text": "Let destructors release resources so that exceptions cannot cause leaks."
+            },
+            {
+              "icon": "🎯",
+              "title": "Throw Standard-Derived Types",
+              "text": "Derive from std::runtime_error or std::logic_error so generic handlers work."
+            },
+            {
+              "icon": "🧭",
+              "title": "Handle Where You Can Act",
+              "text": "Catch at the level that knows what to do, not at every layer."
+            },
+            {
+              "icon": "🧮",
+              "title": "Commit Last",
+              "text": "Do the work that can fail first and change the real state with operations that cannot throw."
+            },
+            {
+              "icon": "🚫",
+              "title": "Keep Destructors Quiet",
+              "text": "Never let an exception leave a destructor, and mark moves and swaps noexcept."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What are try, catch and throw?",
+              "a": "throw raises an exception, try marks a block whose exceptions are watched, and catch defines a handler for a specific exception type.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is stack unwinding?",
+              "a": "The process of leaving functions during exception propagation, destroying their local objects in reverse order of construction until a matching handler is found.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why catch exceptions by const reference?",
+              "a": "To avoid copying and to prevent slicing, so that a derived exception keeps its type and behaviour when caught as a base reference.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is the difference between throw; and throw e;?",
+              "a": "throw; rethrows the original exception object. throw e; throws a copy of e with its static type, which can slice a derived exception.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What happens if a constructor throws?",
+              "a": "The object is not created and its destructor does not run, but fully constructed members and bases are destroyed. Memory from new is released automatically.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Why must destructors not throw?",
+              "a": "Destructors are implicitly noexcept, and an exception during unwinding would leave two active exceptions, so std::terminate is called.",
+              "tag": "Common Trap"
+            },
+            {
+              "q": "Q7. What are the exception safety guarantees?",
+              "a": "No guarantee, basic (no leaks, valid state), strong (all or nothing) and nothrow (never fails).",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. When should you not use an exception?",
+              "a": "For expected, frequent outcomes, for bugs that should be caught by assertions, and in code where throw cost is unacceptable. Use optional, error codes or result types there.",
+              "tag": "Frequently Asked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is printed if try { throw 5; } catch (int x) { std::cout << x; } catch (...) { std::cout << 'X'; }",
+              "a": "It prints 5. The thrown value is an int, so the first handler matches and the general handler is skipped.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. A function throws std::out_of_range and the caller has catch (const std::logic_error&) only. Is it caught?",
+              "a": "Yes. std::out_of_range derives from std::logic_error, so the handler for the base class catches it.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What happens to a local std::vector when an exception passes through its function?",
+              "a": "Its destructor runs during stack unwinding and frees the memory, so nothing leaks.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. What does the program do if an exception is never caught?",
+              "a": "It calls std::terminate, which by default aborts the program, and local objects may not be destroyed.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why is a move constructor usually declared noexcept?",
+              "a": "So that containers like std::vector use it during reallocation. If it might throw, they fall back to copying to preserve the strong guarantee.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Exceptions let an error travel from where it is detected to where it can be handled, while stack unwinding and RAII clean up on the way. Throw types derived from <code>std::exception</code>, catch by <code>const</code> reference with the most specific handler first, rethrow with <code>throw;</code>, keep destructors silent, and design operations so that a failure leaves the program in a valid state. Use return values for expected failures."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Flow",
+              "✅ throw skips to the nearest matching catch"
+            ],
+            [
+              "Cleanup",
+              "✅ Stack unwinding runs destructors: use RAII"
+            ],
+            [
+              "Catching",
+              "✅ By const reference, specific handlers first"
+            ],
+            [
+              "Rethrow",
+              "✅ throw; keeps the original object"
+            ],
+            [
+              "Custom types",
+              "✅ Derive from std::runtime_error, carry data as members"
+            ],
+            [
+              "Safety",
+              "✅ Compute first, commit last"
+            ],
+            [
+              "noexcept",
+              "✅ A promise; a throw out of it terminates the program"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a function <code>readPositiveInt(const std::string&amp;)</code> that throws <code>std::invalid_argument</code> for non-numbers and a custom <code>NegativeValue</code> exception for negative numbers, then call it from a loop that reports each failure and continues."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Are exceptions slow?",
+        "a": "Throwing and catching is much slower than a normal return, but code that does not throw pays almost nothing on modern compilers. Use exceptions for rare failures, not for ordinary control flow."
+      },
+      {
+        "q": "Can I throw any type?",
+        "a": "Yes, but throw a class derived from std::exception. It gives handlers a what() message and a common base to catch."
+      },
+      {
+        "q": "What does catch (...) do?",
+        "a": "It catches an exception of any type. Use it as the last handler, for example in main, to report an unexpected error and exit cleanly."
+      },
+      {
+        "q": "Does C++ have a finally block?",
+        "a": "No. RAII does the same job: objects with destructors release their resources whenever the scope is left, normally or through an exception."
+      },
+      {
+        "q": "What happens to memory allocated with new when an exception is thrown?",
+        "a": "It leaks unless something releases it. Hold allocations in smart pointers or containers, whose destructors free the memory during unwinding."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Algorithms",
+      "path": "/cpp/cpp-algorithms/"
+    },
+    "next": {
+      "label": "Next: C++ Try Catch →",
+      "path": "/cpp/cpp-try-catch/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Raise",
+        "dd": "throw std::runtime_error(\"msg\");"
+      },
+      {
+        "dt": "Handle",
+        "dd": "try { ... } catch (const std::exception& e) { ... }"
+      },
+      {
+        "dt": "Message",
+        "dd": "e.what()"
+      },
+      {
+        "dt": "Rethrow",
+        "dd": "throw;"
+      },
+      {
+        "dt": "Catch anything",
+        "dd": "catch (...)"
+      },
+      {
+        "dt": "Promise no throw",
+        "dd": "void f() noexcept;"
+      }
+    ],
+    "tags": [
+      "C++ Exceptions",
+      "try catch throw",
+      "Stack Unwinding",
+      "RAII",
+      "std::exception",
+      "runtime_error",
+      "logic_error",
+      "Custom Exception",
+      "Rethrow",
+      "noexcept",
+      "Exception Safety",
+      "std::terminate",
+      "std::optional"
+    ]
+  }
+}

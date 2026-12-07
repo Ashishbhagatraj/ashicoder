@@ -1,0 +1,742 @@
+{
+  "meta": {
+    "title": "C++ List: std::list, Iterator Stability, splice, sort and an LRU Cache | Ashi Coder",
+    "description": "A thorough guide to std::list: how doubly linked nodes are laid out in memory, what each operation costs, why iterators stay valid, O(1) splice, the member functions sort, merge, unique and remove, forward_list, when list beats vector and when it does not, and a complete LRU cache built from list and unordered_map.",
+    "keywords": "c++ list, std::list tutorial, doubly linked list c++, list splice, list sort merge unique, list vs vector, forward_list, c++ list iterator invalidation, list push_front, c++ lru cache, std::list complexity, list remove remove_if, c++ list interview questions, std::list memory overhead",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-list/",
+    "ogTitle": "C++ List: Linked Nodes, splice, Iterator Stability and an LRU Cache | Ashi Coder",
+    "ogDescription": "Learn what std::list really costs and what it uniquely offers: stable iterators, O(1) splice, member sort and merge, plus a working LRU cache.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-list/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "18 minutes",
+    "twitterLevel": "Intermediate",
+    "schemaDatePublished": "2026-12-06",
+    "schemaDateModified": "2026-12-06",
+    "schemaProficiencyLevel": "Intermediate",
+    "schemaWordCount": 3900
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ List" }
+  ],
+
+  "articleHeader": {
+    "badge": "🔗 C++ List",
+    "title": "C++ List — A Doubly Linked List and the Few Jobs It Does Best",
+    "subtitle": "std::list stores each element in its own node, linked to its neighbours in both directions. That makes it slower than vector for most work, yet it offers two things vector cannot: iterators and references that survive insertions and removals, and splice, which moves elements between lists without copying them. This chapter shows the cost, the strengths, and a real use: an LRU cache."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-06", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "18 min" },
+    { "icon": "🎯", "label": "Level", "value": "Intermediate" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-list",
+      "title": "1. When a Linked List Is the Right Answer, and When It Is Not",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::list&lt;T&gt;</code> is a <strong>doubly linked list</strong>. Every element lives in its own heap-allocated node, and each node holds the element plus a pointer to the previous node and a pointer to the next one. There is no contiguous block and no indexing. In return, inserting or removing a node anywhere only rewires a few pointers, and <em>no other element ever moves in memory</em>."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "I have used it for both the right and the wrong reasons. On a delivery-scheduling system for a logistics client in Hyderabad, route objects stored raw <code>Task*</code> pointers into a <code>std::vector&lt;Task&gt;</code>. Every time a task was added, the vector occasionally reallocated, the pointers dangled, and the nightly run produced heap-use-after-free reports that came and went with the data. Changing the container to <code>std::list&lt;Task&gt;</code>, whose elements never move, removed the entire class of bug in an afternoon. That was the right reason. The wrong reason came later, on an import job that held 200,000 small records in a list because 'we insert a lot'. Replacing it with a vector cut the run from 9.4 seconds to 1.7 seconds, because walking a list means chasing pointers across the heap, and that is slow on every modern processor."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Those two stories frame the chapter. A list is not a faster vector for insertion; it is a container with a specific <em>guarantee</em> (stability) and a specific <em>operation</em> (splice). If you need neither, use a vector."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "memory-layout",
+      "title": "2. What a List Looks Like in Memory",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Conceptually each node is a small structure: <code>prev</code>, <code>next</code>, and the value. On a 64-bit system the two pointers take 16 bytes, so a node holding one <code>int</code> occupies 24 bytes after padding, and the memory allocator typically rounds each small allocation up further (about 32 bytes with glibc). A vector stores the same <code>int</code> in 4 bytes. The program below measures the other cost, the <em>number of allocations</em>, by replacing the global <code>operator new</code> with a counting version."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "list_allocations.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <cstdlib>",
+            "#include <iostream>",
+            "#include <list>",
+            "#include <new>",
+            "#include <vector>",
+            "",
+            "static int g_allocs = 0;",
+            "",
+            "void* operator new(std::size_t n) {",
+            "    ++g_allocs;",
+            "    if (void* p = std::malloc(n)) return p;",
+            "    throw std::bad_alloc{};",
+            "}",
+            "void operator delete(void* p) noexcept { std::free(p); }",
+            "void operator delete(void* p, std::size_t) noexcept { std::free(p); }",
+            "",
+            "int main() {",
+            "    g_allocs = 0;",
+            "    {",
+            "        std::list<int> l;",
+            "        for (int i = 0; i < 1000; ++i) l.push_back(i);",
+            "    }",
+            "    int listAllocs = g_allocs;",
+            "",
+            "    g_allocs = 0;",
+            "    {",
+            "        std::vector<int> v;",
+            "        v.reserve(1000);",
+            "        for (int i = 0; i < 1000; ++i) v.push_back(i);",
+            "    }",
+            "    int vecAllocs = g_allocs;",
+            "",
+            "    std::cout << listAllocs << ' ' << vecAllocs << '\\n';",
+            "    std::cout << sizeof(std::list<int>) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1000 1",
+            "24"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One thousand elements cost the list 1,000 separate allocations and the reserved vector exactly one. The second line shows that the list object itself is tiny (24 bytes with libstdc++: the two pointers of an anchor node plus a size counter); all the weight is in the nodes. Run this at <code>-O0</code> or <code>-O1</code>: an optimizer is allowed to remove allocations whose result is never used, so a high optimization level may print different numbers. The consequence of this layout is the single most important fact about the container: iterating a list means following a chain of pointers to scattered addresses, which defeats the processor's cache, while a vector walks through consecutive memory."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Property", "std::vector<int>", "std::list<int>"],
+          "rows": [
+            ["Bytes per element (64-bit)", "4", "24 for the node, typically about 32 after allocator rounding"],
+            ["Allocations for n elements", "1 (with reserve), otherwise a few", "n, one per node"],
+            ["Elements adjacent in memory", "Yes", "No"],
+            ["Access element number k", "O(1), v[k]", "O(k), no operator[]"],
+            ["Element addresses stay fixed", "No, not after growth", "Yes, until that element is erased"]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "basic-operations",
+      "title": "3. Basic Operations: push, insert, erase and the Missing Index",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A list supports <code>push_front</code> and <code>push_back</code>, and <code>pop_front</code> and <code>pop_back</code>, all in O(1). To insert or erase in the middle you need an <strong>iterator</strong> to the position, and with it the operation costs O(1) too. What a list lacks is <code>operator[]</code>: reaching the k-th element means walking k nodes, so the library refuses to disguise that cost as an innocent subscript."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "list_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <list>",
+            "",
+            "int main() {",
+            "    auto show = [](const std::list<int>& l) {",
+            "        for (int x : l) std::cout << x << ' ';",
+            "        std::cout << '\\n';",
+            "    };",
+            "",
+            "    std::list<int> l{10, 20, 30};",
+            "    l.push_front(5);",
+            "    l.push_back(40);",
+            "",
+            "    auto it = std::next(l.begin(), 2);   // walks two nodes: O(n). Points at 20.",
+            "    l.insert(it, 15);                    // inserts before 20, in O(1)",
+            "    show(l);",
+            "",
+            "    it = l.erase(it);                    // erase 20; the result is the next element",
+            "    show(l);",
+            "    std::cout << *it << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "5 10 15 20 30 40",
+            "5 10 15 30 40",
+            "30"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Two details are worth noticing. After <code>l.insert(it, 15)</code> the iterator <code>it</code> still points at 20: inserting elsewhere did not disturb it. And <code>erase</code> returns an iterator to the element after the one removed, which is the correct way to continue a loop. Asking for a position directly fails at compile time, with messages that spell out the reason: <code>l[2]</code> gives <code>no match for 'operator[]' (operand types are 'std::list&lt;int&gt;' and 'int')</code>, and <code>l.begin() + 2</code> gives <code>no match for 'operator+' (operand types are 'std::_List_iterator&lt;int&gt;' and 'int')</code>. The sanctioned spellings are <code>std::next(it, n)</code> and <code>std::advance(it, n)</code>, which compile for every iterator type and make the O(n) walk explicit in the name of the call."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "size() is O(1)", "text": " — since C++11. With GCC's old pre-C++11 library ABI (_GLIBCXX_USE_CXX11_ABI=0) it was O(n), which surprises code that calls size() in a loop condition; empty() is always O(1) and states intent better." },
+            { "strong": "Bidirectional iterators only", "text": " — you can do ++it and --it, but not it + n or it1 < it2. Dereferencing end(), or stepping before begin(), is undefined behaviour." },
+            { "strong": "emplace_front, emplace_back, emplace", "text": " — construct the element in the new node from constructor arguments, with no temporary." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "stability-and-removal",
+      "title": "4. Iterator Stability and Removing Elements",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the list's central guarantee: <strong>inserting into a list invalidates nothing, and erasing invalidates only the iterators, pointers and references that refer to the erased element.</strong> Every other element stays in the same node at the same address. That is exactly what fixed the Hyderabad scheduler, and it is what makes a list the container for structures that keep long-lived handles to their elements."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "list_remove.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <list>",
+            "",
+            "int main() {",
+            "    auto show = [](const std::list<int>& l) {",
+            "        for (int x : l) std::cout << x << ' ';",
+            "        std::cout << '\\n';",
+            "    };",
+            "",
+            "    std::list<int> l{1, 2, 3, 4, 5, 6, 2};",
+            "",
+            "    l.remove(2);                                   // erases every element equal to 2",
+            "    show(l);",
+            "",
+            "    l.remove_if([](int x) { return x % 2 == 0; }); // erases every even element",
+            "    show(l);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 3 4 5 6",
+            "1 3 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Unlike the algorithm <code>std::remove</code>, the <em>member</em> functions <code>remove</code> and <code>remove_if</code> really erase the nodes, so no erase-remove idiom is needed. (From C++20 they return the number of elements removed, and the free functions <code>std::erase(l, value)</code> and <code>std::erase_if(l, pred)</code> work for every container.) When you erase while iterating manually, follow the standard pattern: <code>it = l.erase(it);</code> if you removed, otherwise <code>++it</code>. The common bug is <code>l.erase(it); ++it;</code>, which increments an iterator that no longer exists."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Library debug mode makes this bug visible. Compile with <code>-D_GLIBCXX_DEBUG</code> and the erased iterator is marked singular; using it stops the program with messages such as <code>Error: attempt to increment a singular iterator.</code> or <code>Error: attempt to dereference a past-the-end iterator.</code> Without debug mode, AddressSanitizer reports the same mistake as <code>heap-use-after-free</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "splice",
+      "title": "5. splice: Moving Nodes Without Copying Anything",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>splice</code> is the operation that no other standard sequence container has. It <strong>relinks existing nodes</strong> from one list into another (or to another position in the same list): the elements are not copied, not moved, not destroyed and not reallocated. Only a few pointers change. The cost is O(1) for moving a single element or a whole list; moving a range <em>between two different lists</em> is linear in the length of the range, because the size counters must be updated."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "list_splice.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <list>",
+            "#include <string>",
+            "",
+            "void show(const char* label, const std::list<std::string>& l) {",
+            "    std::cout << label << ':';",
+            "    for (const auto& s : l) std::cout << ' ' << s;",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::list<std::string> todo{\"mail\", \"report\", \"deploy\"};",
+            "    std::list<std::string> urgent{\"fix-bug\"};",
+            "",
+            "    auto it = std::prev(todo.end());                 // refers to \"deploy\"",
+            "    const std::string* before = &*it;",
+            "",
+            "    urgent.splice(urgent.begin(), todo, it);         // relink one node: no copy, no allocation",
+            "    show(\"urgent\", urgent);",
+            "    show(\"todo\", todo);",
+            "    std::cout << (before == &*it) << ' ' << *it << '\\n';   // same object; iterator still valid",
+            "",
+            "    urgent.splice(urgent.end(), todo);               // move everything that is left",
+            "    show(\"urgent\", urgent);",
+            "    std::cout << todo.size() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "urgent: deploy fix-bug",
+            "todo: mail report",
+            "1 deploy",
+            "urgent: deploy fix-bug mail report",
+            "0"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The line printing <code>1 deploy</code> is the proof. The address of the string is unchanged after it changed lists, and the iterator <code>it</code>, taken while the element belonged to <code>todo</code>, now refers to it inside <code>urgent</code>. With a vector, the same transfer would copy or move the string into new storage and invalidate every handle to it. Splicing <em>within one list</em> reorders it in O(1), and that is the building block of the LRU cache in section 8."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "sort-merge-unique",
+      "title": "6. Member sort, merge, unique and reverse",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because a list has no random access, <code>std::sort</code> cannot work on it (the failure message was shown in the STL chapter), so the list provides its own algorithms as member functions. They work by <em>relinking nodes</em> rather than moving values. <code>sort()</code> is a stable merge sort in O(n log n) time. <code>merge(other)</code> combines two <strong>already sorted</strong> lists in linear time, stably, and leaves <code>other</code> empty. <code>unique()</code> removes <em>consecutive</em> equal elements, so it removes all duplicates only after sorting. <code>reverse()</code> flips the links in O(n)."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "list_algorithms.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <list>",
+            "",
+            "int main() {",
+            "    auto show = [](const std::list<int>& l) {",
+            "        for (int x : l) std::cout << x << ' ';",
+            "        std::cout << '\\n';",
+            "    };",
+            "",
+            "    std::list<int> a{9, 2, 7, 2};",
+            "    std::list<int> b{4, 8, 1};",
+            "",
+            "    a.sort();",
+            "    b.sort();",
+            "    a.merge(b);               // both inputs must be sorted; b is emptied",
+            "    a.unique();               // drops consecutive duplicates",
+            "    show(a);",
+            "    std::cout << b.size() << '\\n';",
+            "",
+            "    a.reverse();",
+            "    show(a);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 2 4 7 8 9",
+            "0",
+            "9 8 7 4 2 1"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Iterators survive sorting", "text": " — since the nodes are relinked, not rewritten, an iterator to the element 7 still refers to 7 after l.sort(). After std::sort on a vector, the same iterator would refer to whatever value ended up in that slot." },
+            { "strong": "A comparator is optional", "text": " — l.sort(std::greater<int>()) sorts in descending order. As with every ordering in the library, it must be a strict weak ordering: use < or >, never <= or >=." },
+            { "strong": "merge needs sorted input", "text": " — merging unsorted lists compiles and runs, and silently produces a list that is not sorted. With -D_GLIBCXX_DEBUG the library checks the precondition and reports it." },
+            { "strong": "Stable", "text": " — sort and merge keep equal elements in their original relative order, which matters when sorting records by one key after another." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "forward-list-and-choice",
+      "title": "7. forward_list, and Choosing Between List and Vector",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::forward_list</code> (C++11) is the <strong>singly linked</strong> sibling: each node has only a <code>next</code> pointer, saving 8 bytes per element, and iteration goes in one direction only. It deliberately omits <code>size()</code>, <code>push_back</code> and <code>insert</code>, because each would need extra bookkeeping or an O(n) walk. Instead you work <em>after</em> a position: <code>insert_after</code>, <code>erase_after</code>, with <code>before_begin()</code> giving a position in front of the first element. Use it only when per-node memory is the dominant concern; most programs never need it."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["You need", "Best choice", "Why"],
+          "rows": [
+            ["Fast iteration and indexing, general-purpose storage", "std::vector", "Contiguous memory, fewest allocations, best cache behaviour"],
+            ["Pointers or iterators to elements that must stay valid across inserts and erases", "std::list", "Nodes never move; only the erased element is invalidated"],
+            ["Moving elements between containers, or reordering them, without copying", "std::list (splice)", "O(1) relinking of nodes, and addresses stay fixed"],
+            ["Very large elements that are expensive or impossible to move", "std::list", "No element is ever relocated"],
+            ["Cheap insertion at both ends plus indexing", "std::deque", "Chunked storage; O(1) at both ends and O(1) access"],
+            ["The smallest possible overhead for a sequence that is built front-first", "std::forward_list", "One pointer per node"],
+            ["Frequent insertion in the middle of a sequence of ordinary-size items", "std::vector, measured first", "Shifting a contiguous tail often beats a chain of cache misses, even though the textbook cost is O(n)"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "My own rule after a few painful profiles: <strong>I reach for <code>std::list</code> only for the second and third rows of that table</strong>, and I write down in a comment which of the two it is. If I cannot name the requirement, it is a vector. Stroustrup's well-known experiments, repeated by many people since, show a vector beating a list at random insertion and removal for sequences far longer than intuition suggests, because finding the position in a list is itself a slow pointer walk."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "lru-cache",
+      "title": "8. Try It Yourself: An LRU Cache From list and unordered_map",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>least-recently-used (LRU) cache</strong> holds a fixed number of entries. When it is full and a new entry arrives, it evicts the entry that was used longest ago. Making both <code>get</code> and <code>put</code> run in O(1) is a classic interview problem, and it is the textbook use of a list: keep entries in a list ordered from most to least recently used, and keep an <code>unordered_map</code> from key to <em>list iterator</em>. A hit uses the map to find the node in O(1), then <code>splice</code>s it to the front in O(1). Eviction pops the back. The design works only because list iterators stay valid, which is exactly the guarantee from section 4."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "lru_cache.cpp",
+          "lines": [
+            "#include <cstddef>",
+            "#include <iostream>",
+            "#include <list>",
+            "#include <string>",
+            "#include <unordered_map>",
+            "#include <utility>",
+            "",
+            "class LruCache {",
+            "    using Entry = std::pair<int, std::string>;",
+            "    std::size_t capacity_;",
+            "    std::list<Entry> items_;                                        // front = most recently used",
+            "    std::unordered_map<int, std::list<Entry>::iterator> index_;     // key -> node",
+            "",
+            "public:",
+            "    explicit LruCache(std::size_t capacity) : capacity_(capacity) {}",
+            "",
+            "    const std::string* get(int key) {",
+            "        auto found = index_.find(key);",
+            "        if (found == index_.end()) return nullptr;                  // miss",
+            "        items_.splice(items_.begin(), items_, found->second);       // move node to the front, O(1)",
+            "        return &found->second->second;",
+            "    }",
+            "",
+            "    void put(int key, std::string value) {",
+            "        auto found = index_.find(key);",
+            "        if (found != index_.end()) {                                // update an existing entry",
+            "            found->second->second = std::move(value);",
+            "            items_.splice(items_.begin(), items_, found->second);",
+            "            return;",
+            "        }",
+            "        if (items_.size() == capacity_) {                           // full: evict the oldest",
+            "            index_.erase(items_.back().first);",
+            "            items_.pop_back();",
+            "        }",
+            "        items_.emplace_front(key, std::move(value));",
+            "        index_[key] = items_.begin();",
+            "    }",
+            "",
+            "    void dump() const {",
+            "        for (const auto& e : items_) std::cout << e.first << ' ';",
+            "        std::cout << '\\n';",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    LruCache cache(2);",
+            "    cache.put(1, \"a\");",
+            "    cache.put(2, \"b\");",
+            "",
+            "    std::cout << *cache.get(1) << '\\n';                    // hit: key 1 becomes most recent",
+            "    cache.put(3, \"c\");                                    // full: evicts key 2, the oldest",
+            "    std::cout << (cache.get(2) == nullptr ? \"miss\" : \"hit\") << '\\n';",
+            "    std::cout << *cache.get(3) << '\\n';",
+            "",
+            "    cache.dump();                                          // most recent first",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "a",
+            "miss",
+            "c",
+            "3 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Trace it by hand. After two <code>put</code> calls the order is 2, 1. <code>get(1)</code> splices 1 to the front, so the order becomes 1, 2. <code>put(3, \"c\")</code> finds the cache full, evicts the back (key 2) from both the list and the map, and inserts 3 at the front, giving 3, 1. So <code>get(2)</code> misses, and <code>dump</code> prints <code>3 1</code>. If you replaced the list with a vector, every move-to-front would shift up to <code>capacity</code> elements, turning an O(1) operation into O(n), and every stored iterator in the map would be invalidated by the shifting. If you replaced the map with a linear search, lookup would be O(n). Both containers are necessary. Note that <code>get</code> returns a pointer into a node, which is safe only until that entry is evicted; a production class would return a copy or an <code>std::optional</code>."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cstddef>\n#include <iostream>\n#include <list>\n#include <string>\n#include <unordered_map>\n#include <utility>\n\nclass LruCache {\n    using Entry = std::pair<int, std::string>;\n    std::size_t capacity_;\n    std::list<Entry> items_;\n    std::unordered_map<int, std::list<Entry>::iterator> index_;\n\npublic:\n    explicit LruCache(std::size_t capacity) : capacity_(capacity) {}\n\n    const std::string* get(int key) {\n        auto found = index_.find(key);\n        if (found == index_.end()) return nullptr;\n        items_.splice(items_.begin(), items_, found->second);\n        return &found->second->second;\n    }\n\n    void put(int key, std::string value) {\n        auto found = index_.find(key);\n        if (found != index_.end()) {\n            found->second->second = std::move(value);\n            items_.splice(items_.begin(), items_, found->second);\n            return;\n        }\n        if (items_.size() == capacity_) {\n            index_.erase(items_.back().first);\n            items_.pop_back();\n        }\n        items_.emplace_front(key, std::move(value));\n        index_[key] = items_.begin();\n    }\n\n    void dump() const {\n        for (const auto& e : items_) std::cout << e.first << ' ';\n        std::cout << '\\n';\n    }\n};\n\nint main() {\n    LruCache cache(2);\n    cache.put(1, \"a\");\n    cache.put(2, \"b\");\n\n    std::cout << *cache.get(1) << '\\n';\n    cache.put(3, \"c\");\n    std::cout << (cache.get(2) == nullptr ? \"miss\" : \"hit\") << '\\n';\n    std::cout << *cache.get(3) << '\\n';\n\n    cache.dump();\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "messages-and-versions",
+      "title": "9. Messages and Standard Versions",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message (GCC / libstdc++ wording)", "Cause", "Fix"],
+          "rows": [
+            ["error: no match for 'operator[]' (operand types are 'std::list<int>' and 'int')", "Indexing a list", "Walk with std::next(l.begin(), k), or use a vector if you index often."],
+            ["error: no match for 'operator+' (operand types are 'std::_List_iterator<int>' and 'int')", "it + n on a bidirectional iterator", "Use std::next(it, n) or std::advance(it, n)."],
+            ["error: no match for 'operator-' (operand types are 'std::_List_iterator<int>' and 'std::_List_iterator<int>')", "std::sort on a list", "Call the member l.sort()."],
+            ["Error: attempt to increment a singular iterator. (with -D_GLIBCXX_DEBUG)", "Using an iterator after erasing its element", "Write it = l.erase(it)."],
+            ["Error: attempt to dereference a past-the-end iterator. (with -D_GLIBCXX_DEBUG)", "Dereferencing end(), for example after find returned end()", "Compare the result with end() before using it."],
+            ["ERROR: AddressSanitizer: heap-use-after-free", "A pointer, reference or iterator kept after its element was erased", "Drop the handle when you erase, or keep the element alive."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Which Standard Gives You What"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["list with push, insert, erase, splice, sort, merge, unique, remove", "C++98", "The core of the container."],
+            ["size() guaranteed O(1), emplace_front, emplace_back, emplace, move semantics", "C++11", "GCC's old ABI (_GLIBCXX_USE_CXX11_ABI=0) kept size() at O(n)."],
+            ["std::forward_list", "C++11", "Singly linked; no size(), no push_back."],
+            ["std::pmr::list", "C++17", "A list that draws its nodes from a memory resource, reducing allocation cost."],
+            ["remove, remove_if and unique return the count of removed elements", "C++20", "Before C++20 they return void."],
+            ["std::erase(l, value) and std::erase_if(l, pred)", "C++20", "One call, same spelling for every container."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "list-habits",
+      "title": "10. Seven Habits for Using list Well",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "❓", "title": "Name the Requirement", "text": "Use list only for stable iterators and references, or for splice and cheap reordering. Write the reason in a comment, so the next person can check it." },
+            { "icon": "📏", "title": "Measure Before You Believe O(1)", "text": "A list's constant factor includes a cache miss per element. Profile a vector with realistic data first; it usually wins." },
+            { "icon": "🚶", "title": "Use std::next, Not Arithmetic", "text": "it + n does not compile, and that is deliberate. std::next(it, n) states that the walk is linear." },
+            { "icon": "🗑️", "title": "Erase With it = l.erase(it)", "text": "The returned iterator is the only safe way to continue. Never use an iterator after you passed it to erase." },
+            { "icon": "🔀", "title": "Prefer Member Algorithms", "text": "Use l.sort(), l.remove(), l.remove_if(), l.unique() and l.merge(). They are linear or n log n and keep iterators valid." },
+            { "icon": "🧳", "title": "Splice Instead of Copying", "text": "To move an element between lists or to the front of the same list, splice relinks it in O(1), with no copy and no new allocation." },
+            { "icon": "🔍", "title": "Debug With _GLIBCXX_DEBUG", "text": "Invalid iterator use and merging unsorted lists are reported with a clear message instead of silent corruption. Compile all files with the flag or none." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "11. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Linked lists are everywhere in Indian technical hiring: written tests at service companies, where fresher offers commonly sit around 3.5 to 4.5 LPA, ask for reversal and cycle detection on hand-written nodes, while product-company rounds, at much higher packages, ask how the STL's version differs and when you would choose it. The LRU cache in section 8 is a very frequent product-company question, and the follow-up is always the same: why a list and a hash map together. The questions below cover both levels."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. How does std::list differ from std::vector internally, and what are the consequences?",
+              "a": "A list stores each element in its own heap node linked to the previous and next node, while a vector stores elements contiguously in one block. Consequences: the list has no random access (indexing is O(n)), uses more memory per element (two pointers plus allocator overhead) and iterates slowly because of cache misses; in exchange it inserts and erases in O(1) at any known position, never relocates elements, and keeps iterators and references valid.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. Which iterators and references are invalidated by operations on a list?",
+              "a": "Insertion invalidates nothing. Erasing an element invalidates only the iterators, pointers and references to that element. splice moves nodes between lists but keeps iterators and references to the moved elements valid, now referring into the destination list. This stability is the main reason to choose a list.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. Why does std::list have its own sort() member, and what are its properties?",
+              "a": "std::sort requires random-access iterators, and a list only offers bidirectional ones. The member sort() is a stable merge sort that relinks nodes in O(n log n) time. It does not move or copy the elements, so iterators and references remain valid and refer to the same elements after sorting.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. What is splice and what does it cost?",
+              "a": "splice transfers nodes from one list into another, or to a different position in the same list, by relinking pointers, without copying, moving or reallocating any element. Moving a single element, or an entire list, costs O(1). Moving a range between two different lists costs time linear in the range length, because the size counters must be updated.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q5. What is the difference between list and forward_list?",
+              "a": "list is doubly linked (prev and next pointers) and can be traversed in both directions, with push_back, push_front, insert and a constant-time size(). forward_list is singly linked, saving a pointer per node, traversable in one direction only, and omits size(), push_back and insert; you operate after a position with insert_after and erase_after, using before_begin() to reach the front.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. Textbooks say list insertion is O(1) and vector insertion is O(n). Why do vectors often win in practice?",
+              "a": "The list's O(1) applies only once you hold an iterator to the position, and finding that position is O(n) pointer chasing through scattered nodes, each access likely a cache miss. A vector's O(n) shifting is a fast linear copy of contiguous memory that the processor prefetches well. For ordinary-sized elements, vectors outperform lists even for random insertion and removal until sizes become very large. Choose a list for stability or splice, not for raw insertion speed.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. How do you implement an LRU cache with O(1) get and put?",
+              "a": "Combine a doubly linked list ordered from most to least recently used with a hash map from key to list iterator. get finds the node via the map, splices it to the front and returns the value. put updates and splices an existing key, or, if the cache is full, erases the list's back entry (and its map entry) before inserting the new entry at the front. The list's stable iterators and O(1) splice make every step constant time.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. What is the complexity of std::list::size(), and why was that ever a question?",
+              "a": "Since C++11 size() must be O(1), so the list stores a counter. Before C++11 it was allowed to be O(n), because that let splice of a range between two lists be O(1) without counting; GCC's old ABI (_GLIBCXX_USE_CXX11_ABI=0) kept the O(n) size(). That is why empty() is preferred over size() == 0, and why splicing a range between different lists is linear in modern libraries.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "12. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What does the list contain after: std::list<int> l{1, 2, 3}; l.push_front(0); l.pop_back(); l.insert(std::next(l.begin()), 9);",
+              "a": "It contains 0 9 1 2. push_front gives 0 1 2 3, pop_back removes the 3 leaving 0 1 2, and std::next(l.begin()) points at the second element (1), so 9 is inserted before it.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. Why does l[2] not compile for a std::list, and what are two ways to read the third element?",
+              "a": "A list has no operator[] because reaching the k-th node requires walking k links, and the library does not hide a linear cost behind a subscript. Use *std::next(l.begin(), 2), which is explicit about the O(n) walk, or keep the data in a std::vector if you index frequently.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. For std::list<int> a{1, 2, 3}, b{10, 20}; what are the sizes after a.splice(a.end(), b); and what happens to iterators that referred to elements of b?",
+              "a": "a has size 5 (1 2 3 10 20) and b has size 0. The nodes were relinked, not copied, so iterators and references to b's former elements remain valid and now refer to elements inside a.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Find the bug: for (auto it = l.begin(); it != l.end(); ++it) { if (*it == 0) l.erase(it); } Give two fixes.",
+              "a": "After erase(it) the iterator is invalid, and the loop's ++it then uses it, which is undefined behaviour. Fix 1: advance conditionally and use the return value: for (auto it = l.begin(); it != l.end(); ) { if (*it == 0) it = l.erase(it); else ++it; }. Fix 2: replace the loop with l.remove(0); (or l.remove_if(pred)), which erases every matching element in one linear pass.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Why does iterating a std::list of one million ints take noticeably longer than iterating a vector of the same ints, although both are O(n)?",
+              "a": "A vector's elements are adjacent in memory, so each cache line brings in many elements and the hardware prefetcher predicts the next one. A list's nodes are separate heap allocations, usually scattered, so each step follows a pointer to a different cache line, often a cache miss, and the next address is not known until the current node is loaded. Complexity counts operations, not memory latency, so the constant factor differs by an order of magnitude.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. In the LRU cache, why does the map store list iterators rather than copies of the values, and what would break if the list were replaced by a vector?",
+              "a": "The iterator lets get and put find a node in O(1) and splice it to the front without searching. It stays valid because list operations never move other elements. With a vector, moving an entry to the front would shift up to capacity elements, making the operation O(n), and the shifting would invalidate the stored iterators (or indexes), so the map would have to be rebuilt or patched after every operation.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "13. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::list</code> is a chain of separately allocated nodes. That one fact produces both its price and its value. The price: more memory per element, no indexing, and slow iteration because the nodes are scattered. The value: elements never move, so iterators and references survive every insertion and every erasure of <em>other</em> elements, and <code>splice</code> can reorder or transfer elements by changing a few pointers. Choose it when you can state which of those two benefits you need, as the scheduler and the LRU cache did, and choose a vector in every other case, as the import job taught me."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Structure", "✅ Doubly linked nodes, one allocation per element, about 32 bytes per int in practice"],
+            ["Access", "✅ No operator[]; use std::next for a visible O(n) walk; iterators are bidirectional"],
+            ["Insert and erase", "✅ O(1) at a known position; erase returns the next iterator"],
+            ["Stability", "✅ Nothing is invalidated by insertion; only the erased element is invalidated by erase"],
+            ["splice", "✅ Relinks nodes in O(1); no copy; addresses and iterators stay valid"],
+            ["Member algorithms", "✅ sort, merge, unique, remove, remove_if and reverse work by relinking and keep iterators valid"],
+            ["forward_list", "✅ Singly linked, smaller, no size() or push_back; use insert_after and erase_after"],
+            ["Choice", "✅ vector by default; list for stable handles or splice; measure before assuming O(1) wins"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Time two programs on one million integers: build a <code>std::list</code> and a <code>std::vector</code>, insert 50,000 values at random positions in each, then sum all elements, and compare the totals with <code>std::chrono</code>. Expect the vector to win on the sum by a wide margin, and note what happens on the insertions as the container grows. Then extend the LRU cache with a <code>size()</code> accessor and a <code>peek</code> that does not change recency. In the next chapter we study <code>std::deque</code>, which sits between the two: index access like a vector and cheap insertion at both ends like a list."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is std::list a singly or a doubly linked list?",
+        "a": "std::list is doubly linked: each node knows its previous and next neighbour, so you can iterate forwards and backwards and insert or erase at a known position in O(1). The singly linked version is std::forward_list, which saves a pointer per node but iterates in one direction only."
+      },
+      {
+        "q": "Why does std::list have no operator[]?",
+        "a": "Because indexing a linked list needs a walk from the start (or end) through k nodes, which is O(k). The designers chose not to provide a subscript that looks cheap but is not. When you really need the k-th element, std::next(l.begin(), k) makes the linear cost visible; if you index often, use a vector or deque."
+      },
+      {
+        "q": "Is list faster than vector for inserting in the middle?",
+        "a": "Only once you already hold an iterator to the position. Finding that position takes a linear walk through scattered nodes, which is often slower than shifting the tail of a vector because of cache misses. For ordinary-sized elements a vector frequently wins even for random insertions. Measure with realistic data, and pick a list for iterator stability or splice rather than for raw insertion speed."
+      },
+      {
+        "q": "Does std::list store its elements contiguously?",
+        "a": "No. Each element lives in its own heap-allocated node, so the elements are generally scattered in memory, and there is no data() member to give a pointer-and-length view. If you need contiguous storage, for example to pass the data to a C function, use a vector or an array."
+      },
+      {
+        "q": "Can I sort a std::list with std::sort?",
+        "a": "No. std::sort needs random-access iterators and a list provides bidirectional ones, so GCC reports no match for operator- on the list iterators. Use the member function l.sort(), which sorts in O(n log n) by relinking nodes, or copy the elements into a vector, sort that, and copy them back."
+      },
+      {
+        "q": "What does splice do, and why is it special?",
+        "a": "splice moves nodes from one list to another, or to another position in the same list, by changing pointers only. No element is copied, moved or destroyed, and iterators and references to the moved elements stay valid. It is O(1) for a single element or a whole list, and no other standard sequence container can transfer elements this way."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Vector", "path": "/cpp/cpp-vector/" },
+    "next": { "label": "Next: C++ Queue →", "path": "/cpp/cpp-queue/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header", "dd": "#include <list>" },
+      { "dt": "Structure", "dd": "Doubly linked nodes, one allocation each" },
+      { "dt": "Ends", "dd": "push_front / push_back: O(1)" },
+      { "dt": "Middle", "dd": "insert / erase at an iterator: O(1)" },
+      { "dt": "k-th element", "dd": "std::next(l.begin(), k)  (O(k))" },
+      { "dt": "Move nodes", "dd": "a.splice(pos, b, it)  (O(1), no copy)" },
+      { "dt": "Sort", "dd": "l.sort()  (not std::sort)" },
+      { "dt": "Safe erase", "dd": "it = l.erase(it);" }
+    ],
+    "tags": ["C++ List","std::list","Doubly Linked List","splice","Iterator Stability","list sort","list merge","list unique","remove_if","forward_list","LRU Cache","list vs vector","push_front","Linked List Interview Questions","Cache Locality"]
+  }
+}

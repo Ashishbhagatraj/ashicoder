@@ -1,0 +1,1055 @@
+{
+  "meta": {
+    "title": "C++ Iterators: begin, end, Categories, Reverse, Invalidation & Custom Iterators | Ashi Coder",
+    "description": "A rigorous introduction to iterators in C++: the half-open range, begin and end, the five iterator categories, advance, next, prev and distance, const and reverse iterators, using iterators with algorithms, iterator invalidation, insert iterators, stream iterators and writing a simple custom iterator.",
+    "keywords": "c++ iterators, begin end iterator, iterator categories, random access iterator, bidirectional iterator, std::advance std::next std::prev, std::distance, const_iterator, reverse_iterator, iterator invalidation, back_inserter, istream_iterator ostream_iterator, custom iterator, range-based for loop, half-open range",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-iterators/",
+    "ogTitle": "C++ Iterators Explained: The Glue of the STL | Ashi Coder",
+    "ogDescription": "Learn what iterators are, how the five categories differ, how to avoid invalidation, and how iterators connect containers to algorithms.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-iterators/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "14 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-07",
+    "schemaDateModified": "2026-12-07",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2300
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Iterators"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🧭 C++ Iterators",
+    "title": "C++ Iterators — Walking Through Any Container",
+    "subtitle": "An iterator is an object that points at one element of a sequence and knows how to move to the next. This chapter explains the half-open range, the five categories, how to move and measure with iterators, when they become invalid, and how they connect containers to algorithms."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-07",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "14 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-iterator",
+      "title": "1. What Is an Iterator?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <strong>iterator</strong> is a generalization of a pointer. It refers to one element of a sequence, can be <strong>dereferenced</strong> with <code>*</code> to get that element, and can be moved to the next element with <code>++</code>. Every standard container provides iterators, and a plain pointer into an array is also a valid iterator."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Iterators are the <em>glue of the standard library</em>. Containers expose their elements through iterators, and algorithms such as <code>std::sort</code>, <code>std::find</code> and <code>std::copy</code> are written in terms of iterators, not containers. Because of that, one algorithm works on a <code>vector</code>, a <code>list</code>, an array or even an input stream, without knowing which."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Operation",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "*it",
+              "Access the element the iterator refers to"
+            ],
+            [
+              "it->member",
+              "Access a member of that element"
+            ],
+            [
+              "++it",
+              "Move to the next element"
+            ],
+            [
+              "it == other, it != other",
+              "Compare positions"
+            ],
+            [
+              "c.begin()",
+              "Iterator to the first element"
+            ],
+            [
+              "c.end()",
+              "Iterator one past the last element (not dereferenceable)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "half-open",
+      "title": "2. The Half-Open Range [begin, end)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A sequence is described by a pair of iterators <code>[first, last)</code>: <code>first</code> refers to the first element, and <code>last</code> refers to the position <strong>one past the last element</strong>. The range includes <code>first</code> but excludes <code>last</code>. This convention makes empty ranges natural (<code>first == last</code>), makes the number of elements simply <code>last - first</code> for random-access iterators, and gives every loop the same shape. The generic function below works on any such range, so it can print a vector, an array and a list."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "range_basics.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <list>",
+            "#include <vector>",
+            "",
+            "template <typename It>",
+            "void print(It f, It l) {",
+            "    bool first = true;",
+            "    for (; f != l; ++f) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << *f;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<int> v{10, 20, 30};",
+            "    for (std::vector<int>::iterator it = v.begin(); it != v.end(); ++it) {",
+            "        *it += 1;                                   // write through the iterator",
+            "    }",
+            "    print(v.begin(), v.end());",
+            "",
+            "    int arr[] = {1, 2, 3};",
+            "    print(arr, arr + 3);                            // pointers are iterators",
+            "",
+            "    std::list<char> chars{'a', 'b', 'c'};",
+            "    print(chars.begin(), chars.end());",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "11 21 31",
+            "1 2 3",
+            "a b c"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Never dereference <code>end()</code>: it refers to nothing. A range-based <code>for</code> loop is simply shorthand for this iterator loop, and the compiler generates the <code>begin()</code>, <code>end()</code>, <code>++</code> and <code>*</code> calls for you."
+        }
+      ]
+    },
+    {
+      "sectionId": "categories",
+      "title": "3. Iterator Categories",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Not all iterators can do the same things. A singly linked list can only move forward, while a vector can jump to any element in constant time. The standard sorts iterators into <strong>categories</strong>, each adding abilities to the one before. An algorithm states the weakest category it needs, which is why <code>std::sort</code> works on a vector but not on a list."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Category",
+            "Adds",
+            "Typical Source"
+          ],
+          "rows": [
+            [
+              "Input",
+              "Read each element once, moving forward",
+              "std::istream_iterator"
+            ],
+            [
+              "Output",
+              "Write each element once, moving forward",
+              "std::ostream_iterator, back_inserter"
+            ],
+            [
+              "Forward",
+              "Multi-pass: can be copied and reused",
+              "std::forward_list, unordered containers"
+            ],
+            [
+              "Bidirectional",
+              "Also --it to go backwards",
+              "std::list, std::set, std::map"
+            ],
+            [
+              "Random access",
+              "Also it + n, it - n, it[n], it1 < it2",
+              "std::deque, std::vector, arrays"
+            ],
+            [
+              "Contiguous (C++20)",
+              "Elements are adjacent in memory",
+              "std::vector, std::array, std::string"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The practical consequence: <code>it + 3</code> compiles for a vector but not for a list. For a list, use <code>std::next(it, 3)</code> or <code>std::advance</code>, which work with every category and do the cheapest possible thing for each."
+        }
+      ]
+    },
+    {
+      "sectionId": "operations",
+      "title": "4. Moving and Measuring: advance, next, prev, distance",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Four helper functions from <code>&lt;iterator&gt;</code> work for every category. <code>std::advance(it, n)</code> moves an iterator in place. <code>std::next(it, n)</code> and <code>std::prev(it, n)</code> return a moved <em>copy</em> and leave the original alone. <code>std::distance(a, b)</code> counts the steps from <code>a</code> to <code>b</code>. For random-access iterators they take constant time, and for others they step one element at a time, in linear time."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "iter_ops.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <list>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::list<int> l{1, 2, 3, 4, 5};",
+            "    std::vector<int> v{1, 2, 3, 4, 5};",
+            "",
+            "    auto it = l.begin();",
+            "    std::advance(it, 3);                                 // moves it in place",
+            "    std::cout << \"advance 3 -> \" << *it << '\\n';",
+            "    std::cout << \"next 2 -> \" << *std::next(l.begin(), 2) << '\\n';",
+            "    std::cout << \"prev of end -> \" << *std::prev(l.end()) << '\\n';",
+            "    std::cout << \"distance -> \" << std::distance(l.begin(), it) << '\\n';",
+            "",
+            "    std::cout << \"v.begin()+4 -> \" << *(v.begin() + 4) << '\\n';      // random access only",
+            "    std::cout << \"size via end-begin -> \" << (v.end() - v.begin()) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "advance 3 -> 4",
+            "next 2 -> 3",
+            "prev of end -> 5",
+            "distance -> 3",
+            "v.begin()+4 -> 5",
+            "size via end-begin -> 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::next</code> and <code>std::prev</code> do not check bounds. Calling <code>std::prev(v.begin())</code> or advancing beyond <code>end()</code> is undefined behaviour, so test against the container's bounds before stepping."
+        }
+      ]
+    },
+    {
+      "sectionId": "const-reverse",
+      "title": "5. const and Reverse Iterators",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>cbegin()</code> and <code>cend()</code> return <strong>const iterators</strong>: they can read but not modify the elements. Use them whenever you do not intend to change anything. <code>rbegin()</code> and <code>rend()</code> return <strong>reverse iterators</strong>, which walk from the last element to the first while still using <code>++</code>. A reverse iterator wraps a normal iterator, available through <code>base()</code>, which refers to the element <em>after</em> the one the reverse iterator shows."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "const_reverse.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "template <typename It>",
+            "void print(It f, It l) {",
+            "    bool first = true;",
+            "    for (; f != l; ++f) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << *f;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<std::string> v{\"a\", \"b\", \"c\", \"d\"};",
+            "",
+            "    print(v.cbegin(), v.cend());",
+            "    // *v.cbegin() = \"x\";                          // ERROR: const iterator",
+            "",
+            "    print(v.rbegin(), v.rend());                   // reversed",
+            "",
+            "    auto r = std::find(v.rbegin(), v.rend(), \"c\");",
+            "    std::cout << *r << ' ' << *r.base() << '\\n';   // base() is the next element",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "a b c d",
+            "d c b a",
+            "c d"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The offset of <code>base()</code> is a classic source of off-by-one errors, for example when erasing through a reverse iterator. To erase the element a reverse iterator <code>r</code> shows, use <code>v.erase(std::next(r).base())</code>."
+        }
+      ]
+    },
+    {
+      "sectionId": "algorithms",
+      "title": "6. Iterators and Algorithms",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Algorithms report positions by returning iterators. <code>std::find</code> returns an iterator to the match, or <code>last</code> when nothing is found, so always compare with the end of the range before dereferencing. <code>std::distance(begin, it)</code> converts a position into an index. Because algorithms take any pair of iterators, they also work on <em>part</em> of a container, such as everything after the first element."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "iter_algorithms.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <vector>",
+            "",
+            "template <typename It>",
+            "void print(It f, It l) {",
+            "    bool first = true;",
+            "    for (; f != l; ++f) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << *f;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<int> v{3, 8, 5, 9, 2};",
+            "",
+            "    auto it = std::find(v.begin(), v.end(), 5);",
+            "    if (it != v.end()) {",
+            "        std::cout << \"index \" << std::distance(v.begin(), it) << '\\n';",
+            "        v.erase(it);                               // erase takes an iterator",
+            "    }",
+            "    print(v.begin(), v.end());",
+            "",
+            "    std::sort(v.begin() + 1, v.end());             // sort everything but the first",
+            "    print(v.begin(), v.end());",
+            "",
+            "    std::cout << std::boolalpha << \"42 missing: \"",
+            "              << (std::find(v.begin(), v.end(), 42) == v.end()) << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "index 2",
+            "3 8 9 2",
+            "3 2 8 9",
+            "42 missing: true"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The two iterators of a range must belong to the <em>same</em> container, with <code>first</code> reachable from <code>last</code>. Passing iterators of different containers, or in the wrong order, is undefined behaviour and usually fails in confusing ways."
+        }
+      ]
+    },
+    {
+      "sectionId": "invalidation",
+      "title": "7. Iterator Invalidation",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Changing a container can make some or all of its iterators <strong>invalid</strong>. Using an invalid iterator is undefined behaviour: it may appear to work, read stale data or crash. The rules depend on the container, so learn them for the ones you use."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Container",
+            "Insert",
+            "Erase"
+          ],
+          "rows": [
+            [
+              "std::vector",
+              "Invalidates all iterators if it reallocates; otherwise those from the insertion point onward",
+              "Invalidates iterators at and after the erased element"
+            ],
+            [
+              "std::deque",
+              "Invalidates all iterators (references stay valid at the ends)",
+              "Invalidates all, unless erasing at an end"
+            ],
+            [
+              "std::list",
+              "No invalidation",
+              "Only the erased element's iterator"
+            ],
+            [
+              "std::set, std::map",
+              "No invalidation",
+              "Only the erased element's iterator"
+            ],
+            [
+              "std::unordered_set, unordered_map",
+              "May invalidate all iterators if it rehashes",
+              "Only the erased element's iterator"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "invalidation.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <list>",
+            "#include <vector>",
+            "",
+            "template <typename It>",
+            "void print(It f, It l) {",
+            "    bool first = true;",
+            "    for (; f != l; ++f) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << *f;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<int> v{1, 2, 3, 4, 5, 6};",
+            "    for (auto it = v.begin(); it != v.end();) {",
+            "        if (*it % 2 == 0) it = v.erase(it);        // erase returns a valid iterator",
+            "        else ++it;",
+            "    }",
+            "    print(v.begin(), v.end());",
+            "",
+            "    std::list<int> l{1, 2, 3};",
+            "    auto it = std::next(l.begin());                // refers to 2",
+            "    l.push_front(0);",
+            "    l.push_back(4);",
+            "    std::cout << *it << '\\n';                      // still valid for a list",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 3 5",
+            "2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The pattern <code>it = c.erase(it)</code> is the safe way to erase while iterating, because <code>erase</code> returns the iterator to the next element. Writing <code>c.erase(it); ++it;</code> uses an invalid iterator. When you add elements to a vector inside a loop over it, remember that <code>push_back</code> may reallocate and invalidate the loop's iterators, so use an index or collect changes first."
+        }
+      ]
+    },
+    {
+      "sectionId": "inserters",
+      "title": "8. Insert Iterators",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An algorithm such as <code>std::copy</code> <em>overwrites</em> existing elements, so the destination must already be large enough. <strong>Insert iterators</strong> solve this by turning each assignment into an insertion. <code>std::back_inserter(c)</code> calls <code>push_back</code>, <code>std::front_inserter(c)</code> calls <code>push_front</code>, and <code>std::inserter(c, pos)</code> calls <code>insert</code> at a position, which is the only choice for sets."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "inserters.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <list>",
+            "#include <set>",
+            "#include <vector>",
+            "",
+            "template <typename It>",
+            "void print(It f, It l) {",
+            "    bool first = true;",
+            "    for (; f != l; ++f) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << *f;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<int> src{1, 2, 3};",
+            "",
+            "    std::vector<int> dst;                              // empty: no room yet",
+            "    std::copy(src.begin(), src.end(), std::back_inserter(dst));",
+            "    print(dst.begin(), dst.end());",
+            "",
+            "    std::list<int> reversed;",
+            "    std::copy(src.begin(), src.end(), std::front_inserter(reversed));",
+            "    print(reversed.begin(), reversed.end());",
+            "",
+            "    std::set<int> unique;",
+            "    std::copy(src.begin(), src.end(), std::inserter(unique, unique.end()));",
+            "    print(unique.begin(), unique.end());",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1 2 3",
+            "3 2 1",
+            "1 2 3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Copying into an empty vector with <code>dst.begin()</code> instead of <code>std::back_inserter(dst)</code> writes past the end of the buffer and is a common beginner crash."
+        }
+      ]
+    },
+    {
+      "sectionId": "streams",
+      "title": "9. Stream Iterators",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Streams can be viewed as sequences too. <code>std::istream_iterator&lt;T&gt;</code> reads values of type <code>T</code> with <code>&gt;&gt;</code> until the stream ends or fails, and a default-constructed one marks the end. <code>std::ostream_iterator&lt;T&gt;</code> writes each assigned value to a stream, followed by an optional delimiter. Together with algorithms, they turn reading and printing into one-liners."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "stream_iters.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <numeric>",
+            "#include <sstream>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::istringstream in(\"4 8 15 16\");",
+            "    std::istream_iterator<int> first(in), last;        // last is the end marker",
+            "    std::cout << \"sum \" << std::accumulate(first, last, 0) << '\\n';",
+            "",
+            "    std::vector<int> v{1, 2, 3};",
+            "    std::copy(v.begin(), v.end(), std::ostream_iterator<int>(std::cout, \"\\n\"));",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "sum 43",
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "An <code>ostream_iterator</code> writes its delimiter after <em>every</em> element, including the last, so a delimiter such as <code>\", \"</code> leaves a trailing separator. A newline delimiter, as above, is usually what you want. Stream iterators are <em>input</em> or <em>output</em> iterators: a single pass only."
+        }
+      ]
+    },
+    {
+      "sectionId": "custom",
+      "title": "10. Writing a Simple Iterator",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A range-based <code>for</code> loop needs only a few things from a type: <code>begin()</code> and <code>end()</code> members, and an iterator with <code>operator*</code>, prefix <code>operator++</code> and <code>operator!=</code>. That is enough to make your own class iterable."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "custom_iterator.cpp",
+          "lines": [
+            "#include <iostream>",
+            "",
+            "class IntRange {",
+            "    int lo, hi;",
+            "",
+            "public:",
+            "    IntRange(int a, int b) : lo(a), hi(b) {}",
+            "",
+            "    class Iterator {",
+            "        int cur;",
+            "",
+            "    public:",
+            "        explicit Iterator(int c) : cur(c) {}",
+            "        int operator*() const { return cur; }",
+            "        Iterator& operator++() { ++cur; return *this; }",
+            "        bool operator!=(const Iterator& other) const { return cur != other.cur; }",
+            "    };",
+            "",
+            "    Iterator begin() const { return Iterator(lo); }",
+            "    Iterator end() const { return Iterator(hi); }       // one past the last",
+            "};",
+            "",
+            "int main() {",
+            "    bool first = true;",
+            "    for (int x : IntRange(3, 7)) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << x;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "3 4 5 6"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "To make such an iterator usable with standard algorithms such as <code>std::copy</code>, it must also declare the five member types that <code>std::iterator_traits</code> reads: <code>iterator_category</code>, <code>value_type</code>, <code>difference_type</code>, <code>pointer</code> and <code>reference</code>. In C++20 you can instead satisfy the iterator concepts directly. Most code never needs its own iterator, but writing one once is the best way to understand the concept."
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "11. Iterator Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Dereferencing end()",
+              "Undefined behaviour",
+              "Compare with end() before using *it"
+            ],
+            [
+              "Using an iterator after the container changed",
+              "Invalidated iterator: crash or garbage",
+              "Re-obtain the iterator, or use it = c.erase(it)"
+            ],
+            [
+              "it + 3 on a std::list",
+              "error: no match for operator+",
+              "Use std::next(it, 3) or std::advance"
+            ],
+            [
+              "Mixing iterators of two containers in one range",
+              "Undefined behaviour",
+              "Both ends must come from the same container"
+            ],
+            [
+              "Passing the range in the wrong order, (end, begin)",
+              "Undefined behaviour",
+              "Always (first, last)"
+            ],
+            [
+              "std::copy into an empty vector with dst.begin()",
+              "Writes beyond the buffer",
+              "Use std::back_inserter(dst)"
+            ],
+            [
+              "Calling std::sort on a std::list",
+              "Compile error: needs random access",
+              "Use list.sort()"
+            ],
+            [
+              "Erasing in a loop with c.erase(it); ++it;",
+              "Invalidated iterator",
+              "Write it = c.erase(it);"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "12. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program finds a value, reports its index and its neighbours without stepping outside the range, then prints the vector backwards using reverse iterators. Predict both lines first. Then search for <code>3</code> and for <code>2</code> and see which of the two guards (<code>prev</code> and <code>next</code>) keeps each case safe."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "neighbours.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <vector>",
+            "",
+            "template <typename It>",
+            "void print(It f, It l) {",
+            "    bool first = true;",
+            "    for (; f != l; ++f) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << *f;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::vector<int> v{3, 8, 5, 9, 2};",
+            "",
+            "    auto it = std::find(v.begin(), v.end(), 5);",
+            "    if (it != v.end()) {",
+            "        std::cout << \"index \" << std::distance(v.begin(), it);",
+            "        if (it != v.begin())           std::cout << \" prev \" << *std::prev(it);",
+            "        if (std::next(it) != v.end())  std::cout << \" next \" << *std::next(it);",
+            "        std::cout << '\\n';",
+            "    }",
+            "",
+            "    print(v.rbegin(), v.rend());",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "index 2 prev 8 next 9",
+            "2 9 5 8 3"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <algorithm>\n#include <iostream>\n#include <iterator>\n#include <vector>\n\ntemplate <typename It>\nvoid print(It f, It l) {\n    bool first = true;\n    for (; f != l; ++f) {\n        if (!first) std::cout << ' ';\n        std::cout << *f;\n        first = false;\n    }\n    std::cout << '\\n';\n}\n\nint main() {\n    std::vector<int> v{3, 8, 5, 9, 2};\n\n    auto it = std::find(v.begin(), v.end(), 5);\n    if (it != v.end()) {\n        std::cout << \"index \" << std::distance(v.begin(), it);\n        if (it != v.begin())           std::cout << \" prev \" << *std::prev(it);\n        if (std::next(it) != v.end())  std::cout << \" next \" << *std::next(it);\n        std::cout << '\\n';\n    }\n\n    print(v.rbegin(), v.rend());\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "13. Habits for Working with Iterators",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "📏",
+              "title": "Think in Half-Open Ranges",
+              "text": "A range is [first, last): include first, exclude last. Every standard algorithm follows it."
+            },
+            {
+              "icon": "🛡️",
+              "title": "Check Before Dereferencing",
+              "text": "Compare algorithm results with end() before writing *it."
+            },
+            {
+              "icon": "🔁",
+              "title": "Erase with the Returned Iterator",
+              "text": "Write it = c.erase(it) so that the loop always holds a valid iterator."
+            },
+            {
+              "icon": "🔒",
+              "title": "Use const Iterators to Read",
+              "text": "cbegin() and cend() make it impossible to change elements by accident."
+            },
+            {
+              "icon": "➕",
+              "title": "Use Inserters to Grow",
+              "text": "std::back_inserter lets algorithms add elements instead of overwriting missing ones."
+            },
+            {
+              "icon": "📐",
+              "title": "Prefer Algorithms to Hand Loops",
+              "text": "They state intent, work on any container and are less error-prone."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "14. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is an iterator?",
+              "a": "An object that refers to an element in a sequence and can move through it. It generalizes a pointer and is the interface between containers and algorithms.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What does end() return?",
+              "a": "An iterator one past the last element. It is a valid position to compare against but must never be dereferenced.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What are the iterator categories?",
+              "a": "Input, output, forward, bidirectional, random access, and since C++20 contiguous. Each category adds abilities to the previous one.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. Why can't you use std::sort on a std::list?",
+              "a": "std::sort needs random-access iterators for its O(n log n) algorithm, and a list provides only bidirectional ones. Use list::sort instead.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is iterator invalidation?",
+              "a": "When a container changes, some iterators may no longer refer to valid elements. Using them is undefined behaviour. The rules depend on the container.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q6. What is the difference between std::advance and std::next?",
+              "a": "advance moves the iterator in place and returns nothing. next returns a moved copy and leaves the original unchanged.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. What does base() of a reverse iterator return?",
+              "a": "A normal iterator to the element after the one the reverse iterator refers to, so that [rbegin, rend) maps onto the same elements as [begin, end) in reverse.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q8. How do you safely erase elements while looping over a vector?",
+              "a": "Assign the result of erase back to the iterator: it = v.erase(it) when erasing, ++it otherwise. The erase-remove idiom or std::erase_if (C++20) is even simpler.",
+              "tag": "Common Trap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "15. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is the output of std::vector<int> v{4, 5, 6}; auto it = v.begin() + 1; std::cout << *it << *(it + 1);",
+              "a": "It prints 56. it refers to the second element (5) and it + 1 to the third (6).",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. How many elements does the range [v.begin() + 1, v.end() - 1) cover for a vector of size 5?",
+              "a": "Three: elements at positions 1, 2 and 3. The first is included and the last position is excluded.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. Why does std::copy(src.begin(), src.end(), dst.begin()) crash when dst is empty?",
+              "a": "Copy assigns to existing elements, and an empty vector has none, so it writes beyond the buffer. Use std::back_inserter(dst).",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. A vector loop calls v.push_back(x) while iterating with an iterator. What is wrong?",
+              "a": "push_back may reallocate and invalidate every iterator, including the loop's. Use an index, or reserve first and avoid iterating while growing.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. Which iterator category do std::list and std::vector provide?",
+              "a": "list: bidirectional. vector: random access, and contiguous since C++20.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "16. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Iterators let algorithms and containers work together without knowing about each other. Think in half-open ranges, check results against <code>end()</code>, know which category you have and which operations it allows, learn the invalidation rules of your container, and use inserters and stream iterators to connect algorithms to growing containers and streams."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Range",
+              "✅ [first, last): last is one past the end"
+            ],
+            [
+              "Categories",
+              "✅ Input, output, forward, bidirectional, random access, contiguous"
+            ],
+            [
+              "Moving",
+              "✅ advance, next, prev and distance work for all categories"
+            ],
+            [
+              "const and reverse",
+              "✅ cbegin, cend, rbegin, rend; base() is off by one"
+            ],
+            [
+              "Invalidation",
+              "✅ Depends on the container; use it = c.erase(it)"
+            ],
+            [
+              "Inserters",
+              "✅ back_inserter, front_inserter, inserter"
+            ],
+            [
+              "Custom iterators",
+              "✅ operator*, ++ and != make a type iterable"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a function template <code>count_if_equal(first, last, value)</code> that works on any range, and call it on a vector, a list, an array and a string. Then add a second version that returns an iterator to the last match, using a reverse iterator."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is an iterator the same as a pointer?",
+        "a": "A pointer is one kind of iterator. Container iterators may be class types, but they behave like pointers, with * and ++."
+      },
+      {
+        "q": "Why does end() point one past the last element?",
+        "a": "It allows empty ranges to be represented naturally and gives every loop the same form, while the last element remains reachable as the element before end()."
+      },
+      {
+        "q": "What is the difference between iterator and const_iterator?",
+        "a": "An iterator lets you modify the element it refers to. A const_iterator allows only reading. Use cbegin and cend to get const iterators."
+      },
+      {
+        "q": "Do range-based for loops use iterators?",
+        "a": "Yes. The compiler rewrites them into a loop using begin(), end(), ++ and *."
+      },
+      {
+        "q": "How do I convert an iterator to an index?",
+        "a": "For random-access iterators write it - v.begin(). For any category, use std::distance(v.begin(), it)."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Map",
+      "path": "/cpp/cpp-map/"
+    },
+    "next": {
+      "label": "Next: C++ Algorithms →",
+      "path": "/cpp/cpp-algorithms/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Range",
+        "dd": "[begin, end): end is one past the last"
+      },
+      {
+        "dt": "Read an element",
+        "dd": "*it, or it->member"
+      },
+      {
+        "dt": "Move",
+        "dd": "++it, std::next(it, n)"
+      },
+      {
+        "dt": "Count steps",
+        "dd": "std::distance(a, b)"
+      },
+      {
+        "dt": "Reverse walk",
+        "dd": "rbegin() to rend()"
+      },
+      {
+        "dt": "Safe erase",
+        "dd": "it = c.erase(it);"
+      }
+    ],
+    "tags": [
+      "C++ Iterators",
+      "begin and end",
+      "Iterator Categories",
+      "Random Access Iterator",
+      "std::advance",
+      "std::next",
+      "std::distance",
+      "const_iterator",
+      "reverse_iterator",
+      "Iterator Invalidation",
+      "back_inserter",
+      "istream_iterator",
+      "ostream_iterator",
+      "Custom Iterator",
+      "STL"
+    ]
+  }
+}

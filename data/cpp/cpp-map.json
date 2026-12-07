@@ -1,0 +1,1123 @@
+{
+  "meta": {
+    "title": "C++ Map: std::map, insert, at vs operator[], Iteration, Counting & multimap | Ashi Coder",
+    "description": "A rigorous introduction to std::map in C++: sorted key-value pairs, creating and inserting with operator[], insert, emplace, try_emplace and insert_or_assign, at versus operator[], iteration with structured bindings, frequency counting, erasing, custom keys and comparators, lower_bound and upper_bound lookups, grouping, multimap, unordered_map, complexity and common mistakes.",
+    "keywords": "c++ map, std::map, map insert emplace, try_emplace insert_or_assign, map at vs operator[], iterate map structured bindings, word frequency map c++, map erase, map custom comparator, map lower_bound upper_bound, multimap, unordered_map, map of vectors, map complexity, stl associative containers",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-map/",
+    "ogTitle": "C++ Map Explained: Key-Value Pairs with std::map | Ashi Coder",
+    "ogDescription": "Learn how std::map stores sorted key-value pairs, why operator[] can surprise you, and how to count, group and look up data with it.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-map/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "14 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-07",
+    "schemaDateModified": "2026-12-07",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 2200
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C++ Tutorial",
+      "path": "/cpp/cpp-home/"
+    },
+    {
+      "position": 3,
+      "name": "C++ Map"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🗺️ C++ Map",
+    "title": "C++ Map — Sorted Key-Value Storage",
+    "subtitle": "A std::map associates each unique key with a value and keeps the keys sorted. This chapter explains how to insert, read and remove entries, why operator[] behaves differently from at(), and how to use maps for counting, grouping and range lookups."
+  },
+  "infoCards": [
+    {
+      "icon": "📅",
+      "label": "Last Updated",
+      "isTime": true,
+      "dateTime": "2026-12-07",
+      "value": "------"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "14 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Beginner"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "what-is-map",
+      "title": "1. What Is a std::map?",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <strong>map</strong> stores <em>key-value pairs</em>. Each key appears at most once, and the pairs are kept <strong>sorted by key</strong>. It lives in the header <code>&lt;map&gt;</code> as <code>std::map&lt;Key, Value&gt;</code>. Like <code>std::set</code>, it is normally implemented as a balanced binary search tree, so lookup, insertion and removal take <strong>O(log n)</strong> time and iteration visits the keys in order."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each element is a <code>std::pair&lt;const Key, Value&gt;</code>. The key is <strong>const</strong>, because changing it would break the ordering, while the value can be modified freely. Use a map when you must look something up by a name, id or other key: a phone book, an inventory, a word counter, a configuration table."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Container",
+            "Duplicate Keys",
+            "Order",
+            "Lookup",
+            "Header"
+          ],
+          "rows": [
+            [
+              "std::map",
+              "No",
+              "Sorted by key",
+              "O(log n)",
+              "<map>"
+            ],
+            [
+              "std::multimap",
+              "Yes",
+              "Sorted by key",
+              "O(log n)",
+              "<map>"
+            ],
+            [
+              "std::unordered_map",
+              "No",
+              "Unspecified",
+              "O(1) average",
+              "<unordered_map>"
+            ],
+            [
+              "std::unordered_multimap",
+              "Yes",
+              "Unspecified",
+              "O(1) average",
+              "<unordered_map>"
+            ],
+            [
+              "std::set",
+              "Keys only, no values",
+              "Sorted",
+              "O(log n)",
+              "<set>"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "insert",
+      "title": "2. Creating a Map and Adding Entries",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A map can be created empty or from an initializer list of pairs. C++ gives you several ways to add an entry, and they differ in what happens when the key already exists."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function",
+            "If Key Is New",
+            "If Key Exists"
+          ],
+          "rows": [
+            [
+              "m[key] = value",
+              "Inserts (default value first, then assigns)",
+              "Overwrites the value"
+            ],
+            [
+              "m.insert({key, value})",
+              "Inserts",
+              "Does nothing; returns false"
+            ],
+            [
+              "m.emplace(key, value)",
+              "Inserts, constructing in place",
+              "Does nothing; returns false"
+            ],
+            [
+              "m.try_emplace(key, args)",
+              "Inserts",
+              "Does nothing and does not even build the value (C++17)"
+            ],
+            [
+              "m.insert_or_assign(key, value)",
+              "Inserts",
+              "Overwrites the value (C++17)"
+            ]
+          ]
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_insert.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::map<std::string, int> age{{\"Asha\", 21}, {\"Dev\", 19}};",
+            "",
+            "    age[\"Mira\"] = 23;                              // operator[]: insert",
+            "    age.insert({\"Dev\", 99});                       // ignored: key exists",
+            "    auto r = age.insert({\"Neha\", 20});",
+            "    std::cout << \"Neha inserted: \" << std::boolalpha << r.second << '\\n';",
+            "",
+            "    age.emplace(\"Raj\", 25);",
+            "    age.insert_or_assign(\"Dev\", 18);               // overwrites",
+            "    age.try_emplace(\"Asha\", 100);                  // no change",
+            "",
+            "    bool first = true;",
+            "    for (const auto& [name, a] : age) {            // structured bindings (C++17)",
+            "        if (!first) std::cout << \", \";",
+            "        std::cout << name << '=' << a;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Neha inserted: true",
+            "Asha=21, Dev=18, Mira=23, Neha=20, Raj=25"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>insert</code> and <code>emplace</code> return a <code>pair&lt;iterator, bool&gt;</code>, just like for a set, so you can tell whether the entry was new."
+        }
+      ]
+    },
+    {
+      "sectionId": "access",
+      "title": "3. Reading Values: at, operator[] and find",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The three ways to read a value are not equivalent. <code>at(key)</code> returns a reference to the value and throws <code>std::out_of_range</code> if the key is missing. <code>operator[]</code> returns a reference too, but if the key is missing it <strong>inserts</strong> a new entry with a default-constructed value (0 for <code>int</code>). <code>find(key)</code> returns an iterator and never changes the map."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_access.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::map<std::string, int> stock{{\"pen\", 10}, {\"ink\", 5}};",
+            "",
+            "    std::cout << stock.at(\"pen\") << '\\n';",
+            "    std::cout << stock[\"paper\"] << '\\n';            // missing: inserts paper = 0",
+            "    std::cout << stock.size() << '\\n';",
+            "",
+            "    try {",
+            "        stock.at(\"glue\");                           // missing: throws",
+            "    } catch (const std::out_of_range&) {",
+            "        std::cout << \"glue: no such key\\n\";",
+            "    }",
+            "    std::cout << stock.size() << '\\n';",
+            "",
+            "    if (auto it = stock.find(\"ink\"); it != stock.end()) {",
+            "        std::cout << \"ink \" << it->second << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "10",
+            "0",
+            "3",
+            "glue: no such key",
+            "3",
+            "ink 5"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Merely <em>reading</em> <code>stock[\"paper\"]</code> created an entry, so the size grew from 2 to 3. This is the most common map surprise. Use <code>find</code> or <code>count</code> to test membership, <code>at</code> when absence is an error, and <code>operator[]</code> only when you want a default value created. <code>operator[]</code> also cannot be used on a <code>const</code> map."
+        }
+      ]
+    },
+    {
+      "sectionId": "iterate",
+      "title": "4. Iterating over a Map",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Iteration visits the pairs in <strong>ascending key order</strong>. In C++17, structured bindings unpack each pair into a key and a value. Take the element by reference to modify the <em>value</em> in place. The key is <code>const</code>. Reverse iterators walk from the largest key down."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_iterate.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::map<int, std::string> m{{3, \"three\"}, {1, \"one\"}, {2, \"two\"}};",
+            "",
+            "    for (auto& [key, value] : m) {",
+            "        value += \"!\";                               // values are modifiable",
+            "    }",
+            "",
+            "    bool first = true;",
+            "    for (const auto& [key, value] : m) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << key << ':' << value;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    first = true;",
+            "    for (auto it = m.rbegin(); it != m.rend(); ++it) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << it->first;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "1:one! 2:two! 3:three!",
+            "3 2 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Before C++17 you write <code>it-&gt;first</code> and <code>it-&gt;second</code>, as the reverse loop does. Inserting during iteration is safe for a map, since iterators are not invalidated by insertion, but the new element may or may not be visited."
+        }
+      ]
+    },
+    {
+      "sectionId": "counting",
+      "title": "5. Counting and Accumulating",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The most popular map idiom is <strong>frequency counting</strong>. Because <code>operator[]</code> creates a zero for a new key, <code>++counts[x]</code> works for first and later occurrences alike. The same idea accumulates sums per key: <code>total[key] += amount</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_count.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <sstream>",
+            "#include <string>",
+            "",
+            "template <typename M>",
+            "void print(const M& m) {",
+            "    bool first = true;",
+            "    for (const auto& [k, v] : m) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << k << '=' << v;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::map<char, int> letters;",
+            "    for (char c : std::string(\"banana\")) ++letters[c];",
+            "    print(letters);",
+            "",
+            "    std::map<std::string, int> words;",
+            "    std::istringstream in(\"to be or not to be\");",
+            "    std::string w;",
+            "    while (in >> w) ++words[w];",
+            "    print(words);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "a=3 b=1 n=2",
+            "be=2 not=1 or=1 to=2"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Here the sorted order is a bonus: the words come out alphabetically without any extra sorting. If you only need the counts and not the order, <code>std::unordered_map</code> is usually faster."
+        }
+      ]
+    },
+    {
+      "sectionId": "erase",
+      "title": "6. Erasing Entries and Changing Keys",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>erase</code> works by key (returning the number of entries removed), by iterator (returning the next iterator) and by range. Erasing invalidates only the iterators to the removed entries, so inside a loop write <code>it = m.erase(it)</code>. Because keys are constant, renaming a key uses the C++17 <strong>node handle</strong> from <code>extract</code>, whose <code>key()</code> can be changed before it is inserted back."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_erase.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "#include <utility>",
+            "",
+            "template <typename M>",
+            "void keys(const M& m) {",
+            "    bool first = true;",
+            "    for (const auto& kv : m) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << kv.first;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    std::map<int, std::string> m{{1, \"a\"}, {2, \"b\"}, {3, \"c\"}, {4, \"d\"}};",
+            "",
+            "    std::cout << m.erase(9) << ' ' << m.erase(2) << '\\n';",
+            "",
+            "    for (auto it = m.begin(); it != m.end();) {",
+            "        if (it->first % 2 == 0) it = m.erase(it);   // removes key 4",
+            "        else ++it;",
+            "    }",
+            "    keys(m);",
+            "",
+            "    auto node = m.extract(3);",
+            "    node.key() = 30;                                // rename without copying",
+            "    m.insert(std::move(node));",
+            "    keys(m);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "0 1",
+            "1 3",
+            "1 30"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C++20 adds <code>std::erase_if(map, predicate)</code>, which replaces the manual loop."
+        }
+      ]
+    },
+    {
+      "sectionId": "keys",
+      "title": "7. Custom Keys and Ordering",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The full declaration is <code>std::map&lt;Key, Value, Compare&gt;</code>. As with sets, <code>Compare</code> must be a strict weak ordering, and two keys are the same when neither is less than the other. Use <code>std::greater</code> for descending order. Any type with a suitable <code>operator&lt;</code> can be a key. <code>std::pair</code> and <code>std::tuple</code> already do, comparing element by element, which makes them handy composite keys."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_keys.cpp",
+          "lines": [
+            "#include <functional>",
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    std::map<std::string, int, std::greater<std::string>> d{",
+            "        {\"apple\", 1}, {\"pear\", 2}, {\"fig\", 3}};",
+            "    bool first = true;",
+            "    for (const auto& [k, v] : d) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << k;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    std::map<std::pair<int, int>, std::string> grid{",
+            "        {{1, 2}, \"B\"}, {{0, 5}, \"A\"}, {{1, 0}, \"C\"}};",
+            "    first = true;",
+            "    for (const auto& [pos, label] : grid) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << '(' << pos.first << ',' << pos.second << \")=\" << label;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "pear fig apple",
+            "(0,5)=A (1,0)=C (1,2)=B"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Floating-point keys are dangerous because of rounding: two values that look equal may compare differently. Prefer integers or strings, or round to a fixed unit before using a number as a key."
+        }
+      ]
+    },
+    {
+      "sectionId": "bounds",
+      "title": "8. Range Lookups with lower_bound and upper_bound",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because the keys are sorted, a map answers questions that a hash table cannot. <code>lower_bound(k)</code> returns the first entry whose key is <em>not less than</em> <code>k</code>, and <code>upper_bound(k)</code> returns the first entry whose key is <em>greater than</em> <code>k</code>. A classic use is a <strong>threshold table</strong>: find the greatest key that is less than or equal to the query."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_bounds.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <iterator>",
+            "#include <map>",
+            "",
+            "int main() {",
+            "    std::map<int, char> grade{{0, 'F'}, {40, 'D'}, {60, 'C'}, {75, 'B'}, {90, 'A'}};",
+            "",
+            "    auto gradeFor = [&](int marks) {",
+            "        return std::prev(grade.upper_bound(marks))->second;   // greatest key <= marks",
+            "    };",
+            "",
+            "    int tests[] = {35, 40, 74, 75, 100};",
+            "    bool first = true;",
+            "    for (int marks : tests) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << marks << \"->\" << gradeFor(marks);",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "35->F 40->D 74->C 75->B 100->A"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The table includes key 0 so that <code>upper_bound(marks)</code> is never <code>begin()</code> for valid marks; otherwise <code>std::prev</code> would step before the start. The same pattern handles tax slabs, shipping tiers and time-based schedules."
+        }
+      ]
+    },
+    {
+      "sectionId": "grouping",
+      "title": "9. Values That Are Containers: Grouping",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A map's value can be any type, including a vector or another map. Because <code>operator[]</code> creates an empty vector for a new key, grouping becomes one line: <code>groups[key].push_back(item)</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_group.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<std::string> names{\"Asha\", \"Arjun\", \"Dev\", \"Divya\", \"Mira\"};",
+            "    std::map<char, std::vector<std::string>> groups;",
+            "",
+            "    for (const std::string& n : names) {",
+            "        groups[n[0]].push_back(n);                  // group by first letter",
+            "    }",
+            "",
+            "    for (const auto& [letter, list] : groups) {",
+            "        std::cout << letter << ':';",
+            "        for (const std::string& n : list) std::cout << ' ' << n;",
+            "        std::cout << '\\n';",
+            "    }",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "A: Asha Arjun",
+            "D: Dev Divya",
+            "M: Mira"
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "variants",
+      "title": "10. multimap and unordered_map",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>std::multimap</code> allows several entries with the same key, kept in insertion order among equals. It has no <code>operator[]</code>, since a key would not identify a single value, and <code>equal_range(key)</code> returns the range of all matches. <code>std::unordered_map</code> uses hashing: average O(1) operations, unspecified order, and the same interface as <code>std::map</code> for most calls."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "map_variants.cpp",
+          "lines": [
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "#include <unordered_map>",
+            "",
+            "int main() {",
+            "    std::multimap<std::string, int> scores{{\"Asha\", 70}, {\"Dev\", 90}, {\"Asha\", 85}};",
+            "    std::cout << scores.count(\"Asha\") << '\\n';",
+            "",
+            "    auto range = scores.equal_range(\"Asha\");",
+            "    bool first = true;",
+            "    for (auto it = range.first; it != range.second; ++it) {",
+            "        if (!first) std::cout << ' ';",
+            "        std::cout << it->second;",
+            "        first = false;",
+            "    }",
+            "    std::cout << '\\n';",
+            "",
+            "    std::unordered_map<std::string, int> um{{\"a\", 1}, {\"b\", 2}};",
+            "    um[\"c\"] = 3;",
+            "    std::cout << um.size() << ' ' << um.at(\"b\") << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2",
+            "70 85",
+            "3 2"
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "If you need",
+            "Choose"
+          ],
+          "rows": [
+            [
+              "Sorted keys, range queries, predictable order",
+              "std::map"
+            ],
+            [
+              "Fastest lookup, order does not matter",
+              "std::unordered_map"
+            ],
+            [
+              "Several values per key, sorted",
+              "std::multimap"
+            ],
+            [
+              "Group many values under one key, with direct indexing",
+              "std::map<K, std::vector<V>>"
+            ],
+            [
+              "Few entries, built once, then only searched",
+              "Sorted vector of pairs with binary search"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "complexity",
+      "title": "11. Complexity and Behaviour at a Glance",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Operation",
+            "std::map",
+            "std::unordered_map (average)"
+          ],
+          "rows": [
+            [
+              "Insert, erase, find, operator[], at",
+              "O(log n)",
+              "O(1)"
+            ],
+            [
+              "lower_bound, upper_bound",
+              "O(log n)",
+              "Not available"
+            ],
+            [
+              "Iterate all entries",
+              "O(n), sorted by key",
+              "O(n), unspecified order"
+            ],
+            [
+              "Smallest or largest key",
+              "O(1): begin() and prev(end())",
+              "O(n)"
+            ],
+            [
+              "Iterators after insert",
+              "Not invalidated",
+              "May be invalidated by rehashing"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "strong": "Element type",
+              "text": " — each element is pair<const Key, Value>, so the key cannot be modified in place."
+            },
+            {
+              "strong": "Node-based storage",
+              "text": " — entries are separate allocations. For small tables that are mostly read, a sorted vector can be faster."
+            },
+            {
+              "strong": "Constness",
+              "text": " — operator[] is not available on a const map. Use find or at."
+            },
+            {
+              "strong": "C++20",
+              "text": " — adds m.contains(key), which is clearer than count(key) != 0."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "errors-you-will-hit",
+      "title": "12. Map Mistakes Every Beginner Meets",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mistake",
+            "What Happens",
+            "Remedy"
+          ],
+          "rows": [
+            [
+              "Reading m[key] to test existence",
+              "Inserts the key with a default value",
+              "Use find, count, or contains (C++20)"
+            ],
+            [
+              "Using at() without handling the exception",
+              "std::out_of_range terminates the program",
+              "Catch it, or test with find first"
+            ],
+            [
+              "Dereferencing find() without checking end()",
+              "Undefined behaviour",
+              "Compare with m.end() first"
+            ],
+            [
+              "Using operator[] on a const map",
+              "error: no match for operator[]",
+              "Use find or at"
+            ],
+            [
+              "Trying to change the key: it->first = 5;",
+              "error: assignment of read-only member",
+              "Erase and insert, or use extract (C++17)"
+            ],
+            [
+              "Assuming insert overwrites",
+              "The old value stays",
+              "Use m[key] = v or insert_or_assign"
+            ],
+            [
+              "Keys of type double",
+              "Rounding makes equal-looking keys different",
+              "Use integers, strings, or rounded units"
+            ],
+            [
+              "Erasing with erase(it) then ++it",
+              "Invalidated iterator",
+              "Write it = m.erase(it)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-code-heading",
+      "title": "13. Try It Yourself",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The program totals the quantity sold for each item and then picks the best seller. Predict the four lines before running. Then change the program to list only the items whose total is below 4, and to report the items in descending order of total (a map is sorted by key, so you will need to copy the entries into a vector and sort that)."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "sales_totals.cpp",
+          "lines": [
+            "#include <algorithm>",
+            "#include <iostream>",
+            "#include <map>",
+            "#include <string>",
+            "#include <utility>",
+            "#include <vector>",
+            "",
+            "int main() {",
+            "    std::vector<std::pair<std::string, int>> sales = {",
+            "        {\"pen\", 3}, {\"ink\", 1}, {\"pen\", 2}, {\"pad\", 4}, {\"ink\", 2}};",
+            "",
+            "    std::map<std::string, int> total;",
+            "    for (const auto& [item, qty] : sales) {",
+            "        total[item] += qty;",
+            "    }",
+            "",
+            "    for (const auto& [item, qty] : total) {",
+            "        std::cout << item << ' ' << qty << '\\n';",
+            "    }",
+            "",
+            "    auto best = std::max_element(total.begin(), total.end(),",
+            "        [](const auto& a, const auto& b) { return a.second < b.second; });",
+            "    std::cout << \"best: \" << best->first << \" (\" << best->second << \")\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "ink 3",
+            "pad 4",
+            "pen 5",
+            "best: pen (5)"
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <algorithm>\n#include <iostream>\n#include <map>\n#include <string>\n#include <utility>\n#include <vector>\n\nint main() {\n    std::vector<std::pair<std::string, int>> sales = {\n        {\"pen\", 3}, {\"ink\", 1}, {\"pen\", 2}, {\"pad\", 4}, {\"ink\", 2}};\n\n    std::map<std::string, int> total;\n    for (const auto& [item, qty] : sales) {\n        total[item] += qty;\n    }\n\n    for (const auto& [item, qty] : total) {\n        std::cout << item << ' ' << qty << '\\n';\n    }\n\n    auto best = std::max_element(total.begin(), total.end(),\n        [](const auto& a, const auto& b) { return a.second < b.second; });\n    std::cout << \"best: \" << best->first << \" (\" << best->second << \")\\n\";\n    return 0;\n}"
+        }
+      ]
+    },
+    {
+      "sectionId": "best-practices",
+      "title": "14. Habits for Working with Maps",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            {
+              "icon": "🔍",
+              "title": "Test with find, Not with []",
+              "text": "operator[] inserts missing keys. Use find or count when you only want to look."
+            },
+            {
+              "icon": "🛟",
+              "title": "Use at() When Absence Is a Bug",
+              "text": "It throws a clear exception instead of silently creating an entry."
+            },
+            {
+              "icon": "➕",
+              "title": "Count with ++m[key]",
+              "text": "The default zero makes the first occurrence work without a special case."
+            },
+            {
+              "icon": "🧩",
+              "title": "Prefer try_emplace and insert_or_assign",
+              "text": "They state your intent clearly and avoid needless construction."
+            },
+            {
+              "icon": "⚖️",
+              "title": "Choose the Right Map",
+              "text": "Need order or range queries: map. Need speed only: unordered_map."
+            },
+            {
+              "icon": "📐",
+              "title": "Use Stable Key Types",
+              "text": "Integers, strings and pairs make good keys. Avoid floating-point keys."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "interview-questions",
+      "title": "15. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What is std::map?",
+              "a": "An associative container of unique keys, each mapped to a value, kept sorted by key. It is typically a balanced binary search tree.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between at() and operator[]?",
+              "a": "at() throws std::out_of_range for a missing key. operator[] inserts a default-constructed value for a missing key, so it can change the map even when you only wanted to read.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the time complexity of std::map operations?",
+              "a": "O(log n) for insert, erase and find. Iteration over all elements is O(n), in key order.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q4. How do insert and operator[] differ when the key exists?",
+              "a": "insert leaves the existing value unchanged and returns false. operator[] returns a reference to the existing value, so assignment overwrites it.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q5. What is the element type of a map?",
+              "a": "std::pair<const Key, Value>. The key is const because modifying it would break the ordering.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. How is std::map different from std::unordered_map?",
+              "a": "map is sorted, O(log n), supports ordered queries such as lower_bound, and has a guaranteed worst case. unordered_map is hash-based with O(1) average operations but no order.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q7. Can a map have duplicate keys?",
+              "a": "std::map cannot. std::multimap can, and equal_range returns all entries with a given key.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. How do you rename a key in a map?",
+              "a": "Keys are const, so erase and insert, or, since C++17, extract the node, change node.key() and insert the node back, which avoids copying the value.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "practice-questions",
+      "title": "16. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What is the size of the map after: std::map<std::string, int> m; m[\"a\"]; m.at(\"b\");",
+              "a": "The call m[\"a\"] inserts a with 0, and m.at(\"b\") throws std::out_of_range without inserting. Without a catch the program terminates, but the size was 1 at that point.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "2. How can you count how many times each word occurs in a vector of strings?",
+              "a": "Declare std::map<std::string, int> counts and loop with ++counts[word]. The map ends up with each distinct word and its frequency, sorted alphabetically.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. How do you find the key with the largest value in a map?",
+              "a": "Use std::max_element with a comparator on the second members and read it->first, since a map is ordered by key, not by value.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "4. Why does std::map<double, int> cause trouble?",
+              "a": "Rounding errors make values that look equal compare as different, so lookups fail. Use integers, or round to a fixed unit before using the key.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. How would you find the entry with the greatest key not exceeding x?",
+              "a": "Call auto it = m.upper_bound(x); if it equals m.begin(), there is none; otherwise std::prev(it) is the entry.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sectionId": "conclusion-heading",
+      "title": "17. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>std::map</code> gives you sorted key-value storage with logarithmic operations. Know the difference between <code>at</code> and <code>operator[]</code>, use <code>find</code> to test membership, use <code>++m[key]</code> and <code>m[key].push_back(x)</code> for counting and grouping, erase with the returned iterator, and use <code>lower_bound</code> and <code>upper_bound</code> for range queries. Choose <code>unordered_map</code> when order does not matter and <code>multimap</code> when keys repeat."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Concept",
+            "Key Takeaway"
+          ],
+          "rows": [
+            [
+              "Structure",
+              "✅ Unique sorted keys, each with a value"
+            ],
+            [
+              "Complexity",
+              "✅ O(log n) insert, erase and find"
+            ],
+            [
+              "operator[]",
+              "✅ Inserts a default value for a missing key"
+            ],
+            [
+              "at()",
+              "✅ Throws if the key is missing"
+            ],
+            [
+              "Iteration",
+              "✅ Ascending key order; structured bindings in C++17"
+            ],
+            [
+              "Counting and grouping",
+              "✅ ++m[key] and m[key].push_back(x)"
+            ],
+            [
+              "Variants",
+              "✅ multimap for duplicates, unordered_map for speed"
+            ]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Build a small phone book: add contacts, update a number with <code>insert_or_assign</code>, look up a name with <code>find</code>, list all contacts alphabetically, and list those whose name starts with a given prefix using <code>lower_bound</code>."
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "Is std::map sorted?",
+        "a": "Yes. It keeps its keys sorted by the comparator, ascending by default."
+      },
+      {
+        "q": "What is the difference between map and set?",
+        "a": "A set stores only keys. A map stores a value with each key and lets you look the value up by key."
+      },
+      {
+        "q": "Why did the size of my map increase when I only read a value?",
+        "a": "operator[] inserts a default entry for a missing key. Use find or at to read without inserting."
+      },
+      {
+        "q": "Can I use my own class as a map key?",
+        "a": "Yes, if it can be ordered. Define operator< for it or provide a comparator as the third template argument."
+      },
+      {
+        "q": "When should I use unordered_map instead of map?",
+        "a": "When you only need fast lookup by key and do not need the keys sorted or range queries."
+      }
+    ]
+  },
+  "nav": {
+    "prev": {
+      "label": "← Previous: C++ Set",
+      "path": "/cpp/cpp-set/"
+    },
+    "next": {
+      "label": "Next: C++ Iterators →",
+      "path": "/cpp/cpp-iterators/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Header",
+        "dd": "#include <map>"
+      },
+      {
+        "dt": "Create",
+        "dd": "std::map<std::string, int> m;"
+      },
+      {
+        "dt": "Insert or update",
+        "dd": "m[key] = value;"
+      },
+      {
+        "dt": "Safe read",
+        "dd": "m.find(key) or m.at(key)"
+      },
+      {
+        "dt": "Count words",
+        "dd": "++counts[word];"
+      },
+      {
+        "dt": "Iterate",
+        "dd": "for (auto& [k, v] : m)"
+      }
+    ],
+    "tags": [
+      "C++ Map",
+      "std::map",
+      "Key-Value Pairs",
+      "operator[]",
+      "at()",
+      "insert",
+      "emplace",
+      "try_emplace",
+      "insert_or_assign",
+      "Structured Bindings",
+      "multimap",
+      "unordered_map",
+      "lower_bound",
+      "Frequency Counting",
+      "STL Containers"
+    ]
+  }
+}

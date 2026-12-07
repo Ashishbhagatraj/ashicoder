@@ -87,8 +87,7 @@ export const cppTopicsData = [
     topics: [
       { label: "C++ Exceptions",         path: "/cpp/cpp-exceptions/" },
       { label: "C++ Try Catch",          path: "/cpp/cpp-try-catch/" },
-      { label: "C++ Throw Keyword",      path: "/cpp/cpp-throw-keyword/" },
-      { label: "C++ Finally Equivalent", path: "/cpp/cpp-finally-equivalent/" },
+      { label: "C++ Throw Keyword",      path: "/cpp/cpp-throw/" },
     ],
   },
 
@@ -109,7 +108,6 @@ export const cppTopicsData = [
       { label: "C++ Smart Pointers", path: "/cpp/cpp-smart-pointers/" },
       { label: "C++ Multithreading", path: "/cpp/cpp-multithreading/" },
       { label: "C++ Move Semantics", path: "/cpp/cpp-move-semantics/" },
-      { label: "C++ Namespaces",     path: "/cpp/cpp-namespaces/" },
       { label: "C++ Namespaces",     path: "/cpp/cpp-namespaces/" },
       { label: "C++ constexpr",      path: "/cpp/cpp-constexpr/" },
       { label: "C++ Modules",        path: "/cpp/cpp-modules/" },
