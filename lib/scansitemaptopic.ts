@@ -121,6 +121,7 @@ import cpp_cpp_variables from '../data/cpp/cpp-variables.json';
 import cpp_cpp_vector from '../data/cpp/cpp-vector.json';
 import cpp_cpp_virtual_functions from '../data/cpp/cpp-virtual-functions.json';
 import cpp_cpp_while_loop from '../data/cpp/cpp-while-loop.json';
+import cpp_cpp_write_files from '../data/cpp/cpp-write-files.json';
 import css_css_home from '../data/css/css-home.json';
 import django_django_home from '../data/django/django-home.json';
 import go_go_home from '../data/go/go-home.json';
@@ -387,6 +388,7 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-vector": cpp_cpp_vector,
   "cpp/cpp-virtual-functions": cpp_cpp_virtual_functions,
   "cpp/cpp-while-loop": cpp_cpp_while_loop,
+  "cpp/cpp-write-files": cpp_cpp_write_files,
   "css/css-home": css_css_home,
   "django/django-home": django_django_home,
   "go/go-home": go_go_home,

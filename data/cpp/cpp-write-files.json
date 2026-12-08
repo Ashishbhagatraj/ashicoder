@@ -1,0 +1,1206 @@
+{
+  "meta": {
+    "title": "C++ Write Files: ofstream, Formatting, CSV, Append Logs, Atomic Save and Write Errors | Ashi Coder",
+    "description": "A practical guide to writing files in C++: <<, put and write, formatting with setw, setprecision and fixed, writing doubles that read back exactly, functions that accept std::ostream&, operator<< for your own types, quoting CSV correctly, append-mode loggers, detecting full-disk write failures, safe saving with a temp file and rename, length-prefixed binary data, and the exact compiler errors and runtime symptoms you will meet.",
+    "keywords": "c++ write to file, ofstream write file c++, c++ setw setprecision fixed file, c++ write csv file, c++ append to file log, c++ operator<< ostream, c++ write double max_digits10, c++ atomic file save rename, c++ ofstream check write error, c++ endl vs newline performance, c++ write binary file string, c++ std::format file, c++ write files interview questions",
+    "author": "Ashi Coder",
+    "canonical": "https://ashicoder.com/cpp/cpp-write-files/",
+    "ogTitle": "C++ Write Files: Output That Actually Reaches the Disk | Ashi Coder",
+    "ogDescription": "Learn how to write files in C++ the safe way: formatting, CSV quoting, append-mode logs, detecting write failures, atomic saves and binary output, with the bugs that compile without a warning.",
+    "ogUrl": "https://ashicoder.com/cpp/cpp-write-files/",
+    "ogSiteName": "Ashi Coder",
+    "twitterReadingTime": "20 minutes",
+    "twitterLevel": "Beginner",
+    "schemaDatePublished": "2026-12-07",
+    "schemaDateModified": "2026-12-07",
+    "schemaProficiencyLevel": "Beginner",
+    "schemaWordCount": 4300
+  },
+
+  "breadcrumbs": [
+    { "position": 1, "name": "Home", "path": "/" },
+    { "position": 2, "name": "C++ Tutorial", "path": "/cpp/cpp-home/" },
+    { "position": 3, "name": "C++ Write Files" }
+  ],
+
+  "articleHeader": {
+    "badge": "✍️ C++ Write Files",
+    "title": "C++ Write Files — Getting Your Output to Actually Reach the Disk",
+    "subtitle": "Writing a file looks like writing to cout, and that is exactly why it goes wrong quietly. This chapter covers the four ways to put data into a file, how to format it, how to write numbers that read back exactly, how to write correct CSV, how to build a log that keeps its history, how to notice a failed write, and how to save a file so that a crash never leaves it half written."
+  },
+
+  "infoCards": [
+    { "icon": "📅", "label": "Last Updated", "isTime": true, "dateTime": "2026-12-07", "value": "------" },
+    { "icon": "⏱️", "label": "Read Time", "value": "20 min" },
+    { "icon": "🎯", "label": "Level", "value": "Beginner" }
+  ],
+
+  "sections": [
+
+    {
+      "sectionId": "why-writing",
+      "title": "1. A Write That Reports Success and Writes Nothing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The previous chapter introduced file streams and the open modes. This chapter is about the <strong>writing</strong> half in depth. Writing has a nasty property that reading does not: when it fails, nothing visibly goes wrong. A reader that gets no data produces an empty result you can notice. A writer that cannot write produces <em>no output at all</em>, and the rest of the program carries on as if everything had worked."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "write_unchecked.cpp",
+          "lines": [
+            "#include <fstream>",
+            "#include <iostream>",
+            "",
+            "int main() {",
+            "    std::ofstream bad(\"no_such_folder/report.txt\");   // the folder does not exist",
+            "    bad << \"total=100\\n\";                              // goes nowhere: no error, no exception",
+            "    std::cout << \"unchecked write finished\\n\";",
+            "    std::cout << \"stream still ok? \" << static_cast<bool>(bad) << '\\n';",
+            "",
+            "    std::ofstream good(\"no_such_folder/report.txt\");",
+            "    if (!good) {",
+            "        std::cout << \"checked: cannot create report.txt\\n\";",
+            "        return 1;",
+            "    }",
+            "    good << \"total=100\\n\";",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "unchecked write finished",
+            "stream still ok? 0",
+            "checked: cannot create report.txt"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first block printed <em>finished</em>, yet the data never existed. The stream knew: its failbit was set, which is why the second line shows 0. But no exception was thrown, and a stream in a failed state silently ignores every later <code>&lt;&lt;</code>. Only the second block, which tests the stream, noticed. The rule for the rest of the chapter: <strong>a write is complete only when you have checked the stream after the last byte has left the buffer</strong>. Sections 7 and 8 show how."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "four-ways",
+      "title": "2. The Four Ways to Put Data Into a File",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every file stream inherits from <code>std::ostream</code>, which offers four ways to send data. <code>&lt;&lt;</code> <em>formats</em> a value as text: the integer 42 becomes the two characters <code>4</code> and <code>2</code>. <code>put(c)</code> writes exactly one character. <code>write(ptr, n)</code> writes exactly <code>n</code> raw characters with no formatting and no check for a terminating zero. And <code>out &lt;&lt; in.rdbuf()</code> copies everything from another stream's buffer in one operation."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "four_ways.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    {",
+            "        std::ofstream out(\"types.txt\");",
+            "        out << 42 << ' ' << 3.14159 << ' ' << true << ' ' << 'x' << \" text\" << '\\n';",
+            "        out.put('Z');                    // one character",
+            "        out.write(\"abcdef\", 2);          // exactly 2 characters: ab",
+            "    }",
+            "",
+            "    std::ifstream in(\"types.txt\");",
+            "    std::ostringstream ss;",
+            "    ss << in.rdbuf();                    // read the whole file back",
+            "    std::string content = ss.str();",
+            "    std::cout << content << \"|size=\" << content.size() << '\\n';",
+            "",
+            "    in.close();",
+            "    std::remove(\"types.txt\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "42 3.14159 1 x text",
+            "Zab|size=23"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Count the bytes: the first line is 19 characters plus a newline (20), then <code>Z</code> (21) and <code>ab</code> (23). Notice that <code>true</code> was written as <code>1</code>, and that 3.14159 kept all its digits only because it has six significant ones, which is the default precision (section 4 shows what happens beyond that)."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Call", "What it does", "Use it for"],
+          "rows": [
+            ["out << value", "Converts the value to text using the stream's formatting settings", "Reports, logs, CSV, configuration: anything people read."],
+            ["out.put(c)", "Writes one character, no formatting", "Rare; single characters inside a loop."],
+            ["out.write(p, n)", "Writes n raw characters from p, no formatting, no terminator check", "Binary data, or text you have already assembled in a buffer."],
+            ["out << in.rdbuf()", "Copies the rest of another stream's data", "Copying a file, or loading a whole file into a string stream. Sets failbit if there was nothing to copy."],
+            ["out.flush()", "Forces buffered data to the operating system", "After a line that must survive a crash."],
+            ["out << std::endl", "Writes '\\n' and flushes", "Almost never in a loop; see section 13."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "formatting",
+      "title": "3. Formatting What You Write: Tables and Manipulators",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A report file should line up. The tools live in <code>&lt;iomanip&gt;</code> and in the stream's own flags. The most important thing to know is which settings are <strong>sticky</strong>. <code>std::setw(n)</code> applies only to the <em>next</em> output item and then resets. Everything else, <code>std::left</code>, <code>std::right</code>, <code>std::fixed</code>, <code>std::setprecision</code>, <code>std::setfill</code>, <code>std::boolalpha</code>, <code>std::hex</code>, stays in force until you change it. Forgetting that difference produces columns that line up in the header and drift in the rows."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "table_report.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iomanip>",
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    struct Row { const char* name; int qty; double price; };",
+            "    const Row rows[] = {{\"Pen\", 12, 5.5}, {\"Notebook\", 3, 120.0}, {\"Lamp\", 1, 1499.999}};",
+            "",
+            "    {",
+            "        std::ofstream out(\"table.txt\");",
+            "        out << std::left << std::setw(8) << \"Item\"",
+            "            << std::right << std::setw(6) << \"Qty\" << std::setw(10) << \"Price\" << '\\n';",
+            "        out << std::fixed << std::setprecision(2);       // sticky: stays for the rest",
+            "",
+            "        double total = 0;",
+            "        for (const Row& r : rows) {",
+            "            out << std::left << std::setw(8) << r.name",
+            "                << std::right << std::setw(6) << r.qty << std::setw(10) << r.price << '\\n';",
+            "            total += r.qty * r.price;",
+            "        }",
+            "        out << \"Total: \" << total << '\\n';",
+            "    }",
+            "",
+            "    std::ifstream in(\"table.txt\");",
+            "    std::string line;",
+            "    while (std::getline(in, line)) std::cout << line << '\\n';",
+            "    in.close();",
+            "    std::remove(\"table.txt\");",
+            "",
+            "    // The same manipulators work on any ostream, here an in-memory one.",
+            "    std::ostringstream s;",
+            "    s << std::boolalpha << true << ' ' << std::hex << std::showbase << 255",
+            "      << ' ' << std::uppercase << 255 << ' ' << std::dec << std::setfill('0') << std::setw(5) << 42;",
+            "    std::cout << s.str() << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Item       Qty     Price",
+            "Pen         12      5.50",
+            "Notebook     3    120.00",
+            "Lamp         1   1500.00",
+            "Total: 1926.00",
+            "true 0xff 0XFF 00042"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Check the details. <code>setw(8)</code> with <code>left</code> pads <code>Pen</code> on the right, and <code>setw(6)</code> with <code>right</code> pads the quantity on the left. <code>fixed</code> with <code>setprecision(2)</code> means two digits <em>after the decimal point</em> (without <code>fixed</code>, the precision counts all significant digits, so 1499.999 would print as 1.5e+03). The price 1499.999 was rounded to 1500.00, and the total 66 + 360 + 1499.999 = 1925.999 is printed as 1926.00. Note that <code>setw</code> never <em>truncates</em>: a nine-letter item name would push the whole row to the right. If the width is a rule, cut the string yourself."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "One more consequence of stickiness: a function that sets <code>fixed</code> on a stream it was given changes the formatting of everything the <em>caller</em> writes afterwards. Well-behaved functions save the flags with <code>os.flags()</code> and <code>os.precision()</code> and restore them before returning, as the receipt writer in section 15 does."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "round-trip",
+      "title": "4. Writing Numbers You Can Read Back Exactly",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A <code>double</code> holds about 15 to 17 significant decimal digits, but a stream writes only six by default. For a report that is fine. For a data file that your program will <strong>read again</strong>, it silently loses information, and the damage grows each time the value is written and read. The constant <code>std::numeric_limits&lt;double&gt;::max_digits10</code> (17) is the number of digits that guarantees the value reads back as exactly the same <code>double</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "round_trip.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iomanip>",
+            "#include <iostream>",
+            "#include <limits>",
+            "#include <string>",
+            "",
+            "int main() {",
+            "    const double x = 1.0 / 3.0;",
+            "",
+            "    auto roundTrip = [&](int digits, const char* tag) {",
+            "        {",
+            "            std::ofstream out(\"num.txt\");",
+            "            out << std::setprecision(digits) << x;",
+            "        }",
+            "        std::ifstream in(\"num.txt\");",
+            "        std::string text;",
+            "        in >> text;",
+            "        double y = std::stod(text);",
+            "        std::cout << tag << \": \" << text << \" -> equal after reading back: \" << (x == y) << '\\n';",
+            "    };",
+            "",
+            "    roundTrip(6, \"default (6 digits)\");",
+            "    roundTrip(std::numeric_limits<double>::max_digits10, \"max_digits10 (17)\");",
+            "",
+            "    std::remove(\"num.txt\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "default (6 digits): 0.333333 -> equal after reading back: 0",
+            "max_digits10 (17): 0.33333333333333331 -> equal after reading back: 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The first line shows the loss: 0.333333 is a different number from 1/3. The second line is exact, at the price of an ugly-looking text. Use <code>max_digits10</code> for data files, and the readable default (or <code>fixed</code> with two decimals) for reports meant for people. For <code>float</code> the constant is 9. If you want exactness <em>and</em> a short text, <code>std::hexfloat</code> or <code>std::to_chars</code> (C++17, floating-point support in recent library versions) are the tools, but plain 17 digits is the portable choice. Also remember that <code>nan</code> and <code>inf</code> are written as those words, and not every other program reads them."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "ostream-functions",
+      "title": "5. Write Once, Send Anywhere: ostream&amp; Functions and operator&lt;&lt;",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Because <code>std::ofstream</code>, <code>std::cout</code> and <code>std::ostringstream</code> all derive from <code>std::ostream</code>, a function that takes <code>std::ostream&amp;</code> writes to <em>any</em> of them. Write the formatting code once, then call it with a file for storage, with <code>cout</code> for a quick look, and with a string stream in a unit test. Giving your own type an <code>operator&lt;&lt;</code> makes it work with every stream. The operator takes the stream by reference and returns it, so calls can be chained."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "ostream_functions.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "struct Student {",
+            "    std::string name;",
+            "    int marks;",
+            "};",
+            "",
+            "std::ostream& operator<<(std::ostream& os, const Student& s) {",
+            "    return os << s.name << ',' << s.marks;               // return os: chaining works",
+            "}",
+            "",
+            "void writeAll(std::ostream& os, const std::vector<Student>& v) {",
+            "    for (const auto& s : v) os << s << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    const std::vector<Student> v{{\"Anita\", 72}, {\"Rahul\", 91}};",
+            "",
+            "    writeAll(std::cout, v);                              // to the screen",
+            "",
+            "    std::ostringstream mem;                              // to memory",
+            "    writeAll(mem, v);",
+            "",
+            "    {",
+            "        std::ofstream f(\"students.csv\");                // to a file",
+            "        writeAll(f, v);",
+            "    }",
+            "    std::ifstream in(\"students.csv\");",
+            "    std::ostringstream fromFile;",
+            "    fromFile << in.rdbuf();",
+            "    std::cout << \"file equals memory: \" << (fromFile.str() == mem.str()) << '\\n';",
+            "",
+            "    in.close();",
+            "    std::remove(\"students.csv\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Anita,72",
+            "Rahul,91",
+            "file equals memory: 1"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The in-memory copy is also how you <strong>test</strong> file-writing code without touching the disk: call the function with an <code>ostringstream</code> and compare <code>str()</code> with the expected text. Two rules for the operator: make it a free function (or a <code>friend</code>) so the stream is on the left, and have it write <em>only</em> the object, with no trailing newline, so callers decide the layout. Without the operator, streaming a <code>Student</code> fails with <code>error: no match for 'operator&lt;&lt;' (operand types are 'std::ostream' and 'const Student')</code>."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "csv",
+      "title": "6. Writing CSV Correctly: Quotes, Commas and Spreadsheet Formulas",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Joining fields with commas works until a field <em>contains</em> a comma, a double quote or a newline. The common convention (RFC 4180) is: wrap such a field in double quotes, and write each inner quote as two quotes. Anything simpler produces a file whose columns shift for exactly the rows with the interesting data, such as the name <code>Kumar, Anita</code>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "csv_writer.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "std::string csvField(const std::string& s) {",
+            "    if (s.find_first_of(\",\\\"\\n\") == std::string::npos) return s;   // nothing special",
+            "    std::string r = \"\\\"\";",
+            "    for (char c : s) {",
+            "        if (c == '\"') r += '\"';                                  // double every quote",
+            "        r += c;",
+            "    }",
+            "    r += '\"';",
+            "    return r;",
+            "}",
+            "",
+            "void writeRow(std::ostream& os, const std::vector<std::string>& fields) {",
+            "    for (std::size_t i = 0; i < fields.size(); ++i) {",
+            "        if (i > 0) os << ',';",
+            "        os << csvField(fields[i]);",
+            "    }",
+            "    os << '\\n';",
+            "}",
+            "",
+            "int main() {",
+            "    {",
+            "        std::ofstream out(\"people.csv\");",
+            "        if (!out) return 1;",
+            "        writeRow(out, {\"name\", \"note\", \"marks\"});",
+            "        writeRow(out, {\"Kumar, Anita\", \"said \\\"hi\\\"\", \"72\"});",
+            "        writeRow(out, {\"Rahul\", \"plain\", \"91\"});",
+            "    }",
+            "",
+            "    std::ifstream in(\"people.csv\");",
+            "    std::string line;",
+            "    while (std::getline(in, line)) std::cout << line << '\\n';",
+            "    in.close();",
+            "    std::remove(\"people.csv\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "name,note,marks",
+            "\"Kumar, Anita\",\"said \"\"hi\"\"\",72",
+            "Rahul,plain,91"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read the second line slowly: the comma inside the name is protected by the quotes, and the two quotes around <code>hi</code> are the escaped form of one. A matching reader must undo exactly this, which is why a plain <code>getline(..., ',')</code> split cannot read such files back. Two practical warnings. First, CSV files are often opened in spreadsheets, and a field that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> can be interpreted as a <strong>formula</strong> (CSV injection). If the data comes from users, prefix such fields with a single quote or a space, as security guidance for spreadsheet exports recommends. Second, write numbers with the default <code>C</code> locale, because a program that calls <code>std::locale::global(std::locale(\"\"))</code> can start writing <code>1.234,5</code> in some regions, which breaks a comma-separated file (section 13)."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "append-log",
+      "title": "7. A Log That Keeps Its History: Append Mode and Selective Flushing",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A log must survive restarts, so it opens with <code>std::ios::app</code>, and it must survive crashes, so important lines are flushed. Flushing every line costs performance, so the usual compromise is to flush only the lines that matter, such as errors. The class below owns the stream (RAII), throws if the log cannot be opened, and numbers its lines."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "append_logger.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <stdexcept>",
+            "#include <string>",
+            "",
+            "class Logger {",
+            "    std::ofstream out_;",
+            "    int n_ = 0;",
+            "public:",
+            "    explicit Logger(const std::string& path) : out_(path, std::ios::app) {",
+            "        if (!out_) throw std::runtime_error(\"cannot open log \" + path);",
+            "    }",
+            "    void log(const std::string& level, const std::string& msg) {",
+            "        out_ << '[' << ++n_ << \"] \" << level << ' ' << msg << '\\n';",
+            "        if (level == \"ERROR\") out_.flush();           // errors must reach the disk now",
+            "    }",
+            "};",
+            "",
+            "int main() {",
+            "    const std::string path = \"app_demo.log\";",
+            "    std::remove(path.c_str());                          // start from a clean file for the demo",
+            "",
+            "    {",
+            "        Logger log(path);",
+            "        log.log(\"INFO\", \"start\");",
+            "        log.log(\"ERROR\", \"disk almost full\");",
+            "    }",
+            "    {",
+            "        Logger log(path);                               // second run: old lines must stay",
+            "        log.log(\"INFO\", \"restart\");",
+            "    }",
+            "",
+            "    std::ifstream in(path);",
+            "    std::string line;",
+            "    while (std::getline(in, line)) std::cout << line << '\\n';",
+            "    in.close();",
+            "    std::remove(path.c_str());",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[1] INFO start",
+            "[2] ERROR disk almost full",
+            "[1] INFO restart"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The numbering restarts with the second <code>Logger</code>, but the first two lines are still there, which is the whole effect of <code>std::ios::app</code>. A real log needs a timestamp. The classic way is <code>std::put_time(std::localtime(&amp;t), \"%Y-%m-%d %H:%M:%S\")</code>, but <code>std::localtime</code> returns a pointer to a shared static buffer and is <strong>not thread-safe</strong>. Use <code>localtime_r</code> (POSIX) or <code>localtime_s</code> (Windows), or the C++20 <code>&lt;chrono&gt;</code> formatting where your library supports it. If several threads write to one stream, C++20 offers <code>std::osyncstream</code> (in <code>&lt;syncstream&gt;</code>) to keep each line intact; for a serious application use a tested logging library."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "write-failures",
+      "title": "8. Did It Really Get Written? Detecting Full-Disk and Permission Failures",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Output is buffered (section 13), so <code>out &lt;&lt; data</code> usually succeeds long before the data reaches the disk. A full disk, a removed USB drive or a network share that disappeared is discovered only when the buffer is <strong>flushed</strong>: at <code>flush()</code>, at <code>close()</code>, or in the destructor, and the destructor cannot tell you. So for any file that matters, close it explicitly and test the stream <em>afterwards</em>."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (Linux demo)",
+          "label": "write_failure.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <string>",
+            "",
+            "bool saveText(const std::string& path, const std::string& text) {",
+            "    std::ofstream out(path);",
+            "    if (!out) return false;                  // could not even open",
+            "    out << text;",
+            "    out.close();                             // flushes: a full disk shows up HERE",
+            "    return static_cast<bool>(out);           // look at the stream AFTER closing",
+            "}",
+            "",
+            "int main() {",
+            "    // /dev/full is a Linux device that accepts opens but fails every write (disk full).",
+            "    std::ofstream full(\"/dev/full\");",
+            "    if (!full) {",
+            "        std::cout << \"this demo needs Linux (/dev/full)\\n\";",
+            "        return 0;",
+            "    }",
+            "    full << \"data\\n\";",
+            "    std::cout << \"after write: \" << static_cast<bool>(full) << '\\n';   // still in the buffer",
+            "    full.flush();",
+            "    std::cout << \"after flush: \" << static_cast<bool>(full) << '\\n';   // now the OS said no",
+            "",
+            "    std::cout << \"saveText to /dev/full: \" << (saveText(\"/dev/full\", \"data\\n\") ? \"ok\" : \"failed\") << '\\n';",
+            "    std::cout << \"saveText to a file: \" << (saveText(\"save_demo.txt\", \"data\\n\") ? \"ok\" : \"failed\") << '\\n';",
+            "    std::remove(\"save_demo.txt\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "after write: 1",
+            "after flush: 0",
+            "saveText to /dev/full: failed",
+            "saveText to a file: ok"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is the pattern in miniature. The write itself reported success because five bytes fit comfortably in the stream's buffer (the buffer size is implementation-defined, typically several kilobytes). Only the flush found the problem. <code>saveText</code> therefore does three things in order: check the open, write, <strong>close and then check the stream</strong>. On macOS and Windows there is no <code>/dev/full</code>, so the demo prints its fallback line; on Windows, a read-only file or a locked file is the easier way to provoke an open failure."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When an open fails, the stream tells you <em>that</em> it failed but not <em>why</em>. On POSIX systems (and usually on Windows) the C library's <code>errno</code> still holds the reason right after the failed open, so <code>std::strerror(errno)</code> (headers <code>&lt;cstring&gt;</code> and <code>&lt;cerrno&gt;</code>) gives text such as <code>Permission denied</code> or <code>No such file or directory</code>. The standard does not promise this, but it is a very useful message to put in your error report. Alternatively, enable exceptions on the stream with <code>out.exceptions(std::ios::failbit | std::ios::badbit)</code>: for <em>writing</em> that is safe, since a normal write never sets failbit."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "atomic-save",
+      "title": "9. Safe Saving: Write a Temp File, Then Rename",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Opening an existing file with a plain <code>ofstream</code> <strong>empties it first</strong>. If the program crashes, the power fails or the disk fills up half way through the write, the old data is gone and the new data is incomplete. For settings, saved games, databases and anything that must always be a complete, valid file, use the <em>temporary file and rename</em> pattern: write the new content to <code>name.tmp</code>, check that it was written completely, then replace the real file with a single rename. A reader always sees either the complete old file or the complete new one."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++ (C++17)",
+          "label": "atomic_save.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <filesystem>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <sstream>",
+            "#include <string>",
+            "#include <system_error>",
+            "",
+            "namespace fs = std::filesystem;",
+            "",
+            "bool saveAtomically(const fs::path& target, const std::string& text) {",
+            "    fs::path tmp = target;",
+            "    tmp += \".tmp\";                                // settings.cfg -> settings.cfg.tmp",
+            "    std::error_code ec;",
+            "",
+            "    {",
+            "        std::ofstream out(tmp);",
+            "        if (!out) return false;",
+            "        out << text;",
+            "        out.close();                             // flush, then check",
+            "        if (!out) {",
+            "            fs::remove(tmp, ec);                 // do not leave a broken temp file",
+            "            return false;",
+            "        }",
+            "    }",
+            "    fs::rename(tmp, target, ec);                  // replaces the target in one step",
+            "    if (ec) {",
+            "        fs::remove(tmp, ec);",
+            "        return false;",
+            "    }",
+            "    return true;",
+            "}",
+            "",
+            "std::string readAll(const fs::path& p) {",
+            "    std::ifstream in(p);",
+            "    std::ostringstream ss;",
+            "    ss << in.rdbuf();",
+            "    return ss.str();",
+            "}",
+            "",
+            "int main() {",
+            "    saveAtomically(\"settings.cfg\", \"version=1\");",
+            "    std::cout << \"after save 1: \" << readAll(\"settings.cfg\") << '\\n';",
+            "",
+            "    saveAtomically(\"settings.cfg\", \"version=2\");",
+            "    std::cout << \"after save 2: \" << readAll(\"settings.cfg\") << '\\n';",
+            "    std::cout << \"temp file left behind: \" << fs::exists(\"settings.cfg.tmp\") << '\\n';",
+            "",
+            "    bool ok = saveAtomically(\"no_such_folder/settings.cfg\", \"x\");",
+            "    std::cout << \"save into a missing folder: \" << (ok ? \"ok\" : \"failed\") << '\\n';",
+            "",
+            "    fs::remove(\"settings.cfg\");",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "after save 1: version=1",
+            "after save 2: version=2",
+            "temp file left behind: 0",
+            "save into a missing folder: failed"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "On POSIX systems <code>rename</code> over an existing file is atomic: no other process ever sees a half-replaced file. Windows implementations of <code>std::filesystem::rename</code> also replace an existing target, but atomicity there depends on the file system and the library version. Two honest limits. The data may still sit in the operating system's cache after <code>close()</code>, so surviving a <em>power</em> failure additionally needs an <code>fsync</code> of the temp file (and of the directory) through OS calls; the C++ standard library has no portable function for it. And the pattern needs the temp file and the target on the <strong>same file system</strong>, which is why the temp file is created next to the target and not in a system temp directory."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "binary-writing",
+      "title": "10. Writing Binary Data: Length-Prefixed Strings and Arrays",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The previous chapter showed that a struct with a <code>std::string</code> cannot be dumped with <code>write()</code>, because the string object holds a pointer, not the characters. The standard fix is to write the <em>length first</em> and then the characters, using fixed-width integer types so that the file layout does not depend on the compiler. The same idea works for a <code>std::vector</code>: write the element count, then the whole contiguous array in one call."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "binary_strings.cpp",
+          "lines": [
+            "#include <cstdint>",
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "void writeString(std::ostream& os, const std::string& s) {",
+            "    std::uint32_t n = static_cast<std::uint32_t>(s.size());",
+            "    os.write(reinterpret_cast<const char*>(&n), sizeof n);       // length first",
+            "    os.write(s.data(), static_cast<std::streamsize>(n));          // then the characters",
+            "}",
+            "",
+            "std::string readString(std::istream& is) {",
+            "    std::uint32_t n = 0;",
+            "    is.read(reinterpret_cast<char*>(&n), sizeof n);",
+            "    if (!is || n > 1000000) return {};                            // never trust a length from a file",
+            "    std::string s(n, '\\0');",
+            "    is.read(&s[0], static_cast<std::streamsize>(n));",
+            "    return s;",
+            "}",
+            "",
+            "int main() {",
+            "    const char* path = \"people.bin\";",
+            "    {",
+            "        std::ofstream out(path, std::ios::binary);",
+            "        writeString(out, \"Anita\");",
+            "        std::vector<std::int32_t> marks{72, 91, 85};",
+            "        std::uint32_t count = static_cast<std::uint32_t>(marks.size());",
+            "        out.write(reinterpret_cast<const char*>(&count), sizeof count);",
+            "        out.write(reinterpret_cast<const char*>(marks.data()),",
+            "                  static_cast<std::streamsize>(count * sizeof(std::int32_t)));",
+            "    }",
+            "",
+            "    std::ifstream in(path, std::ios::binary | std::ios::ate);",
+            "    std::cout << \"file size = \" << static_cast<long long>(in.tellg()) << \" bytes\\n\";",
+            "    in.seekg(0);",
+            "",
+            "    std::string name = readString(in);",
+            "    std::uint32_t count = 0;",
+            "    in.read(reinterpret_cast<char*>(&count), sizeof count);",
+            "    std::vector<std::int32_t> marks(count > 1000 ? 0 : count);   // sanity limit",
+            "    in.read(reinterpret_cast<char*>(marks.data()),",
+            "            static_cast<std::streamsize>(marks.size() * sizeof(std::int32_t)));",
+            "    if (!in) {",
+            "        std::cout << \"file is damaged\\n\";",
+            "        return 1;",
+            "    }",
+            "",
+            "    std::cout << \"name=\" << name << \" marks=\";",
+            "    for (std::size_t i = 0; i < marks.size(); ++i) std::cout << (i ? \" \" : \"\") << marks[i];",
+            "    std::cout << '\\n';",
+            "",
+            "    in.close();",
+            "    std::remove(path);",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "file size = 25 bytes",
+            "name=Anita marks=72 91 85"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The 25 bytes add up exactly: 4 for the name's length, 5 for <code>Anita</code>, 4 for the count and 3 x 4 for the marks. There is no padding because every piece was written separately. Two cautions remain. The byte order of integers is the machine's own, so a file written on a little-endian x86 machine is read wrongly by a big-endian one unless you define the order and convert. And a reader must <strong>validate</strong> what it reads: a corrupted length of four billion would otherwise make <code>std::string(n, '\\0')</code> try to allocate that much memory. That is why both functions check the length before using it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "traps",
+      "title": "11. Traps: How Write Code Goes Wrong",
+      "blocks": [
+        {
+          "type": "bulletList",
+          "items": [
+            { "strong": "Not checking the open", "text": " — a failed open is silent, and every later << is ignored (section 1). Test if (!out) and report the file name." },
+            { "strong": "Not checking after close", "text": " — a full disk or a vanished drive shows up only at the flush. Call out.close() and then test the stream (section 8)." },
+            { "strong": "Plain ofstream on an existing file", "text": " — it truncates before writing a single byte. Use std::ios::app to keep old data, or the temp-and-rename pattern for a full replacement (section 9)." },
+            { "strong": "std::endl in a loop", "text": " — every line forces a flush and a system call. Write '\\n' and flush deliberately." },
+            { "strong": "Sticky manipulators leaking", "text": " — fixed, setprecision, hex and left stay in force for everything written later. Save and restore the flags in functions that receive a stream." },
+            { "strong": "Expecting setw to stick", "text": " — it applies to the next item only. Repeat it for every column, as in section 3." },
+            { "strong": "Losing digits", "text": " — the default precision of 6 corrupts data you read back later. Use max_digits10 for data files (section 4)." },
+            { "strong": "Writing a null char*", "text": " — out << (const char*)nullptr sets badbit on the stream, and every later write is skipped. Check pointers before streaming them." },
+            { "strong": "Printing 8-bit integers as numbers", "text": " — a std::uint8_t or signed char is written as a character, not as a number. Cast to int: out << +value or static_cast<int>(value)." },
+            { "strong": "Streaming a pointer", "text": " — out << p prints an address for an int*, and the text for a const char*. Dereference what you mean to write." },
+            { "strong": "Locale surprises", "text": " — after std::locale::global(std::locale(\"\")) or out.imbue(...), numbers can contain thousands separators or a decimal comma, which breaks CSV and configuration files. Keep data files in the classic C locale." },
+            { "strong": "Hand-written CSV", "text": " — joining with commas breaks on commas, quotes and newlines in the data, and user-supplied fields starting with = + - @ can become spreadsheet formulas (section 6)." },
+            { "strong": "Reading a file while the writer still holds data", "text": " — unflushed output is invisible to other streams and processes. Close or flush the writer first." },
+            { "strong": "Two writers, one file", "text": " — two ofstream objects on one file overwrite each other's data. Share one stream, use append mode with whole-line writes, or a logging library." },
+            { "strong": "Writing raw objects", "text": " — write(reinterpret_cast<const char*>(&obj), sizeof obj) stores pointers and padding for anything that is not a plain data struct (section 10)." },
+            { "strong": "Windows text mode", "text": " — \\n becomes \\r\\n, and a text file written there is a few bytes bigger than the number of characters you wrote. Binary data must be opened with std::ios::binary." },
+            { "strong": "Hard-coded absolute paths", "text": " — C:\\\\Users\\\\... exists on one machine only. Take the path from arguments or configuration and build it with std::filesystem::path." },
+            { "strong": "Writing to the file you are reading", "text": " — opening the same name for output while an ifstream is still reading it empties it. Write to a temp file and rename." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "choice-versions",
+      "title": "12. Choosing the Right Output Method, and What Each Standard Added",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Need", "Use", "Why"],
+          "rows": [
+            ["A report a person reads", "ofstream with <<, setw, fixed, setprecision", "Aligned text; restore flags afterwards."],
+            ["Data your program reads back", "Text with max_digits10, or a binary format with fixed-width types", "Exact values, defined layout."],
+            ["Rows for a spreadsheet", "CSV with proper quoting (or a CSV library)", "Commas, quotes and newlines in data stay safe."],
+            ["A log that grows", "ofstream in std::ios::app, flush on errors", "Keeps history, limits the cost of flushing."],
+            ["A file that must never be half written (settings, saves)", "Temp file, close and check, then rename", "Readers see the old or the new file, never a mixture."],
+            ["Several threads writing lines to one stream", "std::osyncstream (C++20) or a mutex or logging library", "Lines are not interleaved."],
+            ["Testing file-writing code", "A function taking std::ostream& with an ostringstream", "No disk, easy comparison."],
+            ["Copying a whole file", "std::filesystem::copy_file", "No manual loop; handles overwrite options."]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "The Standard Version Matters"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Feature", "Since", "Practical note"],
+          "rows": [
+            ["ofstream, <<, put, write, flush, manipulators", "C++98", "The core model has not changed in later standards."],
+            ["File name as std::string; std::put_time", "C++11", "Before C++11, pass name.c_str()."],
+            ["Movable streams; std::ios_base::failure with an error code", "C++11", "A function can return an ofstream by value."],
+            ["std::filesystem::path in stream constructors; fs::rename, remove, copy_file", "C++17", "Older GCC needs -lstdc++fs."],
+            ["std::to_chars for floating point", "C++17", "Library support for floating point came late; check your toolchain."],
+            ["std::osyncstream (<syncstream>)", "C++20", "Keeps output from several threads intact. Compiler support varies."],
+            ["std::format, std::format_to", "C++20", "A type-safe alternative to chained << : out << std::format(\"{:>8}{:10.2f}\\n\", name, price);. Library support arrived late."],
+            ["std::print(ostream&, ...) and std::println", "C++23", "Formatted output straight to a stream or FILE*. Support is recent; check your toolchain."],
+            ["std::ios::noreplace open mode", "C++23", "Fail instead of overwriting an existing file. Support varies."]
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "under-the-hood",
+      "title": "13. Under the Hood: Buffers, Number Formatting and Locales",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>out &lt;&lt; 42</code> does three jobs. A <em>formatter</em> (the stream's <code>num_put</code> facet) converts the number to characters using the flags and the locale. The characters go into the stream's <strong>buffer</strong>, owned by a <code>std::filebuf</code>. And only when that buffer is full, flushed or closed does the <code>filebuf</code> hand the bytes to the operating system with one system call. That design is why writing a million small pieces is fast, and also why a crash can lose the last few kilobytes. It is also why <code>std::endl</code> hurts: it adds a flush per line, and a million lines mean a million system calls."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You can enlarge the buffer for heavy output with <code>out.rdbuf()-&gt;pubsetbuf(buf, size)</code>, but on libstdc++ it must be called <em>before</em> the file is opened, and the effect is implementation-defined. Measure before bothering: for most programs a better gain comes from writing with <code>'\\n'</code> and from building a long line in a <code>std::string</code> first. And remember the two cache layers. After <code>close()</code> the data is in the <em>operating system's</em> cache, not necessarily on the physical disk. A true durability guarantee needs OS calls such as <code>fsync</code> (POSIX) or <code>FlushFileBuffers</code> (Windows); standard C++ has no portable equivalent."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Locale and encoding.</strong> A stream starts with the classic <code>C</code> locale, which writes <code>3.14</code> and no thousands separators. If your program (or a library it uses) installs another global locale, the formatter follows it, and a file meant for machines may suddenly contain <code>3,14</code>. Write data files with <code>out.imbue(std::locale::classic())</code> to be safe. A <code>char</code> stream writes bytes: UTF-8 text such as Hindi is stored correctly as long as your source file and strings are UTF-8, and <code>size()</code> counts bytes, as the strings chapter explained. Some Windows tools expect a byte order mark at the start of a UTF-8 file; the standard library does not write one, so add the three bytes <code>EF BB BF</code> yourself only when a target program demands it."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "compiler-messages",
+      "title": "14. Messages You Will Actually See",
+      "blocks": [
+        {
+          "type": "comparisonTable",
+          "headers": ["Message or symptom (GCC wording)", "Typical cause", "Fix"],
+          "rows": [
+            ["error: 'ofstream' is not a member of 'std'", "Missing #include <fstream>", "Add the include."],
+            ["error: 'setw' is not a member of 'std'  /  'setprecision' was not declared", "Manipulators with arguments live in <iomanip>", "Add #include <iomanip>."],
+            ["error: no match for 'operator<<' (operand types are 'std::ostream' {aka 'std::basic_ostream<char>'} and 'const Student')", "Streaming a user type that has no operator<<", "Write std::ostream& operator<<(std::ostream&, const Student&) as a free function."],
+            ["error: use of deleted function 'std::basic_ofstream<char>::basic_ofstream(const std::basic_ofstream<char>&)'", "Passing or returning a stream by copy", "Pass std::ostream& or move the stream."],
+            ["error: cannot bind non-const lvalue reference of type 'std::ostream&' to an rvalue of type 'std::ostream'", "Passing a temporary stream to a function taking std::ostream&", "Create a named stream variable first."],
+            ["error: invalid conversion from 'const char*' to 'char*'  (read) / invalid static_cast (write)", "Wrong cast when giving a struct to read() or write()", "Use reinterpret_cast<char*>(&x) for read, <const char*> for write."],
+            ["error: 'filesystem' is not a member of 'std'", "Compiling below C++17 or missing #include <filesystem>", "Use -std=c++17 and add the include."],
+            ["error: 'format' is not a member of 'std'", "std::format needs C++20 library support", "Use -std=c++20 with a recent compiler, or iostream formatting."],
+            ["Program prints 'finished' but the file is missing or empty", "Failed open that was not checked, wrong working directory, or output lost in the buffer after a crash", "Check the open, print fs::current_path(), close or flush."],
+            ["File exists but the last lines are missing", "The program crashed or was killed before the buffer was flushed", "Flush important lines, close the file, or write atomically."],
+            ["File is empty after the program ran again", "Plain ofstream truncated an existing file", "Use std::ios::app, or a temp file and rename."],
+            ["Numbers in the file look wrong (1.234,5 or 0.333333)", "A non-classic locale, or the default precision of 6", "Imbue std::locale::classic(); use max_digits10 for data."],
+            ["Output after a certain line stops completely", "badbit or failbit was set (null char*, full disk, failed write)", "Test the stream after each critical step and print out.rdstate()."]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Warning and error wording differs between GCC, Clang and MSVC and between versions, so treat the table as a guide, not an exact match. Build with <code>-Wall -Wextra</code>. Almost every write bug is a <strong>run-time and environment bug</strong>: it depends on the disk, the permissions, the directory and the locale, so test with a missing folder, a read-only file, a full disk (<code>/dev/full</code> on Linux), and a program that is killed in the middle of a write."
+        }
+      ]
+    },
+
+    {
+      "sectionId": "try-it-yourself",
+      "title": "15. Try It Yourself: A Receipt Writer That Checks Its Work",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This program combines the chapter. <code>writeReceipt</code> takes a <code>std::ostream&amp;</code>, formats an aligned receipt with <code>fixed</code> and <code>setw</code>, computes 5 percent GST, and <strong>restores the stream's flags</strong> before returning. <code>saveReceipt</code> opens a file, writes through that function, closes the file and returns whether the stream is still healthy. <code>main</code> reads the file back, counts the lines, deletes it, and then tries to save into a folder that does not exist. Predict the output before you run it. If your online editor blocks file access, run it locally."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🔧 C++",
+          "label": "receipt_writer.cpp",
+          "lines": [
+            "#include <cstdio>",
+            "#include <fstream>",
+            "#include <iomanip>",
+            "#include <iostream>",
+            "#include <string>",
+            "#include <vector>",
+            "",
+            "struct Item {",
+            "    std::string name;",
+            "    int qty;",
+            "    double price;",
+            "};",
+            "",
+            "void writeReceipt(std::ostream& os, int no, const std::vector<Item>& items) {",
+            "    const auto savedFlags = os.flags();",
+            "    const auto savedPrecision = os.precision();",
+            "",
+            "    os << \"Receipt #\" << no << '\\n';",
+            "    os << std::fixed << std::setprecision(2);",
+            "    double subtotal = 0;",
+            "    for (const auto& it : items) {",
+            "        double amount = it.qty * it.price;",
+            "        subtotal += amount;",
+            "        os << std::left << std::setw(10) << it.name",
+            "           << std::right << std::setw(4) << it.qty",
+            "           << std::setw(10) << amount << '\\n';",
+            "    }",
+            "    const double gst = subtotal * 0.05;",
+            "    os << std::string(24, '-') << '\\n';",
+            "    os << std::left << std::setw(14) << \"Subtotal\" << std::right << std::setw(10) << subtotal << '\\n';",
+            "    os << std::left << std::setw(14) << \"GST 5%\" << std::right << std::setw(10) << gst << '\\n';",
+            "    os << std::left << std::setw(14) << \"TOTAL\" << std::right << std::setw(10) << subtotal + gst << '\\n';",
+            "",
+            "    os.flags(savedFlags);                   // leave the caller's stream as we found it",
+            "    os.precision(savedPrecision);",
+            "}",
+            "",
+            "bool saveReceipt(const std::string& path, int no, const std::vector<Item>& items) {",
+            "    std::ofstream out(path);",
+            "    if (!out) return false;",
+            "    writeReceipt(out, no, items);",
+            "    out.close();",
+            "    return static_cast<bool>(out);          // checked AFTER the data has been flushed",
+            "}",
+            "",
+            "int main() {",
+            "    const std::vector<Item> items{{\"Tea\", 2, 15.0}, {\"Biscuit\", 3, 10.5}, {\"Sugar\", 1, 48.25}};",
+            "    const std::string path = \"receipt_1001.txt\";",
+            "",
+            "    if (!saveReceipt(path, 1001, items)) {",
+            "        std::cerr << \"could not save \" << path << '\\n';",
+            "        return 1;",
+            "    }",
+            "",
+            "    std::ifstream in(path);",
+            "    std::string line;",
+            "    int lines = 0;",
+            "    while (std::getline(in, line)) {",
+            "        std::cout << line << '\\n';",
+            "        ++lines;",
+            "    }",
+            "    std::cout << \"lines=\" << lines << '\\n';",
+            "    in.close();",
+            "    std::remove(path.c_str());",
+            "",
+            "    bool ok = saveReceipt(\"no_such_folder/receipt.txt\", 1, items);",
+            "    std::cout << \"bad folder save: \" << (ok ? \"ok\" : \"failed\") << '\\n';",
+            "    return 0;",
+            "}"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "Receipt #1001",
+            "Tea          2     30.00",
+            "Biscuit      3     31.50",
+            "Sugar        1     48.25",
+            "------------------------",
+            "Subtotal          109.75",
+            "GST 5%              5.49",
+            "TOTAL             115.24",
+            "lines=8",
+            "bad folder save: failed"
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Check the arithmetic: 2 x 15 = 30.00, 3 x 10.5 = 31.50, 1 x 48.25 = 48.25, subtotal 109.75, GST 5.4875 printed as 5.49, total 115.2375 printed as 115.24. Every row is exactly 24 characters wide, matching the row of dashes: a 10-wide name column, a 4-wide quantity column and a 10-wide amount column. The receipt is 8 lines, and the last line proves that the failure path works. A fair design question: money in <code>double</code> is acceptable for a demo, but real billing code stores integer paise or uses a decimal type, because rounding errors accumulate. For a challenge, make <code>writeReceipt</code> write through <code>std::format</code> (C++20) and compare the readability, or save the receipt with <code>saveAtomically</code> from section 9."
+        },
+        {
+          "type": "subHeading",
+          "text": "Practice This Code — Live Editor"
+        },
+        {
+          "type": "liveEditor",
+          "initialCode": "#include <cstdio>\n#include <fstream>\n#include <iomanip>\n#include <iostream>\n#include <string>\n#include <vector>\n\nstruct Item {\n    std::string name;\n    int qty;\n    double price;\n};\n\nvoid writeReceipt(std::ostream& os, int no, const std::vector<Item>& items) {\n    const auto savedFlags = os.flags();\n    const auto savedPrecision = os.precision();\n\n    os << \"Receipt #\" << no << '\\n';\n    os << std::fixed << std::setprecision(2);\n    double subtotal = 0;\n    for (const auto& it : items) {\n        double amount = it.qty * it.price;\n        subtotal += amount;\n        os << std::left << std::setw(10) << it.name\n           << std::right << std::setw(4) << it.qty\n           << std::setw(10) << amount << '\\n';\n    }\n    const double gst = subtotal * 0.05;\n    os << std::string(24, '-') << '\\n';\n    os << std::left << std::setw(14) << \"Subtotal\" << std::right << std::setw(10) << subtotal << '\\n';\n    os << std::left << std::setw(14) << \"GST 5%\" << std::right << std::setw(10) << gst << '\\n';\n    os << std::left << std::setw(14) << \"TOTAL\" << std::right << std::setw(10) << subtotal + gst << '\\n';\n\n    os.flags(savedFlags);                   // leave the caller's stream as we found it\n    os.precision(savedPrecision);\n}\n\nbool saveReceipt(const std::string& path, int no, const std::vector<Item>& items) {\n    std::ofstream out(path);\n    if (!out) return false;\n    writeReceipt(out, no, items);\n    out.close();\n    return static_cast<bool>(out);          // checked AFTER the data has been flushed\n}\n\nint main() {\n    const std::vector<Item> items{{\"Tea\", 2, 15.0}, {\"Biscuit\", 3, 10.5}, {\"Sugar\", 1, 48.25}};\n    const std::string path = \"receipt_1001.txt\";\n\n    if (!saveReceipt(path, 1001, items)) {\n        std::cerr << \"could not save \" << path << '\\n';\n        return 1;\n    }\n\n    std::ifstream in(path);\n    std::string line;\n    int lines = 0;\n    while (std::getline(in, line)) {\n        std::cout << line << '\\n';\n        ++lines;\n    }\n    std::cout << \"lines=\" << lines << '\\n';\n    in.close();\n    std::remove(path.c_str());\n\n    bool ok = saveReceipt(\"no_such_folder/receipt.txt\", 1, items);\n    std::cout << \"bad folder save: \" << (ok ? \"ok\" : \"failed\") << '\\n';\n    return 0;\n}"
+        }
+      ]
+    },
+
+    {
+      "sectionId": "production-habits",
+      "title": "16. Habits That Keep Output Safe",
+      "blocks": [
+        {
+          "type": "featureCards",
+          "items": [
+            { "icon": "✅", "title": "Check the Open, Then Check the Close", "text": "Test the stream after opening and again after close(). The first catches missing folders and permissions, the second catches a full disk." },
+            { "icon": "🧪", "title": "Write to std::ostream&", "text": "Make formatting functions take std::ostream&. They then work with files, cout and string streams, and can be unit-tested without the disk." },
+            { "icon": "🎛️", "title": "Restore Stream Flags", "text": "Functions that set fixed, hex or precision should save and restore the flags, so the caller's output is not changed by surprise." },
+            { "icon": "🔢", "title": "Use max_digits10 for Data", "text": "Reports can use two decimals. Files your program reads back should use 17 digits for double (9 for float), or a binary format." },
+            { "icon": "📑", "title": "Quote CSV Properly", "text": "Wrap fields with commas, quotes or newlines in quotes, double the inner quotes, and neutralise fields that start with = + - @ when they come from users." },
+            { "icon": "➕", "title": "Append Logs, Flush Errors", "text": "Open logs with std::ios::app and flush after errors only. Use '\\n' and not std::endl for ordinary lines." },
+            { "icon": "🛡️", "title": "Save Important Files Atomically", "text": "Write name.tmp, close and check it, then rename it over the target. A crash leaves the old file intact." },
+            { "icon": "🧱", "title": "Length-Prefix Binary Strings", "text": "Write sizes with fixed-width types, then the bytes, and validate every size you read back. Never dump std::string or pointers." },
+            { "icon": "🌐", "title": "Keep Data Files in the Classic Locale", "text": "Use out.imbue(std::locale::classic()) for machine-readable files, so a regional setting cannot change your decimal point." }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "interview-questions",
+      "title": "17. Viva and Interview Questions",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Writing questions in Indian college vivas are usually 'write a program that stores this data in a file'. Interviews go further: how do you know the data was really written, why is a log file empty after a crash, how do you avoid corrupting a config file. Candidates who only know <code>out &lt;&lt; x</code> struggle there. The questions below target the follow-ups."
+        },
+        {
+          "type": "interviewQA",
+          "items": [
+            {
+              "q": "Q1. What are the ways to write data to a file in C++?",
+              "a": "Through an std::ofstream (or fstream) from <fstream>: the insertion operator << formats values as text, put(c) writes one character, write(ptr, n) writes n raw characters without formatting (used for binary data), and out << in.rdbuf() copies the contents of another stream. flush() forces buffered data to the operating system. All of them work through the std::ostream interface, which is shared with cout.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q2. What is the difference between << and write()?",
+              "a": "<< converts a value to text using the stream's flags and locale, so the integer 42 becomes the two characters '4' and '2'. write(ptr, n) copies n raw bytes unchanged, with no formatting, so an int is stored as its 4 bytes. << is for human-readable files, write() for binary files opened with std::ios::binary.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q3. What is the difference between '\\n' and std::endl when writing to a file?",
+              "a": "'\\n' only writes a newline character. std::endl writes it and then flushes the stream. A flush per line means a system call per line, which can slow bulk output a great deal. Use '\\n' by default and flush only after lines that must reach the disk immediately, such as error entries in a log.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q4. How do you make sure a file was written completely?",
+              "a": "Check that the open succeeded, write, then call close() (or flush()) and test the stream afterwards with if (!out). Write errors such as a full disk appear when the buffer is flushed, not when << is executed, and the destructor cannot report them. For critical data also write to a temporary file and rename it, and use OS calls such as fsync when durability after a power failure is required.",
+              "tag": "Must Know"
+            },
+            {
+              "q": "Q5. What does std::setw do, and which manipulators are sticky?",
+              "a": "setw(n) sets the minimum field width for the next output item only and then resets; it pads but never truncates. left, right, fixed, scientific, setprecision, setfill, boolalpha, hex, dec, showbase and uppercase are sticky: they stay in effect until changed. Functions that change them on a stream they were given should restore the original flags and precision.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q6. How do you write a double so that it can be read back exactly?",
+              "a": "Set the precision to std::numeric_limits<double>::max_digits10 (17) before writing, or use std::hexfloat. The default precision of 6 significant digits loses information, so a value read back may differ from the one written. For float the constant is 9. Alternatively store the bytes in a binary file with a defined layout.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q7. What is the difference between ios::app and ios::ate?",
+              "a": "app makes every write go to the end of the file, regardless of any seek, and creates the file if needed. ate positions the stream at the end immediately after opening but allows you to seek elsewhere afterwards, and it does not by itself imply writing. Use app for logs; use ate when you want to find the size with tellg() or start at the end and then move.",
+              "tag": "Frequently Asked"
+            },
+            {
+              "q": "Q8. How do you update a configuration file safely so a crash cannot corrupt it?",
+              "a": "Write the new content to a temporary file in the same directory, close it and check that the stream is still good, then replace the original with std::filesystem::rename, which on POSIX is atomic. Readers then see either the complete old file or the complete new file. Remove the temporary file on failure. For durability across power loss, fsync the temp file and the directory using OS calls.",
+              "tag": "Advanced"
+            },
+            {
+              "q": "Q9. Why does operator<< for a user type take and return std::ostream&?",
+              "a": "It takes the stream by non-const reference because writing changes the stream's state and streams cannot be copied; this also lets one operator serve cout, files and string streams. It returns the same stream reference so calls can be chained, as in out << a << b. It must be a free function or friend, because the stream is the left operand and the class is on the right.",
+              "tag": "Advanced"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "practice-questions",
+      "title": "18. Exercises",
+      "blocks": [
+        {
+          "type": "practiceQuestions",
+          "items": [
+            {
+              "q": "1. What text is written to the file? std::ofstream o(\"f.txt\"); o << 5 << 'a' << 2.50;",
+              "a": "It writes 5a2.5. The integer 5 and the character a are written as they are, and the double 2.50 is printed with the default format, which drops trailing zeros, so only 2.5 appears. No separators are written, because none were requested.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "2. What is written? std::ofstream o(\"f.txt\"); o << std::setw(5) << 42 << 7; (header <iomanip> is included)",
+              "a": "It writes '   427': three spaces, then 42, then 7. setw(5) applies only to the next item, the 42, which is padded on the left to five characters. The 7 is written with no padding, because setw is not sticky.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "3. What is written? o << std::fixed << std::setprecision(2) << 3.14159 << ' ' << 2.718 << ' ' << 5;",
+              "a": "It writes 3.14 2.72 5. With fixed, the precision counts digits after the decimal point, so 3.14159 becomes 3.14 and 2.718 is rounded to 2.72. The integer 5 is not affected by fixed or setprecision.",
+              "difficulty": "Easy"
+            },
+            {
+              "q": "4. Write bool writeNumbers(const std::string& path, const std::vector<int>& v) that writes one number per line and reports whether the whole write succeeded.",
+              "a": "bool writeNumbers(const std::string& path, const std::vector<int>& v) { std::ofstream out(path); if (!out) return false; for (int x : v) out << x << '\\n'; out.close(); return static_cast<bool>(out); } The open is checked first, the loop uses '\\n' and not endl, and the stream is tested after close(), so that a failure at the final flush (a full disk) is reported. Includes: <fstream>, <string>, <vector>.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "5. a.txt contains abcdef. What does it contain after std::ofstream o(\"a.txt\", std::ios::in | std::ios::out); o << \"XY\"; , and what would it contain with the default mode?",
+              "a": "With in | out the file is opened for update without truncation, and the write starts at the beginning, overwriting the first two characters, so the file contains XYcdef. (The file must exist, otherwise the open fails.) With the default mode, ofstream truncates the file first, so it would contain only XY.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "6. Why is it better to write settings to settings.cfg.tmp and rename it than to write straight to settings.cfg?",
+              "a": "Opening settings.cfg for writing empties it immediately. If the program crashes, the disk fills up or the power fails during the write, the file is left empty or incomplete and the old settings are lost. Writing to a temporary file in the same directory, checking that the close succeeded, and then renaming it over the target means readers see either the full old file or the full new file. On POSIX the rename is atomic. The temp file must be on the same file system as the target, and it should be removed if anything fails.",
+              "difficulty": "Medium"
+            },
+            {
+              "q": "7. Write a function that stores a std::vector<double> in a text file so it reads back exactly, one value per line, and reports failure. Which precision do you use, and what is a remaining weakness?",
+              "a": "bool writeDoubles(const std::string& path, const std::vector<double>& v) { std::ofstream out(path); if (!out) return false; out << std::setprecision(std::numeric_limits<double>::max_digits10); for (double d : v) out << d << '\\n'; out.close(); return static_cast<bool>(out); } Seventeen significant digits (max_digits10) guarantee that every finite double reads back as the same value. Weaknesses: nan and inf are written as words, which not every reader accepts; the text is long and ugly (std::hexfloat is exact and shorter but unreadable); and the file must be written and read under the classic locale, otherwise a decimal comma can appear. Includes: <fstream>, <iomanip>, <limits>, <string>, <vector>.",
+              "difficulty": "Hard"
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "sectionId": "conclusion-heading",
+      "title": "19. Conclusion",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Writing files rests on one fact: <strong>a successful <code>&lt;&lt;</code> only means the data reached a buffer</strong>. Everything in this chapter follows from it. Check the open, because a failed stream swallows all later writes. Close and test the stream afterwards, because a full disk reveals itself only at the flush. Format deliberately: <code>setw</code> is not sticky, the others are, and a data file needs <code>max_digits10</code> where a report needs two decimals. Quote CSV, append logs, flush only what matters, and replace important files through a temporary file and a rename so a crash can never leave half a file. When write code misbehaves, ask three questions: did the open succeed and in which directory, has the data actually left the buffer, and which stream flag is set right now?"
+        },
+        {
+          "type": "comparisonTable",
+          "headers": ["Concept", "Key Takeaway"],
+          "rows": [
+            ["Ways to write", "✅ << formats text, put writes a character, write copies raw bytes, rdbuf copies a stream"],
+            ["Checking", "✅ Check the open, then close() and check the stream again; errors appear at the flush"],
+            ["Formatting", "✅ setw applies to one item; left, fixed, setprecision and the rest are sticky; restore flags in helper functions"],
+            ["Numbers", "✅ Default precision is 6; use max_digits10 (17) for data read back later"],
+            ["Generic output", "✅ Functions taking std::ostream& work with files, cout and string streams; operator<< takes and returns the stream"],
+            ["CSV and logs", "✅ Quote commas, quotes and newlines; append logs with ios::app and flush errors only"],
+            ["Safe saving", "✅ Temp file, close and check, rename over the target on the same file system"],
+            ["Binary output", "✅ Fixed-width types, length before data, validate sizes on read; never dump std::string or pointers"]
+          ]
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<strong>Recommended practice.</strong> Write a small expense tracker: append one CSV row per run with <code>std::ios::app</code>, quoting the description, and print the running total with two decimals. Then run the <code>/dev/full</code> demo (on Linux) and make your save function report the failure. Next, change <code>saveReceipt</code> to save atomically and kill the program half way through to see that the old file survives. Finally, write 1,000,000 lines once with <code>std::endl</code> and once with <code>'\\n'</code> and compare the times on your own machine. In the next chapter we turn to reading files in depth: parsing, validation, large inputs and recovering from bad data."
+        }
+      ]
+    }
+
+  ],
+
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "Frequently Asked Questions (FAQ)",
+    "items": [
+      {
+        "q": "How do I write text to a file in C++?",
+        "a": "Include <fstream>, create an std::ofstream with the file name, check that it opened, and use << exactly as with cout: std::ofstream out(\"data.txt\"); if (!out) { /* report */ } out << \"Hello \" << 42 << '\\n';. The file is closed and flushed when the stream goes out of scope. Call close() and test the stream if you need to know that every byte was written."
+      },
+      {
+        "q": "How do I write a number with exactly two decimal places?",
+        "a": "Include <iomanip> and set the stream to fixed notation with a precision of 2: out << std::fixed << std::setprecision(2) << price;. With fixed, the precision counts digits after the decimal point. Both manipulators are sticky and stay active for later output on the same stream, so restore the flags if the stream is shared with other code."
+      },
+      {
+        "q": "Why is my file empty after the program ran?",
+        "a": "The usual causes are an open that failed without being checked (wrong folder, no permission), a relative path resolved against a different working directory, a plain ofstream that truncated the file on a later run, or a crash that happened before the buffered data was flushed. Check the open, print std::filesystem::current_path(), use std::ios::app where you need history, and close or flush before the program ends."
+      },
+      {
+        "q": "How do I write a std::vector to a file?",
+        "a": "For text, loop over the elements and write each one followed by '\\n' (or join them with a separator), then check the stream after closing. For binary, write the element count as a fixed-width integer and then the whole contiguous array with write(reinterpret_cast<const char*>(v.data()), v.size() * sizeof(T)), but only for elements that are plain data such as int or double, not std::string."
+      },
+      {
+        "q": "Is data written to the file immediately?",
+        "a": "No. A file stream collects output in a buffer and passes it to the operating system when the buffer fills, when you call flush() or close(), when std::endl is used, or when the stream is destroyed. The operating system keeps its own cache too, so even after close() the data is not guaranteed to be on the physical disk until the OS writes it out. Flush after critical lines and use fsync-style OS calls where durability matters."
+      },
+      {
+        "q": "How can I write to a file without overwriting an existing one?",
+        "a": "Use std::ios::app to add to the end: std::ofstream out(\"log.txt\", std::ios::app);. To refuse to touch an existing file, test std::filesystem::exists(path) first (C++17), or use the C++23 mode std::ios::noreplace where your library supports it. To replace a file safely, write to a temporary file and rename it over the original."
+      }
+    ]
+  },
+
+  "nav": {
+    "prev": { "label": "← Previous: C++ Write Files", "path": "/cpp/cpp-read-files/" },
+    "next": { "label": "Next: C++ Append Files →", "path": "/cpp/cpp-append-files/" }
+  },
+
+  "sidebar": {
+    "quickFacts": [
+      { "dt": "Header", "dd": "#include <fstream>" },
+      { "dt": "Write text", "dd": "out << value << '\\n';" },
+      { "dt": "Append", "dd": "std::ofstream out(f, std::ios::app);" },
+      { "dt": "Two decimals", "dd": "out << std::fixed << std::setprecision(2);" },
+      { "dt": "Exact doubles", "dd": "setprecision(max_digits10)" },
+      { "dt": "Verify the write", "dd": "out.close(); if (!out) { ... }" },
+      { "dt": "Safe save", "dd": "Write .tmp, close, rename" },
+      { "dt": "Prefer", "dd": "'\\n' over std::endl" }
+    ],
+    "tags": ["C++ Write Files","ofstream","Write to File","setw and setprecision","Append Mode","CSV Writing","operator<<","ostream Functions","Atomic Save","Write Errors","max_digits10","Binary Write","Log File","endl vs newline","Write Files Interview Questions"]
+  }
+}
