@@ -157,11 +157,22 @@ const handleAuthClick = () => {
 };
 
 // ✅ Mobile menu: CSS par depend nahi karta, sab styles yahin inline hain
-const MobileMenu = ({ top, onNavigate }: { top: number; onNavigate: () => void }) => (
+const MobileMenu = ({
+  top,
+  onNavigate,
+  menuRef,
+}: {
+  top: number;
+  onNavigate: () => void;
+  menuRef: React.Ref<HTMLDivElement>;
+}) => (
   <div
+    ref={menuRef}
     style={{
-      position: "fixed", left: 0, right: 0, top, bottom: 0,
+      position: "fixed", left: 0, right: 0, top,
+      maxHeight: `calc(100vh - ${top}px)`,
       zIndex: 9999, overflowY: "auto", background: "#fff", color: "#1d2433",
+      boxShadow: "0 12px 24px rgba(0,0,0,0.18)",
     }}
   >
     {dropdowns.map((d) => (
@@ -194,6 +205,28 @@ const Navbar = ({ onSidebarToggle, sidebarOpen }: NavProps) => {
   const [active, setActive] = useState<number | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const pointerType = useRef<string>("mouse");
+
+  const menuRef = useRef<HTMLDivElement>(null);
+  const hamburgerRef = useRef<HTMLButtonElement>(null);
+
+  // ✅ Hamburger menu khula ho aur menu/hamburger ke bahar kuch bhi dabe -> band
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onOutside = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (menuRef.current?.contains(t) || hamburgerRef.current?.contains(t)) return;
+      onSidebarToggle();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onSidebarToggle();
+    };
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sidebarOpen, onSidebarToggle]);
 
   // Portal ke liye (sirf browser me)
   const [mounted, setMounted] = useState(false);
@@ -279,6 +312,7 @@ const Navbar = ({ onSidebarToggle, sidebarOpen }: NavProps) => {
       <div className="topbar">
 
         <button
+          ref={hamburgerRef}
           className="hamburger"
           onClick={onSidebarToggle}
           aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"}
@@ -352,7 +386,7 @@ const Navbar = ({ onSidebarToggle, sidebarOpen }: NavProps) => {
       {mounted &&
         sidebarOpen &&
         createPortal(
-          <MobileMenu top={menuTop} onNavigate={() => onSidebarToggle()} />,
+          <MobileMenu top={menuTop} menuRef={menuRef} onNavigate={() => onSidebarToggle()} />,
           document.body
         )}
 
