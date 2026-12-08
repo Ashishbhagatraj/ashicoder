@@ -26,6 +26,122 @@ const languages = [
   // { id:"mongodb",    name:"MongoDB",    icon:"🍃", color:"#00ed64", glow:"rgba(0,237,100,0.3)",   path:"/mongodb/mongodb-home",   category:"Database", level:"Beginner",     topics:24, desc:"The NoSQL leader. JSON-style documents, flexible schema and modern app development.",                                     badge:"NoSQL" },
 ];
 
+const resourceSections = [
+  { id:"compiler",  title:"Online Compiler",     sub:"Write, run and test code right in your browser. No setup, no installs.",        slug:"compiler"            },
+  { id:"interview", title:"Interview Questions", sub:"Most asked technical interview questions with clear answers and examples.",     slug:"interview" },
+  { id:"mcq",       title:"MCQ Practice",        sub:"Multiple choice questions to test your knowledge and check answers instantly.", slug:"mcq"                 },
+  { id:"practice",  title:"Coding Practice",     sub:"Solve problems from easy to hard and build your logic with daily practice.",    slug:"practice"            },
+];
+
+const coreLanguages = languages.filter((l) => ["c", "cpp", "java", "python"].includes(l.id));
+
+type Lang = (typeof languages)[number];
+type Sec  = (typeof resourceSections)[number];
+
+const wrap: React.CSSProperties = { maxWidth: 1000, margin: "0 auto", padding: "0 16px" };
+const base: React.CSSProperties = { textDecoration: "none", color: "inherit" };
+const vars = (l: { color: string; glow: string }) =>
+  ({ "--accent": l.color, "--glow": l.glow } as React.CSSProperties);
+
+/* Same hover feel as the language cards: lift + glow + accent border */
+const RS_CSS = `
+.rsLink { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease; }
+.rsLink:hover, .rsLink:focus-visible {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 32px var(--glow) !important;
+  border-color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 10%, #0d1421) !important;
+}
+.rsArrow { display: inline-block; transition: transform .25s ease; }
+.rsLink:hover .rsArrow { transform: translateX(6px); }
+
+.rsLinkBadge { transition: transform .25s ease; }
+.rsLinkBadge:hover, .rsLinkBadge:focus-visible { transform: translateY(-6px); }
+.rsCircle { transition: transform .25s ease, box-shadow .25s ease, border-style .25s ease; }
+.rsLinkBadge:hover .rsCircle { transform: scale(1.08); box-shadow: 0 10px 28px var(--glow); border-style: solid !important; }
+`;
+
+/* Each section has its own look */
+function renderLangs(sec: Sec) {
+  // Compiler: /components/Compiler/C/ ...   Baaki: /c/c-interview, /c/c-mcq, /c/c-practice ({id}/{id}-{slug})
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const href = (l: Lang) =>
+    sec.id === "compiler" ? `/components/Compiler/${cap(l.id)}/` : `/${l.id}/${l.id}-${sec.slug}`;
+
+  // 1) Compiler: square terminal-style tiles
+  if (sec.id === "compiler") {
+    return (
+      <div style={{ ...wrap, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 16 }}>
+        {coreLanguages.map((l) => (
+          <Link key={l.id} href={href(l)} className="rsLink" style={{ ...vars(l),
+            ...base, aspectRatio: "1 / 1", display: "flex", flexDirection: "column",
+            alignItems: "center", justifyContent: "center", gap: 10, borderRadius: 14,
+            background: "#0a0f1c", border: `1px solid ${l.color}`, boxShadow: `0 0 18px ${l.glow}`,
+          }}>
+            <span style={{ fontSize: 40 }}>{l.icon}</span>
+            <strong style={{ fontSize: 20, color: l.color }}>{l.name}</strong>
+            <code style={{ fontSize: 12, opacity: 0.7 }}>{"> run code"}</code>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
+  // 2) Interview Questions: full-width rows
+  if (sec.id === "interview") {
+    return (
+      <div style={{ ...wrap, maxWidth: 720, display: "flex", flexDirection: "column", gap: 12 }}>
+        {coreLanguages.map((l) => (
+          <Link key={l.id} href={href(l)} className="rsLink" style={{ ...vars(l),
+            ...base, display: "flex", alignItems: "center", gap: 14, padding: "14px 18px",
+            borderRadius: 12, background: "rgba(255,255,255,0.04)", borderLeft: `4px solid ${l.color}`,
+          }}>
+            <span style={{ fontSize: 26 }}>{l.icon}</span>
+            <strong style={{ flex: 1, fontSize: 17 }}>{l.name} Interview Questions</strong>
+            <span className="rsArrow" style={{ color: l.color }}>→</span>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
+  // 3) MCQ: lettered option buttons (A, B, C, D)
+  if (sec.id === "mcq") {
+    return (
+      <div style={{ ...wrap, maxWidth: 720, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
+        {coreLanguages.map((l, i) => (
+          <Link key={l.id} href={href(l)} className="rsLink" style={{ ...vars(l),
+            ...base, display: "flex", alignItems: "center", gap: 12, padding: "14px 16px",
+            borderRadius: 999, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.15)",
+          }}>
+            <span style={{
+              width: 34, height: 34, borderRadius: "50%", display: "grid", placeItems: "center",
+              fontWeight: 700, background: l.color, color: "#0d1421",
+            }}>{String.fromCharCode(65 + i)}</span>
+            <strong>{l.name} MCQ</strong>
+            <span style={{ marginLeft: "auto", fontSize: 20 }}>{l.icon}</span>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+
+  // 4) Coding Practice: round badges
+  return (
+    <div style={{ ...wrap, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 28 }}>
+      {coreLanguages.map((l) => (
+        <Link key={l.id} href={href(l)} className="rsLinkBadge" style={{ ...vars(l), ...base, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+          <span className="rsCircle" style={{
+            width: 96, height: 96, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 40,
+            background: `color-mix(in srgb, ${l.color} 15%, #0d1421)`, border: `2px dashed ${l.color}`,
+          }}>{l.icon}</span>
+          <strong style={{ color: l.color }}>{l.name}</strong>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 const features = [
   { icon:"⚡", title:"Instant Learning",  desc:"Jump straight into topics — no fluff, no filler. Every tutorial is concise and to the point.",         color:"#ffd166" },
   { icon:"🧩", title:"Structured Path",   desc:"Carefully sequenced curriculum from beginner to advanced. Never feel lost again.",                      color:"#a78bfa" },
@@ -229,6 +345,27 @@ export default function HomeClient() {
           ))
         )}
       </main>
+
+      {/* ── Resource sections (Compiler / Interview / MCQ / Practice) ── */}
+      <style>{RS_CSS}</style>
+      {resourceSections.map((sec) => (
+        <section
+          key={sec.id}
+          className="section"
+          aria-labelledby={`${sec.id}-heading`}
+          style={{ paddingBlock: "24px", marginBottom: 0 }}
+        >
+          <div className="sectionHead" style={{ marginBottom: 16 }}>
+            <h2
+              className="sectionTitle"
+              id={`${sec.id}-heading`}
+              style={{ fontSize: "clamp(2rem, 4.5vw, 3rem)", marginBottom: 6 }}
+            >{sec.title}</h2>
+            <p className="sectionSub" style={{ marginBottom: 0 }}>{sec.sub}</p>
+          </div>
+          {renderLangs(sec)}
+        </section>
+      ))}
 
       {/* ── Bottom CTA ── */}
       <section className="cta">

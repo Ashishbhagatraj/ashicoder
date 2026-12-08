@@ -175,6 +175,7 @@ function footer() {
       <div className="bar">
         <span>© 2024 CodeMastery. All rights reserved.</span>
         <div className="links">
+          <Link href="/about">About</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms-conditions">Terms</Link>
           <Link href="/disclaimer">Disclaimer</Link>
