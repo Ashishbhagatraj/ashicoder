@@ -124,6 +124,7 @@ import cpp_cpp_while_loop from '../data/cpp/cpp-while-loop.json';
 import cpp_cpp_write_files from '../data/cpp/cpp-write-files.json';
 import css_css_home from '../data/css/css-home.json';
 import django_django_home from '../data/django/django-home.json';
+import dsa_dsa_home from '../data/dsa/dsa-home.json';
 import go_go_home from '../data/go/go-home.json';
 import html_html_home from '../data/html/html-home.json';
 import j2ee_j2ee_home from '../data/j2ee/j2ee-home.json';
@@ -200,6 +201,7 @@ import javascript_javascript_home from '../data/javascript/javascript-home.json'
 import kotlin_kotlin_home from '../data/kotlin/kotlin-home.json';
 import mongodb_mongodb_home from '../data/mongodb/mongodb-home.json';
 import node_node_home from '../data/node/node-home.json';
+import php_php_home from '../data/php/php-home.json';
 import python_python_abstraction from '../data/python/python-abstraction.json';
 import python_python_arrays from '../data/python/python-arrays.json';
 import python_python_booleans from '../data/python/python-booleans.json';
@@ -391,6 +393,7 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-write-files": cpp_cpp_write_files,
   "css/css-home": css_css_home,
   "django/django-home": django_django_home,
+  "dsa/dsa-home": dsa_dsa_home,
   "go/go-home": go_go_home,
   "html/html-home": html_html_home,
   "j2ee/j2ee-home": j2ee_j2ee_home,
@@ -467,6 +470,7 @@ export const allTopicData: Record<string, any> = {
   "kotlin/kotlin-home": kotlin_kotlin_home,
   "mongodb/mongodb-home": mongodb_mongodb_home,
   "node/node-home": node_node_home,
+  "php/php-home": php_php_home,
   "python/python-abstraction": python_python_abstraction,
   "python/python-arrays": python_python_arrays,
   "python/python-booleans": python_python_booleans,

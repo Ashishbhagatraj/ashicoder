@@ -139,7 +139,19 @@ const SUBJECT_CONFIG: Record<string, SubjectConfig> = {
     editorLoader: () => import("@/app/components/code-editor/java/page"),
     topicsLoader: () => import("@/app/topic/mongodb/page").then((m) => m.mongodbTopicsData),
   },
-  
+  php: {
+  icon: "🐘",
+  title: "PHP Tutorials",
+  editorLoader: () => import("@/app/components/code-editor/java/page"),
+  topicsLoader: () => import("@/app/topic/php/page").then((m) => m.phpTopicsData),
+},
+
+dsa: {
+  icon: "🧠",
+  title: "DSA Tutorials",
+  editorLoader: () => import("@/app/components/code-editor/java/page"),
+  topicsLoader: () => import("@/app/topic/dsa/page").then((m) => m.dsaTopicsData),
+},
   
 };
 

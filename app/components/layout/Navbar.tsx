@@ -408,20 +408,22 @@ const navItems = [
   { label: "C++",         path: "/cpp/cpp-home/" },
   { label: "JAVA",        path: "/java/java-home/" },
   { label: "PYTHON",      path: "/python/python-home/" },
-  // { label: "SQL",         path: "/sql/sql-home/" },
-  // { label: "HTML",        path: "/html/html-home/" },
-  // { label: "CSS",         path: "/css/css-home/" },
-  // { label: "JAVA-SCRIPT", path: "/javascript/javascript-home/" },
-  // { label: "REACT-JS",    path: "/react/react-home/" },
-  // { label: "NODE-JS",     path: "/node/node-home/" },
-  // { label: "J2EE",        path: "/j2ee/j2ee-home/" },
-  // { label: "DJANGO",      path: "/django/django-home/" },
-  // { label: "KOTLIN",      path: "/kotlin/kotlin-home/" },
-  // { label: "SWIFT",       path: "/swift/swift-home/" },
-  // { label: "RUST",        path: "/rust/rust-home/" },
-  // { label: "GO",          path: "/go/go-home/" },
-  // { label: "RUBY",        path: "/ruby/ruby-home/" },
-  // { label: "MongoDB",     path: "/mongodb/mongodb-home/" },
+  { label: "PHP",         path: "/php/php-home/" },
+  { label: "DSA",         path: "/dsa/dsa-home/" },
+  { label: "SQL",         path: "/sql/sql-home/" },
+  { label: "HTML",        path: "/html/html-home/" },
+  { label: "CSS",         path: "/css/css-home/" },
+  { label: "JAVA-SCRIPT", path: "/javascript/javascript-home/" },
+  { label: "REACT-JS",    path: "/react/react-home/" },
+  { label: "NODE-JS",     path: "/node/node-home/" },
+  { label: "J2EE",        path: "/j2ee/j2ee-home/" },
+  { label: "DJANGO",      path: "/django/django-home/" },
+  { label: "KOTLIN",      path: "/kotlin/kotlin-home/" },
+  { label: "SWIFT",       path: "/swift/swift-home/" },
+  { label: "RUST",        path: "/rust/rust-home/" },
+  { label: "GO",          path: "/go/go-home/" },
+  { label: "RUBY",        path: "/ruby/ruby-home/" },
+  { label: "MongoDB",     path: "/mongodb/mongodb-home/" },
 ];
 
 // ---- Drawer buttons (Tutorials / Interview Questions / Compilers) ----
@@ -442,41 +444,45 @@ const menuData: { label: string; sections: Section[] }[] = [
           { label: "C++",    path: "/cpp/cpp-home/" },
           { label: "Java",   path: "/java/java-home/" },
           { label: "Python", path: "/python/python-home/" },
+          { label: "PHP",    path: "/php/php-home/" },
+          { label: "Ruby",   path: "/ruby/ruby-home/" },
+          { label: "Kotlin", path: "/kotlin/kotlin-home/" },
+          { label: "Swift",  path: "/swift/swift-home/" },
+          { label: "Rust",   path: "/rust/rust-home/" },
+          { label: "Go",     path: "/go/go-home/" },
         ],
       },
-      // {
-      //   title: "Backend",
-      //   links: [
-      //     { label: "DBMS",    path: "/dbms/dbms-home/" },
-      //     { label: "SQL",     path: "/sql/sql-home/" },
-      //     { label: "MongoDB", path: "/mongodb/mongodb-home/" },
-      //   ],
-      // },
-      // {
-      //   title: "Web Development",
-      //   links: [
-      //     { label: "HTML",       path: "/html/html-home/" },
-      //     { label: "CSS",        path: "/css/css-home/" },
-      //     { label: "JavaScript", path: "/javascript/javascript-home/" },
-      //     { label: "React JS",   path: "/react/react-home/" },
-      //   ],
-      // },
-      // {
-      //   title: "Frameworks",
-      //   links: [
-      //     { label: "Node JS", path: "/node/node-home/" },
-      //     { label: "Django",  path: "/django/django-home/" },
-      //     { label: "J2EE",    path: "/j2ee/j2ee-home/" },
-      //   ],
-      // },
-      // {
-      //   title: "Computer Fundamentals",
-      //   links: [
-      //     { label: "Data Structure",    path: "/dsa/dsa-home/" },
-      //     { label: "Operating System",  path: "/os/os-home/" },
-      //     { label: "Computer Network",  path: "/cn/cn-home/" },
-      //   ],
-      // },
+      {
+        title: "Backend",
+        links: [
+          { label: "DBMS",    path: "/dbms/dbms-home/" },
+          { label: "SQL",     path: "/sql/sql-home/" },
+          { label: "MongoDB", path: "/mongodb/mongodb-home/" },
+        ],
+      },
+      {
+        title: "Web Development",
+        links: [
+          { label: "HTML",       path: "/html/html-home/" },
+          { label: "CSS",        path: "/css/css-home/" },
+          { label: "JavaScript", path: "/javascript/javascript-home/" },
+          { label: "React JS",   path: "/react/react-home/" },
+        ],
+      },
+      {
+        title: "Frameworks",
+        links: [
+          { label: "Node JS", path: "/node/node-home/" },
+          { label: "Django",  path: "/django/django-home/" },
+          { label: "J2EE",    path: "/j2ee/j2ee-home/" },
+        ],
+      },
+      {
+        title: "Computer Fundamentals",
+        links: [
+          { label: "Data Structure", path: "/dsa/dsa-home/" },
+        ],
+      },
     ],
   },
   {
@@ -485,30 +491,129 @@ const menuData: { label: string; sections: Section[] }[] = [
       {
         title: "Interview Questions",
         links: [
-          { label: "C Interview Questions",      path: "/c/c-interview/" },
-          { label: "C++ Interview Questions",    path: "/cpp/cpp-interview/" },
-          { label: "Java Interview Questions",   path: "/java/java-interview/" },
-          { label: "Python Interview Questions", path: "/python/python-interview/" },
+          { label: "C Interview Questions",          path: "/c/c-interview/" },
+          { label: "C++ Interview Questions",        path: "/cpp/cpp-interview/" },
+          { label: "Java Interview Questions",       path: "/java/java-interview/" },
+          { label: "Python Interview Questions",     path: "/python/python-interview/" },
+          { label: "PHP Interview Questions",        path: "/php/php-interview/" },
+          { label: "DSA Interview Questions",        path: "/dsa/dsa-interview/" },
+          { label: "SQL Interview Questions",        path: "/sql/sql-interview/" },
+          { label: "HTML Interview Questions",       path: "/html/html-interview/" },
+          { label: "CSS Interview Questions",        path: "/css/css-interview/" },
+          { label: "JavaScript Interview Questions", path: "/javascript/javascript-interview/" },
+          { label: "React JS Interview Questions",   path: "/react/react-interview/" },
+          { label: "Node JS Interview Questions",    path: "/node/node-interview/" },
+          { label: "J2EE Interview Questions",       path: "/j2ee/j2ee-interview/" },
+          { label: "Django Interview Questions",     path: "/django/django-interview/" },
+          { label: "Kotlin Interview Questions",     path: "/kotlin/kotlin-interview/" },
+          { label: "Swift Interview Questions",      path: "/swift/swift-interview/" },
+          { label: "Rust Interview Questions",       path: "/rust/rust-interview/" },
+          { label: "Go Interview Questions",         path: "/go/go-interview/" },
+          { label: "Ruby Interview Questions",       path: "/ruby/ruby-interview/" },
+          { label: "MongoDB Interview Questions",    path: "/mongodb/mongodb-interview/" },
         ],
       },
       {
         title: "Coding Practice",
         links: [
-          { label: "C Coding Practice", path: "/c/c-mcq/" },
-          { label: "Cpp Coding Practice",  path: "/cpp/cpp-mcq/" },
-          { label: "Java Coding Practice", path: "/java/java-mcq/" },
-          { label: "Python Coding Practice",  path: "/python/python-mcq/" },
+          { label: "C Coding Practice",          path: "/c/c-coding/" },
+          { label: "C++ Coding Practice",        path: "/cpp/cpp-coding/" },
+          { label: "Java Coding Practice",       path: "/java/java-coding/" },
+          { label: "Python Coding Practice",     path: "/python/python-coding/" },
+          { label: "PHP Coding Practice",        path: "/php/php-coding/" },
+          { label: "DSA Coding Practice",        path: "/dsa/dsa-coding/" },
+          { label: "SQL Coding Practice",        path: "/sql/sql-coding/" },
+          { label: "HTML Coding Practice",       path: "/html/html-coding/" },
+          { label: "CSS Coding Practice",        path: "/css/css-coding/" },
+          { label: "JavaScript Coding Practice", path: "/javascript/javascript-coding/" },
+          { label: "React JS Coding Practice",   path: "/react/react-coding/" },
+          { label: "Node JS Coding Practice",    path: "/node/node-coding/" },
+          { label: "J2EE Coding Practice",       path: "/j2ee/j2ee-coding/" },
+          { label: "Django Coding Practice",     path: "/django/django-coding/" },
+          { label: "Kotlin Coding Practice",     path: "/kotlin/kotlin-coding/" },
+          { label: "Swift Coding Practice",      path: "/swift/swift-coding/" },
+          { label: "Rust Coding Practice",       path: "/rust/rust-coding/" },
+          { label: "Go Coding Practice",         path: "/go/go-coding/" },
+          { label: "Ruby Coding Practice",       path: "/ruby/ruby-coding/" },
+          { label: "MongoDB Coding Practice",    path: "/mongodb/mongodb-coding/" },
         ],
       },
-       {
+      {
         title: "MCQ",
         links: [
-          { label: "C MCQ", path: "/c/c-mcq/" },
-          { label: "Cpp MCQ",  path: "/cpp/cpp-mcq/" },
-          { label: "Java MCQ", path: "/java/java-mcq/" },
-          { label: "Python MCQ",  path: "/python/python-mcq/" },
+          { label: "C MCQ",          path: "/c/c-mcq/" },
+          { label: "C++ MCQ",        path: "/cpp/cpp-mcq/" },
+          { label: "Java MCQ",       path: "/java/java-mcq/" },
+          { label: "Python MCQ",     path: "/python/python-mcq/" },
+          { label: "PHP MCQ",        path: "/php/php-mcq/" },
+          { label: "DSA MCQ",        path: "/dsa/dsa-mcq/" },
+          { label: "SQL MCQ",        path: "/sql/sql-mcq/" },
+          { label: "HTML MCQ",       path: "/html/html-mcq/" },
+          { label: "CSS MCQ",        path: "/css/css-mcq/" },
+          { label: "JavaScript MCQ", path: "/javascript/javascript-mcq/" },
+          { label: "React JS MCQ",   path: "/react/react-mcq/" },
+          { label: "Node JS MCQ",    path: "/node/node-mcq/" },
+          { label: "J2EE MCQ",       path: "/j2ee/j2ee-mcq/" },
+          { label: "Django MCQ",     path: "/django/django-mcq/" },
+          { label: "Kotlin MCQ",     path: "/kotlin/kotlin-mcq/" },
+          { label: "Swift MCQ",      path: "/swift/swift-mcq/" },
+          { label: "Rust MCQ",       path: "/rust/rust-mcq/" },
+          { label: "Go MCQ",         path: "/go/go-mcq/" },
+          { label: "Ruby MCQ",       path: "/ruby/ruby-mcq/" },
+          { label: "MongoDB MCQ",    path: "/mongodb/mongodb-mcq/" },
         ],
       },
+      {
+        title: "Quiz",
+        links: [
+          { label: "C Quiz",          path: "/c/c-quiz/" },
+          { label: "C++ Quiz",        path: "/cpp/cpp-quiz/" },
+          { label: "Java Quiz",       path: "/java/java-quiz/" },
+          { label: "Python Quiz",     path: "/python/python-quiz/" },
+          { label: "PHP Quiz",        path: "/php/php-quiz/" },
+          { label: "DSA Quiz",        path: "/dsa/dsa-quiz/" },
+          { label: "SQL Quiz",        path: "/sql/sql-quiz/" },
+          { label: "HTML Quiz",       path: "/html/html-quiz/" },
+          { label: "CSS Quiz",        path: "/css/css-quiz/" },
+          { label: "JavaScript Quiz", path: "/javascript/javascript-quiz/" },
+          { label: "React JS Quiz",   path: "/react/react-quiz/" },
+          { label: "Node JS Quiz",    path: "/node/node-quiz/" },
+          { label: "J2EE Quiz",       path: "/j2ee/j2ee-quiz/" },
+          { label: "Django Quiz",     path: "/django/django-quiz/" },
+          { label: "Kotlin Quiz",     path: "/kotlin/kotlin-quiz/" },
+          { label: "Swift Quiz",      path: "/swift/swift-quiz/" },
+          { label: "Rust Quiz",       path: "/rust/rust-quiz/" },
+          { label: "Go Quiz",         path: "/go/go-quiz/" },
+          { label: "Ruby Quiz",       path: "/ruby/ruby-quiz/" },
+          { label: "MongoDB Quiz",    path: "/mongodb/mongodb-quiz/" },
+        ],
+      },
+      {
+        title: "Projects",
+        links: [
+          { label: "C Projects",          path: "/c/c-projects/" },
+          { label: "C++ Projects",        path: "/cpp/cpp-projects/" },
+          { label: "Java Projects",       path: "/java/java-projects/" },
+          { label: "Python Projects",     path: "/python/python-projects/" },
+          { label: "PHP Projects",        path: "/php/php-projects/" },
+          { label: "DSA Projects",        path: "/dsa/dsa-projects/" },
+          { label: "SQL Projects",        path: "/sql/sql-projects/" },
+          { label: "HTML Projects",       path: "/html/html-projects/" },
+          { label: "CSS Projects",        path: "/css/css-projects/" },
+          { label: "JavaScript Projects", path: "/javascript/javascript-projects/" },
+          { label: "React JS Projects",   path: "/react/react-projects/" },
+          { label: "Node JS Projects",    path: "/node/node-projects/" },
+          { label: "J2EE Projects",       path: "/j2ee/j2ee-projects/" },
+          { label: "Django Projects",     path: "/django/django-projects/" },
+          { label: "Kotlin Projects",     path: "/kotlin/kotlin-projects/" },
+          { label: "Swift Projects",      path: "/swift/swift-projects/" },
+          { label: "Rust Projects",       path: "/rust/rust-projects/" },
+          { label: "Go Projects",         path: "/go/go-projects/" },
+          { label: "Ruby Projects",       path: "/ruby/ruby-projects/" },
+          { label: "MongoDB Projects",    path: "/mongodb/mongodb-projects/" },
+        ],
+      },
+
     ],
   },
   {
@@ -517,21 +622,28 @@ const menuData: { label: string; sections: Section[] }[] = [
       {
         title: "Compilers",
         links: [
-          { label: "C Compilers",      path: "/components/Compiler/C/" },
-          { label: "C++ Compilers",    path: "/components/Compiler/Cpp/" },
-          { label: "Java Compilers",   path: "/components/Compiler/Java/" },
-          { label: "Python Compilers", path: "/components/Compiler/Python/" },
-          
+          { label: "C Compiler",          path: "/components/Compiler/C/" },
+          { label: "C++ Compiler",        path: "/components/Compiler/Cpp/" },
+          { label: "Java Compiler",       path: "/components/Compiler/Java/" },
+          { label: "Python Compiler",     path: "/components/Compiler/Python/" },
+          { label: "PHP Compiler",        path: "/components/Compiler/Php/" },
+          { label: "SQL Compiler",        path: "/components/Compiler/Sql/" },
+          { label: "HTML Editor",         path: "/components/Compiler/Html/" },
+          { label: "CSS Editor",          path: "/components/Compiler/Css/" },
+          { label: "JavaScript Compiler", path: "/components/Compiler/Javascript/" },
+          { label: "React JS Compiler",   path: "/components/Compiler/React/" },
+          { label: "Node JS Compiler",    path: "/components/Compiler/Node/" },
+          { label: "Kotlin Compiler",     path: "/components/Compiler/Kotlin/" },
+          { label: "Swift Compiler",      path: "/components/Compiler/Swift/" },
+          { label: "Rust Compiler",       path: "/components/Compiler/Rust/" },
+          { label: "Go Compiler",         path: "/components/Compiler/Go/" },
+          { label: "Ruby Compiler",       path: "/components/Compiler/Ruby/" },
         ],
       },
-      
-      // {
-      //   title: "Backend",
-      //   links: [{ label: "SQL", path: "/compiler/sql/" }],
-      // },
     ],
   },
 ];
+
 
 
 // ✅ Hover effects (sirf mouse/pointer devices par; touch par sticky hover nahi hoga)
@@ -607,13 +719,13 @@ const MobileMenu = ({
     }}
   >
     {dropdowns.map((d) => (
-      <details key={d.label} style={{ borderBottom: "2px solid #0c0b0b" }}>
+      <details key={d.label} style={{ borderBottom: "2px solid #0c0b0b"}}>
         <summary style={{ padding: "14px 16px", fontWeight: 600, cursor: "pointer" }}>
           {d.label}
         </summary>
         {d.groups.map((g) => (
           <details key={g.title}>
-            <summary style={{ padding: "10px 16px 10px 28px", fontWeight: "bold", cursor: "pointer", opacity: 0.85,color:"black", }}>
+            <summary style={{ padding: "10px 16px 10px 28px", fontWeight: "bold", cursor: "pointer", opacity: 0.85, }}>
               {g.title}
             </summary>
             {g.links.map((l) => (
