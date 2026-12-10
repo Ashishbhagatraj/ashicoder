@@ -142,6 +142,12 @@ export const cTopicsData = [
       { label: "C Interview", path: "/c/c-interview/" },
     ],
   },
+  {
+    heading: "C Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/C/" },
+    ],
+  },
 ];
 
 const CTopics = () => {

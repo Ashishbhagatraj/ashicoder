@@ -720,7 +720,7 @@ const MobileMenu = ({
   >
     {dropdowns.map((d) => (
       <details key={d.label} style={{ borderBottom: "2px solid #0c0b0b"}}>
-        <summary style={{ padding: "14px 16px", fontWeight: 600, cursor: "pointer" }}>
+        <summary style={{ padding: "14px 16px", fontWeight: 600, cursor: "pointer", }}>
           {d.label}
         </summary>
         {d.groups.map((g) => (
@@ -733,7 +733,7 @@ const MobileMenu = ({
                 key={l.path}
                 href={l.path}
                 onClick={onNavigate}
-                style={{ display: "block", padding: "10px 16px 10px 44px", textDecoration: "none", fontWeight: "bold" }}
+                style={{ display: "block", padding: "10px 16px 10px 44px", textDecoration: "none", fontWeight: "bold", }}
               >
                 {l.label}
               </Link>

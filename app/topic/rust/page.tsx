@@ -125,6 +125,12 @@ export const rustTopicsData = [
       { label: "Rust MCQ", path: "/rust/rust-mcq/" },
     ],
   },
+   {
+    heading: "Rust Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Rust/" },
+    ],
+  },
 ];
 
 const RustTopics = () => {

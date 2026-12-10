@@ -115,6 +115,12 @@ export const javascriptTopicsData = [
       { label: "JavaScript MCQ", path: "/javascript/javascript-mcq/" },
     ],
   },
+   {
+    heading: "JavaScript Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Javascript/" },
+    ],
+  },
 ];
 
 const JavaScriptTopics = () => {

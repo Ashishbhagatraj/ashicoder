@@ -118,6 +118,12 @@ export const htmlTopicsData = [
       { label: "HTML MCQ",               path: "/html/html-mcq/" },
     ],
   },
+   {
+    heading: "HTML Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Html/" },
+    ],
+  },
 ];
 
 const HTMLTopics = () => {

@@ -137,6 +137,12 @@ export const cppTopicsData = [
       { label: "C++ Interview", path: "/cpp/cpp-interview/" },
     ],
   },
+   {
+    heading: "C++ Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Cpp/" },
+    ],
+  },
 ];
 
 const CppTopics = () => {

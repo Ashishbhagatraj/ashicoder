@@ -127,6 +127,12 @@ export const kotlinTopicsData = [
       { label: "Kotlin MCQ", path: "/kotlin/kotlin-mcq/" },
     ],
   },
+   {
+    heading: "Kotlin Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Kotlin/" },
+    ],
+  },
 ];
 
 const KotlinTopics = () => {

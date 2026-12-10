@@ -131,6 +131,12 @@ export const phpTopicsData = [
       { label: "PHP Interview", path: "/php/php-interview/" },
     ],
   },
+   {
+    heading: "PHP Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Php/" },
+    ],
+  },
 ];
 
 const Phptopics = () => {

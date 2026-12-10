@@ -125,6 +125,12 @@ export const swiftTopicsData = [
       { label: "Swift MCQ", path: "/swift/swift-mcq/" },
     ],
   },
+   {
+    heading: "Swift Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Swift/" },
+    ],
+  },
 ];
 
 const SwiftTopics = () => {

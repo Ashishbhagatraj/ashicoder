@@ -116,6 +116,12 @@ export const goTopicsData = [
       { label: "Go MCQ", path: "/go/go-mcq/" },
     ],
   },
+   {
+    heading: "Go Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Go/" },
+    ],
+  },
 ];
 
 const GoTopics = () => {

@@ -124,6 +124,12 @@ export const sqlTopicsData = [
       { label: "SQL MCQ",                  path: "/sql/sql-mcq/" },
     ],
   },
+   {
+    heading: "SQL Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Sql/" },
+    ],
+  },
 ];
 
 const SQLTopics = () => {

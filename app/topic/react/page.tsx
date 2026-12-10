@@ -113,6 +113,12 @@ export const reactTopicsData = [
       { label: "React MCQ", path: "/react/react-mcq/" },
     ],
   },
+   {
+    heading: "React Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/React/" },
+    ],
+  },
 ];
 
 const ReactTopics = () => {

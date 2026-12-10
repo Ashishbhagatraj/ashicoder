@@ -126,6 +126,12 @@ export const pythonTopicsData = [
       { label: "Python Interview", path: "/python/python-interview/" },
     ],
   },
+   {
+    heading: "Python Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Python/" },
+    ],
+  },
 ];
 
 const Pythontopics = () => {

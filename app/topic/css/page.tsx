@@ -90,6 +90,12 @@ export const cssTopicsData = [
       { label: "CSS MCQ", path: "/css/css-mcq/" },
     ],
   },
+   {
+    heading: "CSS Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Css/" },
+    ],
+  },
 ];
 
 const CSSTopics = () => {

@@ -134,6 +134,12 @@ export const rubyTopicsData = [
       { label: "Ruby MCQ", path: "/ruby/ruby-mcq/" },
     ],
   },
+   {
+    heading: "Ruby Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Ruby/" },
+    ],
+  },
 ];
 
 const RubyTopics = () => {

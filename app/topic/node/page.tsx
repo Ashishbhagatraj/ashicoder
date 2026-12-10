@@ -107,6 +107,12 @@ export const nodeTopicsData = [
       { label: "Node.js MCQ", path: "/nodejs/nodejs-mcq/" },
     ],
   },
+   {
+    heading: "Node.js Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Node/" },
+    ],
+  },
 ];
 
 const NodeTopics = () => {

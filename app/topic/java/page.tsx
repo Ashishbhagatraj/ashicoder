@@ -126,6 +126,12 @@ export const javaTopicsData = [
       { label: "Java Interview", path: "/java/java-interview/" },
     ],
   },
+   {
+    heading: "Java Language Compiler",
+    topics: [
+      { label: "Online Compiler", path: "/components/Compiler/Java/" },
+    ],
+  },
 ];
 
 const Javatopics = () => {
