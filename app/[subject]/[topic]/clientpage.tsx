@@ -1248,7 +1248,13 @@ const SUBJECT_CONFIG: Record<string, SubjectConfig> = {
   css: {
     icon: "🎨",
     title: "CSS Tutorials",
-    editorLoader: () => import("@/app/components/code-editor/css/page"),
+    editorLoader: () =>
+      import("@/app/components/code-editor/css/page").then((m) => {
+        function CssEditor({ initialCode }: { initialCode?: string }) {
+          return <m.default initialCss={initialCode} />;
+        }
+        return { default: CssEditor };
+      }),
     topicsLoader: () => import("@/app/topic/css/page").then((m) => m.cssTopicsData),
   },
   javascript: {

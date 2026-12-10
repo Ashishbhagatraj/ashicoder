@@ -148,6 +148,12 @@ export const cTopicsData = [
       { label: "Online Compiler", path: "/components/Compiler/C/" },
     ],
   },
+   {
+    heading: "C MCQ",
+    topics: [
+      { label: "C MCQ", path: "/c/c-mcq/" },
+    ],
+  },
 ];
 
 const CTopics = () => {
