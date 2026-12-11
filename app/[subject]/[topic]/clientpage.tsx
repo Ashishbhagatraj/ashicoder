@@ -1311,6 +1311,34 @@ const SUBJECT_CONFIG: Record<string, SubjectConfig> = {
     editorLoader: () => import("@/app/components/code-editor/java/page"),
     topicsLoader: () => import("@/app/topic/java/page").then((m) => m.javaTopicsData),
   },
+    j2ee: {
+    icon: "🏢",
+    title: "J2EE Tutorials",
+    // J2EE ka alag editor nahi hai, isliye Java wala editor use kiya hai
+    editorLoader: () => import("@/app/components/code-editor/java/page"),
+    topicsLoader: () => import("@/app/topic/j2ee/page").then((m) => m.j2eeTopicsData),
+  },
+  mongodb: {
+    icon: "🍃",
+    title: "MongoDB Tutorials",
+    // MongoDB queries JavaScript jaisi hoti hain, isliye JavaScript editor use kiya hai
+    editorLoader: () => import("@/app/components/code-editor/javascript/page"),
+    topicsLoader: () => import("@/app/topic/mongodb/page").then((m) => m.mongodbTopicsData),
+  },
+  django: {
+    icon: "🎸",
+    title: "Django Tutorials",
+    // Django Python par chalta hai, isliye Python editor use kiya hai
+    editorLoader: () => import("@/app/components/code-editor/python/page"),
+    topicsLoader: () => import("@/app/topic/django/page").then((m) => m.djangoTopicsData),
+  },
+  dsa: {
+    icon: "🧠",
+    title: "DSA Tutorials",
+    // DSA ke liye abhi Python editor rakha hai. C++ ya Java chahiye to path badal do
+    editorLoader: () => import("@/app/components/code-editor/python/page"),
+    topicsLoader: () => import("@/app/topic/dsa/page").then((m) => m.dsaTopicsData),
+  },
   python: {
     icon: "🐍",
     title: "Python Tutorials",

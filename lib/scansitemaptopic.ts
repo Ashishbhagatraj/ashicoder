@@ -49,7 +49,21 @@ import c_c_one_dimensional_array from '../data/c/c-one-dimensional-array.json';
 import c_c_operators from '../data/c/c-operators.json';
 import c_c_pointers from '../data/c/c-pointers.json';
 import c_c_preprocessor from '../data/c/c-preprocessor.json';
-import c_c_quiz_set1_basic_level from '../data/c/c-quiz-set1-basic-level.json';
+import c_c_quiz_basic_level_set1 from '../data/c/c-quiz-basic-level-set1.json';
+import c_c_quiz_basic_level_set2 from '../data/c/c-quiz-basic-level-set2.json';
+import c_c_quiz_basic_level_set3 from '../data/c/c-quiz-basic-level-set3.json';
+import c_c_quiz_basic_level_set4 from '../data/c/c-quiz-basic-level-set4.json';
+import c_c_quiz_basic_level_set5 from '../data/c/c-quiz-basic-level-set5.json';
+import c_c_quiz_easy_level_set1 from '../data/c/c-quiz-easy-level-set1.json';
+import c_c_quiz_easy_level_set2 from '../data/c/c-quiz-easy-level-set2.json';
+import c_c_quiz_easy_level_set3 from '../data/c/c-quiz-easy-level-set3.json';
+import c_c_quiz_easy_level_set4 from '../data/c/c-quiz-easy-level-set4.json';
+import c_c_quiz_easy_level_set5 from '../data/c/c-quiz-easy-level-set5.json';
+import c_c_quiz_intermediate_level_set1 from '../data/c/c-quiz-intermediate-level-set1.json';
+import c_c_quiz_intermediate_level_set2 from '../data/c/c-quiz-intermediate-level-set2.json';
+import c_c_quiz_intermediate_level_set3 from '../data/c/c-quiz-intermediate-level-set3.json';
+import c_c_quiz_intermediate_level_set4 from '../data/c/c-quiz-intermediate-level-set4.json';
+import c_c_quiz_intermediate_level_set5 from '../data/c/c-quiz-intermediate-level-set5.json';
 import c_c_quiz from '../data/c/c-quiz.json';
 import c_c_realloc from '../data/c/c-realloc.json';
 import c_c_scope_rules from '../data/c/c-scope-rules.json';
@@ -339,7 +353,21 @@ export const allTopicData: Record<string, any> = {
   "c/c-operators": c_c_operators,
   "c/c-pointers": c_c_pointers,
   "c/c-preprocessor": c_c_preprocessor,
-  "c/c-quiz-set1-basic-level": c_c_quiz_set1_basic_level,
+  "c/c-quiz-basic-level-set1": c_c_quiz_basic_level_set1,
+  "c/c-quiz-basic-level-set2": c_c_quiz_basic_level_set2,
+  "c/c-quiz-basic-level-set3": c_c_quiz_basic_level_set3,
+  "c/c-quiz-basic-level-set4": c_c_quiz_basic_level_set4,
+  "c/c-quiz-basic-level-set5": c_c_quiz_basic_level_set5,
+  "c/c-quiz-easy-level-set1": c_c_quiz_easy_level_set1,
+  "c/c-quiz-easy-level-set2": c_c_quiz_easy_level_set2,
+  "c/c-quiz-easy-level-set3": c_c_quiz_easy_level_set3,
+  "c/c-quiz-easy-level-set4": c_c_quiz_easy_level_set4,
+  "c/c-quiz-easy-level-set5": c_c_quiz_easy_level_set5,
+  "c/c-quiz-intermediate-level-set1": c_c_quiz_intermediate_level_set1,
+  "c/c-quiz-intermediate-level-set2": c_c_quiz_intermediate_level_set2,
+  "c/c-quiz-intermediate-level-set3": c_c_quiz_intermediate_level_set3,
+  "c/c-quiz-intermediate-level-set4": c_c_quiz_intermediate_level_set4,
+  "c/c-quiz-intermediate-level-set5": c_c_quiz_intermediate_level_set5,
   "c/c-quiz": c_c_quiz,
   "c/c-realloc": c_c_realloc,
   "c/c-scope-rules": c_c_scope_rules,
