@@ -49,6 +49,11 @@ import c_c_one_dimensional_array from '../data/c/c-one-dimensional-array.json';
 import c_c_operators from '../data/c/c-operators.json';
 import c_c_pointers from '../data/c/c-pointers.json';
 import c_c_preprocessor from '../data/c/c-preprocessor.json';
+import c_c_quiz_advanced_level_set1 from '../data/c/c-quiz-advanced-level-set1.json';
+import c_c_quiz_advanced_level_set2 from '../data/c/c-quiz-advanced-level-set2.json';
+import c_c_quiz_advanced_level_set3 from '../data/c/c-quiz-advanced-level-set3.json';
+import c_c_quiz_advanced_level_set4 from '../data/c/c-quiz-advanced-level-set4.json';
+import c_c_quiz_advanced_level_set5 from '../data/c/c-quiz-advanced-level-set5.json';
 import c_c_quiz_basic_level_set1 from '../data/c/c-quiz-basic-level-set1.json';
 import c_c_quiz_basic_level_set2 from '../data/c/c-quiz-basic-level-set2.json';
 import c_c_quiz_basic_level_set3 from '../data/c/c-quiz-basic-level-set3.json';
@@ -59,6 +64,11 @@ import c_c_quiz_easy_level_set2 from '../data/c/c-quiz-easy-level-set2.json';
 import c_c_quiz_easy_level_set3 from '../data/c/c-quiz-easy-level-set3.json';
 import c_c_quiz_easy_level_set4 from '../data/c/c-quiz-easy-level-set4.json';
 import c_c_quiz_easy_level_set5 from '../data/c/c-quiz-easy-level-set5.json';
+import c_c_quiz_hard_level_set1 from '../data/c/c-quiz-hard-level-set1.json';
+import c_c_quiz_hard_level_set2 from '../data/c/c-quiz-hard-level-set2.json';
+import c_c_quiz_hard_level_set3 from '../data/c/c-quiz-hard-level-set3.json';
+import c_c_quiz_hard_level_set4 from '../data/c/c-quiz-hard-level-set4.json';
+import c_c_quiz_hard_level_set5 from '../data/c/c-quiz-hard-level-set5.json';
 import c_c_quiz_intermediate_level_set1 from '../data/c/c-quiz-intermediate-level-set1.json';
 import c_c_quiz_intermediate_level_set2 from '../data/c/c-quiz-intermediate-level-set2.json';
 import c_c_quiz_intermediate_level_set3 from '../data/c/c-quiz-intermediate-level-set3.json';
@@ -353,6 +363,11 @@ export const allTopicData: Record<string, any> = {
   "c/c-operators": c_c_operators,
   "c/c-pointers": c_c_pointers,
   "c/c-preprocessor": c_c_preprocessor,
+  "c/c-quiz-advanced-level-set1": c_c_quiz_advanced_level_set1,
+  "c/c-quiz-advanced-level-set2": c_c_quiz_advanced_level_set2,
+  "c/c-quiz-advanced-level-set3": c_c_quiz_advanced_level_set3,
+  "c/c-quiz-advanced-level-set4": c_c_quiz_advanced_level_set4,
+  "c/c-quiz-advanced-level-set5": c_c_quiz_advanced_level_set5,
   "c/c-quiz-basic-level-set1": c_c_quiz_basic_level_set1,
   "c/c-quiz-basic-level-set2": c_c_quiz_basic_level_set2,
   "c/c-quiz-basic-level-set3": c_c_quiz_basic_level_set3,
@@ -363,6 +378,11 @@ export const allTopicData: Record<string, any> = {
   "c/c-quiz-easy-level-set3": c_c_quiz_easy_level_set3,
   "c/c-quiz-easy-level-set4": c_c_quiz_easy_level_set4,
   "c/c-quiz-easy-level-set5": c_c_quiz_easy_level_set5,
+  "c/c-quiz-hard-level-set1": c_c_quiz_hard_level_set1,
+  "c/c-quiz-hard-level-set2": c_c_quiz_hard_level_set2,
+  "c/c-quiz-hard-level-set3": c_c_quiz_hard_level_set3,
+  "c/c-quiz-hard-level-set4": c_c_quiz_hard_level_set4,
+  "c/c-quiz-hard-level-set5": c_c_quiz_hard_level_set5,
   "c/c-quiz-intermediate-level-set1": c_c_quiz_intermediate_level_set1,
   "c/c-quiz-intermediate-level-set2": c_c_quiz_intermediate_level_set2,
   "c/c-quiz-intermediate-level-set3": c_c_quiz_intermediate_level_set3,
