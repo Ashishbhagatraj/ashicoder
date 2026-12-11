@@ -214,7 +214,8 @@ function Footer() {
     { icon: "🏠", label: "Home",       path: "/" },
     { icon: "📚", label: "Courses",    path: "/#courses" },
     { icon: "</>", label: "Tutorials", path: "/#courses" },
-    { icon: "💼", label: "Projects",   path: "/#project" },
+    { icon: "⚙️", label: "Online Compiler",     path: "/#compiler" },
+    // { icon: "💼", label: "Projects",   path: "/#project" },
     // { icon: "📝", label: "Blog",       path: "/blog" },
     // { icon: "✉️", label: "Contact Us", path: "/contact" },
   ];
@@ -233,7 +234,7 @@ function Footer() {
     { icon: "📝", label: "MCQ Practice",        path: "/#mcq" },
     { icon: "</>", label: "Coding Practice",    path: "/#practice" },
     { icon: "🧠", label: "Quiz",                path: "/#quiz" },
-    { icon: "⚙️", label: "Online Compiler",     path: "/#compiler" },
+    
     // { icon: "📖", label: "Free Ebooks",         path: "/ebooks" },
     // { icon: "🏆", label: "Certificates",        path: "/certificates" },
     // { icon: "📰", label: "Blogs",               path: "/blogs" },

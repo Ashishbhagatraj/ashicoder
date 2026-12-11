@@ -143,15 +143,16 @@ export const cTopicsData = [
     ],
   },
   {
+    heading: "C Quiz",
+    topics: [
+      { label: "C Quiz", path: "/c/c-quiz/" },
+      { label: "C Quiz Set 1 (Basic Level) ", path: "/c/c-quiz-basic-level-set1/" },
+    ],
+  },
+  {
     heading: "C Language Compiler",
     topics: [
       { label: "Online Compiler", path: "/components/Compiler/C/" },
-    ],
-  },
-   {
-    heading: "C MCQ",
-    topics: [
-      { label: "C MCQ", path: "/c/c-mcq/" },
     ],
   },
 ];

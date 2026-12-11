@@ -1,17 +1,26 @@
+
 // "use client";
 
-// import Head from "next/head";
 // import Link from "next/link";
 // import { useState, useEffect, useMemo, ComponentType } from "react";
 // import dynamic from "next/dynamic";
 
 // import styles from "@/app/styles/pagedata.module.css";
 // import { useTheme } from "@/app/components/themecontext";
-// import { TopicData, Block, Section, BulletItem } from "@/lib/types";
+// import { TopicData, Block, BulletItem } from "@/lib/types";
 // import { getSeededRelatedArticles } from "@/lib/getRelatedArticles";
 // import { usePathname } from "next/navigation";
-// // ====================== CHANGE 1: SUBJECT CONFIG MAP ======================
-// // Naya subject add karna ho to sirf yahan ek entry add karo — baaki kuch nahi badlega.
+
+// // ====================== SITE CONSTANTS ======================
+
+// const SITE_URL = "https://techsustainify.com";
+// const SITE_NAME = "Tech Sustainify";
+
+// const toAbsoluteUrl = (path: string) =>
+//   path.startsWith("http") ? path : `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+
+// // ====================== SUBJECT CONFIG MAP ======================
+// // Naya subject add karna ho to sirf yahan ek entry add karo.
 
 // interface SubjectConfig {
 //   icon: string;
@@ -22,137 +31,107 @@
 
 // const SUBJECT_CONFIG: Record<string, SubjectConfig> = {
 //   java: {
-//     icon:  "☕",
+//     icon: "☕",
 //     title: "Java Tutorials",
 //     editorLoader: () => import("@/app/components/code-editor/java/page"),
 //     topicsLoader: () => import("@/app/topic/java/page").then((m) => m.javaTopicsData),
 //   },
 //   python: {
-//     icon:  "🐍",
+//     icon: "🐍",
 //     title: "Python Tutorials",
 //     editorLoader: () => import("@/app/components/code-editor/python/page"),
 //     topicsLoader: () => import("@/app/topic/python/page").then((m) => m.pythonTopicsData),
 //   },
-//    c: {
-//     icon:  "🔵",
+//   c: {
+//     icon: "🔵",
 //     title: "C Language Tutorials",
 //     editorLoader: () => import("@/app/components/code-editor/c/page"),
 //     topicsLoader: () => import("@/app/topic/c/page").then((m) => m.cTopicsData),
 //   },
-//     cpp: {
-//     icon:  "⚡",
-//     title: "C-Pluse Tutorials",
+//   cpp: {
+//     icon: "⚡",
+//     title: "C++ Tutorials",
 //     editorLoader: () => import("@/app/components/code-editor/cpp/page"),
 //     topicsLoader: () => import("@/app/topic/cpp/page").then((m) => m.cppTopicsData),
 //   },
-//     sql: {
-//     icon:  "🗄️",
+//   sql: {
+//     icon: "🗄️",
 //     title: "SQL Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     editorLoader: () => import("@/app/components/code-editor/sql/page"),
 //     topicsLoader: () => import("@/app/topic/sql/page").then((m) => m.sqlTopicsData),
 //   },
 //   html: {
-//     icon:  "🌐",
+//     icon: "🌐",
 //     title: "HTML Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     editorLoader: () => import("@/app/components/code-editor/html/page"),
 //     topicsLoader: () => import("@/app/topic/html/page").then((m) => m.htmlTopicsData),
 //   },
-  
 //   css: {
-//     icon:  "🎨",
+//     icon: "🎨",
 //     title: "CSS Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     editorLoader: () =>
+//       import("@/app/components/code-editor/css/page").then((m) => {
+//         function CssEditor({ initialCode }: { initialCode?: string }) {
+//           return <m.default initialCss={initialCode} />;
+//         }
+//         return { default: CssEditor };
+//       }),
 //     topicsLoader: () => import("@/app/topic/css/page").then((m) => m.cssTopicsData),
 //   },
-  
 //   javascript: {
-//     icon:  "💛",
-//     title: "JAVA-SCRIPT Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     icon: "💛",
+//     title: "JavaScript Tutorials",
+//     editorLoader: () => import("@/app/components/code-editor/javascript/page"),
 //     topicsLoader: () => import("@/app/topic/javascript/page").then((m) => m.javascriptTopicsData),
 //   },
-  
-//  react: {
-//     icon:  "⚛️",
-//     title: "React-Js Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//   react: {
+//     icon: "⚛️",
+//     title: "React.js Tutorials",
+//     editorLoader: () => import("@/app/components/code-editor/react/page"),
 //     topicsLoader: () => import("@/app/topic/react/page").then((m) => m.reactTopicsData),
 //   },
-  
 //   node: {
-//     icon:  "🟢",
-//     title: "Node Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     icon: "🟢",
+//     title: "Node.js Tutorials",
+//     editorLoader: () => import("@/app/components/code-editor/node/page"),
 //     topicsLoader: () => import("@/app/topic/node/page").then((m) => m.nodeTopicsData),
 //   },
-  
-//   j2ee: {
-//     icon:  "🏢",
-//     title: "J2EE Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
-//     topicsLoader: () => import("@/app/topic/j2ee/page").then((m) => m.j2eeTopicsData),
-//   },
-  
 //   kotlin: {
-//     icon:  "🎯",
+//     icon: "🎯",
 //     title: "Kotlin Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     editorLoader: () => import("@/app/components/code-editor/kotlin/page"),
 //     topicsLoader: () => import("@/app/topic/kotlin/page").then((m) => m.kotlinTopicsData),
 //   },
-  
-//   django: {
-//     icon:  "🎸",
-//     title: "Django Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
-//     topicsLoader: () => import("@/app/topic/django/page").then((m) => m.djangoTopicsData),
-//   },
-  
 //   swift: {
-//     icon:  "🍎",
+//     icon: "🍎",
 //     title: "Swift Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     editorLoader: () => import("@/app/components/code-editor/swift/page"),
 //     topicsLoader: () => import("@/app/topic/swift/page").then((m) => m.swiftTopicsData),
 //   },
-  
 //   rust: {
-//     icon:  "🦀",
+//     icon: "🦀",
 //     title: "Rust Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     editorLoader: () => import("@/app/components/code-editor/rust/page"),
 //     topicsLoader: () => import("@/app/topic/rust/page").then((m) => m.rustTopicsData),
 //   },
-  
 //   go: {
-//     icon:  "🐹",
-//     title: "GO Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     icon: "🐹",
+//     title: "Go Tutorials",
+//     editorLoader: () => import("@/app/components/code-editor/go/page"),
 //     topicsLoader: () => import("@/app/topic/go/page").then((m) => m.goTopicsData),
 //   },
 //   ruby: {
-//     icon:  "💎",
+//     icon: "💎",
 //     title: "Ruby Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     editorLoader: () => import("@/app/components/code-editor/ruby/page"),
 //     topicsLoader: () => import("@/app/topic/ruby/page").then((m) => m.rubyTopicsData),
 //   },
-//   mongodb: {
-//     icon:  "🍃",
-//     title: "MongoDB Tutorials",
-//     editorLoader: () => import("@/app/components/code-editor/java/page"),
-//     topicsLoader: () => import("@/app/topic/mongodb/page").then((m) => m.mongodbTopicsData),
-//   },
 //   php: {
-//   icon: "🐘",
-//   title: "PHP Tutorials",
-//   editorLoader: () => import("@/app/components/code-editor/java/page"),
-//   topicsLoader: () => import("@/app/topic/php/page").then((m) => m.phpTopicsData),
-// },
-
-// dsa: {
-//   icon: "🧠",
-//   title: "DSA Tutorials",
-//   editorLoader: () => import("@/app/components/code-editor/java/page"),
-//   topicsLoader: () => import("@/app/topic/dsa/page").then((m) => m.dsaTopicsData),
-// },
-  
+//     icon: "🐘",
+//     title: "PHP Tutorials",
+//     editorLoader: () => import("@/app/components/code-editor/php/page"),
+//     topicsLoader: () => import("@/app/topic/php/page").then((m) => m.phpTopicsData),
+//   },
 // };
 
 // // Fallback agar subject config mein na ho
@@ -161,11 +140,6 @@
 // // ====================== INTERFACES ======================
 
 // interface FAQItem { q: string; a: string; }
-// interface NavLink { label: string; path: string; }
-// interface InfoCard { icon: string; label: string; isTime?: boolean; dateTime?: string; value: string; }
-// interface Breadcrumb { position: number; name: string; path?: string; }
-// interface SidebarFact { dt: string; dd: string; }
-// interface SidebarArticle { label: string; path: string; }
 // interface TopicItem { label: string; path: string; }
 // interface SidebarSection { heading: string; topics: TopicItem[]; }
 
@@ -175,17 +149,19 @@
 // interface ArchLayer { label: string; color: string; items: string[]; }
 // interface ProConItem { title: string; text: string; }
 // interface InterviewQAItem { q: string; a: string; tag: string; }
-// interface PracticeQItem { q: string; a: string; difficulty: "Easy" | "Medium" | "Hard"; }
+// interface PracticeQItem { q: string; a: string; difficulty: string; }
+// interface SetCardItem { title: string; level: string; text: string; path: string; count?: number; color?: string; }
 
 // // ====================== EXTENDED BLOCK TYPE ======================
 
-// type FeatureCardsBlock   = { type: "featureCards";        items: FeatureCardItem[] };
-// type FlowchartBlock      = { type: "flowchart";           nodes: FlowchartNode[]; edges: FlowchartEdge[] };
-// type ComparisonTableBlock= { type: "comparisonTable";     headers: string[]; rows: string[][] };
-// type ProsConsTableBlock  = { type: "prosConsTable";       pros: ProConItem[]; cons: ProConItem[] };
-// type ArchDiagramBlock    = { type: "architectureDiagram"; layers: ArchLayer[] };
-// type InterviewQABlock    = { type: "interviewQA";         items: InterviewQAItem[] };
-// type PracticeQBlock      = { type: "practiceQuestions";   items: PracticeQItem[] };
+// type FeatureCardsBlock    = { type: "featureCards";        items: FeatureCardItem[] };
+// type FlowchartBlock       = { type: "flowchart";           nodes: FlowchartNode[]; edges: FlowchartEdge[] };
+// type ComparisonTableBlock = { type: "comparisonTable";     headers: string[]; rows: string[][] };
+// type ProsConsTableBlock   = { type: "prosConsTable";       pros: ProConItem[]; cons: ProConItem[] };
+// type ArchDiagramBlock     = { type: "architectureDiagram"; layers: ArchLayer[] };
+// type InterviewQABlock     = { type: "interviewQA";         items: InterviewQAItem[] };
+// type PracticeQBlock       = { type: "practiceQuestions";   items: PracticeQItem[] };
+// type SetCardsBlock        = { type: "setCards";            items: SetCardItem[] };
 
 // type ExtendedBlock =
 //   | Block
@@ -195,7 +171,28 @@
 //   | ProsConsTableBlock
 //   | ArchDiagramBlock
 //   | InterviewQABlock
-//   | PracticeQBlock;
+//   | PracticeQBlock
+//   | SetCardsBlock;
+
+// // ====================== PAGE LAYOUTS ======================
+// // JSON me "layout" likho. Kisi ek page me chhota badlav chahiye to "options" use karo.
+// // Naya layout add karna ho to sirf yahan ek entry add karo.
+
+// interface PageOptions {
+//   leftSidebar: boolean;
+//   rightSidebar: boolean;
+//   infoCards: boolean;
+//   faq: boolean;
+//   nav: boolean;
+// }
+
+// const ALL_ON: PageOptions = { leftSidebar: true, rightSidebar: true, infoCards: true, faq: true, nav: true };
+
+// const LAYOUTS: Record<string, PageOptions> = {
+//   article:  ALL_ON,                                                  // default (purana design)
+//   wide:     { ...ALL_ON, rightSidebar: false },                      // right sidebar nahi
+//   quizHome: { ...ALL_ON, leftSidebar: false, rightSidebar: false },  // sirf beech ka content
+// };
 
 // // ====================== DARK MODE CSS VARIABLES ======================
 
@@ -261,11 +258,20 @@
 //     .${styles.dark} .dm-arch-caption {
 //       color: #64748b !important;
 //     }
-//     .${styles.dark} .dm-pros-cons-cons-row {
+//     .${styles.dark} .dm-pros-cons-row {
 //       border-color: #450a0a !important;
 //     }
 //     .${styles.dark} .dm-pros-pros-row {
 //       border-color: #052e16 !important;
+//     }
+//     .pd-noLeft.pd-noRight { display: block !important; }
+//     .pd-noLeft.pd-noRight > main {
+//       width: 100% !important;
+//       max-width: 1000px !important;
+//       margin: 0 auto !important;
+//     }
+//     @media (min-width: 1100px) {
+//       .pd-noRight:not(.pd-noLeft) { grid-template-columns: 260px minmax(0, 1fr) !important; }
 //     }
 //     @media (max-width: 640px) {
 //       .pros-cons-grid { grid-template-columns: 1fr !important; }
@@ -342,7 +348,6 @@
 // };
 
 // const RenderFlowchart = ({ nodes, edges }: { nodes: FlowchartNode[]; edges: FlowchartEdge[] }) => {
- 
 //   return (
 //     <div className="dm-flowchart-wrap" style={{
 //       overflowX: "auto",
@@ -392,7 +397,7 @@
 //                       borderRadius: "4px",
 //                     }}>{edge.label}</span>
 //                   )}
-//                   <svg width="24" height="28" viewBox="0 0 24 28">
+//                   <svg width="24" height="28" viewBox="0 0 24 28" aria-hidden="true">
 //                     <line x1="12" y1="0" x2="12" y2="20" stroke="#94a3b8" strokeWidth="2"/>
 //                     <polygon points="6,16 18,16 12,28" fill="#94a3b8"/>
 //                   </svg>
@@ -428,7 +433,7 @@
 //       <thead>
 //         <tr style={{ background: "#6366f1", color: "#fff" }}>
 //           {headers.map((h, i) => (
-//             <th key={i} style={{ padding: "0.7rem 1rem", textAlign: "left", fontWeight: 600, whiteSpace: "nowrap" }}>
+//             <th key={i} scope="col" style={{ padding: "0.7rem 1rem", textAlign: "left", fontWeight: 600, whiteSpace: "nowrap" }}>
 //               {h}
 //             </th>
 //           ))}
@@ -728,6 +733,10 @@
 //   Easy:   "#16a34a",
 //   Medium: "#d97706",
 //   Hard:   "#dc2626",
+//   "Must Know":        "#6366f1",
+//   "Frequently Asked": "#0ea5e9",
+//   "Common Trap":      "#ef4444",
+//   Advanced:           "#7c3aed",
 // };
 
 // const RenderPracticeQuestions = ({ items }: { items: PracticeQItem[] }) => {
@@ -754,6 +763,7 @@
 //                 margin: 0, fontWeight: 600, fontSize: "0.88rem",
 //                 color: "var(--text-primary, #1e293b)",
 //                 flex: 1, lineHeight: 1.5,
+//                 whiteSpace: "pre-wrap",
 //               }}>
 //                 {item.q}
 //               </p>
@@ -773,7 +783,8 @@
 //               className="dm-answer-box"
 //               aria-hidden={!isRevealed}
 //               style={{
-//                 maxHeight: isRevealed ? "400px" : "0",
+//                 maxHeight: isRevealed ? "1000px" : "0",
+//                 whiteSpace: "pre-wrap",
 //                 overflow: "hidden",
 //                 transition: "max-height 0.25s ease",
 //                 padding: isRevealed ? "0.8rem 1rem" : "0",
@@ -794,6 +805,7 @@
 
 //             <button
 //               onClick={() => toggle(i)}
+//               aria-expanded={isRevealed}
 //               style={{
 //                 marginTop: "0.25rem",
 //                 padding: isRevealed ? "0.3rem 0.8rem" : "0.45rem 1rem",
@@ -817,8 +829,60 @@
 //   );
 // };
 
-// // ====================== CHANGE 2: DYNAMIC LIVE CODE EDITOR WRAPPER ======================
-// // Subject ke hisaab se sahi editor load hota hai — Next.js bundle split hota hai automatically.
+// // ====================== SET CARDS (Quiz sets) ======================
+
+// const RenderSetCards = ({ items }: { items: SetCardItem[] }) => (
+//   <div style={{
+//     display: "grid",
+//     gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
+//     gap: "1rem",
+//     margin: "1.5rem 0",
+//   }}>
+//     {items.map((item) => {
+//       const color = item.color ?? "#6366f1";
+//       return (
+//         <Link key={item.path} href={item.path} className="dm-feature-card" style={{
+//           display: "flex",
+//           flexDirection: "column",
+//           gap: "0.5rem",
+//           padding: "1.1rem",
+//           borderRadius: "14px",
+//           border: "1px solid var(--border-color, #e5e7eb)",
+//           borderLeft: `6px solid ${color}`,
+//           background: "var(--card-bg, #f8fafc)",
+//           textDecoration: "none",
+//         }}>
+//           <span style={{ alignSelf: "flex-start", background: color, color: "#fff", borderRadius: "20px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700 }}>
+//             {item.level}
+//           </span>
+//           <strong style={{ fontSize: "1.1rem", color: "var(--text-primary, #1e293b)" }}>{item.title}</strong>
+//           <span style={{ fontSize: "0.85rem", color: "var(--text-secondary, #6b7280)", flex: 1 }}>{item.text}</span>
+//           <span style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", color: "var(--text-secondary, #6b7280)" }}>
+//             <span>{item.count ? `${item.count} questions` : ""}</span>
+//             <b style={{ color }}>Start →</b>
+//           </span>
+//         </Link>
+//       );
+//     })}
+//   </div>
+// );
+
+// // ====================== DYNAMIC LIVE CODE EDITOR WRAPPER ======================
+// // Har subject ka dynamic component sirf ek baar banta hai (module-level cache),
+// // isse editor har render par remount nahi hota.
+
+// type EditorComponent = ComponentType<{ initialCode?: string }>;
+// const editorCache: Record<string, EditorComponent> = {};
+
+// const getEditor = (subject: string): EditorComponent => {
+//   const key = SUBJECT_CONFIG[subject] ? subject : "java";
+//   if (!editorCache[key]) {
+//     editorCache[key] = dynamic(SUBJECT_CONFIG[key].editorLoader, {
+//       ssr: false,
+//     }) as EditorComponent;
+//   }
+//   return editorCache[key];
+// };
 
 // const DynamicLiveEditor = ({
 //   subject,
@@ -827,17 +891,12 @@
 //   subject: string;
 //   initialCode?: string;
 // }) => {
-//   const config = SUBJECT_CONFIG[subject] ?? DEFAULT_CONFIG;
-
-//   // next/dynamic se lazy load — SSR off kyunki code editors window use karte hain
-//   const Editor = dynamic(config.editorLoader, { ssr: false });
-
+//   const Editor = getEditor(subject);
 //   return <Editor initialCode={initialCode} />;
 // };
 
 // // ====================== MAIN BLOCK RENDERER ======================
 
-// // subject prop RenderBlock tak pass karo taaki liveEditor dynamic ho sake
 // const RenderBlock = ({
 //   block,
 //   subject,
@@ -883,7 +942,6 @@
 //         </div>
 //       );
 
-//     // CHANGE 3: liveEditor — ab DynamicLiveEditor use karo, subject pass karo
 //     case "liveEditor":
 //       return <DynamicLiveEditor subject={subject} initialCode={block.initialCode} />;
 
@@ -908,40 +966,50 @@
 //     case "practiceQuestions":
 //       return <RenderPracticeQuestions items={block.items} />;
 
+//     case "setCards":
+//       return <RenderSetCards items={block.items} />;
+
 //     default:
 //       return null;
 //   }
 // };
 
 // // ====================== CLIENT PAGE ======================
+// // NOTE: <title>, meta description, canonical, OpenGraph ab yahan nahi hain.
+// // Wo server wale page.tsx ke `generateMetadata` se aate hain.
 
 // export default function ClientPage({
 //   data,
 //   subject,
-//   topic,
+//   topic, // eslint-disable-line @typescript-eslint/no-unused-vars
+//   initialTopics,
 // }: {
 //   data: TopicData;
 //   subject: string;
 //   topic: string;
+//   // Optional: server se sidebar topics pass karoge to wo initial HTML me crawlable honge
+//   initialTopics?: unknown[];
 // }) {
-//   const [active, setActive]         = useState(data.articleHeader.title);
+//   const [active, setActive]           = useState(data.articleHeader.title);
 //   const [sidebarOpen, setSidebarOpen] = useState(false);
-//   const [sbSearch, setSbSearch]     = useState("");
-
-//   // CHANGE 4: topicsData state — useEffect mein subject ke hisaab se load hota hai
-//   const [topicsData, setTopicsData] = useState<unknown[]>([]);
+//   const [sbSearch, setSbSearch]       = useState("");
+//   const [topicsData, setTopicsData]   = useState<unknown[]>(initialTopics ?? []);
 
 //   const { darkMode, toggleTheme } = useTheme();
 
 //   const { meta, breadcrumbs, articleHeader, infoCards, sections, faq, nav, sidebar } = data;
 
-//   // Subject ke hisaab se topics sidebar data lazy load
+//   // Page ka structure: layout ke defaults, upar se JSON ke options
+//   const pageConfig = data as TopicData & { layout?: string; options?: Partial<PageOptions> };
+//   const ui: PageOptions = { ...(LAYOUTS[pageConfig.layout ?? "article"] ?? ALL_ON), ...pageConfig.options };
+
+//   // Agar server se topics nahi mile to client par lazy load karo
 //   useEffect(() => {
+//     if (initialTopics && initialTopics.length > 0) return;
 //     const config = SUBJECT_CONFIG[subject] ?? DEFAULT_CONFIG;
 //     config.topicsLoader().then(setTopicsData).catch(() => setTopicsData([]));
-//   }, [subject]);
+//   }, [subject, initialTopics]);
 
-//   // Subject ke hisaab se sidebar icon + title
 //   const subjectConfig = SUBJECT_CONFIG[subject] ?? DEFAULT_CONFIG;
 
 //   const handleLinkClick = (label: string) => {
@@ -953,137 +1021,169 @@
 //     sbSearch.trim() === ""
 //       ? topics
 //       : topics.filter(t => t.label.toLowerCase().includes(sbSearch.toLowerCase()));
-//    const currentPath = usePathname();
-//    const relatedArticles = useMemo(() => getSeededRelatedArticles(subject, currentPath, 10),[subject, currentPath] );
+
+//   const currentPath = usePathname();
+//   const relatedArticles = useMemo(
+//     () => getSeededRelatedArticles(subject, currentPath, 10),
+//     [subject, currentPath]
+//   );
+
+//   // ---------- JSON-LD (TechArticle + BreadcrumbList + FAQPage in one @graph) ----------
+//   const jsonLd = useMemo(() => {
+//     // Optional fields: data.meta me add karoge to automatically aa jayenge
+//     const metaExtra = meta as typeof meta & {
+//       datePublished?: string;
+//       dateModified?: string;
+//       image?: string;
+//     };
+
+//     const interviewFaq = sections.flatMap((section) =>
+//       (section.blocks as ExtendedBlock[])
+//         .filter((b): b is InterviewQABlock => b.type === "interviewQA")
+//         .flatMap((b) => b.items.map((item) => ({ q: item.q, a: item.a })))
+//     );
+
+//     const allFaq = [...faq.items.map((i) => ({ q: i.q, a: i.a })), ...interviewFaq];
+
+//     const graph: Record<string, unknown>[] = [
+//       {
+//         "@type": "TechArticle",
+//         headline: articleHeader.title,
+//         description: meta.description,
+//         url: meta.canonical,
+//         mainEntityOfPage: { "@type": "WebPage", "@id": meta.canonical },
+//         inLanguage: "en-IN",
+//         author: { "@type": "Person", name: "Ashish" },
+//         publisher: {
+//           "@type": "Organization",
+//           name: SITE_NAME,
+//           url: SITE_URL,
+//         },
+//         ...(metaExtra.datePublished ? { datePublished: metaExtra.datePublished } : {}),
+//         ...(metaExtra.dateModified ? { dateModified: metaExtra.dateModified } : {}),
+//         ...(metaExtra.image ? { image: toAbsoluteUrl(metaExtra.image) } : {}),
+//       },
+//       {
+//         "@type": "BreadcrumbList",
+//         itemListElement: breadcrumbs.map((crumb, i) => ({
+//           "@type": "ListItem",
+//           position: i + 1,
+//           name: crumb.name,
+//           // Last crumb (current page) ka path nahi hota to canonical use karo
+//           item: crumb.path ? toAbsoluteUrl(crumb.path) : meta.canonical,
+//         })),
+//       },
+//     ];
+
+//     if (allFaq.length > 0) {
+//       graph.push({
+//         "@type": "FAQPage",
+//         mainEntity: allFaq.map((item) => ({
+//           "@type": "Question",
+//           name: item.q,
+//           acceptedAnswer: { "@type": "Answer", text: item.a },
+//         })),
+//       });
+//     }
+
+//     return { "@context": "https://schema.org", "@graph": graph };
+//   }, [meta, articleHeader.title, breadcrumbs, sections, faq.items]);
+
 //   return (
 //     <div className={`${styles.kkk} ${darkMode ? styles.dark : ""}`}>
 //       <DarkModeVars />
 
-//       <Head>
-//         <title>{meta.title}</title>
-//         <meta name="description" content={meta.description} />
-//         <meta name="keywords" content={meta.keywords} />
-//         <link rel="canonical" href={meta.canonical} />
+//       <script
+//         type="application/ld+json"
+//         dangerouslySetInnerHTML={{
+//           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+//         }}
+//       />
 
-//         <script
-//           type="application/ld+json"
-//           dangerouslySetInnerHTML={{
-//             __html: JSON.stringify({
-//               "@context": "https://schema.org",
-//               "@type": "FAQPage",
-//               "mainEntity": [
-//                 ...faq.items.map((item) => ({
-//                   "@type": "Question",
-//                   "name": item.q,
-//                   "acceptedAnswer": { "@type": "Answer", "text": item.a },
-//                 })),
-//                 ...sections.flatMap((section) =>
-//                   (section.blocks as ExtendedBlock[])
-//                     .filter((b): b is InterviewQABlock => b.type === "interviewQA")
-//                     .flatMap((b) =>
-//                       b.items.map((item) => ({
-//                         "@type": "Question",
-//                         "name": item.q,
-//                         "acceptedAnswer": { "@type": "Answer", "text": item.a },
-//                       }))
-//                     )
-//                 ),
-//               ],
-//             }),
-//           }}
-//         />
+//       {ui.leftSidebar && (
+//         <>
+//           <button
+//             className={styles.hamburger}
+//             onClick={() => setSidebarOpen(!sidebarOpen)}
+//             aria-label="Toggle sidebar menu"
+//             aria-expanded={sidebarOpen}
+//           >
+//             <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(45deg) translate(5px,5px)" } : {}} />
+//             <span className={styles.hLine} style={sidebarOpen ? { opacity: 0 } : {}} />
+//             <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(-45deg) translate(5px,-5px)" } : {}} />
+//           </button>
 
-//         <script
-//           type="application/ld+json"
-//           dangerouslySetInnerHTML={{
-//             __html: JSON.stringify({
-//               "@context": "https://schema.org",
-//               "@type": "TechArticle",
-//               "headline": articleHeader.title,
-//               "description": meta.description,
-//               "url": meta.canonical,
-//               "breadcrumb": {
-//                 "@type": "BreadcrumbList",
-//                 "itemListElement": breadcrumbs.map((crumb, i) => ({
-//                   "@type": "ListItem",
-//                   "position": i + 1,
-//                   "name": crumb.name,
-//                   ...(crumb.path ? { "item": crumb.path } : {}),
-//                 })),
-//               },
-//             }),
-//           }}
-//         />
-//       </Head>
+//           {sidebarOpen && <div className={styles.overlay} onClick={() => setSidebarOpen(false)} />}
+//         </>
+//       )}
 
-//       <button className={styles.hamburger} onClick={() => setSidebarOpen(!sidebarOpen)}>
-//         <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(45deg) translate(5px,5px)" } : {}} />
-//         <span className={styles.hLine} style={sidebarOpen ? { opacity: 0 } : {}} />
-//         <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(-45deg) translate(5px,-5px)" } : {}} />
-//       </button>
-
-//       {sidebarOpen && <div className={styles.overlay} onClick={() => setSidebarOpen(false)} />}
-
-//       <div className={styles.page}>
+//       <div className={`${styles.page} ${ui.leftSidebar ? "" : "pd-noLeft"} ${ui.rightSidebar ? "" : "pd-noRight"}`}>
 
 //         {/* Left Sidebar */}
-//         <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
-//           <button className={styles.sidebarClose} onClick={() => setSidebarOpen(false)}>✕</button>
+//         {ui.leftSidebar && (
+//           <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
+//             <button className={styles.sidebarClose} onClick={() => setSidebarOpen(false)} aria-label="Close sidebar">✕</button>
 
-//           {/* CHANGE 4b: icon + title ab SUBJECT_CONFIG se aate hain */}
-//           <div className={styles.sidebarHeader}>
-//             <span className={styles.sidebarIcon}>{subjectConfig.icon}</span>
-//             <span className={styles.sidebarTitle}>{subjectConfig.title}</span>
-//             <button className={styles.themeToggle} onClick={toggleTheme}>
-//               {darkMode ? "☀️" : "🌙"}
-//             </button>
-//           </div>
+//             <div className={styles.sidebarHeader}>
+//               <span className={styles.sidebarIcon}>{subjectConfig.icon}</span>
+//               <span className={styles.sidebarTitle}>{subjectConfig.title}</span>
+//               <button className={styles.themeToggle} onClick={toggleTheme} aria-label="Toggle dark mode">
+//                 {darkMode ? "☀️" : "🌙"}
+//               </button>
+//             </div>
 
-//           <div className={styles.sidebarSearch}>
-//             <input
-//               type="search"
-//               placeholder="Search topics..."
-//               value={sbSearch}
-//               onChange={(e) => setSbSearch(e.target.value)}
-//             />
-//           </div>
+//             <div className={styles.sidebarSearch}>
+//               <input
+//                 type="search"
+//                 placeholder="Search topics..."
+//                 aria-label="Search topics"
+//                 value={sbSearch}
+//                 onChange={(e) => setSbSearch(e.target.value)}
+//               />
+//             </div>
 
-//           <nav className={styles.sidebarNav}>
-//             {/* CHANGE 4c: javaTopicsData ki jagah topicsData state */}
-//             {(topicsData as SidebarSection[]).map((section) => {
-//               const visible = filteredTopics(section.topics);
-//               if (!visible.length) return null;
-//               return (
-//                 <div key={section.heading}>
-//                   <p className={styles.sidebarSection}>{section.heading}</p>
-//                   {visible.map((t) => (
-//                     <Link
-//                       key={t.path}
-//                       href={t.path}
-//                       className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
-//                       onClick={() => handleLinkClick(t.label)}
-//                     >
-//                       {active === t.label && <span className={styles.activeDot} />}
-//                       {t.label}
-//                     </Link>
-//                   ))}
-//                 </div>
-//               );
-//             })}
-//           </nav>
-//         </aside>
+//             <nav className={styles.sidebarNav} aria-label={`${subjectConfig.title} topics`}>
+//               {(topicsData as SidebarSection[]).map((section) => {
+//                 const visible = filteredTopics(section.topics);
+//                 if (!visible.length) return null;
+//                 return (
+//                   <div key={section.heading}>
+//                     <p className={styles.sidebarSection}>{section.heading}</p>
+//                     {visible.map((t) => (
+//                       <Link
+//                         key={t.path}
+//                         href={t.path}
+//                         className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
+//                         onClick={() => handleLinkClick(t.label)}
+//                       >
+//                         {active === t.label && <span className={styles.activeDot} />}
+//                         {t.label}
+//                       </Link>
+//                     ))}
+//                   </div>
+//                 );
+//               })}
+//             </nav>
+//           </aside>
+//         )}
 
 //         {/* Main Content */}
 //         <main className={styles.main}>
-//           <nav className={styles.breadcrumb}>
+//           {!ui.leftSidebar && (
+//             <button className={styles.themeToggle} onClick={toggleTheme} aria-label="Toggle dark mode" style={{ float: "right" }}>
+//               {darkMode ? "☀️" : "🌙"}
+//             </button>
+//           )}
+
+//           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
 //             <ul>
 //               {breadcrumbs.map((crumb, i) => (
-//                 <span key={i}>
+//                 <li key={i} style={{ display: "inline" }}>
 //                   {crumb.path
 //                     ? <Link href={crumb.path} style={{ color: "#4f46e5" }}>{crumb.name}</Link>
-//                     : <span>{crumb.name}</span>}
-//                   {i < breadcrumbs.length - 1 && <span> › </span>}
-//                 </span>
+//                     : <span aria-current="page">{crumb.name}</span>}
+//                   {i < breadcrumbs.length - 1 && <span aria-hidden="true"> › </span>}
+//                 </li>
 //               ))}
 //             </ul>
 //           </nav>
@@ -1095,89 +1195,85 @@
 //               <p>{articleHeader.subtitle}</p>
 //             </header>
 
-//             <div className={styles.infoCards}>
-//               {infoCards.map((card, i) => (
-//                 <div key={i} className={styles.infoCard}>
-//                   <span>{card.icon}</span>
-//                   <div>
-//                     <p>{card.label}</p>
-//                     <p>{card.value}</p>
+//             {ui.infoCards && (
+//               <div className={styles.infoCards}>
+//                 {infoCards.map((card, i) => (
+//                   <div key={i} className={styles.infoCard}>
+//                     <span>{card.icon}</span>
+//                     <div>
+//                       <p>{card.label}</p>
+//                       <p>{card.value}</p>
+//                     </div>
 //                   </div>
-//                 </div>
-//               ))}
-//             </div>
+//                 ))}
+//               </div>
+//             )}
 
 //             {sections.map((section) => (
 //               <section key={section.sectionId} className={styles.contentBox}>
 //                 <h2 id={section.sectionId}>{section.title}</h2>
-//                 {/* CHANGE 3b: subject prop pass karo RenderBlock ko */}
 //                 {(section.blocks as ExtendedBlock[]).map((block, i) => (
 //                   <RenderBlock key={i} block={block} subject={subject} />
 //                 ))}
 //               </section>
 //             ))}
 
-//             <section className={styles.contentBox}>
-//               <h2>{faq.title}</h2>
-//               <RenderFAQAccordion items={faq.items} />
-//             </section>
+//             {ui.faq && (
+//               <section className={styles.contentBox}>
+//                 <h2>{faq.title}</h2>
+//                 <RenderFAQAccordion items={faq.items} />
+//               </section>
+//             )}
 
-//             <footer className={styles.articleFooter}>
-//               <Link href={nav.prev.path} className={styles.navBtn}>← {nav.prev.label}</Link>
-//               <Link href={nav.next.path} className={styles.navBtn}>{nav.next.label} →</Link>
-//             </footer>
+//             {ui.nav && (
+//               <footer className={styles.articleFooter}>
+//                 <Link href={nav.prev.path} rel="prev" className={styles.navBtn}>← {nav.prev.label}</Link>
+//                 <Link href={nav.next.path} rel="next" className={styles.navBtn}>{nav.next.label} →</Link>
+//               </footer>
+//             )}
 //           </article>
 //         </main>
 
 //         {/* Right Sidebar */}
-//         <aside className={styles.right}>
-//           <section className={styles.rightCard}>
-//             <h3 className={styles.rightCardTitle}>⚡ Quick Facts</h3>
-//             {sidebar.quickFacts.map((f, i) => (
-//               <div key={i} className={styles.factRow}>
-//                 <strong>{f.dt}</strong>
-//                 <span>{f.dd}</span>
+//         {ui.rightSidebar && (
+//           <aside className={styles.right}>
+//             <section className={styles.rightCard}>
+//               <h3 className={styles.rightCardTitle}>⚡ Quick Facts</h3>
+//               {sidebar.quickFacts.map((f, i) => (
+//                 <div key={i} className={styles.factRow}>
+//                   <strong>{f.dt}</strong>
+//                   <span>{f.dd}</span>
+//                 </div>
+//               ))}
+//             </section>
+
+//             <section className={styles.rightCard}>
+//               <h3 className={styles.rightCardTitle}>📰 Related Articles</h3>
+//               <ul className={styles.relatedList}>
+//                 {relatedArticles.map((article, i) => (
+//                   <li key={i} className={styles.relatedItem}>
+//                     <span className={styles.relatedDot} />
+//                     <Link href={article.path} className={styles.relatedLink}>{article.label}</Link>
+//                   </li>
+//                 ))}
+//               </ul>
+//             </section>
+
+//             <section className={styles.rightCard}>
+//               <h3 className={styles.rightCardTitle}>🏷️ Related Tags</h3>
+//               <div className={styles.tagsWrap}>
+//                 {sidebar.tags.map((tag, i) => (
+//                   <span key={i} className={styles.tag}>{tag}</span>
+//                 ))}
 //               </div>
-//             ))}
-//           </section>
-//           {/* <section className={styles.rightCard}>
-//             <h3 className={styles.rightCardTitle}>📰 Related Articles</h3>
-//             <ul className={styles.relatedList}>
-//               {sidebar.relatedArticles.map((article, i) => (
-//                 <li key={i} className={styles.relatedItem}>
-//                   <span className={styles.relatedDot} />
-//                   <Link href={article.path} className={styles.relatedLink}>{article.label}</Link>
-//                 </li>
-//               ))}
-//             </ul>
-//           </section> */}
-//           <section className={styles.rightCard}>
-//   <h3 className={styles.rightCardTitle}>📰 Related Articles</h3>
-//   <ul className={styles.relatedList}>
-//     {relatedArticles.map((article, i) => (
-//       <li key={i} className={styles.relatedItem}>
-//         <span className={styles.relatedDot} />
-//         <Link href={article.path} className={styles.relatedLink}>{article.label}</Link>
-//       </li>
-//     ))}
-//   </ul>
-// </section>
-//           <section className={styles.rightCard}>
-//             <h3 className={styles.rightCardTitle}>🏷️ Related Tags</h3>
-//             <div className={styles.tagsWrap}>
-//               {sidebar.tags.map((tag, i) => (
-//                 <span key={i} className={styles.tag}>{tag}</span>
-//               ))}
-//             </div>
-//           </section>
-//         </aside>
+//             </section>
+//           </aside>
+//         )}
 
 //       </div>
 //     </div>
 //   );
 // }
-
-
 "use client";
 
 import Link from "next/link";
@@ -1328,7 +1424,10 @@ interface FlowchartEdge { from: string; to: string; label?: string; }
 interface ArchLayer { label: string; color: string; items: string[]; }
 interface ProConItem { title: string; text: string; }
 interface InterviewQAItem { q: string; a: string; tag: string; }
-interface PracticeQItem { q: string; a: string; difficulty: "Easy" | "Medium" | "Hard"; }
+interface PracticeQItem { q: string; a: string; difficulty: string; }
+
+// CHANGED: level aur text ab optional hain
+interface SetCardItem { title: string; level?: string; text?: string; path: string; count?: number; color?: string; }
 
 // ====================== EXTENDED BLOCK TYPE ======================
 
@@ -1339,6 +1438,8 @@ type ProsConsTableBlock   = { type: "prosConsTable";       pros: ProConItem[]; c
 type ArchDiagramBlock     = { type: "architectureDiagram"; layers: ArchLayer[] };
 type InterviewQABlock     = { type: "interviewQA";         items: InterviewQAItem[] };
 type PracticeQBlock       = { type: "practiceQuestions";   items: PracticeQItem[] };
+// CHANGED: block ke upar "level" (heading) add kiya
+type SetCardsBlock        = { type: "setCards";            level?: string; items: SetCardItem[] };
 
 type ExtendedBlock =
   | Block
@@ -1348,7 +1449,32 @@ type ExtendedBlock =
   | ProsConsTableBlock
   | ArchDiagramBlock
   | InterviewQABlock
-  | PracticeQBlock;
+  | PracticeQBlock
+  | SetCardsBlock
+  | QuizBlock;
+
+interface QuizQuestion { q: string; options: string[]; answer: number; explanation: string; } // answer: 0 = A
+type QuizBlock = { type: "quiz"; id: string; questions: QuizQuestion[]; nextPath?: string };
+
+// ====================== PAGE LAYOUTS ======================
+// JSON me "layout" likho. Kisi ek page me chhota badlav chahiye to "options" use karo.
+// Naya layout add karna ho to sirf yahan ek entry add karo.
+
+interface PageOptions {
+  leftSidebar: boolean;
+  rightSidebar: boolean;
+  infoCards: boolean;
+  faq: boolean;
+  nav: boolean;
+}
+
+const ALL_ON: PageOptions = { leftSidebar: true, rightSidebar: true, infoCards: true, faq: true, nav: true };
+
+const LAYOUTS: Record<string, PageOptions> = {
+  article:  ALL_ON,                                                  // default (purana design)
+  wide:     { ...ALL_ON, rightSidebar: false },                      // right sidebar nahi
+  quizHome: { ...ALL_ON, leftSidebar: false, rightSidebar: false },  // sirf beech ka content
+};
 
 // ====================== DARK MODE CSS VARIABLES ======================
 
@@ -1419,6 +1545,15 @@ const DarkModeVars = () => (
     }
     .${styles.dark} .dm-pros-pros-row {
       border-color: #052e16 !important;
+    }
+    .pd-noLeft.pd-noRight { display: block !important; }
+    .pd-noLeft.pd-noRight > main {
+      width: 100% !important;
+      max-width: 1000px !important;
+      margin: 0 auto !important;
+    }
+    @media (min-width: 1100px) {
+      .pd-noRight:not(.pd-noLeft) { grid-template-columns: 260px minmax(0, 1fr) !important; }
     }
     @media (max-width: 640px) {
       .pros-cons-grid { grid-template-columns: 1fr !important; }
@@ -1880,6 +2015,10 @@ const difficultyColors: Record<string, string> = {
   Easy:   "#16a34a",
   Medium: "#d97706",
   Hard:   "#dc2626",
+  "Must Know":        "#6366f1",
+  "Frequently Asked": "#0ea5e9",
+  "Common Trap":      "#ef4444",
+  Advanced:           "#7c3aed",
 };
 
 const RenderPracticeQuestions = ({ items }: { items: PracticeQItem[] }) => {
@@ -1906,6 +2045,7 @@ const RenderPracticeQuestions = ({ items }: { items: PracticeQItem[] }) => {
                 margin: 0, fontWeight: 600, fontSize: "0.88rem",
                 color: "var(--text-primary, #1e293b)",
                 flex: 1, lineHeight: 1.5,
+                whiteSpace: "pre-wrap",
               }}>
                 {item.q}
               </p>
@@ -1925,7 +2065,8 @@ const RenderPracticeQuestions = ({ items }: { items: PracticeQItem[] }) => {
               className="dm-answer-box"
               aria-hidden={!isRevealed}
               style={{
-                maxHeight: isRevealed ? "400px" : "0",
+                maxHeight: isRevealed ? "1000px" : "0",
+                whiteSpace: "pre-wrap",
                 overflow: "hidden",
                 transition: "max-height 0.25s ease",
                 padding: isRevealed ? "0.8rem 1rem" : "0",
@@ -1966,6 +2107,146 @@ const RenderPracticeQuestions = ({ items }: { items: PracticeQItem[] }) => {
           </div>
         );
       })}
+    </div>
+  );
+};
+
+// ====================== SET CARDS (Quiz sets) ======================
+// CHANGED: ab level ka heading card-grid ke upar dikhta hai (jaise "Basic Level").
+// Card ke andar wala level badge hata diya, kyunki heading aa gayi hai.
+
+const RenderSetCards = ({ items, level }: { items: SetCardItem[]; level?: string }) => {
+  const headingColor = items[0]?.color ?? "#6366f1";
+
+  return (
+    <div style={{ margin: "2rem 0" }}>
+      {level && (
+        <h3 style={{
+          margin: "0 0 0.9rem",
+          paddingLeft: "0.7rem",
+          borderLeft: `5px solid ${headingColor}`,
+          fontSize: "1.25rem",
+          fontWeight: 800,
+          color: "var(--text-primary, #1e293b)",
+        }}>
+          {level} Level
+        </h3>
+      )}
+
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
+        gap: "1rem",
+      }}>
+        {items.map((item) => {
+          const color = item.color ?? "#6366f1";
+          return (
+            <Link key={item.path} href={item.path} style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.5rem",
+              padding: "1.1rem",
+              borderRadius: "14px",
+              border: "1px solid var(--border-color, #e5e7eb)",
+              borderLeft: `6px solid ${color}`,
+              background: "var(--card-bg, #f8fafc)",
+              textDecoration: "none",
+            }}>
+              <strong style={{ fontSize: "1.1rem", color: "var(--text-primary, #1e293b)" }}>{item.title}</strong>
+              {item.text && (
+                <span style={{ fontSize: "0.85rem", color: "var(--text-secondary, #6b7280)", flex: 1 }}>{item.text}</span>
+              )}
+              <span style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", color: "var(--text-secondary, #6b7280)" }}>
+                <span>{item.count ? `${item.count} questions` : ""}</span>
+                <b style={{ color }}>Start →</b>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ====================== QUIZ / EXAM (score ke saath) ======================
+
+const quizBtn = {
+  padding: "0.6rem 1.4rem", borderRadius: "8px", border: "1px solid #6366f1",
+  background: "#6366f1", color: "#fff", fontWeight: 700, cursor: "pointer", textDecoration: "none",
+} as const;
+
+const RenderQuiz = ({ questions, nextPath }: { questions: QuizQuestion[]; nextPath?: string }) => {
+  const [picked, setPicked] = useState<Record<number, number>>({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const total = questions.length;
+  const attempted = Object.keys(picked).length;
+  const score = questions.filter((item, i) => picked[i] === item.answer).length;
+  const percent = Math.round((score / total) * 100);
+
+  const retry = () => { setPicked({}); setSubmitted(false); };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "1rem", margin: "1.25rem 0" }}>
+      {questions.map((item, i) => (
+        <fieldset key={i} style={{
+          margin: 0, minWidth: 0, borderRadius: "12px", padding: "1rem 1.1rem",
+          border: "1px solid var(--border-color, #e5e7eb)", background: "var(--card-bg, #f8fafc)",
+        }}>
+          <p style={{ margin: "0 0 0.7rem", fontWeight: 600, whiteSpace: "pre-wrap", color: "var(--text-primary, #1e293b)" }}>
+            {i + 1}. {item.q}
+          </p>
+          {item.options.map((option, k) => {
+            const chosen = picked[i] === k;
+            const right = submitted && k === item.answer;
+            const wrong = submitted && chosen && k !== item.answer;
+            const color = right ? "#16a34a" : wrong ? "#dc2626" : chosen ? "#6366f1" : "var(--border-color, #e5e7eb)";
+            return (
+              <label key={k} style={{
+                display: "flex", gap: "0.6rem", alignItems: "center", marginTop: "0.45rem",
+                padding: "0.6rem 0.8rem", borderRadius: "8px", border: `2px solid ${color}`,
+                cursor: submitted ? "default" : "pointer", color: "var(--text-primary, #1e293b)",
+              }}>
+                <input type="radio" name={`quiz-q${i}`} checked={chosen} disabled={submitted}
+                  onChange={() => setPicked((prev) => ({ ...prev, [i]: k }))} />
+                <span style={{ flex: 1 }}>{"ABCD"[k]}) {option}</span>
+                {right && <span aria-label="Correct answer">✅</span>}
+                {wrong && <span aria-label="Your wrong answer">❌</span>}
+              </label>
+            );
+          })}
+          {submitted && (
+            <p style={{ margin: "0.7rem 0 0", fontSize: "0.85rem", lineHeight: 1.6, color: "var(--text-secondary, #475569)" }}>
+              <strong>Explanation: </strong>{item.explanation}
+            </p>
+          )}
+        </fieldset>
+      ))}
+
+      <div role="status" style={{
+        textAlign: "center", padding: "1.25rem", borderRadius: "12px",
+        border: "2px solid #6366f1", background: "var(--card-bg, #f8fafc)", color: "var(--text-primary, #1e293b)",
+      }}>
+        {submitted ? (
+          <>
+            <p style={{ margin: 0, fontSize: "1.8rem", fontWeight: 800 }}>Score: {score} / {total} ({percent}%)</p>
+            <p>✅ Right: {score} &nbsp; ❌ Wrong: {total - score}</p>
+            <p>{percent >= 90 ? "🏆 Excellent!" : percent >= 70 ? "✅ Very Good!" : percent >= 50 ? "🟡 Average, Do some revision." : "🔴 Review the topics again and retry."}</p>
+            <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+              <button type="button" style={quizBtn} onClick={retry}>Retry</button>
+              {nextPath && <Link href={nextPath} style={quizBtn}>Next Set →</Link>}
+            </div>
+          </>
+        ) : (
+          <>
+            <p style={{ marginTop: 0 }}>Attempted: {attempted} / {total}</p>
+            <button type="button" disabled={attempted < total} onClick={() => setSubmitted(true)}
+              style={{ ...quizBtn, opacity: attempted < total ? 0.5 : 1, cursor: attempted < total ? "not-allowed" : "pointer" }}>
+              Submit Exam
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };
@@ -2069,6 +2350,13 @@ const RenderBlock = ({
     case "practiceQuestions":
       return <RenderPracticeQuestions items={block.items} />;
 
+    case "quiz":
+      return <RenderQuiz key={block.id} questions={block.questions} nextPath={block.nextPath} />;
+
+    // CHANGED: level bhi pass kiya
+    case "setCards":
+      return <RenderSetCards items={block.items} level={block.level} />;
+
     default:
       return null;
   }
@@ -2098,6 +2386,10 @@ export default function ClientPage({
   const { darkMode, toggleTheme } = useTheme();
 
   const { meta, breadcrumbs, articleHeader, infoCards, sections, faq, nav, sidebar } = data;
+
+  // Page ka structure: layout ke defaults, upar se JSON ke options
+  const pageConfig = data as TopicData & { layout?: string; options?: Partial<PageOptions> };
+  const ui: PageOptions = { ...(LAYOUTS[pageConfig.layout ?? "article"] ?? ALL_ON), ...pageConfig.options };
 
   // Agar server se topics nahi mile to client par lazy load karo
   useEffect(() => {
@@ -2196,69 +2488,81 @@ export default function ClientPage({
         }}
       />
 
-      <button
-        className={styles.hamburger}
-        onClick={() => setSidebarOpen(!sidebarOpen)}
-        aria-label="Toggle sidebar menu"
-        aria-expanded={sidebarOpen}
-      >
-        <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(45deg) translate(5px,5px)" } : {}} />
-        <span className={styles.hLine} style={sidebarOpen ? { opacity: 0 } : {}} />
-        <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(-45deg) translate(5px,-5px)" } : {}} />
-      </button>
+      {ui.leftSidebar && (
+        <>
+          <button
+            className={styles.hamburger}
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label="Toggle sidebar menu"
+            aria-expanded={sidebarOpen}
+          >
+            <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(45deg) translate(5px,5px)" } : {}} />
+            <span className={styles.hLine} style={sidebarOpen ? { opacity: 0 } : {}} />
+            <span className={styles.hLine} style={sidebarOpen ? { transform: "rotate(-45deg) translate(5px,-5px)" } : {}} />
+          </button>
 
-      {sidebarOpen && <div className={styles.overlay} onClick={() => setSidebarOpen(false)} />}
+          {sidebarOpen && <div className={styles.overlay} onClick={() => setSidebarOpen(false)} />}
+        </>
+      )}
 
-      <div className={styles.page}>
+      <div className={`${styles.page} ${ui.leftSidebar ? "" : "pd-noLeft"} ${ui.rightSidebar ? "" : "pd-noRight"}`}>
 
         {/* Left Sidebar */}
-        <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
-          <button className={styles.sidebarClose} onClick={() => setSidebarOpen(false)} aria-label="Close sidebar">✕</button>
+        {ui.leftSidebar && (
+          <aside className={`${styles.sidebar} ${sidebarOpen ? styles.sidebarOpen : ""}`}>
+            <button className={styles.sidebarClose} onClick={() => setSidebarOpen(false)} aria-label="Close sidebar">✕</button>
 
-          <div className={styles.sidebarHeader}>
-            <span className={styles.sidebarIcon}>{subjectConfig.icon}</span>
-            <span className={styles.sidebarTitle}>{subjectConfig.title}</span>
-            <button className={styles.themeToggle} onClick={toggleTheme} aria-label="Toggle dark mode">
-              {darkMode ? "☀️" : "🌙"}
-            </button>
-          </div>
+            <div className={styles.sidebarHeader}>
+              <span className={styles.sidebarIcon}>{subjectConfig.icon}</span>
+              <span className={styles.sidebarTitle}>{subjectConfig.title}</span>
+              <button className={styles.themeToggle} onClick={toggleTheme} aria-label="Toggle dark mode">
+                {darkMode ? "☀️" : "🌙"}
+              </button>
+            </div>
 
-          <div className={styles.sidebarSearch}>
-            <input
-              type="search"
-              placeholder="Search topics..."
-              aria-label="Search topics"
-              value={sbSearch}
-              onChange={(e) => setSbSearch(e.target.value)}
-            />
-          </div>
+            <div className={styles.sidebarSearch}>
+              <input
+                type="search"
+                placeholder="Search topics..."
+                aria-label="Search topics"
+                value={sbSearch}
+                onChange={(e) => setSbSearch(e.target.value)}
+              />
+            </div>
 
-          <nav className={styles.sidebarNav} aria-label={`${subjectConfig.title} topics`}>
-            {(topicsData as SidebarSection[]).map((section) => {
-              const visible = filteredTopics(section.topics);
-              if (!visible.length) return null;
-              return (
-                <div key={section.heading}>
-                  <p className={styles.sidebarSection}>{section.heading}</p>
-                  {visible.map((t) => (
-                    <Link
-                      key={t.path}
-                      href={t.path}
-                      className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
-                      onClick={() => handleLinkClick(t.label)}
-                    >
-                      {active === t.label && <span className={styles.activeDot} />}
-                      {t.label}
-                    </Link>
-                  ))}
-                </div>
-              );
-            })}
-          </nav>
-        </aside>
+            <nav className={styles.sidebarNav} aria-label={`${subjectConfig.title} topics`}>
+              {(topicsData as SidebarSection[]).map((section) => {
+                const visible = filteredTopics(section.topics);
+                if (!visible.length) return null;
+                return (
+                  <div key={section.heading}>
+                    <p className={styles.sidebarSection}>{section.heading}</p>
+                    {visible.map((t) => (
+                      <Link
+                        key={t.path}
+                        href={t.path}
+                        className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
+                        onClick={() => handleLinkClick(t.label)}
+                      >
+                        {active === t.label && <span className={styles.activeDot} />}
+                        {t.label}
+                      </Link>
+                    ))}
+                  </div>
+                );
+              })}
+            </nav>
+          </aside>
+        )}
 
         {/* Main Content */}
         <main className={styles.main}>
+          {!ui.leftSidebar && (
+            <button className={styles.themeToggle} onClick={toggleTheme} aria-label="Toggle dark mode" style={{ float: "right" }}>
+              {darkMode ? "☀️" : "🌙"}
+            </button>
+          )}
+
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
             <ul>
               {breadcrumbs.map((crumb, i) => (
@@ -2279,17 +2583,19 @@ export default function ClientPage({
               <p>{articleHeader.subtitle}</p>
             </header>
 
-            <div className={styles.infoCards}>
-              {infoCards.map((card, i) => (
-                <div key={i} className={styles.infoCard}>
-                  <span>{card.icon}</span>
-                  <div>
-                    <p>{card.label}</p>
-                    <p>{card.value}</p>
+            {ui.infoCards && (
+              <div className={styles.infoCards}>
+                {infoCards.map((card, i) => (
+                  <div key={i} className={styles.infoCard}>
+                    <span>{card.icon}</span>
+                    <div>
+                      <p>{card.label}</p>
+                      <p>{card.value}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
             {sections.map((section) => (
               <section key={section.sectionId} className={styles.contentBox}>
@@ -2300,51 +2606,57 @@ export default function ClientPage({
               </section>
             ))}
 
-            <section className={styles.contentBox}>
-              <h2>{faq.title}</h2>
-              <RenderFAQAccordion items={faq.items} />
-            </section>
+            {ui.faq && (
+              <section className={styles.contentBox}>
+                <h2>{faq.title}</h2>
+                <RenderFAQAccordion items={faq.items} />
+              </section>
+            )}
 
-            <footer className={styles.articleFooter}>
-              <Link href={nav.prev.path} rel="prev" className={styles.navBtn}>← {nav.prev.label}</Link>
-              <Link href={nav.next.path} rel="next" className={styles.navBtn}>{nav.next.label} →</Link>
-            </footer>
+            {ui.nav && (
+              <footer className={styles.articleFooter}>
+                <Link href={nav.prev.path} rel="prev" className={styles.navBtn}>← {nav.prev.label}</Link>
+                <Link href={nav.next.path} rel="next" className={styles.navBtn}>{nav.next.label} →</Link>
+              </footer>
+            )}
           </article>
         </main>
 
         {/* Right Sidebar */}
-        <aside className={styles.right}>
-          <section className={styles.rightCard}>
-            <h3 className={styles.rightCardTitle}>⚡ Quick Facts</h3>
-            {sidebar.quickFacts.map((f, i) => (
-              <div key={i} className={styles.factRow}>
-                <strong>{f.dt}</strong>
-                <span>{f.dd}</span>
+        {ui.rightSidebar && (
+          <aside className={styles.right}>
+            <section className={styles.rightCard}>
+              <h3 className={styles.rightCardTitle}>⚡ Quick Facts</h3>
+              {sidebar.quickFacts.map((f, i) => (
+                <div key={i} className={styles.factRow}>
+                  <strong>{f.dt}</strong>
+                  <span>{f.dd}</span>
+                </div>
+              ))}
+            </section>
+
+            <section className={styles.rightCard}>
+              <h3 className={styles.rightCardTitle}>📰 Related Articles</h3>
+              <ul className={styles.relatedList}>
+                {relatedArticles.map((article, i) => (
+                  <li key={i} className={styles.relatedItem}>
+                    <span className={styles.relatedDot} />
+                    <Link href={article.path} className={styles.relatedLink}>{article.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className={styles.rightCard}>
+              <h3 className={styles.rightCardTitle}>🏷️ Related Tags</h3>
+              <div className={styles.tagsWrap}>
+                {sidebar.tags.map((tag, i) => (
+                  <span key={i} className={styles.tag}>{tag}</span>
+                ))}
               </div>
-            ))}
-          </section>
-
-          <section className={styles.rightCard}>
-            <h3 className={styles.rightCardTitle}>📰 Related Articles</h3>
-            <ul className={styles.relatedList}>
-              {relatedArticles.map((article, i) => (
-                <li key={i} className={styles.relatedItem}>
-                  <span className={styles.relatedDot} />
-                  <Link href={article.path} className={styles.relatedLink}>{article.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className={styles.rightCard}>
-            <h3 className={styles.rightCardTitle}>🏷️ Related Tags</h3>
-            <div className={styles.tagsWrap}>
-              {sidebar.tags.map((tag, i) => (
-                <span key={i} className={styles.tag}>{tag}</span>
-              ))}
-            </div>
-          </section>
-        </aside>
+            </section>
+          </aside>
+        )}
 
       </div>
     </div>

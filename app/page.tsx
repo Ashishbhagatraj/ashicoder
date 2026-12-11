@@ -715,7 +715,7 @@ const resourceSections = [
   { id:"mcq",       title:"MCQ Practice",        sub:"Multiple choice questions to test your knowledge and check answers instantly.", slug:"mcq"                 },
   { id:"practice",  title:"Coding Practice",     sub:"Solve problems from easy to hard and build your logic with daily practice.",    slug:"practice"            },
   { id:"quiz",      title:"Quiz",     sub:"Short quizzes to check what you learned, topic by topic.",                      slug:"quiz"                },
-  { id:"project",   title:"Projects", sub:"Build real mini projects and turn what you learn into working code.",          slug:"project"             },
+  // { id:"project",   title:"Projects", sub:"Build real mini projects and turn what you learn into working code.",          slug:"project"             },
 ];
 
 // Resource sections (Compiler / Interview / MCQ / Practice) show every language above

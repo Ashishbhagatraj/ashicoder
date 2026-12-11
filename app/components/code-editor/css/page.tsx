@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 // NOTE: wahi CSS module jo Java / C editor me use ho raha hai (class names generic hain).
 // Naye elements (file tabs, preview iframe) ke liye inline styles use kiye hain,
 // isliye CSS module me kuch add karne ki zarurat nahi.
@@ -8,9 +8,11 @@ import styles from "@/app/styles/javaeditor.module.css";
 
 // ─── Default code ────────────────────────────────────────────────────────────
 const DEFAULT_HTML = `<div class="card">
+  <input type="checkbox" id="toggle">
   <h1>Hello, CSS!</h1>
-  <p>CSS tab me jaake styles badlo, phir Run Code dabao.</p>
-  <button class="btn">Click me</button>
+  <p>Try changing the color or clamp() values and see the title update</p>
+  <label for="toggle" class="btn">Click me</label>
+  
 </div>`;
 
 const DEFAULT_CSS = `/* Try editing me! */
@@ -35,22 +37,79 @@ body {
 .card h1 {
   margin: 0 0 8px;
   color: #1e3c72;
+  transition: color 0.3s ease;
+}
+
+.card p {
+  color: #333;
+  transition: color 0.3s ease;
+}
+
+/* checkbox ko chhupa do */
+#toggle {
+  position: absolute;
+  opacity: 0;
+}
+
+#toggle:checked ~ h1 {
+  color: crimson;
+}
+
+#toggle:checked ~ p {
+  color: green;
 }
 
 .btn {
-  margin-top: 12px;
-  padding: 10px 20px;
-  border: 0;
+  position: relative;
+  overflow: hidden;
+  display: inline-block;
+  margin-top: 14px;
+  padding: 13px 34px;
   border-radius: 999px;
-  background: #ff7a59;
+  background: linear-gradient(135deg, #ff7a59, #ff3d77);
   color: #fff;
   font-weight: 700;
+  letter-spacing: 0.5px;
   cursor: pointer;
-  transition: transform 0.2s ease;
+  user-select: none;
+  box-shadow: 0 8px 20px rgba(255, 61, 119, 0.4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* chamakne wala effect */
+.btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.5s ease;
 }
 
 .btn:hover {
-  transform: scale(1.08);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px rgba(255, 61, 119, 0.5);
+}
+
+.btn:hover::after {
+  left: 125%;
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+#toggle:checked ~ .btn {
+  background: linear-gradient(135deg, #7b5cff, #00c6ff);
+  box-shadow: 0 8px 20px rgba(80, 120, 255, 0.45);
+}
+
+#toggle:focus-visible ~ .btn {
+  outline: 3px solid #1e3c72;
+  outline-offset: 3px;
 }
 
 @media (max-width: 480px) {
@@ -58,6 +117,39 @@ body {
     padding: 20px;
   }
 }`;
+
+// Jab lesson sirf CSS bhejta hai, tab ye common elements preview me dikhte hain
+const SAMPLE_HTML = `<div class="container">
+  <h1 id="title" class="title">Main Heading</h1>
+  <h2>Sub Heading</h2>
+  <p class="text">Ye ek paragraph hai. <a href="#">Ye ek link hai</a> aur <span>ye span hai</span>.</p>
+  <div class="box">Box 1</div>
+  <div class="box">Box 2</div>
+  <ul class="list">
+    <li class="item">Item 1</li>
+    <li class="item">Item 2</li>
+    <li class="item">Item 3</li>
+  </ul>
+  <input type="text" placeholder="Type here">
+  <button class="btn">Button</button>
+</div>`;
+
+// Lesson ke code ko HTML aur CSS me baantta hai
+function resolveInitial(code?: string, html?: string, css?: string) {
+  if (code?.trim()) {
+    // "<" se start ho to HTML hai: <style> ka CSS alag tab me daalo
+    if (/^\s*</.test(code)) {
+      const styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+      const styleText = Array.from(code.matchAll(styleRe), m => m[1].trim()).join("\n\n");
+      return { html: code.replace(styleRe, "").trim(), css: styleText };
+    }
+    return { html: html ?? SAMPLE_HTML, css: code };
+  }
+  return {
+    html: html ?? DEFAULT_HTML,
+    css: css ?? (html ? "" : DEFAULT_CSS),
+  };
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface OutputState {
@@ -287,7 +379,7 @@ function highlightHtml(code: string): string {
 // ─── CSS "compiler" checks ───────────────────────────────────────────────────
 function lintCss(css: string): string[] {
   const issues: string[] = [];
-  const stack: ("rule" | "box")[] = [];
+  const stack: ("rule" | "box" | "skip")[] = [];
   let i = 0;
   let line = 1;
   let buf = "";
@@ -353,7 +445,10 @@ function lintCss(css: string): string[] {
     if (c === ")") paren = Math.max(0, paren - 1);
 
     if (c === "{") {
-      stack.push(BOX_RE.test(buf) ? "box" : "rule");
+      stack.push(
+        /@(font-face|property|page|counter-style)\b/.test(buf) ? "skip"
+          : BOX_RE.test(buf) ? "box" : "rule"
+      );
       buf = "";
     } else if (c === "}") {
       if (stack.length === 0) {
@@ -382,24 +477,67 @@ function buildSrcDoc(html: string, css: string): string {
   const safeCss = css.replace(/<\/style/gi, "<\\/style");
   const styleTag = `<style>${safeCss}</style>`;
   if (/<\/head>/i.test(html)) {
-    return html.replace(/<\/head>/i, `${styleTag}</head>`);
+    return html.replace(/<\/head>/i, () => `${styleTag}</head>`);
   }
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${styleTag}</head><body>${html}</body></html>`;
 }
 
+// ─── Button styles (sirf is editor ke liye) ──────────────────────────────────
+const BUTTON_CSS = `
+  .aa-btn {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 18px !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
+  }
+  .aa-btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .aa-btn:active { transform: translateY(0) scale(.96); }
+  .aa-btn:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+  .aa-run {
+    border: 0 !important;
+    color: #fff !important;
+    background: linear-gradient(135deg, #22c55e, #0ea5e9) !important;
+    box-shadow: 0 6px 18px rgba(14,165,233,.35) !important;
+  }
+  .aa-ghost {
+    color: #e2e8f0 !important;
+    background: linear-gradient(180deg, #334155, #1e293b) !important;
+    border: 1px solid #475569 !important;
+    box-shadow: 0 3px 10px rgba(0,0,0,.25) !important;
+  }
+  .aa-active {
+    color: #fff !important;
+    background: linear-gradient(135deg, #6366f1, #a855f7) !important;
+    border-color: transparent !important;
+    box-shadow: 0 6px 16px rgba(139,92,246,.4) !important;
+  }
+`;
+
 // ─── Component ───────────────────────────────────────────────────────────────
 const AA_CSS_Code_Editor = ({
-  initialHtml = DEFAULT_HTML,
-  initialCss = DEFAULT_CSS,
+  initialCode,
+  initialHtml,
+  initialCss,
 }: {
+  initialCode?: string;
   initialHtml?: string;
   initialCss?: string;
 }) => {
-  const [html,   setHtml]   = useState<string>(initialHtml);
-  const [css,    setCss]    = useState<string>(initialCss);
-  const [tab,    setTab]    = useState<FileTab>("css");
+  const start = useMemo(
+    () => resolveInitial(initialCode, initialHtml, initialCss),
+    [initialCode, initialHtml, initialCss]
+  );
+
+  const [html,   setHtml]   = useState<string>(start.html);
+  const [css,    setCss]    = useState<string>(start.css);
+  const [tab,    setTab]    = useState<FileTab>(start.css ? "css" : "html");
   const [output, setOutput] = useState<OutputState | null>(null);
-  const [status, setStatus] = useState<RunStatus>("idle");
+  const [, setStatus] = useState<RunStatus>("idle");
   const [copied, setCopied] = useState<boolean>(false);
 
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -449,14 +587,13 @@ const AA_CSS_Code_Editor = ({
   };
 
   // ── Run ──
-  const runCode = () => {
-    setStatus("running");
+  const execute = useCallback((htmlSrc: string, cssSrc: string) => {
     const t0 = performance.now();
     try {
-      const issues = lintCss(css);
-      const srcDoc = buildSrcDoc(html, css);
+      const issues = lintCss(cssSrc);
+      const srcDoc = buildSrcDoc(htmlSrc, cssSrc);
       const ms = Math.max(1, Math.round(performance.now() - t0));
-      const bytes = new TextEncoder().encode(html + css).length;
+      const bytes = new TextEncoder().encode(htmlSrc + cssSrc).length;
       const isError = issues.length > 0;
 
       setOutput({
@@ -482,23 +619,30 @@ const AA_CSS_Code_Editor = ({
       });
       setStatus("error");
     }
-  };
+  }, []);
+
+  const runCode = () => execute(html, css);
 
   const resetCode = () => {
-    setHtml(initialHtml);
-    setCss(initialCss);
-    setOutput(null);
-    setStatus("idle");
+    setHtml(start.html);
+    setCss(start.css);
+    execute(start.html, start.css);
   };
 
-  const tabStyle = (active: boolean): React.CSSProperties => ({
-    opacity: active ? 1 : 0.6,
-    fontWeight: active ? 700 : 500,
-    boxShadow: active ? "inset 0 -2px 0 currentColor" : "none",
-  });
+  // Page khulte hi (aur topic badalne par) example load karke preview dikhao
+  useEffect(() => {
+    setHtml(start.html);
+    setCss(start.css);
+    setTab(start.css ? "css" : "html");
+    execute(start.html, start.css);
+  }, [start, execute]);
+
+  const tabClass = (active: boolean) =>
+    `${styles.iconBtn} aa-btn aa-ghost ${active ? "aa-active" : ""}`;
 
   return (
     <section className={styles.editor} aria-labelledby="css-ce-heading">
+      <style>{BUTTON_CSS}</style>
 
       {/* ── Title bar ── */}
       <div className={styles.titleBar}>
@@ -526,8 +670,7 @@ const AA_CSS_Code_Editor = ({
         <button
           role="tab"
           aria-selected={tab === "html"}
-          className={styles.iconBtn}
-          style={tabStyle(tab === "html")}
+          className={tabClass(tab === "html")}
           onClick={() => setTab("html")}
         >
           index.html
@@ -535,8 +678,7 @@ const AA_CSS_Code_Editor = ({
         <button
           role="tab"
           aria-selected={tab === "css"}
-          className={styles.iconBtn}
-          style={tabStyle(tab === "css")}
+          className={tabClass(tab === "css")}
           onClick={() => setTab("css")}
         >
           style.css
@@ -590,24 +732,21 @@ const AA_CSS_Code_Editor = ({
       {/* ── Toolbar ── */}
       <div className={styles.toolbar}>
         <button
-          className={`${styles.runBtn} ${status === "running" ? styles.runBusy : ""}`}
+          className={`${styles.runBtn} aa-btn aa-run`}
           onClick={runCode}
-          disabled={status === "running"}
         >
-          {status === "running"
-            ? <><span className={styles.spinner}/> Rendering…</>
-            : <><span className={styles.playIcon}>▶</span> Run Code</>}
+          <span className={styles.playIcon}>▶</span> Run Code
         </button>
 
         <button
-          className={`${styles.iconBtn} ${copied ? styles.iconBtnDone : ""}`}
+          className={`${styles.iconBtn} aa-btn aa-ghost ${copied ? "aa-active" : ""}`}
           onClick={copyCode}
           title="Copy current file"
         >
           {copied ? <>✓ Copied!</> : <>⎘ Copy</>}
         </button>
 
-        <button className={styles.iconBtn} onClick={resetCode} title="Reset">
+        <button className={`${styles.iconBtn} aa-btn aa-ghost`} onClick={resetCode} title="Reset">
           ↺ Reset
         </button>
       </div>

@@ -49,6 +49,8 @@ import c_c_one_dimensional_array from '../data/c/c-one-dimensional-array.json';
 import c_c_operators from '../data/c/c-operators.json';
 import c_c_pointers from '../data/c/c-pointers.json';
 import c_c_preprocessor from '../data/c/c-preprocessor.json';
+import c_c_quiz_set1_basic_level from '../data/c/c-quiz-set1-basic-level.json';
+import c_c_quiz from '../data/c/c-quiz.json';
 import c_c_realloc from '../data/c/c-realloc.json';
 import c_c_scope_rules from '../data/c/c-scope-rules.json';
 import c_c_storage_classes from '../data/c/c-storage-classes.json';
@@ -102,6 +104,7 @@ import cpp_cpp_operators from '../data/cpp/cpp-operators.json';
 import cpp_cpp_pointers from '../data/cpp/cpp-pointers.json';
 import cpp_cpp_polymorphism from '../data/cpp/cpp-polymorphism.json';
 import cpp_cpp_queue from '../data/cpp/cpp-queue.json';
+import cpp_cpp_quiz from '../data/cpp/cpp-quiz.json';
 import cpp_cpp_read_files from '../data/cpp/cpp-read-files.json';
 import cpp_cpp_recursion from '../data/cpp/cpp-recursion.json';
 import cpp_cpp_references from '../data/cpp/cpp-references.json';
@@ -123,11 +126,17 @@ import cpp_cpp_virtual_functions from '../data/cpp/cpp-virtual-functions.json';
 import cpp_cpp_while_loop from '../data/cpp/cpp-while-loop.json';
 import cpp_cpp_write_files from '../data/cpp/cpp-write-files.json';
 import css_css_home from '../data/css/css-home.json';
+import css_css_quiz from '../data/css/css-quiz.json';
 import django_django_home from '../data/django/django-home.json';
+import django_django_quiz from '../data/django/django-quiz.json';
 import dsa_dsa_home from '../data/dsa/dsa-home.json';
+import dsa_dsa_quiz from '../data/dsa/dsa-quiz.json';
 import go_go_home from '../data/go/go-home.json';
+import go_go_quiz from '../data/go/go-quiz.json';
 import html_html_home from '../data/html/html-home.json';
+import html_html_quiz from '../data/html/html-quiz.json';
 import j2ee_j2ee_home from '../data/j2ee/j2ee-home.json';
+import j2ee_j2ee_quiz from '../data/j2ee/j2ee-quiz.json';
 import java_java_abstract_concrete_class from '../data/java/java-abstract-concrete-class.json';
 import java_java_abstraction from '../data/java/java-abstraction.json';
 import java_java_access_modifiers from '../data/java/java-access-modifiers.json';
@@ -179,6 +188,7 @@ import java_java_oops from '../data/java/java-oops.json';
 import java_java_operators from '../data/java/java-operators.json';
 import java_java_packages_api from '../data/java/java-packages-api.json';
 import java_java_polymorphism from '../data/java/java-polymorphism.json';
+import java_java_quiz from '../data/java/java-quiz.json';
 import java_java_recursion from '../data/java/java-recursion.json';
 import java_java_regex from '../data/java/java-regex.json';
 import java_java_scope from '../data/java/java-scope.json';
@@ -198,10 +208,15 @@ import java_java_vector from '../data/java/java-vector.json';
 import java_java_while_loop from '../data/java/java-while-loop.json';
 import java_java_wrapper_classes from '../data/java/java-wrapper-classes.json';
 import javascript_javascript_home from '../data/javascript/javascript-home.json';
+import javascript_javascript_quiz from '../data/javascript/javascript-quiz.json';
 import kotlin_kotlin_home from '../data/kotlin/kotlin-home.json';
+import kotlin_kotlin_quiz from '../data/kotlin/kotlin-quiz.json';
 import mongodb_mongodb_home from '../data/mongodb/mongodb-home.json';
+import mongodb_mongodb_quiz from '../data/mongodb/mongodb-quiz.json';
 import node_node_home from '../data/node/node-home.json';
+import node_node_quiz from '../data/node/node-quiz.json';
 import php_php_home from '../data/php/php-home.json';
+import php_php_quiz from '../data/php/php-quiz.json';
 import python_python_abstraction from '../data/python/python-abstraction.json';
 import python_python_arrays from '../data/python/python-arrays.json';
 import python_python_booleans from '../data/python/python-booleans.json';
@@ -245,6 +260,7 @@ import python_python_oops from '../data/python/python-oops.json';
 import python_python_operators from '../data/python/python-operators.json';
 import python_python_pass_statement from '../data/python/python-pass-statement.json';
 import python_python_polymorphism from '../data/python/python-polymorphism.json';
+import python_python_quiz from '../data/python/python-quiz.json';
 import python_python_raise_exception from '../data/python/python-raise-exception.json';
 import python_python_recursion from '../data/python/python-recursion.json';
 import python_python_regex from '../data/python/python-regex.json';
@@ -262,10 +278,15 @@ import python_python_user_input from '../data/python/python-user-input.json';
 import python_python_variables from '../data/python/python-variables.json';
 import python_python_while_loop from '../data/python/python-while-loop.json';
 import react_react_home from '../data/react/react-home.json';
+import react_react_quiz from '../data/react/react-quiz.json';
 import ruby_ruby_home from '../data/ruby/ruby-home.json';
+import ruby_ruby_quiz from '../data/ruby/ruby-quiz.json';
 import rust_rust_home from '../data/rust/rust-home.json';
+import rust_rust_quiz from '../data/rust/rust-quiz.json';
 import sql_sql_home from '../data/sql/sql-home.json';
+import sql_sql_quiz from '../data/sql/sql-quiz.json';
 import swift_swift_home from '../data/swift/swift-home.json';
+import swift_swift_quiz from '../data/swift/swift-quiz.json';
 
 export const allTopicData: Record<string, any> = {
   "c/c-arrays": c_c_arrays,
@@ -318,6 +339,8 @@ export const allTopicData: Record<string, any> = {
   "c/c-operators": c_c_operators,
   "c/c-pointers": c_c_pointers,
   "c/c-preprocessor": c_c_preprocessor,
+  "c/c-quiz-set1-basic-level": c_c_quiz_set1_basic_level,
+  "c/c-quiz": c_c_quiz,
   "c/c-realloc": c_c_realloc,
   "c/c-scope-rules": c_c_scope_rules,
   "c/c-storage-classes": c_c_storage_classes,
@@ -371,6 +394,7 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-pointers": cpp_cpp_pointers,
   "cpp/cpp-polymorphism": cpp_cpp_polymorphism,
   "cpp/cpp-queue": cpp_cpp_queue,
+  "cpp/cpp-quiz": cpp_cpp_quiz,
   "cpp/cpp-read-files": cpp_cpp_read_files,
   "cpp/cpp-recursion": cpp_cpp_recursion,
   "cpp/cpp-references": cpp_cpp_references,
@@ -392,11 +416,17 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-while-loop": cpp_cpp_while_loop,
   "cpp/cpp-write-files": cpp_cpp_write_files,
   "css/css-home": css_css_home,
+  "css/css-quiz": css_css_quiz,
   "django/django-home": django_django_home,
+  "django/django-quiz": django_django_quiz,
   "dsa/dsa-home": dsa_dsa_home,
+  "dsa/dsa-quiz": dsa_dsa_quiz,
   "go/go-home": go_go_home,
+  "go/go-quiz": go_go_quiz,
   "html/html-home": html_html_home,
+  "html/html-quiz": html_html_quiz,
   "j2ee/j2ee-home": j2ee_j2ee_home,
+  "j2ee/j2ee-quiz": j2ee_j2ee_quiz,
   "java/java-abstract-concrete-class": java_java_abstract_concrete_class,
   "java/java-abstraction": java_java_abstraction,
   "java/java-access-modifiers": java_java_access_modifiers,
@@ -448,6 +478,7 @@ export const allTopicData: Record<string, any> = {
   "java/java-operators": java_java_operators,
   "java/java-packages-api": java_java_packages_api,
   "java/java-polymorphism": java_java_polymorphism,
+  "java/java-quiz": java_java_quiz,
   "java/java-recursion": java_java_recursion,
   "java/java-regex": java_java_regex,
   "java/java-scope": java_java_scope,
@@ -467,10 +498,15 @@ export const allTopicData: Record<string, any> = {
   "java/java-while-loop": java_java_while_loop,
   "java/java-wrapper-classes": java_java_wrapper_classes,
   "javascript/javascript-home": javascript_javascript_home,
+  "javascript/javascript-quiz": javascript_javascript_quiz,
   "kotlin/kotlin-home": kotlin_kotlin_home,
+  "kotlin/kotlin-quiz": kotlin_kotlin_quiz,
   "mongodb/mongodb-home": mongodb_mongodb_home,
+  "mongodb/mongodb-quiz": mongodb_mongodb_quiz,
   "node/node-home": node_node_home,
+  "node/node-quiz": node_node_quiz,
   "php/php-home": php_php_home,
+  "php/php-quiz": php_php_quiz,
   "python/python-abstraction": python_python_abstraction,
   "python/python-arrays": python_python_arrays,
   "python/python-booleans": python_python_booleans,
@@ -514,6 +550,7 @@ export const allTopicData: Record<string, any> = {
   "python/python-operators": python_python_operators,
   "python/python-pass-statement": python_python_pass_statement,
   "python/python-polymorphism": python_python_polymorphism,
+  "python/python-quiz": python_python_quiz,
   "python/python-raise-exception": python_python_raise_exception,
   "python/python-recursion": python_python_recursion,
   "python/python-regex": python_python_regex,
@@ -531,10 +568,15 @@ export const allTopicData: Record<string, any> = {
   "python/python-variables": python_python_variables,
   "python/python-while-loop": python_python_while_loop,
   "react/react-home": react_react_home,
+  "react/react-quiz": react_react_quiz,
   "ruby/ruby-home": ruby_ruby_home,
+  "ruby/ruby-quiz": ruby_ruby_quiz,
   "rust/rust-home": rust_rust_home,
+  "rust/rust-quiz": rust_rust_quiz,
   "sql/sql-home": sql_sql_home,
-  "swift/swift-home": swift_swift_home
+  "sql/sql-quiz": sql_sql_quiz,
+  "swift/swift-home": swift_swift_home,
+  "swift/swift-quiz": swift_swift_quiz
 };
 
 export function scanAllParams() {
