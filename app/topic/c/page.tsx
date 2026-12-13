@@ -3,6 +3,7 @@ import Link from "next/link";
 export const cTopicsData = [
   {
     heading: "C Tutorials",
+    collapsible: true, 
     topics: [
       { label: "C Home",               path: "/c/c-home/" },
       { label: "C Intro",              path: "/c/c-intro/" },
@@ -28,6 +29,7 @@ export const cTopicsData = [
 
   {
     heading: "C Control Statement",
+    collapsible: true, 
     topics: [
       { label: "C If-Else",        path: "/c/c-if-else/" },
       { label: "C Switch",         path: "/c/c-switch/" },
@@ -41,6 +43,7 @@ export const cTopicsData = [
 
   {
     heading: "C Functions",
+    collapsible: true, 
     topics: [
       { label: "C Functions",            path: "/c/c-functions/" },
       { label: "C Function Parameters",  path: "/c/c-function-parameters/" },
@@ -53,6 +56,7 @@ export const cTopicsData = [
 
   {
     heading: "C Pointers",
+    collapsible: true, 
     topics: [
       { label: "C Pointers",             path: "/c/c-pointers/" },
       // { label: "C Pointer Arithmetic",   path: "/c/c-pointer-arithmetic/" },
@@ -67,6 +71,7 @@ export const cTopicsData = [
 
   {
     heading: "C Arrays & Strings",
+    collapsible: true, 
     topics: [
       { label: "C One Dimensional Array", path: "/c/c-one-dimensional-array/" },
       { label: "C Multi Dimensional Array", path: "/c/c-multi-dimensional-array/" },
@@ -77,6 +82,7 @@ export const cTopicsData = [
 
   {
     heading: "C Memory Management",
+    collapsible: true, 
     topics: [
       { label: "C Dynamic Memory Allocation", path: "/c/c-dynamic-memory-allocation/" },
       { label: "C malloc()",                 path: "/c/c-malloc/" },
@@ -88,6 +94,7 @@ export const cTopicsData = [
 
   {
     heading: "C Structures & Unions",
+    collapsible: true, 
     topics: [
       { label: "C Structure",            path: "/c/c-structure/" },
       { label: "C Nested Structure",     path: "/c/c-nested-structure/" },
@@ -99,6 +106,7 @@ export const cTopicsData = [
 
   {
     heading: "C File Handling",
+    collapsible: true, 
     topics: [
       { label: "C File Handling",        path: "/c/c-file-handling/" },
       { label: "C fopen()",              path: "/c/c-fopen/" },
@@ -112,6 +120,7 @@ export const cTopicsData = [
 
   {
     heading: "C Preprocessor",
+    collapsible: true, 
     topics: [
       { label: "C Preprocessor",         path: "/c/c-preprocessor/" },
       { label: "C Macros",               path: "/c/c-macros/" },
@@ -122,6 +131,7 @@ export const cTopicsData = [
 
   {
     heading: "C Programming",
+    collapsible: true, 
     topics: [
       { label: "C Number System", path: "/c/c-number-system/" },
       // { label: "C Patterns",      path: "/c/c-patterns/" },
@@ -129,21 +139,18 @@ export const cTopicsData = [
     ],
   },
 
-  {
-    heading: "C MCQ",
-    topics: [
-      { label: "C MCQ", path: "/c/c-mcq/" },
-    ],
-  },
+  
 
   {
     heading: "C Interview Question",
+    collapsible: true, 
     topics: [
       { label: "C Interview", path: "/c/c-interview/" },
     ],
   },
   {
     heading: "C Quiz",
+    collapsible: true, 
     topics: [
       { label: "C Quiz", path: "/c/c-quiz/" },
       { label: "C Quiz Set-1 (Basic Level) ", path: "/c/c-quiz-basic-level-set1/" },
@@ -170,6 +177,7 @@ export const cTopicsData = [
   },
   {
     heading: "C Language Compiler",
+    collapsible: true,
     topics: [
       { label: "Online Compiler", path: "/components/Compiler/C/" },
     ],

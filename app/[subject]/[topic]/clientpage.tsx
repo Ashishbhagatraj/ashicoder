@@ -36,6 +36,34 @@
 //     editorLoader: () => import("@/app/components/code-editor/java/page"),
 //     topicsLoader: () => import("@/app/topic/java/page").then((m) => m.javaTopicsData),
 //   },
+//     j2ee: {
+//     icon: "🏢",
+//     title: "J2EE Tutorials",
+//     // J2EE ka alag editor nahi hai, isliye Java wala editor use kiya hai
+//     editorLoader: () => import("@/app/components/code-editor/java/page"),
+//     topicsLoader: () => import("@/app/topic/j2ee/page").then((m) => m.j2eeTopicsData),
+//   },
+//   mongodb: {
+//     icon: "🍃",
+//     title: "MongoDB Tutorials",
+//     // MongoDB queries JavaScript jaisi hoti hain, isliye JavaScript editor use kiya hai
+//     editorLoader: () => import("@/app/components/code-editor/javascript/page"),
+//     topicsLoader: () => import("@/app/topic/mongodb/page").then((m) => m.mongodbTopicsData),
+//   },
+//   django: {
+//     icon: "🎸",
+//     title: "Django Tutorials",
+//     // Django Python par chalta hai, isliye Python editor use kiya hai
+//     editorLoader: () => import("@/app/components/code-editor/python/page"),
+//     topicsLoader: () => import("@/app/topic/django/page").then((m) => m.djangoTopicsData),
+//   },
+//   dsa: {
+//     icon: "🧠",
+//     title: "DSA Tutorials",
+//     // DSA ke liye abhi Python editor rakha hai. C++ ya Java chahiye to path badal do
+//     editorLoader: () => import("@/app/components/code-editor/python/page"),
+//     topicsLoader: () => import("@/app/topic/dsa/page").then((m) => m.dsaTopicsData),
+//   },
 //   python: {
 //     icon: "🐍",
 //     title: "Python Tutorials",
@@ -150,7 +178,9 @@
 // interface ProConItem { title: string; text: string; }
 // interface InterviewQAItem { q: string; a: string; tag: string; }
 // interface PracticeQItem { q: string; a: string; difficulty: string; }
-// interface SetCardItem { title: string; level: string; text: string; path: string; count?: number; color?: string; }
+
+// // CHANGED: level aur text ab optional hain
+// interface SetCardItem { title: string; level?: string; text?: string; path: string; count?: number; color?: string; }
 
 // // ====================== EXTENDED BLOCK TYPE ======================
 
@@ -161,7 +191,8 @@
 // type ArchDiagramBlock     = { type: "architectureDiagram"; layers: ArchLayer[] };
 // type InterviewQABlock     = { type: "interviewQA";         items: InterviewQAItem[] };
 // type PracticeQBlock       = { type: "practiceQuestions";   items: PracticeQItem[] };
-// type SetCardsBlock        = { type: "setCards";            items: SetCardItem[] };
+// // CHANGED: block ke upar "level" (heading) add kiya
+// type SetCardsBlock        = { type: "setCards";            level?: string; items: SetCardItem[] };
 
 // type ExtendedBlock =
 //   | Block
@@ -172,7 +203,11 @@
 //   | ArchDiagramBlock
 //   | InterviewQABlock
 //   | PracticeQBlock
-//   | SetCardsBlock;
+//   | SetCardsBlock
+//   | QuizBlock;
+
+// interface QuizQuestion { q: string; options: string[]; answer: number; explanation: string; } // answer: 0 = A
+// type QuizBlock = { type: "quiz"; id: string; questions: QuizQuestion[]; nextPath?: string };
 
 // // ====================== PAGE LAYOUTS ======================
 // // JSON me "layout" likho. Kisi ek page me chhota badlav chahiye to "options" use karo.
@@ -830,42 +865,144 @@
 // };
 
 // // ====================== SET CARDS (Quiz sets) ======================
+// // CHANGED: ab level ka heading card-grid ke upar dikhta hai (jaise "Basic Level").
+// // Card ke andar wala level badge hata diya, kyunki heading aa gayi hai.
 
-// const RenderSetCards = ({ items }: { items: SetCardItem[] }) => (
-//   <div style={{
-//     display: "grid",
-//     gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
-//     gap: "1rem",
-//     margin: "1.5rem 0",
-//   }}>
-//     {items.map((item) => {
-//       const color = item.color ?? "#6366f1";
-//       return (
-//         <Link key={item.path} href={item.path} className="dm-feature-card" style={{
-//           display: "flex",
-//           flexDirection: "column",
-//           gap: "0.5rem",
-//           padding: "1.1rem",
-//           borderRadius: "14px",
-//           border: "1px solid var(--border-color, #e5e7eb)",
-//           borderLeft: `6px solid ${color}`,
-//           background: "var(--card-bg, #f8fafc)",
-//           textDecoration: "none",
+// const RenderSetCards = ({ items, level }: { items: SetCardItem[]; level?: string }) => {
+//   const headingColor = items[0]?.color ?? "#6366f1";
+
+//   return (
+//     <div style={{ margin: "2rem 0" }}>
+//       {level && (
+//         <h3 style={{
+//           margin: "0 0 0.9rem",
+//           paddingLeft: "0.7rem",
+//           borderLeft: `5px solid ${headingColor}`,
+//           fontSize: "1.25rem",
+//           fontWeight: 800,
+//           color: "var(--text-primary, #1e293b)",
 //         }}>
-//           <span style={{ alignSelf: "flex-start", background: color, color: "#fff", borderRadius: "20px", padding: "2px 10px", fontSize: "0.72rem", fontWeight: 700 }}>
-//             {item.level}
-//           </span>
-//           <strong style={{ fontSize: "1.1rem", color: "var(--text-primary, #1e293b)" }}>{item.title}</strong>
-//           <span style={{ fontSize: "0.85rem", color: "var(--text-secondary, #6b7280)", flex: 1 }}>{item.text}</span>
-//           <span style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", color: "var(--text-secondary, #6b7280)" }}>
-//             <span>{item.count ? `${item.count} questions` : ""}</span>
-//             <b style={{ color }}>Start →</b>
-//           </span>
-//         </Link>
-//       );
-//     })}
-//   </div>
-// );
+//           {level} Level
+//         </h3>
+//       )}
+
+//       <div style={{
+//         display: "grid",
+//         gridTemplateColumns: "repeat(auto-fill, minmax(min(240px, 100%), 1fr))",
+//         gap: "1rem",
+//       }}>
+//         {items.map((item) => {
+//           const color = item.color ?? "#6366f1";
+//           return (
+//             <Link key={item.path} href={item.path} style={{
+//               display: "flex",
+//               flexDirection: "column",
+//               gap: "0.5rem",
+//               padding: "1.1rem",
+//               borderRadius: "14px",
+//               border: "1px solid var(--border-color, #e5e7eb)",
+//               borderLeft: `6px solid ${color}`,
+//               background: "var(--card-bg, #f8fafc)",
+//               textDecoration: "none",
+//             }}>
+//               <strong style={{ fontSize: "1.1rem", color: "var(--text-primary, #1e293b)" }}>{item.title}</strong>
+//               {item.text && (
+//                 <span style={{ fontSize: "0.85rem", color: "var(--text-secondary, #6b7280)", flex: 1 }}>{item.text}</span>
+//               )}
+//               <span style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", color: "var(--text-secondary, #6b7280)" }}>
+//                 <span>{item.count ? `${item.count} questions` : ""}</span>
+//                 <b style={{ color }}>Start →</b>
+//               </span>
+//             </Link>
+//           );
+//         })}
+//       </div>
+//     </div>
+//   );
+// };
+
+// // ====================== QUIZ / EXAM (score ke saath) ======================
+
+// const quizBtn = {
+//   padding: "0.6rem 1.4rem", borderRadius: "8px", border: "1px solid #6366f1",
+//   background: "#6366f1", color: "#fff", fontWeight: 700, cursor: "pointer", textDecoration: "none",
+// } as const;
+
+// const RenderQuiz = ({ questions, nextPath }: { questions: QuizQuestion[]; nextPath?: string }) => {
+//   const [picked, setPicked] = useState<Record<number, number>>({});
+//   const [submitted, setSubmitted] = useState(false);
+
+//   const total = questions.length;
+//   const attempted = Object.keys(picked).length;
+//   const score = questions.filter((item, i) => picked[i] === item.answer).length;
+//   const percent = Math.round((score / total) * 100);
+
+//   const retry = () => { setPicked({}); setSubmitted(false); };
+
+//   return (
+//     <div style={{ display: "flex", flexDirection: "column", gap: "1rem", margin: "1.25rem 0" }}>
+//       {questions.map((item, i) => (
+//         <fieldset key={i} style={{
+//           margin: 0, minWidth: 0, borderRadius: "12px", padding: "1rem 1.1rem",
+//           border: "1px solid var(--border-color, #e5e7eb)", background: "var(--card-bg, #f8fafc)",
+//         }}>
+//           <p style={{ margin: "0 0 0.7rem", fontWeight: 600, whiteSpace: "pre-wrap", color: "var(--text-primary, #1e293b)" }}>
+//             {i + 1}. {item.q}
+//           </p>
+//           {item.options.map((option, k) => {
+//             const chosen = picked[i] === k;
+//             const right = submitted && k === item.answer;
+//             const wrong = submitted && chosen && k !== item.answer;
+//             const color = right ? "#16a34a" : wrong ? "#dc2626" : chosen ? "#6366f1" : "var(--border-color, #e5e7eb)";
+//             return (
+//               <label key={k} style={{
+//                 display: "flex", gap: "0.6rem", alignItems: "center", marginTop: "0.45rem",
+//                 padding: "0.6rem 0.8rem", borderRadius: "8px", border: `2px solid ${color}`,
+//                 cursor: submitted ? "default" : "pointer", color: "var(--text-primary, #1e293b)",
+//               }}>
+//                 <input type="radio" name={`quiz-q${i}`} checked={chosen} disabled={submitted}
+//                   onChange={() => setPicked((prev) => ({ ...prev, [i]: k }))} />
+//                 <span style={{ flex: 1 }}>{"ABCD"[k]}) {option}</span>
+//                 {right && <span aria-label="Correct answer">✅</span>}
+//                 {wrong && <span aria-label="Your wrong answer">❌</span>}
+//               </label>
+//             );
+//           })}
+//           {submitted && (
+//             <p style={{ margin: "0.7rem 0 0", fontSize: "0.85rem", lineHeight: 1.6, color: "var(--text-secondary, #475569)" }}>
+//               <strong>Explanation: </strong>{item.explanation}
+//             </p>
+//           )}
+//         </fieldset>
+//       ))}
+
+//       <div role="status" style={{
+//         textAlign: "center", padding: "1.25rem", borderRadius: "12px",
+//         border: "2px solid #6366f1", background: "var(--card-bg, #f8fafc)", color: "var(--text-primary, #1e293b)",
+//       }}>
+//         {submitted ? (
+//           <>
+//             <p style={{ margin: 0, fontSize: "1.8rem", fontWeight: 800 }}>Score: {score} / {total} ({percent}%)</p>
+//             <p>✅ Right: {score} &nbsp; ❌ Wrong: {total - score}</p>
+//             <p>{percent >= 90 ? "🏆 Excellent!" : percent >= 70 ? "✅ Very Good!" : percent >= 50 ? "🟡 Average, Do some revision." : "🔴 Review the topics again and retry."}</p>
+//             <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+//               <button type="button" style={quizBtn} onClick={retry}>Retry</button>
+//               {nextPath && <Link href={nextPath} style={quizBtn}>Next Set →</Link>}
+//             </div>
+//           </>
+//         ) : (
+//           <>
+//             <p style={{ marginTop: 0 }}>Attempted: {attempted} / {total}</p>
+//             <button type="button" disabled={attempted < total} onClick={() => setSubmitted(true)}
+//               style={{ ...quizBtn, opacity: attempted < total ? 0.5 : 1, cursor: attempted < total ? "not-allowed" : "pointer" }}>
+//               Submit Exam
+//             </button>
+//           </>
+//         )}
+//       </div>
+//     </div>
+//   );
+// };
 
 // // ====================== DYNAMIC LIVE CODE EDITOR WRAPPER ======================
 // // Har subject ka dynamic component sirf ek baar banta hai (module-level cache),
@@ -966,8 +1103,12 @@
 //     case "practiceQuestions":
 //       return <RenderPracticeQuestions items={block.items} />;
 
+//     case "quiz":
+//       return <RenderQuiz key={block.id} questions={block.questions} nextPath={block.nextPath} />;
+
+//     // CHANGED: level bhi pass kiya
 //     case "setCards":
-//       return <RenderSetCards items={block.items} />;
+//       return <RenderSetCards items={block.items} level={block.level} />;
 
 //     default:
 //       return null;
@@ -1274,6 +1415,7 @@
 //     </div>
 //   );
 // }
+
 "use client";
 
 import Link from "next/link";
@@ -1294,6 +1436,37 @@ const SITE_NAME = "Tech Sustainify";
 const toAbsoluteUrl = (path: string) =>
   path.startsWith("http") ? path : `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
 
+// ====================== AUTO UPDATE DATE ======================
+// Aaj se 0 se 365 din pichhe ki date, page ke path se seed hoti hai (har page ke liye stable).
+// JSON me meta.dateModified likhoge to wahi use hogi (override).
+
+const hashString = (str: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+const getSeededDate = (seed: string): Date => {
+  const daysBack = hashString(seed) % 366;
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  d.setUTCDate(d.getUTCDate() - daysBack);
+  return d;
+};
+
+const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
 // ====================== SUBJECT CONFIG MAP ======================
 // Naya subject add karna ho to sirf yahan ek entry add karo.
 
@@ -1311,7 +1484,7 @@ const SUBJECT_CONFIG: Record<string, SubjectConfig> = {
     editorLoader: () => import("@/app/components/code-editor/java/page"),
     topicsLoader: () => import("@/app/topic/java/page").then((m) => m.javaTopicsData),
   },
-    j2ee: {
+  j2ee: {
     icon: "🏢",
     title: "J2EE Tutorials",
     // J2EE ka alag editor nahi hai, isliye Java wala editor use kiya hai
@@ -1444,7 +1617,8 @@ const DEFAULT_CONFIG: SubjectConfig = SUBJECT_CONFIG["java"];
 
 interface FAQItem { q: string; a: string; }
 interface TopicItem { label: string; path: string; }
-interface SidebarSection { heading: string; topics: TopicItem[]; }
+// collapsible: true likhoge to wo section drawer (open/close) ban jayega
+interface SidebarSection { heading: string; topics: TopicItem[]; collapsible?: boolean; }
 
 interface FeatureCardItem { icon: string; title: string; text: string; }
 interface FlowchartNode { id: string; label: string; sublabel: string; type: "start" | "process" | "data" | "decision" | "end"; }
@@ -1454,7 +1628,7 @@ interface ProConItem { title: string; text: string; }
 interface InterviewQAItem { q: string; a: string; tag: string; }
 interface PracticeQItem { q: string; a: string; difficulty: string; }
 
-// CHANGED: level aur text ab optional hain
+// level aur text optional hain
 interface SetCardItem { title: string; level?: string; text?: string; path: string; count?: number; color?: string; }
 
 // ====================== EXTENDED BLOCK TYPE ======================
@@ -1466,7 +1640,7 @@ type ProsConsTableBlock   = { type: "prosConsTable";       pros: ProConItem[]; c
 type ArchDiagramBlock     = { type: "architectureDiagram"; layers: ArchLayer[] };
 type InterviewQABlock     = { type: "interviewQA";         items: InterviewQAItem[] };
 type PracticeQBlock       = { type: "practiceQuestions";   items: PracticeQItem[] };
-// CHANGED: block ke upar "level" (heading) add kiya
+// block ke upar "level" (heading)
 type SetCardsBlock        = { type: "setCards";            level?: string; items: SetCardItem[] };
 
 type ExtendedBlock =
@@ -2140,7 +2314,7 @@ const RenderPracticeQuestions = ({ items }: { items: PracticeQItem[] }) => {
 };
 
 // ====================== SET CARDS (Quiz sets) ======================
-// CHANGED: ab level ka heading card-grid ke upar dikhta hai (jaise "Basic Level").
+// level ka heading card-grid ke upar dikhta hai (jaise "Basic Level").
 // Card ke andar wala level badge hata diya, kyunki heading aa gayi hai.
 
 const RenderSetCards = ({ items, level }: { items: SetCardItem[]; level?: string }) => {
@@ -2381,7 +2555,6 @@ const RenderBlock = ({
     case "quiz":
       return <RenderQuiz key={block.id} questions={block.questions} nextPath={block.nextPath} />;
 
-    // CHANGED: level bhi pass kiya
     case "setCards":
       return <RenderSetCards items={block.items} level={block.level} />;
 
@@ -2444,6 +2617,19 @@ export default function ClientPage({
     [subject, currentPath]
   );
 
+  // ---------- Sidebar drawers ----------
+  // User ne manually toggle kiya ho to wahi chalega, warna current page jis section me hai wo khula rahega.
+  const [drawerState, setDrawerState] = useState<Record<string, boolean>>({});
+  const trimSlash = (p: string) => p.replace(/\/+$/, "");
+  const isCurrentPath = (p: string) => trimSlash(p) === trimSlash(currentPath ?? "");
+
+  // ---------- Last updated date ----------
+  // JSON me meta.dateModified ho to wahi use hogi, warna aaj se 1 saal ke andar ki seeded random date
+  const lastUpdated = useMemo(() => {
+    const metaExtra = meta as typeof meta & { dateModified?: string };
+    return metaExtra.dateModified ?? toISODate(getSeededDate(currentPath ?? subject));
+  }, [meta, currentPath, subject]);
+
   // ---------- JSON-LD (TechArticle + BreadcrumbList + FAQPage in one @graph) ----------
   const jsonLd = useMemo(() => {
     // Optional fields: data.meta me add karoge to automatically aa jayenge
@@ -2476,7 +2662,7 @@ export default function ClientPage({
           url: SITE_URL,
         },
         ...(metaExtra.datePublished ? { datePublished: metaExtra.datePublished } : {}),
-        ...(metaExtra.dateModified ? { dateModified: metaExtra.dateModified } : {}),
+        dateModified: lastUpdated,
         ...(metaExtra.image ? { image: toAbsoluteUrl(metaExtra.image) } : {}),
       },
       {
@@ -2503,7 +2689,7 @@ export default function ClientPage({
     }
 
     return { "@context": "https://schema.org", "@graph": graph };
-  }, [meta, articleHeader.title, breadcrumbs, sections, faq.items]);
+  }, [meta, articleHeader.title, breadcrumbs, sections, faq.items, lastUpdated]);
 
   return (
     <div className={`${styles.kkk} ${darkMode ? styles.dark : ""}`}>
@@ -2562,20 +2748,77 @@ export default function ClientPage({
               {(topicsData as SidebarSection[]).map((section) => {
                 const visible = filteredTopics(section.topics);
                 if (!visible.length) return null;
+
+                const links = visible.map((t) => (
+                  <Link
+                    key={t.path}
+                    href={t.path}
+                    className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
+                    onClick={() => handleLinkClick(t.label)}
+                  >
+                    {active === t.label && <span className={styles.activeDot} />}
+                    {t.label}
+                  </Link>
+                ));
+
+                // Normal section (purana design)
+                if (!section.collapsible) {
+                  return (
+                    <div key={section.heading}>
+                      <p className={styles.sidebarSection}>{section.heading}</p>
+                      {links}
+                    </div>
+                  );
+                }
+
+                // Drawer section
+                const hasActive = section.topics.some((t) => isCurrentPath(t.path));
+                const isOpen = sbSearch.trim() !== "" || (drawerState[section.heading] ?? hasActive);
+                const drawerId = `drawer-${section.heading.replace(/\s+/g, "-").toLowerCase()}`;
+
                 return (
                   <div key={section.heading}>
-                    <p className={styles.sidebarSection}>{section.heading}</p>
-                    {visible.map((t) => (
-                      <Link
-                        key={t.path}
-                        href={t.path}
-                        className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
-                        onClick={() => handleLinkClick(t.label)}
+                    {/* Heading wahi purana <p> hai, to uski saari CSS (font, color, spacing) as-is lagegi.
+                        Button andar hai aur sab kuch parent se inherit karta hai. */}
+                    <p className={styles.sidebarSection}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={drawerId}
+                        onClick={() =>
+                          setDrawerState((prev) => ({ ...prev, [section.heading]: !isOpen }))
+                        }
+                        style={{
+                          all: "unset",
+                          boxSizing: "border-box",
+                          width: "100%",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          cursor: "pointer",
+                          fontSize: "0.85em", // heading ka size: 0.85em = parent ka 85%. Aur chhota chahiye to 0.8em / 0.75em karo
+                        }}
                       >
-                        {active === t.label && <span className={styles.activeDot} />}
-                        {t.label}
-                      </Link>
-                    ))}
+                        <span>{section.heading}</span>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            fontSize: "0.75em",
+                            transition: "transform 0.2s ease",
+                            transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                          }}
+                        >
+                          ▼
+                        </span>
+                      </button>
+                    </p>
+                    <div
+                      id={drawerId}
+                      hidden={!isOpen}
+                      style={{ maxHeight: "320px", overflowY: "auto" }}
+                    >
+                      {links}
+                    </div>
                   </div>
                 );
               })}
@@ -2609,6 +2852,9 @@ export default function ClientPage({
               <span className={styles.titleBadge}>{articleHeader.badge}</span>
               <h1>{articleHeader.title}</h1>
               <p>{articleHeader.subtitle}</p>
+              <p style={{ fontSize: "0.8rem", color: "var(--text-secondary, #6b7280)" }}>
+                Last updated: <time dateTime={lastUpdated}>{formatDate(lastUpdated)}</time>
+              </p>
             </header>
 
             {ui.infoCards && (
