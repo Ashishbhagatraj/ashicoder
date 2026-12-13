@@ -3,6 +3,7 @@ import Link from "next/link"
 export const javaTopicsData = [
   {
     heading: "Java Tutorials",
+    collapsible: true,
     topics: [
       { label: "Java Home",            path: "/java/java-home/" },
       { label: "Java Intro",           path: "/java/java-intro/" },
@@ -27,6 +28,7 @@ export const javaTopicsData = [
   },
   {
     heading: "Java Control Statement",
+    collapsible: true,
     topics: [
       { label: "Java If-Else",         path: "/java/java-if-else/" },
       { label: "Java Switch",          path: "/java/java-switch/" },
@@ -38,12 +40,14 @@ export const javaTopicsData = [
   },
   {
     heading: "Java Access Modifiers",
+    collapsible: true,
     topics: [
       { label: "Java Access Modifiers", path: "/java/java-access-modifiers/" },
     ],
   },
   {
     heading: "Java Methods",
+    collapsible: true,
     topics: [
       { label: "Java Methods",             path: "/java/java-methods/" },
       { label: "Java Function Parameters", path: "/java/java-function-parameters/" },
@@ -55,6 +59,7 @@ export const javaTopicsData = [
   },
   {
     heading: "Java OOPs",
+    collapsible: true,
     topics: [
       { label: "Java OOPs",                    path: "/java/java-oops/" },
       { label: "Java Classes/Objects",         path: "/java/java-classes-objects/" },
@@ -77,6 +82,7 @@ export const javaTopicsData = [
   },
   {
     heading: "Java Threads",
+    collapsible: true,
     topics: [
       { label: "Java Single-Thread",    path: "/java/java-single-thread/" },
       { label: "Java Multi-Threading",  path: "/java/java-multi-thread/" },
@@ -84,6 +90,7 @@ export const javaTopicsData = [
   },
   {
     heading: "Java Exceptions",
+    collapsible: true,
     topics: [
       { label: "Java Error/Exceptions", path: "/java/java-error-exceptions/" },
       { label: "Java Try/Catch",        path: "/java/java-try-catch/" },
@@ -93,6 +100,7 @@ export const javaTopicsData = [
   },
   {
     heading: "Java Collection",
+    collapsible: true,
     topics: [
       { label: "Java Collection", path: "/java/java-collection/" },
       { label: "Java Vector",     path: "/java/java-vector/" },
@@ -109,6 +117,7 @@ export const javaTopicsData = [
   },
   {
     heading: "Java Programming",
+    collapsible: true,
     topics: [
       { label: "Java Number System", path: "/java/java-number-system/" },
       // { label: "Java Patterns", path: "/java/java-patterns/" },
@@ -116,18 +125,21 @@ export const javaTopicsData = [
   },
   {
     heading: "Java MCQ",
+    collapsible: true,
     topics: [
       { label: "Java MCQ", path: "/java/java-mcq/" },
     ],
   },
   {
     heading: "Java Interview Question",
+    collapsible: true,
     topics: [
       { label: "Java Interview", path: "/java/java-interview/" },
     ],
   },
    {
     heading: "Java Language Compiler",
+    collapsible: true,
     topics: [
       { label: "Online Compiler", path: "/components/Compiler/Java/" },
     ],

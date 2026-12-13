@@ -3,6 +3,7 @@ import Link from "next/link";
 export const pythonTopicsData = [
   {
     heading: "Python Tutorials",
+    collapsible: true,
     topics: [
       { label: "Python Home",           path: "/python/python-home/" },
       { label: "Python Intro",          path: "/python/python-intro/" },
@@ -26,6 +27,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Control Statements",
+    collapsible: true,
     topics: [
       { label: "Python If Else",         path: "/python/python-if-else/" },
       { label: "Python Match Case",      path: "/python/python-match-case/" },
@@ -38,6 +40,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Functions",
+    collapsible: true,
     topics: [
       { label: "Python Functions",           path: "/python/python-functions/" },
       { label: "Python Function Arguments",  path: "/python/python-function-arguments/" },
@@ -49,6 +52,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python OOPs",
+    collapsible: true,
     topics: [
       { label: "Python OOPs",               path: "/python/python-oops/" },
       { label: "Python Classes Objects",    path: "/python/python-classes-objects/" },
@@ -64,6 +68,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Exceptions",
+    collapsible: true,
     topics: [
       { label: "Python Exceptions",       path: "/python/python-exceptions/" },
       { label: "Python Try Except",       path: "/python/python-try-except/" },
@@ -74,6 +79,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Modules",
+    collapsible: true,
     topics: [
       { label: "Python Modules",        path: "/python/python-modules/" },
       { label: "Python Math Module",    path: "/python/python-math-module/" },
@@ -86,6 +92,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Collections",
+    collapsible: true,
     topics: [
       { label: "Python List Methods",        path: "/python/python-list-methods/" },
       { label: "Python Tuple Methods",       path: "/python/python-tuple-methods/" },
@@ -96,6 +103,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Advanced",
+    collapsible: true,
     topics: [
       { label: "Python Iterators",        path: "/python/python-iterators/" },
       { label: "Python Generators",       path: "/python/python-generators/" },
@@ -107,6 +115,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Programs",
+    collapsible: true,
     topics: [
       { label: "Python Number Programs", path: "/python/python-number-programs/" },
       // { label: "Python Patterns", path: "/python/python-patterns/" },
@@ -115,6 +124,7 @@ export const pythonTopicsData = [
 
   {
     heading: "Python MCQ",
+    collapsible: true,
     topics: [
       { label: "Python MCQ", path: "/python/python-mcq/" },
     ],
@@ -122,12 +132,14 @@ export const pythonTopicsData = [
 
   {
     heading: "Python Interview Questions",
+    collapsible: true,
     topics: [
       { label: "Python Interview", path: "/python/python-interview/" },
     ],
   },
    {
     heading: "Python Language Compiler",
+    collapsible: true,
     topics: [
       { label: "Online Compiler", path: "/components/Compiler/Python/" },
     ],

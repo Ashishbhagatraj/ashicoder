@@ -24,6 +24,7 @@ export const cTopicsData = [
       { label: "C User Input",         path: "/c/c-user-input/" },
       { label: "C Type Casting",       path: "/c/c-type-casting/" },
       { label: "C Storage Classes",    path: "/c/c-storage-classes/" },
+      { label: "C Number System",      path: "/c/c-number-system/" },
     ],
   },
 
@@ -130,18 +131,20 @@ export const cTopicsData = [
   },
 
   {
-    heading: "C Programming",
+    heading: "C Coding Practice",
     collapsible: true, 
     topics: [
-      { label: "C Number System", path: "/c/c-number-system/" },
-      // { label: "C Patterns",      path: "/c/c-patterns/" },
-      // { label: "C Programs",      path: "/c/c-programs/" },
+      { label: "C Coding Practice", path: "/c/c-coding-practice/" },
     ],
   },
-
-  
-
   {
+    heading: "C MCQ",
+    collapsible: true, 
+    topics: [
+      { label: "C MCQ", path: "/c/c-mcq/" },
+    ],
+  },
+{
     heading: "C Interview Question",
     collapsible: true, 
     topics: [

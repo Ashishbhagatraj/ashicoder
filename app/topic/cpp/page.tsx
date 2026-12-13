@@ -3,6 +3,7 @@ import Link from "next/link";
 export const cppTopicsData = [
   {
     heading: "C++ Tutorials",
+    collapsible: true,
     topics: [
       { label: "C++ Home",              path: "/cpp/cpp-home/" },
       { label: "C++ Intro",             path: "/cpp/cpp-intro/" },
@@ -25,6 +26,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ Control Statements",
+    collapsible: true,
     topics: [
       { label: "C++ If Else",          path: "/cpp/cpp-if-else/" },
       { label: "C++ Switch",           path: "/cpp/cpp-switch/" },
@@ -38,6 +40,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ Functions",
+    collapsible: true,
     topics: [
       { label: "C++ Functions",             path: "/cpp/cpp-functions/" },
       { label: "C++ Function Parameters",  path: "/cpp/cpp-function-parameters/" },
@@ -51,6 +54,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ OOPs",
+    collapsible: true,
     topics: [
       { label: "C++ OOPs",               path: "/cpp/cpp-oops/" },
       { label: "C++ Classes Objects",   path: "/cpp/cpp-classes-objects/" },
@@ -69,6 +73,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ STL",
+    collapsible: true,
     topics: [
       { label: "C++ STL",        path: "/cpp/cpp-stl/" },
       { label: "C++ Vector",     path: "/cpp/cpp-vector/" },
@@ -84,6 +89,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ Exception Handling",
+    collapsible: true,
     topics: [
       { label: "C++ Exceptions",         path: "/cpp/cpp-exceptions/" },
       { label: "C++ Try Catch",          path: "/cpp/cpp-try-catch/" },
@@ -93,6 +99,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ File Handling",
+    collapsible: true,
     topics: [
       { label: "C++ File Handling", path: "/cpp/cpp-file-handling/" },
       { label: "C++ Read Files",   path: "/cpp/cpp-read-files/" },
@@ -103,6 +110,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ Advanced",
+    collapsible: true,
     topics: [
       { label: "C++ Templates",      path: "/cpp/cpp-templates/" },
       { label: "C++ Smart Pointers", path: "/cpp/cpp-smart-pointers/" },
@@ -116,6 +124,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ Programs",
+    collapsible: true,
     topics: [
       { label: "C++ Programs", path: "/cpp/cpp-programs/" },
       // { label: "C++ Patterns",        path: "/cpp/cpp-patterns/" },
@@ -126,6 +135,7 @@ export const cppTopicsData = [
 
   {
     heading: "C++ MCQ",
+    collapsible: true,
     topics: [
       { label: "C++ MCQ", path: "/cpp/cpp-mcq/" },
     ],
@@ -133,12 +143,14 @@ export const cppTopicsData = [
 
   {
     heading: "C++ Interview Questions",
+    collapsible: true,
     topics: [
       { label: "C++ Interview", path: "/cpp/cpp-interview/" },
     ],
   },
    {
     heading: "C++ Language Compiler",
+    collapsible: true,
     topics: [
       { label: "Online Compiler", path: "/components/Compiler/Cpp/" },
     ],

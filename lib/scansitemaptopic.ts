@@ -7,6 +7,7 @@ import c_c_call_by_reference from '../data/c/c-call-by-reference.json';
 import c_c_call_by_value from '../data/c/c-call-by-value.json';
 import c_c_calloc from '../data/c/c-calloc.json';
 import c_c_character_array from '../data/c/c-character-array.json';
+import c_c_coding_practice from '../data/c/c-coding-practice.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
 import c_c_conditional_compilation from '../data/c/c-conditional-compilation.json';
@@ -59,16 +60,6 @@ import c_c_quiz_basic_level_set2 from '../data/c/c-quiz-basic-level-set2.json';
 import c_c_quiz_basic_level_set3 from '../data/c/c-quiz-basic-level-set3.json';
 import c_c_quiz_basic_level_set4 from '../data/c/c-quiz-basic-level-set4.json';
 import c_c_quiz_basic_level_set5 from '../data/c/c-quiz-basic-level-set5.json';
-import c_c_quiz_easy_level_set1 from '../data/c/c-quiz-easy-level-set1.json';
-import c_c_quiz_easy_level_set2 from '../data/c/c-quiz-easy-level-set2.json';
-import c_c_quiz_easy_level_set3 from '../data/c/c-quiz-easy-level-set3.json';
-import c_c_quiz_easy_level_set4 from '../data/c/c-quiz-easy-level-set4.json';
-import c_c_quiz_easy_level_set5 from '../data/c/c-quiz-easy-level-set5.json';
-import c_c_quiz_hard_level_set1 from '../data/c/c-quiz-hard-level-set1.json';
-import c_c_quiz_hard_level_set2 from '../data/c/c-quiz-hard-level-set2.json';
-import c_c_quiz_hard_level_set3 from '../data/c/c-quiz-hard-level-set3.json';
-import c_c_quiz_hard_level_set4 from '../data/c/c-quiz-hard-level-set4.json';
-import c_c_quiz_hard_level_set5 from '../data/c/c-quiz-hard-level-set5.json';
 import c_c_quiz_intermediate_level_set1 from '../data/c/c-quiz-intermediate-level-set1.json';
 import c_c_quiz_intermediate_level_set2 from '../data/c/c-quiz-intermediate-level-set2.json';
 import c_c_quiz_intermediate_level_set3 from '../data/c/c-quiz-intermediate-level-set3.json';
@@ -97,6 +88,7 @@ import cpp_cpp_arrays from '../data/cpp/cpp-arrays.json';
 import cpp_cpp_booleans from '../data/cpp/cpp-booleans.json';
 import cpp_cpp_break_continue from '../data/cpp/cpp-break-continue.json';
 import cpp_cpp_classes_objects from '../data/cpp/cpp-classes-objects.json';
+import cpp_cpp_coding_practice from '../data/cpp/cpp-coding-practice.json';
 import cpp_cpp_comments from '../data/cpp/cpp-comments.json';
 import cpp_cpp_constructors from '../data/cpp/cpp-constructors.json';
 import cpp_cpp_data_types from '../data/cpp/cpp-data-types.json';
@@ -116,11 +108,13 @@ import cpp_cpp_if_else from '../data/cpp/cpp-if-else.json';
 import cpp_cpp_inheritance from '../data/cpp/cpp-inheritance.json';
 import cpp_cpp_inline_functions from '../data/cpp/cpp-inline-functions.json';
 import cpp_cpp_installation from '../data/cpp/cpp-installation.json';
+import cpp_cpp_interview from '../data/cpp/cpp-interview.json';
 import cpp_cpp_intro from '../data/cpp/cpp-intro.json';
 import cpp_cpp_iterators from '../data/cpp/cpp-iterators.json';
 import cpp_cpp_lambda_functions from '../data/cpp/cpp-lambda-functions.json';
 import cpp_cpp_list from '../data/cpp/cpp-list.json';
 import cpp_cpp_map from '../data/cpp/cpp-map.json';
+import cpp_cpp_mcq from '../data/cpp/cpp-mcq.json';
 import cpp_cpp_memory_management from '../data/cpp/cpp-memory-management.json';
 import cpp_cpp_method_overriding from '../data/cpp/cpp-method-overriding.json';
 import cpp_cpp_oops from '../data/cpp/cpp-oops.json';
@@ -149,17 +143,35 @@ import cpp_cpp_vector from '../data/cpp/cpp-vector.json';
 import cpp_cpp_virtual_functions from '../data/cpp/cpp-virtual-functions.json';
 import cpp_cpp_while_loop from '../data/cpp/cpp-while-loop.json';
 import cpp_cpp_write_files from '../data/cpp/cpp-write-files.json';
+import css_css_coding_practice from '../data/css/css-coding-practice.json';
 import css_css_home from '../data/css/css-home.json';
+import css_css_interview from '../data/css/css-interview.json';
+import css_css_mcq from '../data/css/css-mcq.json';
 import css_css_quiz from '../data/css/css-quiz.json';
+import django_django_coding_practice from '../data/django/django-coding-practice.json';
 import django_django_home from '../data/django/django-home.json';
+import django_django_interview from '../data/django/django-interview.json';
+import django_django_mcq from '../data/django/django-mcq.json';
 import django_django_quiz from '../data/django/django-quiz.json';
+import dsa_dsa_coding_practice from '../data/dsa/dsa-coding-practice.json';
 import dsa_dsa_home from '../data/dsa/dsa-home.json';
+import dsa_dsa_interview from '../data/dsa/dsa-interview.json';
+import dsa_dsa_mcq from '../data/dsa/dsa-mcq.json';
 import dsa_dsa_quiz from '../data/dsa/dsa-quiz.json';
+import go_go_coding_practice from '../data/go/go-coding-practice.json';
 import go_go_home from '../data/go/go-home.json';
+import go_go_interview from '../data/go/go-interview.json';
+import go_go_mcq from '../data/go/go-mcq.json';
 import go_go_quiz from '../data/go/go-quiz.json';
+import html_html_coding_practice from '../data/html/html-coding-practice.json';
 import html_html_home from '../data/html/html-home.json';
+import html_html_interview from '../data/html/html-interview.json';
+import html_html_mcq from '../data/html/html-mcq.json';
 import html_html_quiz from '../data/html/html-quiz.json';
+import j2ee_j2ee_coding_practice from '../data/j2ee/j2ee-coding-practice.json';
 import j2ee_j2ee_home from '../data/j2ee/j2ee-home.json';
+import j2ee_j2ee_interview from '../data/j2ee/j2ee-interview.json';
+import j2ee_j2ee_mcq from '../data/j2ee/j2ee-mcq.json';
 import j2ee_j2ee_quiz from '../data/j2ee/j2ee-quiz.json';
 import java_java_abstract_concrete_class from '../data/java/java-abstract-concrete-class.json';
 import java_java_abstraction from '../data/java/java-abstraction.json';
@@ -172,6 +184,7 @@ import java_java_break_continue from '../data/java/java-break-continue.json';
 import java_java_class_attributes from '../data/java/java-class-attributes.json';
 import java_java_class_methods from '../data/java/java-class-methods.json';
 import java_java_classes_objects from '../data/java/java-classes-objects.json';
+import java_java_coding_practice from '../data/java/java-coding-practice.json';
 import java_java_collection from '../data/java/java-collection.json';
 import java_java_comments from '../data/java/java-comments.json';
 import java_java_constructors from '../data/java/java-constructors.json';
@@ -231,21 +244,37 @@ import java_java_variables from '../data/java/java-variables.json';
 import java_java_vector from '../data/java/java-vector.json';
 import java_java_while_loop from '../data/java/java-while-loop.json';
 import java_java_wrapper_classes from '../data/java/java-wrapper-classes.json';
+import javascript_javascript_coding_practice from '../data/javascript/javascript-coding-practice.json';
 import javascript_javascript_home from '../data/javascript/javascript-home.json';
+import javascript_javascript_interview from '../data/javascript/javascript-interview.json';
+import javascript_javascript_mcq from '../data/javascript/javascript-mcq.json';
 import javascript_javascript_quiz from '../data/javascript/javascript-quiz.json';
+import kotlin_kotlin_coding_practice from '../data/kotlin/kotlin-coding-practice.json';
 import kotlin_kotlin_home from '../data/kotlin/kotlin-home.json';
+import kotlin_kotlin_interview from '../data/kotlin/kotlin-interview.json';
+import kotlin_kotlin_mcq from '../data/kotlin/kotlin-mcq.json';
 import kotlin_kotlin_quiz from '../data/kotlin/kotlin-quiz.json';
+import mongodb_mongodb_coding_practice from '../data/mongodb/mongodb-coding-practice.json';
 import mongodb_mongodb_home from '../data/mongodb/mongodb-home.json';
+import mongodb_mongodb_interview from '../data/mongodb/mongodb-interview.json';
+import mongodb_mongodb_mcq from '../data/mongodb/mongodb-mcq.json';
 import mongodb_mongodb_quiz from '../data/mongodb/mongodb-quiz.json';
+import node_node_coding_practice from '../data/node/node-coding-practice.json';
 import node_node_home from '../data/node/node-home.json';
+import node_node_interview from '../data/node/node-interview.json';
+import node_node_mcq from '../data/node/node-mcq.json';
 import node_node_quiz from '../data/node/node-quiz.json';
+import php_php_coding_practice from '../data/php/php-coding-practice.json';
 import php_php_home from '../data/php/php-home.json';
+import php_php_interview from '../data/php/php-interview.json';
+import php_php_mcq from '../data/php/php-mcq.json';
 import php_php_quiz from '../data/php/php-quiz.json';
 import python_python_abstraction from '../data/python/python-abstraction.json';
 import python_python_arrays from '../data/python/python-arrays.json';
 import python_python_booleans from '../data/python/python-booleans.json';
 import python_python_break_continue from '../data/python/python-break-continue.json';
 import python_python_classes_objects from '../data/python/python-classes-objects.json';
+import python_python_coding_practice from '../data/python/python-coding-practice.json';
 import python_python_comments from '../data/python/python-comments.json';
 import python_python_constructors from '../data/python/python-constructors.json';
 import python_python_data_types from '../data/python/python-data-types.json';
@@ -301,15 +330,30 @@ import python_python_type_casting from '../data/python/python-type-casting.json'
 import python_python_user_input from '../data/python/python-user-input.json';
 import python_python_variables from '../data/python/python-variables.json';
 import python_python_while_loop from '../data/python/python-while-loop.json';
+import react_react_coding_practice from '../data/react/react-coding-practice.json';
 import react_react_home from '../data/react/react-home.json';
+import react_react_interview from '../data/react/react-interview.json';
+import react_react_mcq from '../data/react/react-mcq.json';
 import react_react_quiz from '../data/react/react-quiz.json';
+import ruby_ruby_coding_practice from '../data/ruby/ruby-coding-practice.json';
 import ruby_ruby_home from '../data/ruby/ruby-home.json';
+import ruby_ruby_interview from '../data/ruby/ruby-interview.json';
+import ruby_ruby_mcq from '../data/ruby/ruby-mcq.json';
 import ruby_ruby_quiz from '../data/ruby/ruby-quiz.json';
+import rust_rust_coding_practice from '../data/rust/rust-coding-practice.json';
 import rust_rust_home from '../data/rust/rust-home.json';
+import rust_rust_interview from '../data/rust/rust-interview.json';
+import rust_rust_mcq from '../data/rust/rust-mcq.json';
 import rust_rust_quiz from '../data/rust/rust-quiz.json';
+import sql_sql_coding_practice from '../data/sql/sql-coding-practice.json';
 import sql_sql_home from '../data/sql/sql-home.json';
+import sql_sql_interview from '../data/sql/sql-interview.json';
+import sql_sql_mcq from '../data/sql/sql-mcq.json';
 import sql_sql_quiz from '../data/sql/sql-quiz.json';
+import swift_swift_coding_practice from '../data/swift/swift-coding-practice.json';
 import swift_swift_home from '../data/swift/swift-home.json';
+import swift_swift_interview from '../data/swift/swift-interview.json';
+import swift_swift_mcq from '../data/swift/swift-mcq.json';
 import swift_swift_quiz from '../data/swift/swift-quiz.json';
 
 export const allTopicData: Record<string, any> = {
@@ -321,6 +365,7 @@ export const allTopicData: Record<string, any> = {
   "c/c-call-by-value": c_c_call_by_value,
   "c/c-calloc": c_c_calloc,
   "c/c-character-array": c_c_character_array,
+  "c/c-coding-practice": c_c_coding_practice,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
   "c/c-conditional-compilation": c_c_conditional_compilation,
@@ -373,16 +418,6 @@ export const allTopicData: Record<string, any> = {
   "c/c-quiz-basic-level-set3": c_c_quiz_basic_level_set3,
   "c/c-quiz-basic-level-set4": c_c_quiz_basic_level_set4,
   "c/c-quiz-basic-level-set5": c_c_quiz_basic_level_set5,
-  "c/c-quiz-easy-level-set1": c_c_quiz_easy_level_set1,
-  "c/c-quiz-easy-level-set2": c_c_quiz_easy_level_set2,
-  "c/c-quiz-easy-level-set3": c_c_quiz_easy_level_set3,
-  "c/c-quiz-easy-level-set4": c_c_quiz_easy_level_set4,
-  "c/c-quiz-easy-level-set5": c_c_quiz_easy_level_set5,
-  "c/c-quiz-hard-level-set1": c_c_quiz_hard_level_set1,
-  "c/c-quiz-hard-level-set2": c_c_quiz_hard_level_set2,
-  "c/c-quiz-hard-level-set3": c_c_quiz_hard_level_set3,
-  "c/c-quiz-hard-level-set4": c_c_quiz_hard_level_set4,
-  "c/c-quiz-hard-level-set5": c_c_quiz_hard_level_set5,
   "c/c-quiz-intermediate-level-set1": c_c_quiz_intermediate_level_set1,
   "c/c-quiz-intermediate-level-set2": c_c_quiz_intermediate_level_set2,
   "c/c-quiz-intermediate-level-set3": c_c_quiz_intermediate_level_set3,
@@ -411,6 +446,7 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-booleans": cpp_cpp_booleans,
   "cpp/cpp-break-continue": cpp_cpp_break_continue,
   "cpp/cpp-classes-objects": cpp_cpp_classes_objects,
+  "cpp/cpp-coding-practice": cpp_cpp_coding_practice,
   "cpp/cpp-comments": cpp_cpp_comments,
   "cpp/cpp-constructors": cpp_cpp_constructors,
   "cpp/cpp-data-types": cpp_cpp_data_types,
@@ -430,11 +466,13 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-inheritance": cpp_cpp_inheritance,
   "cpp/cpp-inline-functions": cpp_cpp_inline_functions,
   "cpp/cpp-installation": cpp_cpp_installation,
+  "cpp/cpp-interview": cpp_cpp_interview,
   "cpp/cpp-intro": cpp_cpp_intro,
   "cpp/cpp-iterators": cpp_cpp_iterators,
   "cpp/cpp-lambda-functions": cpp_cpp_lambda_functions,
   "cpp/cpp-list": cpp_cpp_list,
   "cpp/cpp-map": cpp_cpp_map,
+  "cpp/cpp-mcq": cpp_cpp_mcq,
   "cpp/cpp-memory-management": cpp_cpp_memory_management,
   "cpp/cpp-method-overriding": cpp_cpp_method_overriding,
   "cpp/cpp-oops": cpp_cpp_oops,
@@ -463,17 +501,35 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-virtual-functions": cpp_cpp_virtual_functions,
   "cpp/cpp-while-loop": cpp_cpp_while_loop,
   "cpp/cpp-write-files": cpp_cpp_write_files,
+  "css/css-coding-practice": css_css_coding_practice,
   "css/css-home": css_css_home,
+  "css/css-interview": css_css_interview,
+  "css/css-mcq": css_css_mcq,
   "css/css-quiz": css_css_quiz,
+  "django/django-coding-practice": django_django_coding_practice,
   "django/django-home": django_django_home,
+  "django/django-interview": django_django_interview,
+  "django/django-mcq": django_django_mcq,
   "django/django-quiz": django_django_quiz,
+  "dsa/dsa-coding-practice": dsa_dsa_coding_practice,
   "dsa/dsa-home": dsa_dsa_home,
+  "dsa/dsa-interview": dsa_dsa_interview,
+  "dsa/dsa-mcq": dsa_dsa_mcq,
   "dsa/dsa-quiz": dsa_dsa_quiz,
+  "go/go-coding-practice": go_go_coding_practice,
   "go/go-home": go_go_home,
+  "go/go-interview": go_go_interview,
+  "go/go-mcq": go_go_mcq,
   "go/go-quiz": go_go_quiz,
+  "html/html-coding-practice": html_html_coding_practice,
   "html/html-home": html_html_home,
+  "html/html-interview": html_html_interview,
+  "html/html-mcq": html_html_mcq,
   "html/html-quiz": html_html_quiz,
+  "j2ee/j2ee-coding-practice": j2ee_j2ee_coding_practice,
   "j2ee/j2ee-home": j2ee_j2ee_home,
+  "j2ee/j2ee-interview": j2ee_j2ee_interview,
+  "j2ee/j2ee-mcq": j2ee_j2ee_mcq,
   "j2ee/j2ee-quiz": j2ee_j2ee_quiz,
   "java/java-abstract-concrete-class": java_java_abstract_concrete_class,
   "java/java-abstraction": java_java_abstraction,
@@ -486,6 +542,7 @@ export const allTopicData: Record<string, any> = {
   "java/java-class-attributes": java_java_class_attributes,
   "java/java-class-methods": java_java_class_methods,
   "java/java-classes-objects": java_java_classes_objects,
+  "java/java-coding-practice": java_java_coding_practice,
   "java/java-collection": java_java_collection,
   "java/java-comments": java_java_comments,
   "java/java-constructors": java_java_constructors,
@@ -545,21 +602,37 @@ export const allTopicData: Record<string, any> = {
   "java/java-vector": java_java_vector,
   "java/java-while-loop": java_java_while_loop,
   "java/java-wrapper-classes": java_java_wrapper_classes,
+  "javascript/javascript-coding-practice": javascript_javascript_coding_practice,
   "javascript/javascript-home": javascript_javascript_home,
+  "javascript/javascript-interview": javascript_javascript_interview,
+  "javascript/javascript-mcq": javascript_javascript_mcq,
   "javascript/javascript-quiz": javascript_javascript_quiz,
+  "kotlin/kotlin-coding-practice": kotlin_kotlin_coding_practice,
   "kotlin/kotlin-home": kotlin_kotlin_home,
+  "kotlin/kotlin-interview": kotlin_kotlin_interview,
+  "kotlin/kotlin-mcq": kotlin_kotlin_mcq,
   "kotlin/kotlin-quiz": kotlin_kotlin_quiz,
+  "mongodb/mongodb-coding-practice": mongodb_mongodb_coding_practice,
   "mongodb/mongodb-home": mongodb_mongodb_home,
+  "mongodb/mongodb-interview": mongodb_mongodb_interview,
+  "mongodb/mongodb-mcq": mongodb_mongodb_mcq,
   "mongodb/mongodb-quiz": mongodb_mongodb_quiz,
+  "node/node-coding-practice": node_node_coding_practice,
   "node/node-home": node_node_home,
+  "node/node-interview": node_node_interview,
+  "node/node-mcq": node_node_mcq,
   "node/node-quiz": node_node_quiz,
+  "php/php-coding-practice": php_php_coding_practice,
   "php/php-home": php_php_home,
+  "php/php-interview": php_php_interview,
+  "php/php-mcq": php_php_mcq,
   "php/php-quiz": php_php_quiz,
   "python/python-abstraction": python_python_abstraction,
   "python/python-arrays": python_python_arrays,
   "python/python-booleans": python_python_booleans,
   "python/python-break-continue": python_python_break_continue,
   "python/python-classes-objects": python_python_classes_objects,
+  "python/python-coding-practice": python_python_coding_practice,
   "python/python-comments": python_python_comments,
   "python/python-constructors": python_python_constructors,
   "python/python-data-types": python_python_data_types,
@@ -615,15 +688,30 @@ export const allTopicData: Record<string, any> = {
   "python/python-user-input": python_python_user_input,
   "python/python-variables": python_python_variables,
   "python/python-while-loop": python_python_while_loop,
+  "react/react-coding-practice": react_react_coding_practice,
   "react/react-home": react_react_home,
+  "react/react-interview": react_react_interview,
+  "react/react-mcq": react_react_mcq,
   "react/react-quiz": react_react_quiz,
+  "ruby/ruby-coding-practice": ruby_ruby_coding_practice,
   "ruby/ruby-home": ruby_ruby_home,
+  "ruby/ruby-interview": ruby_ruby_interview,
+  "ruby/ruby-mcq": ruby_ruby_mcq,
   "ruby/ruby-quiz": ruby_ruby_quiz,
+  "rust/rust-coding-practice": rust_rust_coding_practice,
   "rust/rust-home": rust_rust_home,
+  "rust/rust-interview": rust_rust_interview,
+  "rust/rust-mcq": rust_rust_mcq,
   "rust/rust-quiz": rust_rust_quiz,
+  "sql/sql-coding-practice": sql_sql_coding_practice,
   "sql/sql-home": sql_sql_home,
+  "sql/sql-interview": sql_sql_interview,
+  "sql/sql-mcq": sql_sql_mcq,
   "sql/sql-quiz": sql_sql_quiz,
+  "swift/swift-coding-practice": swift_swift_coding_practice,
   "swift/swift-home": swift_swift_home,
+  "swift/swift-interview": swift_swift_interview,
+  "swift/swift-mcq": swift_swift_mcq,
   "swift/swift-quiz": swift_swift_quiz
 };
 

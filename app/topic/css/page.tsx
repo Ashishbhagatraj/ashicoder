@@ -3,6 +3,7 @@ import Link from "next/link";
 export const cssTopicsData = [
   {
     heading: "CSS Tutorials",
+    collapsible: true,
     topics: [
       { label: "CSS Home", path: "/css/css-home/" },
       // { label: "CSS Intro", path: "/css/css-intro/" },
@@ -27,6 +28,7 @@ export const cssTopicsData = [
 
   // {
   //   heading: "CSS Layout",
+  //   collapsible: true,
   //   topics: [
   //     { label: "CSS Display", path: "/css/css-display/" },
   //     { label: "CSS Position", path: "/css/css-position/" },
@@ -41,6 +43,7 @@ export const cssTopicsData = [
 
   // {
   //   heading: "CSS Responsive Design",
+  //   collapsible: true,
   //   topics: [
   //     { label: "CSS Responsive", path: "/css/css-responsive/" },
   //     { label: "CSS Media Queries", path: "/css/css-media-queries/" },
@@ -52,6 +55,7 @@ export const cssTopicsData = [
 
   // {
   //   heading: "CSS Advanced",
+  //   collapsible: true,
   //   topics: [
   //     { label: "CSS Transitions", path: "/css/css-transitions/" },
   //     { label: "CSS Animations", path: "/css/css-animations/" },
@@ -66,6 +70,7 @@ export const cssTopicsData = [
 
   // {
   //   heading: "CSS Frameworks",
+  //   collapsible: true,
   //   topics: [
   //     { label: "CSS Bootstrap", path: "/css/css-bootstrap/" },
   //     { label: "CSS Tailwind", path: "/css/css-tailwind/" },
@@ -76,6 +81,7 @@ export const cssTopicsData = [
 
   // {
   //   heading: "CSS Examples & Practice",
+  //   collapsible: true,
   //   topics: [
   //     { label: "CSS Examples", path: "/css/css-examples/" },
   //     { label: "CSS Exercises", path: "/css/css-exercises/" },
@@ -86,12 +92,14 @@ export const cssTopicsData = [
 
   // {
   //   heading: "CSS MCQ",
+  //   collapsible: true,
   //   topics: [
   //     { label: "CSS MCQ", path: "/css/css-mcq/" },
   //   ],
   // },
    {
     heading: "CSS Compiler",
+    collapsible: true,
     topics: [
       { label: "Online Compiler", path: "/components/Compiler/Css/" },
     ],
