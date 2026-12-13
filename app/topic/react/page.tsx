@@ -103,25 +103,36 @@ export const reactTopicsData = [
   //     { label: "Next.js Static Export", path: "/react/nextjs-static-export/" },
   //   ],
   // },
+   {
+    heading: "React Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "React Coding Practice", path: "/react/react-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "React Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "React Examples", path: "/react/react-examples/" },
-  //     { label: "React Exercises", path: "/react/react-exercises/" },
-  //     { label: "React Projects", path: "/react/react-projects/" },
-  //     { label: "React Interview Questions", path: "/react/react-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "React MCQ",
+    collapsible: true,
+    topics: [
+      { label: "React MCQ", path: "/react/react-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "React MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "React MCQ", path: "/react/react-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "React Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "React Interview", path: "/react/react-interview/" },
+    ],
+  },
+   {
+    heading: "React Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "React Quiz", path: "/react/react-quiz/" },
+    ]
+  },
    {
     heading: "React Compiler",
     collapsible: true,

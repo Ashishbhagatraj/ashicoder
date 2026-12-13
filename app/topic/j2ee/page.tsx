@@ -101,25 +101,37 @@ export const j2eeTopicsData = [
   //     { label: "J2EE Deployment Process", path: "/j2ee/j2ee-deployment-process/" },
   //   ],
   // },
+ 
+    {
+    heading: "J2EE Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "J2EE Coding Practice", path: "/j2ee/j2ee-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "J2EE Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "J2EE Examples", path: "/j2ee/j2ee-examples/" },
-  //     { label: "J2EE Exercises", path: "/j2ee/j2ee-exercises/" },
-  //     { label: "J2EE Projects", path: "/j2ee/j2ee-projects/" },
-  //     { label: "J2EE Interview Questions", path: "/j2ee/j2ee-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "J2EE MCQ",
+    collapsible: true,
+    topics: [
+      { label: "J2EE MCQ", path: "/j2ee/j2ee-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "J2EE MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "J2EE MCQ", path: "/j2ee/j2ee-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "J2EE Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "J2EE Interview", path: "/j2ee/j2ee-interview/" },
+    ],
+  },
+   {
+    heading: "J2EE Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "J2EE Quiz", path: "/j2ee/j2ee-quiz/" },
+    ]
+  },
 ];
 
 const J2EETopics = () => {

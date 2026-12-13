@@ -106,25 +106,37 @@ export const goTopicsData = [
   //   ],
   // },
 
-  // {
-  //   heading: "Go Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Go Examples", path: "/go/go-examples/" },
-  //     { label: "Go Exercises", path: "/go/go-exercises/" },
-  //     { label: "Go Programs", path: "/go/go-programs/" },
-  //     { label: "Go Projects", path: "/go/go-projects/" },
-  //     { label: "Go Interview Questions", path: "/go/go-interview-questions/" },
-  //   ],
-  // },
+   {
+    heading: "GO Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "GO Coding Practice", path: "/go/go-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "Go MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Go MCQ", path: "/go/go-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "GO MCQ",
+    collapsible: true,
+    topics: [
+      { label: "GO MCQ", path: "/go/go-mcq/" },
+    ],
+  },
+
+  {
+    heading: "GO Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "GO Interview", path: "/go/go-interview/" },
+    ],
+  },
+   {
+    heading: "GO Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "GO Quiz", path: "/go/go-quiz/" },
+    ]
+  },
+
    {
     heading: "GO Compiler",
     collapsible: true,

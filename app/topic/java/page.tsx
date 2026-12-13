@@ -115,12 +115,11 @@ export const javaTopicsData = [
       { label: "Java RegEx",      path: "/java/java-regex/" },
     ],
   },
-  {
-    heading: "Java Programming",
-    collapsible: true,
+   {
+    heading: "Java Coding Practice",
+    collapsible: true, 
     topics: [
-      { label: "Java Number System", path: "/java/java-number-system/" },
-      // { label: "Java Patterns", path: "/java/java-patterns/" },
+      { label: "Java Coding Practice", path: "/java/java-coding-practice/" },
     ],
   },
   {
@@ -136,6 +135,13 @@ export const javaTopicsData = [
     topics: [
       { label: "Java Interview", path: "/java/java-interview/" },
     ],
+  },
+  {
+    heading: "Java Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Java Quiz", path: "/java/java-quiz/" },
+    ]
   },
    {
     heading: "Java Language Compiler",

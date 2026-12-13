@@ -109,24 +109,36 @@ export const htmlTopicsData = [
   //   ],
   // },
 
-  // {
-  //   heading: "HTML Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "HTML Examples",            path: "/html/html-examples/" },
-  //     { label: "HTML Exercises",           path: "/html/html-exercises/" },
-  //     { label: "HTML Projects",            path: "/html/html-projects/" },
-  //     { label: "HTML Interview Questions", path: "/html/html-interview-questions/" },
-  //   ],
-  // },
+   {
+    heading: "HTML Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "HTML Coding Practice", path: "/html/html-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "HTML MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "HTML MCQ",               path: "/html/html-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "HTML MCQ",
+    collapsible: true,
+    topics: [
+      { label: "HTML MCQ", path: "/html/html-mcq/" },
+    ],
+  },
+
+  {
+    heading: "HTML Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "HTML Interview", path: "/html/html-interview/" },
+    ],
+  },
+   {
+    heading: "HTML Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "HTML Quiz", path: "/html/html-quiz/" },
+    ]
+  },
    {
     heading: "HTML Compiler",
     topics: [

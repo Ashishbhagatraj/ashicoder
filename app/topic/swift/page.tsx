@@ -114,26 +114,36 @@ export const swiftTopicsData = [
   //     { label: "API Integration", path: "/swift/api-integration/" },
   //   ],
   // },
+   {
+    heading: "Swift Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "Swift Coding Practice", path: "/swift/swift-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "Swift Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Swift Examples", path: "/swift/swift-examples/" },
-  //     { label: "Swift Exercises", path: "/swift/swift-exercises/" },
-  //     { label: "Swift Programs", path: "/swift/swift-programs/" },
-  //     { label: "Swift Mini Projects", path: "/swift/swift-mini-projects/" },
-  //     { label: "Swift Interview Questions", path: "/swift/swift-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "Swift MCQ",
+    collapsible: true,
+    topics: [
+      { label: "Swift MCQ", path: "/swift/swift-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "Swift MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Swift MCQ", path: "/swift/swift-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "Swift Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "Swift Interview", path: "/swift/swift-interview/" },
+    ],
+  },
+   {
+    heading: "Swift Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Swift Quiz", path: "/swift/swift-quiz/" },
+    ]
+  },
    {
     heading: "Swift Language Compiler",
     collapsible: true,

@@ -128,29 +128,37 @@ export const dsaTopicsData = [
   //     { label: "DSA Tabulation",        path: "/dsa/dsa-tabulation/" },
   //   ],
   // },
-  // {
-  //   heading: "DSA Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "DSA Number System",     path: "/dsa/dsa-number-system/" },
-  //     // { label: "DSA Patterns", path: "/dsa/dsa-patterns/" },
-  //     { label: "DSA Practice Problems", path: "/dsa/dsa-practice-problems/" },
-  //   ],
-  // },
-  // {
-  //   heading: "DSA MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "DSA MCQ", path: "/dsa/dsa-mcq/" },
-  //   ],
-  // },
-  // {
-  //   heading: "DSA Interview Question",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "DSA Interview", path: "/dsa/dsa-interview/" },
-  //   ],
-  // },
+  
+  {
+    heading: "DSA Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "DSA Coding Practice", path: "/dsa/dsa-coding-practice/" },
+    ],
+  },
+
+  {
+    heading: "DSA MCQ",
+    collapsible: true,
+    topics: [
+      { label: "DSA MCQ", path: "/dsa/dsa-mcq/" },
+    ],
+  },
+
+  {
+    heading: "DSA Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "DSA Interview", path: "/dsa/dsa-interview/" },
+    ],
+  },
+   {
+    heading: "DSA Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "DSA Quiz", path: "/dsa/dsa-quiz/" },
+    ]
+  },
 ];
 
 const Dsatopics = () => {

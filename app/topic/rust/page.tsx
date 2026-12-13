@@ -115,26 +115,36 @@ export const rustTopicsData = [
   //     { label: "Rust Database Connection", path: "/rust/rust-database-connection/" },
   //   ],
   // },
+   {
+    heading: "Rust Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "Rust Coding Practice", path: "/rust/rust-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "Rust Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Rust Examples", path: "/rust/rust-examples/" },
-  //     { label: "Rust Exercises", path: "/rust/rust-exercises/" },
-  //     { label: "Rust Programs", path: "/rust/rust-programs/" },
-  //     { label: "Rust Projects", path: "/rust/rust-projects/" },
-  //     { label: "Rust Interview Questions", path: "/rust/rust-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "Rust MCQ",
+    collapsible: true,
+    topics: [
+      { label: "Rust MCQ", path: "/rust/rust-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "Rust MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Rust MCQ", path: "/rust/rust-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "Rust Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "Rust Interview", path: "/rust/rust-interview/" },
+    ],
+  },
+   {
+    heading: "Rust Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Rust Quiz", path: "/rust/rust-quiz/" },
+    ]
+  },
    {
     heading: "Rust Language Compiler",
     collapsible: true,

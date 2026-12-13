@@ -105,26 +105,36 @@ export const djangoTopicsData = [
   //   ],
   // },
 
-  // {
-  //   heading: "Django Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Django Examples", path: "/django/django-examples/" },
-  //     { label: "Django Exercises", path: "/django/django-exercises/" },
-  //     { label: "Django Mini Projects", path: "/django/django-mini-projects/" },
-  //     { label: "Django Blog Project", path: "/django/django-blog-project/" },
-  //     { label: "Django CRUD Project", path: "/django/django-crud-project/" },
-  //     { label: "Django Interview Questions", path: "/django/django-interview-questions/" },
-  //   ],
-  // },
+ {
+    heading: "Django Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "Django Coding Practice", path: "/django/django-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "Django MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Django MCQ", path: "/django/django-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "Django MCQ",
+    collapsible: true,
+    topics: [
+      { label: "Django MCQ", path: "/django/django-mcq/" },
+    ],
+  },
+
+  {
+    heading: "Django Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "Django Interview", path: "/django/django-interview/" },
+    ],
+  },
+   {
+    heading: "Django Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Django Quiz", path: "/django/django-quiz/" },
+    ]
+  },
 ];
 
 const DjangoTopics = () => {

@@ -115,25 +115,36 @@ export const sqlTopicsData = [
   //     { label: "SQL Normalization",        path: "/sql/sql-normalization/" },
   //   ],
   // },
+   {
+    heading: "SQL Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "SQL Coding Practice", path: "/sql/sql-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "SQL Programming",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "SQL Examples",             path: "/sql/sql-examples/" },
-  //     { label: "SQL Exercises",            path: "/sql/sql-exercises/" },
-  //     { label: "SQL Projects",             path: "/sql/sql-projects/" },
-  //     { label: "SQL Interview Questions",  path: "/sql/sql-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "SQL MCQ",
+    collapsible: true,
+    topics: [
+      { label: "SQL MCQ", path: "/sql/sql-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "SQL MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "SQL MCQ",                  path: "/sql/sql-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "SQL Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "SQL Interview", path: "/sql/sql-interview/" },
+    ],
+  },
+   {
+    heading: "SQL Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "SQL Quiz", path: "/sql/sql-quiz/" },
+    ]
+  },
    {
     heading: "SQL Compiler",
     collapsible: true,

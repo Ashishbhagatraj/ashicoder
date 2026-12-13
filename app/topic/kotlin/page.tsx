@@ -116,26 +116,36 @@ export const kotlinTopicsData = [
   //     { label: "Kotlin Jetpack Compose", path: "/kotlin/kotlin-jetpack-compose/" },
   //   ],
   // },
+   {
+    heading: "Kotlin Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "Kotlin Coding Practice", path: "/kotlin/kotlin-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "Kotlin Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Kotlin Examples", path: "/kotlin/kotlin-examples/" },
-  //     { label: "Kotlin Exercises", path: "/kotlin/kotlin-exercises/" },
-  //     { label: "Kotlin Programs", path: "/kotlin/kotlin-programs/" },
-  //     { label: "Kotlin Projects", path: "/kotlin/kotlin-projects/" },
-  //     { label: "Kotlin Interview Questions", path: "/kotlin/kotlin-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "Kotlin MCQ",
+    collapsible: true,
+    topics: [
+      { label: "Kotlin MCQ", path: "/kotlin/kotlin-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "Kotlin MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Kotlin MCQ", path: "/kotlin/kotlin-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "Kotlin Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "Kotlin Interview", path: "/kotlin/kotlin-interview/" },
+    ],
+  },
+   {
+    heading: "Kotlin Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Kotlin Quiz", path: "/kotlin/kotlin-quiz/" },
+    ]
+  },
    {
     heading: "Kotlin Language Compiler",
     collapsible: true,

@@ -126,25 +126,36 @@ export const rubyTopicsData = [
   //     { label: "Ruby on Rails Active Record", path: "/ruby/ruby-on-rails-active-record/" },
   //   ],
   // },
+   {
+    heading: "Ruby Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "Ruby Coding Practice", path: "/ruby/ruby-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "Ruby Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Ruby Examples", path: "/ruby/ruby-examples/" },
-  //     { label: "Ruby Exercises", path: "/ruby/ruby-exercises/" },
-  //     { label: "Ruby Projects", path: "/ruby/ruby-projects/" },
-  //     { label: "Ruby Interview Questions", path: "/ruby/ruby-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "Ruby MCQ",
+    collapsible: true,
+    topics: [
+      { label: "Ruby MCQ", path: "/ruby/ruby-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "Ruby MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Ruby MCQ", path: "/ruby/ruby-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "Ruby Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "Ruby Interview", path: "/ruby/ruby-interview/" },
+    ],
+  },
+   {
+    heading: "Ruby Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Ruby Quiz", path: "/ruby/ruby-quiz/" },
+    ]
+  },
    {
     heading: "Ruby Compiler",
     collapsible: true,

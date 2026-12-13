@@ -120,28 +120,36 @@ export const phpTopicsData = [
   //     { label: "PHP Laravel Intro",    path: "/php/php-laravel-intro/" },
   //   ],
   // },
-  // {
-  //   heading: "PHP Programming",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "PHP Number System", path: "/php/php-number-system/" },
-  //     // { label: "PHP Patterns", path: "/php/php-patterns/" },
-  //   ],
-  // },
-  // {
-  //   heading: "PHP MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "PHP MCQ", path: "/php/php-mcq/" },
-  //   ],
-  // },
-  // {
-  //   heading: "PHP Interview Question",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "PHP Interview", path: "/php/php-interview/" },
-  //   ],
-  // },
+     {
+    heading: "PHP Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "PHP Coding Practice", path: "/php/php-coding-practice/" },
+    ],
+  },
+
+  {
+    heading: "PHP MCQ",
+    collapsible: true,
+    topics: [
+      { label: "PHP MCQ", path: "/php/php-mcq/" },
+    ],
+  },
+
+  {
+    heading: "PHP Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "PHP Interview", path: "/php/php-interview/" },
+    ],
+  },
+   {
+    heading: "PHP Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "PHP Quiz", path: "/php/php-quiz/" },
+    ]
+  },
    {
     heading: "PHP Language Compiler",
     collapsible: true,

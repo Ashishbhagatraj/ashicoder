@@ -79,24 +79,36 @@ export const cssTopicsData = [
   //   ],
   // },
 
-  // {
-  //   heading: "CSS Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "CSS Examples", path: "/css/css-examples/" },
-  //     { label: "CSS Exercises", path: "/css/css-exercises/" },
-  //     { label: "CSS Projects", path: "/css/css-projects/" },
-  //     { label: "CSS Interview Questions", path: "/css/css-interview-questions/" },
-  //   ],
-  // },
+   {
+    heading: "CSS Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "CSS Coding Practice", path: "/css/css-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "CSS MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "CSS MCQ", path: "/css/css-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "CSS MCQ",
+    collapsible: true,
+    topics: [
+      { label: "CSS MCQ", path: "/css/css-mcq/" },
+    ],
+  },
+
+  {
+    heading: "CSS Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "CSS Interview", path: "/css/css-interview/" },
+    ],
+  },
+   {
+    heading: "CSS Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "CSS Quiz", path: "/css/css-quiz/" },
+    ]
+  },
    {
     heading: "CSS Compiler",
     collapsible: true,

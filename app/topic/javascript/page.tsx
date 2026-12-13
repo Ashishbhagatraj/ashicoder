@@ -106,24 +106,36 @@ export const javascriptTopicsData = [
   //   ],
   // },
 
-  // {
-  //   heading: "JavaScript Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "JavaScript Examples", path: "/javascript/javascript-examples/" },
-  //     { label: "JavaScript Exercises", path: "/javascript/javascript-exercises/" },
-  //     { label: "JavaScript Projects", path: "/javascript/javascript-projects/" },
-  //     { label: "JavaScript Interview Questions", path: "/javascript/javascript-interview-questions/" },
-  //   ],
-  // },
+   {
+    heading: "JavaScript Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "JavaScript Coding Practice", path: "/javascript/javascript-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "JavaScript MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "JavaScript MCQ", path: "/javascript/javascript-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "JavaScript MCQ",
+    collapsible: true,
+    topics: [
+      { label: "JavaScript MCQ", path: "/javascript/javascript-mcq/" },
+    ],
+  },
+
+  {
+    heading: "JavaScript Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "JavaScript Interview", path: "/javascript/javascript-interview/" },
+    ],
+  },
+   {
+    heading: "JavaScript Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "JavaScript Quiz", path: "/javascript/javascript-quiz/" },
+    ]
+   },
    {
     heading: "JavaScript Compiler",
     collapsible: true,

@@ -97,25 +97,36 @@ export const nodeTopicsData = [
   //     { label: "Node.js Hosting", path: "/nodejs/nodejs-hosting/" },
   //   ],
   // },
+   {
+    heading: "Node Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "Node Coding Practice", path: "/node/node-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "Node.js Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Node.js Examples", path: "/nodejs/nodejs-examples/" },
-  //     { label: "Node.js Exercises", path: "/nodejs/nodejs-exercises/" },
-  //     { label: "Node.js Projects", path: "/nodejs/nodejs-projects/" },
-  //     { label: "Node.js Interview Questions", path: "/nodejs/nodejs-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "Node MCQ",
+    collapsible: true,
+    topics: [
+      { label: "Node MCQ", path: "/node/node-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "Node.js MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "Node.js MCQ", path: "/nodejs/nodejs-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "Node Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "Node Interview", path: "/node/node-interview/" },
+    ],
+  },
+   {
+    heading: "Node Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Node Quiz", path: "/node/node-quiz/" },
+    ]
+  },
    {
     heading: "Node.js Compiler",
     collapsible: true,

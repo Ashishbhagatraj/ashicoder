@@ -113,12 +113,11 @@ export const pythonTopicsData = [
     ],
   },
 
-  {
-    heading: "Python Programs",
-    collapsible: true,
+    {
+    heading: "Python Coding Practice",
+    collapsible: true, 
     topics: [
-      { label: "Python Number Programs", path: "/python/python-number-programs/" },
-      // { label: "Python Patterns", path: "/python/python-patterns/" },
+      { label: "Python Coding Practice", path: "/python/python-coding-practice/" },
     ],
   },
 
@@ -136,6 +135,13 @@ export const pythonTopicsData = [
     topics: [
       { label: "Python Interview", path: "/python/python-interview/" },
     ],
+  },
+   {
+    heading: "Python Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "Python Quiz", path: "/python/python-quiz/" },
+    ]
   },
    {
     heading: "Python Language Compiler",

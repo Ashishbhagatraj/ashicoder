@@ -107,25 +107,36 @@ export const mongodbTopicsData = [
   //     { label: "MongoDB Authentication", path: "/mongodb/mongodb-authentication/" },
   //   ],
   // },
+   {
+    heading: "MongoDB Coding Practice",
+    collapsible: true, 
+    topics: [
+      { label: "MongoDB Coding Practice", path: "/mongodb/mongodb-coding-practice/" },
+    ],
+  },
 
-  // {
-  //   heading: "MongoDB Examples & Practice",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "MongoDB Examples", path: "/mongodb/mongodb-examples/" },
-  //     { label: "MongoDB Exercises", path: "/mongodb/mongodb-exercises/" },
-  //     { label: "MongoDB Projects", path: "/mongodb/mongodb-projects/" },
-  //     { label: "MongoDB Interview Questions", path: "/mongodb/mongodb-interview-questions/" },
-  //   ],
-  // },
+  {
+    heading: "MongoDB MCQ",
+    collapsible: true,
+    topics: [
+      { label: "MongoDB MCQ", path: "/mongodb/mongodb-mcq/" },
+    ],
+  },
 
-  // {
-  //   heading: "MongoDB MCQ",
-  //   collapsible: true,
-  //   topics: [
-  //     { label: "MongoDB MCQ", path: "/mongodb/mongodb-mcq/" },
-  //   ],
-  // },
+  {
+    heading: "MongoDB Interview Questions",
+    collapsible: true,
+    topics: [
+      { label: "MongoDB Interview", path: "/mongodb/mongodb-interview/" },
+    ],
+  },
+   {
+    heading: "MongoDB Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "MongoDB Quiz", path: "/mongodb/mongodb-quiz/" },
+    ]
+  },
 ];
 
 const MongoDBTopics = () => {

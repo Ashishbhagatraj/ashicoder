@@ -121,15 +121,11 @@ export const cppTopicsData = [
       { label: "C++ Modules",        path: "/cpp/cpp-modules/" },
     ],
   },
-
-  {
-    heading: "C++ Programs",
-    collapsible: true,
+ {
+    heading: "C++ Coding Practice",
+    collapsible: true, 
     topics: [
-      { label: "C++ Programs", path: "/cpp/cpp-programs/" },
-      // { label: "C++ Patterns",        path: "/cpp/cpp-patterns/" },
-      // { label: "C++ Array Programs",  path: "/cpp/cpp-array-programs/" },
-      // { label: "C++ String Programs", path: "/cpp/cpp-string-programs/" },
+      { label: "C++ Coding Practice", path: "/cpp/cpp-coding-practice/" },
     ],
   },
 
@@ -147,6 +143,13 @@ export const cppTopicsData = [
     topics: [
       { label: "C++ Interview", path: "/cpp/cpp-interview/" },
     ],
+  },
+   {
+    heading: "C++ Quiz",
+    collapsible: true, 
+    topics: [
+      { label: "C++ Quiz", path: "/cpp/cpp-quiz/" },
+    ]
   },
    {
     heading: "C++ Language Compiler",
