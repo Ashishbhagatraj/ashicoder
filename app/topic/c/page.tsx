@@ -149,6 +149,26 @@ export const cTopicsData = [
     collapsible: true, 
     topics: [
       { label: "C Interview", path: "/c/c-interview/" },
+      // Fresher Level
+{ label: "Interview Set-1 (Fresher Level)", path: "/c/c-interview-questions-fresher-level-set1/" },
+{ label: "Interview Set-2 (Fresher Level)", path: "/c/c-interview-questions-fresher-level-set2/" },
+{ label: "Interview Set-3 (Fresher Level)", path: "/c/c-interview-questions-fresher-level-set3/" },
+{ label: "Interview Set-4 (Fresher Level)", path: "/c/c-interview-questions-fresher-level-set4/" },
+{ label: "Interview Set-5 (Fresher Level)", path: "/c/c-interview-questions-fresher-level-set5/" },
+
+// Intermediate Level
+{ label: "Interview Set-1 (Intermediate Level)", path: "/c/c-interview-questions-intermediate-level-set1/" },
+{ label: "Interview Set-2 (Intermediate Level)", path: "/c/c-interview-questions-intermediate-level-set2/" },
+{ label: "Interview Set-3 (Intermediate Level)", path: "/c/c-interview-questions-intermediate-level-set3/" },
+{ label: "Interview Set-4 (Intermediate Level)", path: "/c/c-interview-questions-intermediate-level-set4/" },
+{ label: "Interview Set-5 (Intermediate Level)", path: "/c/c-interview-questions-intermediate-level-set5/" },
+
+// Advanced Level
+{ label: "Interview Set-1 (Advanced Level)", path: "/c/c-interview-questions-advanced-level-set1/" },
+{ label: "Interview Set-2 (Advanced Level)", path: "/c/c-interview-questions-advanced-level-set2/" },
+{ label: "Interview Set-3 (Advanced Level)", path: "/c/c-interview-questions-advanced-level-set3/" },
+{ label: "Interview Set-4 (Advanced Level)", path: "/c/c-interview-questions-advanced-level-set4/" },
+{ label: "Interview Set-5 (Advanced Level)", path: "/c/c-interview-questions-advanced-level-set5/" },
     ],
   },
   {

@@ -36,6 +36,21 @@ import c_c_home from '../data/c/c-home.json';
 import c_c_identifier from '../data/c/c-identifier.json';
 import c_c_if_else from '../data/c/c-if-else.json';
 import c_c_installation from '../data/c/c-installation.json';
+import c_c_interview_questions_advanced_level_set1 from '../data/c/c-interview-questions-advanced-level-set1.json';
+import c_c_interview_questions_advanced_level_set2 from '../data/c/c-interview-questions-advanced-level-set2.json';
+import c_c_interview_questions_advanced_level_set3 from '../data/c/c-interview-questions-advanced-level-set3.json';
+import c_c_interview_questions_advanced_level_set4 from '../data/c/c-interview-questions-advanced-level-set4.json';
+import c_c_interview_questions_advanced_level_set5 from '../data/c/c-interview-questions-advanced-level-set5.json';
+import c_c_interview_questions_fresher_level_set1 from '../data/c/c-interview-questions-fresher-level-set1.json';
+import c_c_interview_questions_fresher_level_set2 from '../data/c/c-interview-questions-fresher-level-set2.json';
+import c_c_interview_questions_fresher_level_set3 from '../data/c/c-interview-questions-fresher-level-set3.json';
+import c_c_interview_questions_fresher_level_set4 from '../data/c/c-interview-questions-fresher-level-set4.json';
+import c_c_interview_questions_fresher_level_set5 from '../data/c/c-interview-questions-fresher-level-set5.json';
+import c_c_interview_questions_intermediate_level_set1 from '../data/c/c-interview-questions-intermediate-level-set1.json';
+import c_c_interview_questions_intermediate_level_set2 from '../data/c/c-interview-questions-intermediate-level-set2.json';
+import c_c_interview_questions_intermediate_level_set3 from '../data/c/c-interview-questions-intermediate-level-set3.json';
+import c_c_interview_questions_intermediate_level_set4 from '../data/c/c-interview-questions-intermediate-level-set4.json';
+import c_c_interview_questions_intermediate_level_set5 from '../data/c/c-interview-questions-intermediate-level-set5.json';
 import c_c_interview from '../data/c/c-interview.json';
 import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
@@ -394,6 +409,21 @@ export const allTopicData: Record<string, any> = {
   "c/c-identifier": c_c_identifier,
   "c/c-if-else": c_c_if_else,
   "c/c-installation": c_c_installation,
+  "c/c-interview-questions-advanced-level-set1": c_c_interview_questions_advanced_level_set1,
+  "c/c-interview-questions-advanced-level-set2": c_c_interview_questions_advanced_level_set2,
+  "c/c-interview-questions-advanced-level-set3": c_c_interview_questions_advanced_level_set3,
+  "c/c-interview-questions-advanced-level-set4": c_c_interview_questions_advanced_level_set4,
+  "c/c-interview-questions-advanced-level-set5": c_c_interview_questions_advanced_level_set5,
+  "c/c-interview-questions-fresher-level-set1": c_c_interview_questions_fresher_level_set1,
+  "c/c-interview-questions-fresher-level-set2": c_c_interview_questions_fresher_level_set2,
+  "c/c-interview-questions-fresher-level-set3": c_c_interview_questions_fresher_level_set3,
+  "c/c-interview-questions-fresher-level-set4": c_c_interview_questions_fresher_level_set4,
+  "c/c-interview-questions-fresher-level-set5": c_c_interview_questions_fresher_level_set5,
+  "c/c-interview-questions-intermediate-level-set1": c_c_interview_questions_intermediate_level_set1,
+  "c/c-interview-questions-intermediate-level-set2": c_c_interview_questions_intermediate_level_set2,
+  "c/c-interview-questions-intermediate-level-set3": c_c_interview_questions_intermediate_level_set3,
+  "c/c-interview-questions-intermediate-level-set4": c_c_interview_questions_intermediate_level_set4,
+  "c/c-interview-questions-intermediate-level-set5": c_c_interview_questions_intermediate_level_set5,
   "c/c-interview": c_c_interview,
   "c/c-intro": c_c_intro,
   "c/c-keywords": c_c_keywords,

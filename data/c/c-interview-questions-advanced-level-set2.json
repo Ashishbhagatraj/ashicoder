@@ -1,0 +1,336 @@
+{
+  "layout": "article",
+  "options": {
+    "faq": false
+  },
+  "meta": {
+    "title": "C Memory Layout, Padding & Alignment Interview Questions (Advanced Set 2) | Ashi Coder",
+    "description": "C interview questions advanced set 2: 20 MCQs on memory layout, data/bss/stack/heap, struct padding, alignment, pragma pack, endianness and bit-fields with detailed answers.",
+    "keywords": "c memory layout interview questions, struct padding mcq, alignment c, pragma pack, bss data segment, endianness c, malloc alignment, c interview advanced set 2",
+    "canonical": "https://ashicoder.com/c/c-interview-questions-advanced-level-set2/"
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C Interview Questions",
+      "path": "/c/c-interview/"
+    },
+    {
+      "position": 4,
+      "name": "Advanced Set 2"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔴 Advanced Level",
+    "title": "C Interview Questions Set 2 (Advanced Level): Memory Layout, Padding & Alignment",
+    "subtitle": "20 interview-style multiple choice questions. Answer all of them, then submit to see your score."
+  },
+  "infoCards": [
+    {
+      "icon": "❓",
+      "label": "Questions",
+      "value": "20 MCQ"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Suggested Time",
+      "value": "30 minutes"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Advanced"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "interview-advanced-set-2",
+      "title": "Start the Exam",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each question has <strong>only one correct option</strong>. After answering all 20, click <strong>Submit Exam</strong>. Unless stated otherwise, assume a typical 64-bit system with 4-byte int, 8-byte double and natural alignment."
+        },
+        {
+          "type": "quiz",
+          "id": "c-interview-advanced-set-2",
+          "questions": [
+            {
+              "q": "int g1 = 5; int g2; static int g3; (all at file scope). Where do these variables typically live in the process image?",
+              "options": [
+                "All three in the .data segment",
+                "g1 in .data (initialised data); g2 and g3 in .bss, which is zero-initialised and occupies no space in the executable file",
+                "All three on the heap",
+                "g1 on the stack and the other two in .bss"
+              ],
+              "answer": 1,
+              "explanation": "Objects with static storage duration (globals and static variables) are placed in two data areas. Those with a non-zero initial value go to .data, and their initial bytes are stored in the executable. Those that are uninitialised or explicitly zero go to .bss; the file only records the size, and the loader maps zeroed pages at start-up, which keeps executables small. The standard guarantees that they are zero-initialised, which is why a global int is 0 without an initialiser. Code is in .text and constants such as string literals are usually in .rodata. Local variables are on the stack and malloc memory is on the heap."
+            },
+            {
+              "q": "char *s = \"hello\"; s[0] = 'H'; What is the status of this code?",
+              "options": [
+                "It works because s points to a stack array",
+                "It works because the literal is copied to the heap",
+                "It never compiles",
+                "Undefined behaviour: the literal is typically placed in read-only memory (.rodata) and the write usually causes a segmentation fault; use char s[] = \"hello\"; for a modifiable copy"
+              ],
+              "answer": 3,
+              "explanation": "A string literal has static storage duration and modifying it is undefined behaviour. Most toolchains put it in a read-only segment, so the write traps; some old or embedded compilers put it in writable memory, which is why the bug can go unnoticed. With char s[] = \"hello\"; the array is a separate object initialised by copying the literal, so it can be changed. Declaring the pointer as const char * lets the compiler catch the mistake. Identical literals may also be merged into one object by the compiler."
+            },
+            {
+              "q": "Which statement about the growth direction of the stack and the heap is correct?",
+              "options": [
+                "On most common platforms the heap grows towards higher addresses and the stack towards lower addresses, but the C standard says nothing about it",
+                "Both always grow downwards",
+                "The stack always grows upwards on x86",
+                "The standard requires the stack to grow downwards"
+              ],
+              "answer": 0,
+              "explanation": "The C standard does not even require a stack: it only defines automatic storage duration. On x86, x86-64 and ARM the stack usually grows towards lower addresses, and the traditional picture puts .text, .data, .bss and the heap at low addresses growing up, with the stack at the top growing down, so they approach each other. Modern systems randomise these locations (ASLR), and large malloc requests are served with mmap in a separate region, so the picture is only a general guide. Code must never depend on the growth direction, for example by comparing addresses of two locals."
+            },
+            {
+              "q": "What is sizeof(struct { char c; double d; char e; }) on a typical 64-bit system?",
+              "options": [
+                "10",
+                "16",
+                "24",
+                "18"
+              ],
+              "answer": 2,
+              "explanation": "c is at offset 0, then 7 padding bytes bring the offset to 8 so that d is 8-aligned; d occupies 8 to 15, and e is at offset 16. The struct has the alignment of its strictest member, 8, and its size must be a multiple of 8, so 7 bytes of tail padding are added, giving 24. The sum of the members is only 10, so more than half of the object is padding. Putting the double first and the two chars after it would give 16."
+            },
+            {
+              "q": "struct { char a; double b; short c; int d; char e; } has what size, and what happens if the members are reordered in decreasing order of alignment (b, d, c, a, e)?",
+              "options": [
+                "16 in both orders, because the compiler reorders members itself",
+                "32 in the given order, and 16 after reordering",
+                "24 in both orders",
+                "16 in the given order, and 8 after reordering"
+              ],
+              "answer": 1,
+              "explanation": "Given order: a at 0, 7 bytes of padding, b at 8 to 15, c at 16 to 17, 2 bytes of padding, d at 20 to 23, e at 24, and 7 bytes of tail padding, which makes 32. Reordered: b at 0 to 7, d at 8 to 11, c at 12 to 13, a at 14, e at 15, a total of 16 with no padding at all. C requires members to be laid out in declaration order, so the compiler is not allowed to reorder them; the programmer must do it. Sorting members by decreasing alignment is a standard way to reduce memory use, which matters for arrays of millions of structs."
+            },
+            {
+              "q": "Why is sizeof(struct { int i; char c; }) typically 8 and not 5?",
+              "options": [
+                "The compiler adds a null terminator",
+                "Padding is inserted before i",
+                "A char is stored in 4 bytes inside structs",
+                "Tail padding is added so that, in an array of such structs, every element starts at an address where the int is again 4-byte aligned"
+              ],
+              "answer": 3,
+              "explanation": "The standard requires the elements of an array to be contiguous, with element k at address base + k * sizeof(element). If the size were 5, the second element's int would start at an odd offset and be misaligned. Therefore the size of any type is always a multiple of its alignment. The same logic means there is never padding before the first member, because the address of a struct equals the address of its first member."
+            },
+            {
+              "q": "What is sizeof(union { char c[5]; int i; })?",
+              "options": [
+                "8",
+                "5",
+                "9",
+                "4"
+              ],
+              "answer": 0,
+              "explanation": "The largest member needs 5 bytes, but the union's alignment is the strictest alignment among its members, which is 4 because of the int. The size must be a multiple of that alignment, so 5 is rounded up to 8. The rule for unions is therefore: size is the size of the largest member, rounded up to a multiple of the union's alignment. That is why a union is not always exactly as large as its biggest member."
+            },
+            {
+              "q": "What are the effects of #pragma pack(1) (or __attribute__((packed))) on a struct?",
+              "options": [
+                "It compresses the data so that the struct always uses less memory and runs faster",
+                "It makes the compiler reorder members for a smaller size",
+                "It removes the padding, so sizeof is the sum of the member sizes, but members may become misaligned, which can be slower or trap on strict-alignment CPUs, and pointers to such members may be invalid",
+                "It has no effect on layout"
+              ],
+              "answer": 2,
+              "explanation": "Packing is mostly used to match a file or network header byte for byte. The price is that a member like int at offset 1 is misaligned; x86 handles it with a speed penalty, but some ARM, MIPS and SPARC systems raise a fault, or the compiler must generate byte-by-byte loads. Taking the address of a packed member and storing it in a plain int * is dangerous because the pointer type promises alignment that does not exist (GCC warns with -Waddress-of-packed-member). Packing also does not fix endianness, so it is not a complete serialisation solution."
+            },
+            {
+              "q": "Which statement about _Alignof (alignof) in C11 is correct?",
+              "options": [
+                "It returns the size of the type",
+                "It returns the alignment requirement of a type in bytes as a size_t; the value is always a power of two and sizeof the type is a multiple of it",
+                "It can return any positive integer, such as 6",
+                "It can be applied only to structs"
+              ],
+              "answer": 1,
+              "explanation": "Alignment values are always powers of two, which is what makes address checks like ((uintptr_t)p % alignof(T)) == 0 meaningful and allows fast bit tricks. The alignment of a struct is the maximum of its members' alignments. _Alignas(n) can be used to request a stricter alignment, for example _Alignas(64) for cache-line alignment or _Alignas(32) for AVX loads; the header <stdalign.h> provides the friendlier names alignas and alignof."
+            },
+            {
+              "q": "What alignment does malloc guarantee for the returned pointer?",
+              "options": [
+                "Page alignment (4096 bytes)",
+                "Byte alignment only",
+                "Alignment to the size requested",
+                "Suitable alignment for any object type with fundamental alignment (alignof(max_align_t), typically 16 on x86-64), but not for over-aligned types such as 64-byte cache-line or AVX-512 data"
+              ],
+              "answer": 3,
+              "explanation": "malloc must return memory that can safely hold any standard type, so the address is a multiple of alignof(max_align_t). If you need stricter alignment, you should use aligned_alloc (C11), posix_memalign (POSIX) or _Alignas for static and automatic objects. Blocks from these functions are released with free as well (on Windows _aligned_malloc must be paired with _aligned_free). Rounding a pointer manually is possible but must keep the original pointer for free."
+            },
+            {
+              "q": "char buf[8]; int *p = (int *)(buf + 1); *p = 5; What is wrong with this code?",
+              "options": [
+                "It is undefined behaviour, because the pointer may not be suitably aligned for int; copy the value with memcpy instead",
+                "Nothing, it is always well-defined",
+                "It is fine on every CPU but gives a warning",
+                "It is only wrong because buf is too small"
+              ],
+              "answer": 0,
+              "explanation": "Converting a pointer to a type with stricter alignment is undefined if the result is not correctly aligned, even before it is dereferenced. x86 often tolerates the access, but ARM, MIPS and others may raise a bus error, atomic or SIMD instructions on x86 can fault, and the optimiser may assume alignment and generate code that breaks. It also violates the aliasing rules, since buf is a char array. The portable approach is int v = 5; memcpy(buf + 1, &v, sizeof v); and compilers turn this into a single efficient store where the hardware allows it."
+            },
+            {
+              "q": "unsigned x = 0x01020304; unsigned char *p = (unsigned char *)&x; printf(\"%d\", p[0]); What is printed on a system where unsigned int is 4 bytes?",
+              "options": [
+                "Always 1",
+                "Always 4",
+                "4 on a little-endian machine and 1 on a big-endian machine",
+                "Undefined behaviour"
+              ],
+              "answer": 2,
+              "explanation": "Accessing any object through a pointer to unsigned char is explicitly allowed, so the program is well-defined. On a little-endian CPU (x86, most ARM) the least significant byte, 0x04, is stored at the lowest address; on a big-endian CPU (network byte order, some PowerPC and SPARC) the most significant byte 0x01 is stored there. This is why binary data exchanged between machines should be converted explicitly, with htonl and ntohl or with manual shifts, rather than copied as raw structs or integers."
+            },
+            {
+              "q": "A function declares int big[10000000]; as a local variable and the program crashes with a segmentation fault at the call. What is the most likely cause?",
+              "options": [
+                "The heap is exhausted",
+                "The stack limit was exceeded (typically 8 MB on Linux and 1 MB on Windows by default), so use a static array or malloc for large buffers",
+                "The .bss segment overflowed",
+                "The array is misaligned"
+              ],
+              "answer": 1,
+              "explanation": "Ten million ints need about 40 MB, far more than the default stack size of a thread. Automatic variables are allocated by moving the stack pointer, and touching memory beyond the guard page produces a fault, often reported far from the real cause, for example inside an unrelated function that is called later. Deep recursion causes the same problem. The limit can be inspected with ulimit -s on Linux, but the robust fix is to put large objects on the heap or in static storage."
+            },
+            {
+              "q": "Why are bit-fields unsuitable for defining a portable binary file or network format?",
+              "options": [
+                "They cannot hold more than 1 bit",
+                "Their address can be taken, which breaks portability",
+                "They are not allowed in structs",
+                "The order of the fields inside a storage unit, whether they may straddle units, and the signedness of plain int fields are implementation-defined"
+              ],
+              "answer": 3,
+              "explanation": "The same declaration struct { unsigned a : 3; unsigned b : 5; } can place a in the low bits with one compiler and in the high bits with another, and endianness changes the byte order of the unit. The compiler may also insert padding bits between fields. Therefore the on-the-wire layout should be built with explicit shifts and masks on fixed-width unsigned types such as uint8_t or uint32_t. Bit-fields remain fine for internal flags where the layout is not exposed, and you cannot take the address of one."
+            },
+            {
+              "q": "For struct S { int n; char data[]; }; (flexible array member), what is the exact minimum number of bytes needed to store n chars of data?",
+              "options": [
+                "offsetof(struct S, data) + n; using sizeof(struct S) + n is also safe but may waste some padding bytes",
+                "sizeof(struct S) * n",
+                "sizeof(struct S) alone, because the array grows automatically",
+                "n"
+              ],
+              "answer": 0,
+              "explanation": "A flexible array member is excluded from sizeof except for any padding that precedes it, so sizeof(struct S) can be larger than the offset of data. For example, with struct { char c; double d[]; } the offset of d is 8 and sizeof is also typically 8, but with a struct where tail padding would be added after the last real member, sizeof(struct S) can exceed offsetof. The array never grows by itself; you allocate header and data in one block with malloc(offsetof(struct S, data) + n * sizeof(char)), and free it with a single free. A struct with a flexible array member cannot be an array element or a member of another struct in a standard-conforming way."
+            },
+            {
+              "q": "Why can writing a whole struct to a file or a socket with fwrite or send leak information?",
+              "options": [
+                "The padding bytes are always zero, so nothing leaks",
+                "Pointers inside the struct are encrypted",
+                "Padding bytes have unspecified values and may contain leftover data from previously used memory, such as parts of old stack or heap contents",
+                "fwrite adds a header with the compiler version"
+              ],
+              "answer": 2,
+              "explanation": "When members are assigned one by one, the compiler does not have to write the padding between them, so those bytes keep whatever was in the memory before. Sending them discloses stale data, which has caused real information-leak vulnerabilities (for example in kernel interfaces that copy structs to user space). The same fact makes memcmp unreliable for comparing structs. Mitigations are to memset the whole object to zero before filling it, or better, to serialise the fields individually in a defined format."
+            },
+            {
+              "q": "What is sizeof(long) on 64-bit Linux (LP64) compared with 64-bit Windows (LLP64)?",
+              "options": [
+                "8 on both",
+                "8 on LP64 Linux and 4 on LLP64 Windows, so portable code should use fixed-width types such as int64_t, or size_t and uintptr_t for sizes and pointer-sized integers",
+                "4 on both",
+                "4 on Linux and 8 on Windows"
+              ],
+              "answer": 1,
+              "explanation": "The standard only gives minimum ranges: int at least 16 bits and long at least 32 bits. Linux and macOS use the LP64 model (long and pointers are 64 bits), while 64-bit Windows uses LLP64 (only long long and pointers are 64 bits), so code that stores a pointer in a long, or assumes long is 64 bits, silently truncates on Windows. Use <stdint.h> types for exact widths, size_t for object sizes and indices, and uintptr_t or intptr_t when an integer must hold a pointer value."
+            },
+            {
+              "q": "Which statement about sizes is guaranteed by the C standard?",
+              "options": [
+                "sizeof(int) is always 4",
+                "sizeof(void *) is always 8",
+                "sizeof(long) is always 8",
+                "sizeof(char) is exactly 1 by definition, while the sizes of all other types depend on the implementation (and a byte has at least 8 bits, CHAR_BIT)"
+              ],
+              "answer": 3,
+              "explanation": "Every other size is measured in units of char, so sizeof(char) == 1 even on unusual DSPs where a char has 16 or 32 bits. Beyond that the standard fixes only minimum ranges, for example int must cover at least -32767 to 32767. Hence 4 for int and 8 for pointers are widespread but not guaranteed. When the layout matters, verify assumptions at compile time and use CHAR_BIT, sizeof and the types from <stdint.h> instead of hard-coded numbers."
+            },
+            {
+              "q": "struct In { char c; double d; }; struct Out { char a; struct In in; char b; }; What is sizeof(struct Out) on a typical 64-bit system?",
+              "options": [
+                "32",
+                "18",
+                "24",
+                "20"
+              ],
+              "answer": 0,
+              "explanation": "struct In has c at 0, 7 bytes of padding, d at 8, so its size is 16 and its alignment is 8. In struct Out, a is at 0, then 7 bytes of padding put the nested struct at offset 8 because it needs 8-byte alignment; it occupies 8 to 23. Member b is at 24, and 7 bytes of tail padding round the size up to a multiple of 8, so the result is 32. The padding inside a nested struct is not reused by the outer struct's members; the inner struct is treated as one indivisible block."
+            },
+            {
+              "q": "What is the best way to guard code that depends on a specific struct layout (for example a 8-byte header with a field at offset 4)?",
+              "options": [
+                "Write a comment next to the struct",
+                "Use assert() at run time only in debug builds",
+                "Use _Static_assert (static_assert in C23) with sizeof and offsetof, so that the build fails on any platform where the layout assumption is wrong",
+                "Trust the compiler, because the layout is always the same"
+              ],
+              "answer": 2,
+              "explanation": "Both sizeof and offsetof are integer constant expressions, so they can be checked at compile time: _Static_assert(sizeof(struct hdr) == 8, \"hdr size\"); _Static_assert(offsetof(struct hdr, len) == 4, \"len offset\"); The error appears when the code is built with a different compiler, ABI or packing option, rather than as data corruption at run time. The same technique can verify alignment with _Alignof and the width of types with CHAR_BIT or the limits in <limits.h>."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "FAQ",
+    "items": []
+  },
+  "nav": {
+    "prev": {
+      "label": "Interview Set-1 (Advanced Level)",
+      "path": "/c/c-interview-questions-advanced-level-set1/"
+    },
+    "next": {
+      "label": "Interview Set-3 (Advanced Level)",
+      "path": "/c/c-interview-questions-advanced-level-set3/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Set",
+        "dd": "02"
+      },
+      {
+        "dt": "Questions",
+        "dd": "20"
+      },
+      {
+        "dt": "Level",
+        "dd": "Advanced"
+      },
+      {
+        "dt": "Topics",
+        "dd": "Memory Layout, Padding, Alignment, Endianness"
+      }
+    ],
+    "tags": [
+      "CInterview",
+      "CAdvanced",
+      "CMemoryLayout",
+      "CPadding",
+      "CAlignment"
+    ]
+  }
+}

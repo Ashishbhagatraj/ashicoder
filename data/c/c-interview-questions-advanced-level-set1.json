@@ -1,0 +1,336 @@
+{
+  "layout": "article",
+  "options": {
+    "faq": false
+  },
+  "meta": {
+    "title": "C Function Pointer & Advanced Functions Interview Questions (Advanced Set 1) | Ashi Coder",
+    "description": "C interview questions advanced set 1: 20 MCQs on function pointers, callbacks, qsort, variadic functions, restrict, volatile, strict aliasing, sequence points and setjmp/longjmp with detailed answers.",
+    "keywords": "c function pointer interview questions, c advanced mcq, qsort comparator, variadic functions c, restrict volatile c, strict aliasing, setjmp longjmp, c interview advanced set 1",
+    "canonical": "https://ashicoder.com/c/c-interview-questions-advanced-level-set1/"
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C Interview Questions",
+      "path": "/c/c-interview/"
+    },
+    {
+      "position": 4,
+      "name": "Advanced Set 1"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔴 Advanced Level",
+    "title": "C Interview Questions Set 1 (Advanced Level): Functions, Function Pointers & More",
+    "subtitle": "20 interview-style multiple choice questions. Answer all of them, then submit to see your score."
+  },
+  "infoCards": [
+    {
+      "icon": "❓",
+      "label": "Questions",
+      "value": "20 MCQ"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Suggested Time",
+      "value": "30 minutes"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Advanced"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "interview-advanced-set-1",
+      "title": "Start the Exam",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each question has <strong>only one correct option</strong>. After answering all 20, click <strong>Submit Exam</strong>."
+        },
+        {
+          "type": "quiz",
+          "id": "c-interview-advanced-set-1",
+          "questions": [
+            {
+              "q": "What is the difference between int (*fp)(int, int); and int *fp(int, int);?",
+              "options": [
+                "There is no difference, the parentheses are optional",
+                "The first declares fp as a pointer to a function taking two ints and returning int; the second declares a function fp that returns int *",
+                "The first declares a function returning a pointer, the second declares a pointer to a function",
+                "The first is invalid C"
+              ],
+              "answer": 1,
+              "explanation": "In a declarator the postfix operator () binds tighter than the prefix *. Without parentheses, fp(int, int) is read first, so fp is a function and * applies to its return type. Writing (*fp) forces the pointer to bind to fp first, and then (int, int) makes it a pointer to a function. The right-left (spiral) rule helps: start at the name, go right until a closing parenthesis, then left, and so on."
+            },
+            {
+              "q": "What is f in the declaration int (*(*f)(int))[5];?",
+              "options": [
+                "A function taking int and returning a pointer to a function that returns an array of 5 ints",
+                "An array of 5 pointers to functions",
+                "A pointer to an array of 5 pointers to functions",
+                "A pointer to a function taking int and returning a pointer to an array of 5 ints"
+              ],
+              "answer": 3,
+              "explanation": "Start at f: (*f) makes it a pointer; (int) after it makes that a pointer to a function taking int; the outer * means the function returns a pointer; [5] says that pointer points to an array of 5; and the base type is int. Note that a function cannot return an array, but it can return a pointer to one. Such declarations are best written with typedefs: typedef int (*arr5_t)[5]; arr5_t (*f)(int);"
+            },
+            {
+              "q": "Given int add(int, int); and int (*fp)(int, int) = add;, which statement is correct?",
+              "options": [
+                "fp(2, 3) and (*fp)(2, 3) both call add, and &add has the same value as add when used as a pointer",
+                "Only (*fp)(2, 3) is valid",
+                "Only fp(2, 3) is valid, because applying & to a function is an error",
+                "Calling fp(2, 3) is undefined because fp is a pointer"
+              ],
+              "answer": 0,
+              "explanation": "A function designator is automatically converted to a pointer to the function in most expressions, and the call operator works on a pointer to function. So add, &add and fp all designate the same function, and (*fp) simply produces the designator again, which converts back to a pointer. Even (**fp)(2, 3) is legal. What you cannot do is pointer arithmetic or comparison with < on function pointers; only == and != are meaningful."
+            },
+            {
+              "q": "Why is int cmp(const void *a, const void *b) { return *(const int *)a - *(const int *)b; } a poor qsort comparator?",
+              "options": [
+                "You cannot cast a const void * to const int *",
+                "qsort needs a comparator that returns a bool",
+                "The subtraction can overflow for values such as INT_MAX and -1, which is undefined behaviour and can give a wrong order; use (x > y) - (x < y)",
+                "It modifies the elements being compared"
+              ],
+              "answer": 2,
+              "explanation": "Signed integer overflow is undefined behaviour, and even in practice a wrapped result flips sign and breaks the ordering. The comparison idiom (x > y) - (x < y) returns -1, 0 or 1 without any arithmetic risk. For doubles, returning (int)(x - y) is also wrong, because a difference like 0.5 truncates to 0 and different values are reported as equal. The comparator must define a consistent ordering, otherwise the results of qsort are not reliable."
+            },
+            {
+              "q": "Which declaration makes ops an array of 4 pointers to functions, each taking two ints and returning int?",
+              "options": [
+                "int (*ops)[4](int, int);",
+                "int (*ops[4])(int, int);",
+                "int *ops[4](int, int);",
+                "int (*ops(int, int))[4];"
+              ],
+              "answer": 1,
+              "explanation": "ops[4] is read first (array of 4), then * (pointers), then (int, int) (to functions), then int (returning int). The third form would be an array of functions, which C forbids, and the fourth declares a function returning a pointer to an array. A table such as int (*ops[4])(int, int) = { add, sub, mul, divide }; gives a fast dispatch table: result = ops[i](a, b); Remember to check that i is in range, because an out-of-range index calls a garbage address."
+            },
+            {
+              "q": "What does void (*signal(int sig, void (*func)(int)))(int); declare?",
+              "options": [
+                "signal is a pointer to a function returning void",
+                "signal is a function returning void",
+                "signal is a function taking an int and a pointer to a function(int) returning void, and it returns a pointer to a function(int) returning void",
+                "The declaration is invalid"
+              ],
+              "answer": 2,
+              "explanation": "This is the classic prototype of signal from the standard library: the second parameter is the new handler, and the return value is the previous handler. With a typedef it becomes readable: typedef void (*sighandler_t)(int); sighandler_t signal(int sig, sighandler_t func); Using typedefs for function pointer types is considered good practice, particularly for callbacks that appear in many places."
+            },
+            {
+              "q": "What does ISO C say about converting a function pointer to void * and back?",
+              "options": [
+                "It is always safe and portable",
+                "It is required to preserve the value",
+                "It is allowed only if the function has no arguments",
+                "It is not guaranteed by ISO C, because function and object pointers may differ in size or representation (POSIX does require it, for dlsym)"
+              ],
+              "answer": 3,
+              "explanation": "On architectures with separate code and data address spaces, a void * may not be able to hold a function address. The standard does guarantee that a function pointer can be converted to another function pointer type and back without loss, so portable generic code stores callbacks in a neutral type such as void (*)(void) and casts back to the real type before calling. Compilers with -Wpedantic warn about void * conversions of functions."
+            },
+            {
+              "q": "void hello(int); int (*fp)(int) = (int (*)(int))hello; fp(1); What is the status of this code?",
+              "options": [
+                "The cast is allowed, but calling the function through an incompatible pointer type is undefined behaviour",
+                "Well-defined, and the result is 0",
+                "Always a compile-time error",
+                "Defined, and the returned value is just unspecified but harmless"
+              ],
+              "answer": 0,
+              "explanation": "The cast itself is legal, and converting back to the original type before the call is what makes it valid. But the call must use a type compatible with the actual function. Here the calling code expects a return value in the return register, while hello returns nothing, and with other signatures the calling convention may even differ in who cleans the stack. The compiler is not required to warn, so such bugs appear as random crashes."
+            },
+            {
+              "q": "Which declaration lets you modify the int that p points to, but forbids changing p itself?",
+              "options": [
+                "const int *p",
+                "int const *p",
+                "int *const p",
+                "const int *const p"
+              ],
+              "answer": 2,
+              "explanation": "Read the declaration from right to left. int *const p is a constant pointer to int, so p = &x is an error but *p = 5 is fine. const int *p and int const *p mean the same thing, a pointer to a constant int, so *p cannot be assigned but p can change. const int *const p locks both. The same idea applies to function pointers: int (*const handler)(int) is a function pointer that cannot be reassigned."
+            },
+            {
+              "q": "Why is va_arg(ap, float) wrong in a variadic function?",
+              "options": [
+                "va_arg does not support floating-point types",
+                "va_arg works only with pointer types",
+                "float arguments need va_end to be called first",
+                "The variable arguments undergo default argument promotions, so a float is passed as double (and char or short as int), and va_arg must request the promoted type"
+              ],
+              "answer": 3,
+              "explanation": "The compiler knows nothing about the types of the arguments in the ... part, so it applies the default promotions: float to double, and integer types smaller than int to int. Requesting float or char with va_arg is undefined behaviour. The function also has no way to learn the number or types of its arguments; it must be told, as printf does with its format string, or with a count or a sentinel value. Every va_start needs a matching va_end, and va_copy is used when the list must be traversed twice."
+            },
+            {
+              "q": "Which statement about tail recursion in C is true?",
+              "options": [
+                "The C standard guarantees tail-call optimisation",
+                "The standard does not require it; compilers such as GCC and Clang may do it with optimisation enabled, but deep recursion can still overflow the stack, so use a loop when the depth is unbounded",
+                "Tail-recursive functions always use heap memory",
+                "Recursive calls are not allowed in C"
+              ],
+              "answer": 1,
+              "explanation": "Each call creates a new stack frame holding the arguments, locals and return address. When the recursive call is the very last action, a compiler can reuse the frame, but nothing in the language guarantees it, and it often disappears in debug builds (-O0), which makes a program behave differently between builds. Functions that need cleanup after the call (like freeing memory) are not truly tail-recursive. For something like a list traversal with a million nodes, an iterative version is the safe choice."
+            },
+            {
+              "q": "int next_id(void) { static int id = 0; return ++id; } What is true about id?",
+              "options": [
+                "It has static storage duration, is initialised once before the program starts, keeps its value between calls, and is visible only inside the function; the function is not thread-safe",
+                "It is reset to 0 on every call",
+                "It lives on the stack",
+                "It is initialised at the first call, and the initialiser may be any run-time expression"
+              ],
+              "answer": 0,
+              "explanation": "Objects with static storage duration are initialised before main begins, and in C their initialiser must be a constant expression (unlike C++, which allows dynamic initialisation of function-local statics). Because the single copy is shared by all calls, the function is not reentrant and has a data race if two threads call it. A function that returns a pointer to a static local buffer, like strtok or the old gmtime, has the same problem, which is why reentrant variants such as strtok_r exist."
+            },
+            {
+              "q": "A header contains inline int sq(int x) { return x * x; } and it is included in several .c files with no other declaration. What is the C99 situation?",
+              "options": [
+                "It always works and is inlined everywhere",
+                "It is a compile-time error in a header",
+                "It is only an inline definition: the compiler may or may not inline a call, and if it emits a real call the linker can report an undefined reference, unless exactly one file provides an external definition; static inline avoids the problem",
+                "The function becomes a macro"
+              ],
+              "answer": 2,
+              "explanation": "In C99 and later, inline without extern or static provides an inline definition but not an external one. If the optimiser decides not to inline a call (for example at -O0), a reference to the symbol is left and nothing defines it. The usual fixes are static inline in the header, or a declaration like extern inline int sq(int); in exactly one source file. The keyword is a hint, not a command, and the rules differ from C++, where inline functions are merged by the linker."
+            },
+            {
+              "q": "What does the restrict qualifier on a pointer mean?",
+              "options": [
+                "The pointer is read-only",
+                "The programmer promises that, within the pointer's scope, the object it accesses is accessed only through that pointer (or pointers derived from it), which lets the compiler optimise; breaking the promise is undefined behaviour",
+                "The compiler checks for aliasing at run time",
+                "It is the same as const"
+              ],
+              "answer": 1,
+              "explanation": "Without restrict, the compiler must assume that two pointer parameters may refer to overlapping memory, so it reloads values after every store. With restrict it can keep values in registers and vectorise loops. The standard memcpy is declared with restrict parameters, so calling it on overlapping regions is undefined, and memmove, which has no restrict, is the function to use when overlap is possible. restrict does nothing for the safety of the program; it only trusts the programmer."
+            },
+            {
+              "q": "float f = 1.0f; int i = *(int *)&f; Why is this problematic?",
+              "options": [
+                "It is well-defined and gives the IEEE bit pattern on all systems",
+                "It never compiles",
+                "It is portable as long as the sizes are the same",
+                "It violates the strict aliasing rule, which is undefined behaviour; use memcpy(&i, &f, sizeof i) or a union to reinterpret the bytes"
+              ],
+              "answer": 3,
+              "explanation": "The effective type of the object is float, and accessing it through an lvalue of type int is not allowed (only character types are exempt). Optimisers rely on this rule, so with -O2 the compiler may reorder or drop the read and give a surprising result. memcpy is the portable way, and compilers turn it into a plain register move. Type punning through a union is permitted in C (but not in C++). GCC offers -fno-strict-aliasing as a workaround, at the cost of slower code."
+            },
+            {
+              "q": "int a[2][3]; int (*p)[3] = a; p++; After this, what does p point to?",
+              "options": [
+                "a[1], that is, p advanced by 3 * sizeof(int) bytes, a whole row",
+                "a[0][1]",
+                "a[1][1]",
+                "Nothing, the initialisation is invalid"
+              ],
+              "answer": 0,
+              "explanation": "a is an array of 2 arrays of 3 ints, so in the expression it decays to a pointer to its first element, of type int (*)[3]. The element type of p is an array of 3 ints, and so p++ moves by the size of one whole row. Do not confuse it with int *p[3], which is an array of 3 pointers to int. This is also how a 2D array is passed to a function: void f(int (*m)[3]) or void f(int m[][3]); only the first dimension can be left out."
+            },
+            {
+              "q": "int i = 1; int r = i++ + i++; What can be said about this statement?",
+              "options": [
+                "r is always 2",
+                "r is always 3",
+                "It is undefined behaviour, because i is modified twice without a sequence between the modifications",
+                "It does not compile"
+              ],
+              "answer": 2,
+              "explanation": "The operands of + are unsequenced with respect to each other, and two side effects on the same scalar without sequencing are undefined, so any result, including a crash, is allowed. Operators that do introduce a sequence are &&, ||, ?: and the comma operator, plus the end of a full expression and the call of a function after its arguments are evaluated. The order in which the arguments of f(i++, i++) are evaluated is unspecified, and the double modification there is undefined as well."
+            },
+            {
+              "q": "What does the volatile qualifier guarantee?",
+              "options": [
+                "That accesses are atomic and thread-safe",
+                "That every access to the object is actually performed, because its value may change outside the program's normal flow (hardware register, signal handler); it gives no atomicity and no memory ordering between threads",
+                "That the variable is kept in a CPU register",
+                "The same as const"
+              ],
+              "answer": 1,
+              "explanation": "Without volatile, an optimiser may read a variable once and cache it in a register, so a loop such as while (!flag) {} that waits for another context to change flag may become an infinite loop. volatile prevents that. But it does not make i++ indivisible and does not order memory operations across threads; for those you need _Atomic variables from <stdatomic.h> or mutexes. For signal handlers, the type to use is volatile sig_atomic_t. const volatile is meaningful for a read-only hardware status register."
+            },
+            {
+              "q": "Why do callback APIs such as pthread_create or qsort_r take an extra void * argument?",
+              "options": [
+                "A function pointer cannot be called without it",
+                "It makes the callback faster",
+                "It changes the return type of the callback",
+                "A function pointer holds only a code address and no captured state, since C has no closures, so the caller passes its own data through void * and the callback casts it back to the real type"
+              ],
+              "answer": 3,
+              "explanation": "In languages with closures, a callback can capture local variables. In C the equivalent is a (function, context) pair: the function receives the context pointer, usually as its last parameter, and converts it, for example struct state *s = ctx;. The compiler cannot check that the type is right, so a mismatch is a silent bug, and the caller must make sure the context outlives the callback, because passing the address of a local variable to a callback that runs after the function returns leaves a dangling pointer."
+            },
+            {
+              "q": "Which statement about setjmp and longjmp is correct?",
+              "options": [
+                "longjmp must not be used after the function that called setjmp has returned (undefined behaviour), non-volatile locals changed after setjmp have indeterminate values after the jump, and the jump does not run any cleanup such as free or fclose",
+                "They are a safe replacement for exceptions and automatically clean up resources",
+                "longjmp returns normally to its caller",
+                "setjmp always returns 0"
+              ],
+              "answer": 0,
+              "explanation": "setjmp saves the calling environment in a jmp_buf and returns 0; when longjmp(env, val) is later called, execution resumes at the setjmp call, which now appears to return val (a nonzero value; if val is 0 it becomes 1). The saved frame must still exist, otherwise the jump goes to a dead stack frame. Local variables modified between setjmp and longjmp must be declared volatile to have predictable values. Because intermediate stack frames are simply discarded, resources they owned are leaked, which is why this is used mainly for error recovery in deeply nested parsers and similar code."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "FAQ",
+    "items": []
+  },
+  "nav": {
+    "prev": {
+      "label": "Interview Set-5 (Intermediate Level)",
+      "path": "/c/c-interview-questions-intermediate-level-set5/"
+    },
+    "next": {
+      "label": "Interview Set-2 (Advanced Level)",
+      "path": "/c/c-interview-questions-advanced-level-set2/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Set",
+        "dd": "01"
+      },
+      {
+        "dt": "Questions",
+        "dd": "20"
+      },
+      {
+        "dt": "Level",
+        "dd": "Advanced"
+      },
+      {
+        "dt": "Topics",
+        "dd": "Function Pointers, Callbacks, Variadic, restrict, volatile, setjmp"
+      }
+    ],
+    "tags": [
+      "CInterview",
+      "CAdvanced",
+      "CFunctionPointer",
+      "CCallback",
+      "CVariadic"
+    ]
+  }
+}

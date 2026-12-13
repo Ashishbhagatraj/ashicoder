@@ -1,0 +1,336 @@
+{
+  "layout": "article",
+  "options": {
+    "faq": false
+  },
+  "meta": {
+    "title": "C Preprocessor & Macros Interview Questions (Advanced Set 3) | Ashi Coder",
+    "description": "C interview questions advanced set 3: 20 MCQs on preprocessor directives, macro pitfalls, stringification, token pasting, variadic macros, X-macros, include guards and _Generic with detailed answers.",
+    "keywords": "c preprocessor interview questions, c macro mcq, stringification token pasting, variadic macros, do while 0 macro, x-macro, include guard pragma once, _Generic, c interview advanced set 3",
+    "canonical": "https://ashicoder.com/c/c-interview-questions-advanced-level-set3/"
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "C Tutorial",
+      "path": "/c/c-home/"
+    },
+    {
+      "position": 3,
+      "name": "C Interview Questions",
+      "path": "/c/c-interview/"
+    },
+    {
+      "position": 4,
+      "name": "Advanced Set 3"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔴 Advanced Level",
+    "title": "C Interview Questions Set 3 (Advanced Level): Preprocessor & Macros",
+    "subtitle": "20 interview-style multiple choice questions. Answer all of them, then submit to see your score."
+  },
+  "infoCards": [
+    {
+      "icon": "❓",
+      "label": "Questions",
+      "value": "20 MCQ"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Suggested Time",
+      "value": "30 minutes"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Advanced"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "interview-advanced-set-3",
+      "title": "Start the Exam",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Each question has <strong>only one correct option</strong>. After answering all 20, click <strong>Submit Exam</strong>."
+        },
+        {
+          "type": "quiz",
+          "id": "c-interview-advanced-set-3",
+          "questions": [
+            {
+              "q": "#define SQUARE(x) x*x   What is the value of SQUARE(2+3)?",
+              "options": [
+                "25",
+                "11",
+                "10",
+                "Undefined behaviour"
+              ],
+              "answer": 1,
+              "explanation": "The preprocessor works on tokens, not on values. SQUARE(2+3) becomes 2+3*2+3, and since * has higher precedence than +, the result is 2 + 6 + 3 = 11. The first fix is to put parentheses around every use of the parameter and around the whole body: #define SQUARE(x) ((x)*(x)). Even this version still evaluates its argument twice, so SQUARE(i++) is a problem, which is why a static inline function is preferred whenever the operation does not need to be type-generic."
+            },
+            {
+              "q": "#define MAX(a,b) ((a)>(b)?(a):(b))   int i = 5, j = 3; int m = MAX(i++, j); What are m and i afterwards?",
+              "options": [
+                "m = 5 and i = 6",
+                "m = 6 and i = 6",
+                "m = 5 and i = 7",
+                "m = 6 and i = 7, because the argument i++ is expanded, and therefore evaluated, twice"
+              ],
+              "answer": 3,
+              "explanation": "The expansion is ((i++)>(j)?(i++):(j)). The condition compares 5 > 3 and increments i to 6; the ?: operator has a sequence point after its first operand, so the code is well-defined. Because the condition is true, the second i++ is evaluated, which yields 6 and leaves i at 7. The programmer expected m = 5 and i = 6. Macro arguments with side effects are the classic trap. GCC and Clang offer statement expressions with typeof to evaluate each argument once, but that is not standard C."
+            },
+            {
+              "q": "Why are multi-statement macros commonly written as do { ... } while (0)?",
+              "options": [
+                "So that the macro expands to a single statement that requires a trailing semicolon, and therefore works correctly inside if/else without braces",
+                "Because the body is then executed zero times",
+                "Because it makes the macro run faster",
+                "Because it makes the macro type-safe"
+              ],
+              "answer": 0,
+              "explanation": "With #define SWAP(a,b) { int t=a; a=b; b=t; } the code if (x) SWAP(p,q); else y(); expands to a block followed by an extra semicolon, which ends the if statement, and the else then has no matching if, giving a syntax error. do { ... } while (0) is a single statement that consumes the semicolon written by the caller, and the loop runs exactly once (the condition is checked only after the first pass), with no run-time cost because the compiler removes it. It also lets the macro use break-free local variables inside its own block scope."
+            },
+            {
+              "q": "#define STR(x) #x    #define XSTR(x) STR(x)    #define N 42    What do STR(N) and XSTR(N) produce?",
+              "options": [
+                "\"42\" and \"42\"",
+                "\"N\" and \"N\"",
+                "\"N\" and \"42\"",
+                "\"42\" and \"N\""
+              ],
+              "answer": 2,
+              "explanation": "An argument that is the operand of # (or ##) is not macro-expanded first, so STR(N) gives the spelling of the argument, \"N\". In XSTR(N) the argument is not next to # or ##, so it is fully expanded to 42 before STR is invoked, and STR then stringifies it to \"42\". This two-level (indirect) pattern is the standard way to stringify the value of a macro, for example XSTR(__LINE__) or the version number in a banner string."
+            },
+            {
+              "q": "#define CAT(a,b) a##b    #define XCAT(a,b) CAT(a,b)    #define L 10    What do CAT(L,1) and XCAT(L,1) give?",
+              "options": [
+                "101 for both",
+                "CAT(L,1) gives the identifier L1, because operands of ## are not expanded first, while XCAT(L,1) gives 101",
+                "L1 for both",
+                "CAT(L,1) gives 101 and XCAT(L,1) gives L1"
+              ],
+              "answer": 1,
+              "explanation": "The token-pasting operator joins the spelling of two tokens into one new token, and arguments next to ## are not macro-expanded beforehand, so L and 1 are pasted into L1. In XCAT the arguments are expanded during argument pre-scan (L becomes 10) and are then passed to CAT, which pastes 10 and 1 into the preprocessing number 101. The result of ## must be a valid token, otherwise the behaviour is undefined, so pasting + and - into +- is an error. Token pasting is used to build unique names such as var_##__LINE__ after the extra expansion level."
+            },
+            {
+              "q": "#define LOG(fmt, ...) printf(fmt, __VA_ARGS__)    What is the problem with LOG(\"hi\\n\");?",
+              "options": [
+                "Nothing, it works in every version of C",
+                "It expands to printf(\"hi\\n\", NULL)",
+                "An empty __VA_ARGS__ makes the whole macro undefined",
+                "It expands to printf(\"hi\\n\",) with a stray comma, which is a syntax error; fix it with the GNU extension ##__VA_ARGS__, with __VA_OPT__ (C23), or by making the format part of the variable arguments"
+              ],
+              "answer": 3,
+              "explanation": "Before C23 the standard requires at least one argument for the ... part (compilers often accept the empty case as an extension), and the comma written in the macro body is always kept. GCC and Clang provide , ##__VA_ARGS__, which deletes the comma when the variable part is empty. C23 and C++20 add __VA_OPT__(,) for the same purpose in a portable way. A common alternative is #define LOG(...) printf(__VA_ARGS__), which has no named parameter at all."
+            },
+            {
+              "q": "Which statement about __FILE__, __LINE__ and __func__ is correct?",
+              "options": [
+                "__FILE__ and __LINE__ are macros replaced by the preprocessor, while __func__ is a predefined identifier provided by the compiler (like a static const char array in each function), not a macro",
+                "All three are macros",
+                "__LINE__ expands to a string literal",
+                "__func__ can be tested inside an #if directive"
+              ],
+              "answer": 0,
+              "explanation": "The preprocessor knows the file name and line number while it reads the source, so __FILE__ is a string literal and __LINE__ is an integer constant. The name of the current function is known only to the compiler proper, so C99 defines __func__ as if each function began with static const char __func__[] = \"name\";. Therefore #ifdef __func__ is false and it cannot be used in #if. Because the macros are expanded at the place of use, a logging macro that mentions __FILE__ and __LINE__ reports the caller's position, which a plain function could not do."
+            },
+            {
+              "q": "What is the purpose of include guards (#ifndef X_H / #define X_H / ... / #endif), and how do they compare with #pragma once?",
+              "options": [
+                "They stop a header from being linked twice",
+                "They make a header compile faster in every translation unit",
+                "They prevent the contents of a header from being processed twice in one translation unit (for example, duplicate struct definitions when it is included through several paths); #pragma once has the same purpose but is not part of the standard, although it is widely supported",
+                "They are needed only for headers that contain functions"
+              ],
+              "answer": 2,
+              "explanation": "Each .c file is preprocessed separately, so a guard cannot prevent the same header from appearing in different translation units, which is normal and desired. Inside one unit, a type such as struct S defined twice is a compile error, hence the guard. The macro name must be unique across the project, usually based on the path, as clashes cause silently missing declarations. #pragma once is shorter and cannot suffer from name clashes, but it depends on how the compiler identifies 'the same file' (problematic with symlinks or copied files), so the guard remains the most portable choice."
+            },
+            {
+              "q": "What happens with #if FEATURE_X == 0 when FEATURE_X has never been defined as a macro?",
+              "options": [
+                "A compile-time error is reported",
+                "The undefined identifier is replaced by 0, so the condition is true (GCC can warn with -Wundef); note that sizeof and casts cannot be used in #if",
+                "The preprocessor stops processing the file",
+                "The identifier is treated as 1"
+              ],
+              "answer": 1,
+              "explanation": "In an #if expression, after macro expansion every remaining identifier is replaced by the pp-number 0, which silently turns a misspelled macro name into false. This is why #ifdef or defined(NAME) is used to test whether a macro exists, and #if NAME to test its value. The preprocessor evaluates only integer constant expressions: sizeof, casts, enum constants and variables are unknown at that stage, so #if sizeof(int) == 4 is wrong. A compile-time check of that kind belongs to _Static_assert instead."
+            },
+            {
+              "q": "Which statement comparing function-like macros with static inline functions is correct?",
+              "options": [
+                "Macros are type-checked, functions are not",
+                "Inline functions cannot be defined in headers",
+                "Macros evaluate each argument exactly once",
+                "Macros have no type checking, may evaluate arguments several times and ignore scope, which makes them harder to debug, but they work for any type, can use the caller's __FILE__ and __LINE__, and can stringify or paste tokens"
+              ],
+              "answer": 3,
+              "explanation": "A macro is only a text substitution, so the compiler sees the result and error messages point at the expanded code; debuggers cannot step into a macro or show it by name. A static inline function has a type signature, evaluates each argument once, can be debugged and is just as fast with optimisation on. Macros remain the right tool for things a function cannot do: type-generic operations (often together with _Generic), conditional compilation, creating declarations, identifiers or strings, and capturing source location."
+            },
+            {
+              "q": "#define A B    #define B A    What does A expand to?",
+              "options": [
+                "A, because a macro is not expanded again inside its own expansion, so the process stops",
+                "The preprocessor loops forever",
+                "B",
+                "It is a preprocessing error"
+              ],
+              "answer": 0,
+              "explanation": "The expansion of A yields B, which is rescanned and expands to A. While A is being replaced it is marked as 'painted blue', so this inner A is not expanded again and stays as a plain identifier. The result is the token A, with no error and no infinite loop. This rule is what makes self-referential definitions such as #define errno (*__errno_location()) or #define printf(...) my_printf(__VA_ARGS__) with a call to the real name inside the body safe."
+            },
+            {
+              "q": "#define ID(x) x   Which invocation passes exactly one argument?",
+              "options": [
+                "ID({1, 2}), because braces group the tokens",
+                "ID(<a, b>), because angle brackets group the tokens",
+                "ID(f(a, b)), because commas inside parentheses do not separate macro arguments; braces and angle brackets do not protect commas",
+                "All of them"
+              ],
+              "answer": 2,
+              "explanation": "The preprocessor splits arguments only at commas that are not nested inside parentheses. So f(a, b) is one argument, but {1, 2} and <a, b> are seen as two arguments, and the call gives an error such as 'macro passed 2 arguments, but takes just 1'. This matters for compound literals and initialiser lists, e.g. ID((int[]){1, 2}) fails, and for template-like code. A workaround is to wrap the text in an extra pair of parentheses, or to make the macro variadic and use __VA_ARGS__."
+            },
+            {
+              "q": "What is the X-macro technique?",
+              "options": [
+                "A macro that generates random numbers at compile time",
+                "Defining a list once as a macro that applies a placeholder macro X to each entry, then redefining X before each use to generate related code (for example an enum, a name table and a switch) that stays automatically in sync",
+                "Using ## to join the letter X to a name",
+                "A GNU extension that is not available in standard C"
+              ],
+              "answer": 1,
+              "explanation": "Example: #define COLORS(X) X(RED) X(GREEN) X(BLUE) is the single list. Then #define X(n) n, enum { COLORS(X) }; #undef X expands to the enumerators, and #define X(n) #n, const char *names[] = { COLORS(X) }; gives the matching strings. Adding a colour means editing only one line, so the enum and the table cannot drift apart. It is standard C, relies only on ordinary macro expansion, and is common in interpreters, state machines and error-code tables."
+            },
+            {
+              "q": "What is the difference between #include <file.h> and #include \"file.h\"?",
+              "options": [
+                "<file.h> searches the current directory first",
+                "There is no difference at all",
+                "The quoted form can include only files ending in .h",
+                "Both are implementation-defined searches; typically the quoted form looks first in the directory of the including file and then falls back to the same places as the angle-bracket form, which searches the system and -I directories"
+              ],
+              "answer": 3,
+              "explanation": "The standard says that the search places and the way the name is turned into a file are implementation-defined, and that the quoted form, if its search fails, is reprocessed as if it were <...>. In practice, project headers use quotes and standard or third-party headers use angle brackets. Using angle brackets for your own header can fail to find it unless -I. is given, and using quotes for a system header works but may pick up a local file of the same name by mistake. Any file name can be included, the .h extension is only a convention."
+            },
+            {
+              "q": "// check the path C:\\temp\\   (this comment ends with a backslash)   int x = 1;   What happens?",
+              "options": [
+                "The next line is joined to the comment by line splicing, so int x = 1; is silently commented out",
+                "A compile-time error is reported",
+                "The trailing backslash is ignored",
+                "x is declared normally"
+              ],
+              "answer": 0,
+              "explanation": "Translation phase 2 removes every backslash followed by a newline and joins the physical lines into one logical line, and this happens before comments are recognised in phase 3. So the // comment continues onto the next line and swallows the code there. The bug is hard to see because the program still compiles, and then x is undeclared elsewhere or an expected statement does not run. Compilers can warn (-Wcomment), and the same splicing rule is what allows macros to span several lines with a backslash at the end of each line."
+            },
+            {
+              "q": "Which statement about _Generic (C11) is correct?",
+              "options": [
+                "It selects code at run time depending on the value of the argument",
+                "It is a preprocessor directive",
+                "It is a keyword of the language, not of the preprocessor: it chooses one of several expressions at compile time according to the type of its controlling expression, which is not evaluated, and it is typically wrapped in macros to build type-generic interfaces",
+                "It can be used only to select among functions"
+              ],
+              "answer": 2,
+              "explanation": "Example: #define NAME(x) _Generic((x), int: \"int\", double: \"double\", char *: \"string\", default: \"other\"). The controlling expression undergoes lvalue conversion, so const int and int are matched by the same association, and arrays decay to pointers. Only the selected association is evaluated, but all of them must be syntactically valid. This is how <tgmath.h> implements sqrt(x) for float, double and long double, and how projects build functions like print(x) or abs for several types."
+            },
+            {
+              "q": "A macro is defined inside the body of a function. Where is it visible?",
+              "options": [
+                "Only inside that function",
+                "From the point of its definition until a matching #undef or the end of the translation unit, regardless of blocks and functions, because preprocessing happens before parsing",
+                "Only in the header file that contains it",
+                "In all translation units of the program"
+              ],
+              "answer": 1,
+              "explanation": "The preprocessor knows nothing about braces, functions or scopes; it is a text-processing pass that runs completely before the compiler parses the program. So a #define in the middle of a function keeps affecting all the following lines of the file, including other functions, until it is removed with #undef. Macros are also private to the translation unit, so a macro in one .c file does not exist in another unless the file is included. To limit the effect of a helper macro, define it near its use and #undef it afterwards."
+            },
+            {
+              "q": "On a compiler conforming to C11 in its default C11 mode, what is the value of the predefined macro __STDC_VERSION__?",
+              "options": [
+                "199901L",
+                "201710L",
+                "202311L",
+                "201112L"
+              ],
+              "answer": 3,
+              "explanation": "The macro encodes the year and month of the standard: C99 is 199901L, C11 is 201112L, C17 is 201710L and C23 is 202311L (older drafts of C23 used 202000L). C89 compilers do not define it at all. It allows code to choose features, for example #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L before using _Static_assert or _Generic. Related macros are __STDC__ (1 for a conforming implementation) and __STDC_HOSTED__ (1 for a hosted environment with a full standard library)."
+            },
+            {
+              "q": "What does the #error directive do, and when does it take effect?",
+              "options": [
+                "It is processed only if it lies in a group that is not skipped by conditional compilation, and it stops compilation with the given message; a typical use is #ifndef FEATURE followed by #error \"FEATURE is required\"",
+                "It is processed even inside a skipped #if 0 group",
+                "It only prints a warning and compilation continues",
+                "It causes an error at link time"
+              ],
+              "answer": 0,
+              "explanation": "Directives in a skipped conditional group are only scanned far enough to track nested #if and #endif lines; everything else, including #error and #define, is ignored. So #error is a precise way to say that an unsupported configuration was selected, for instance when neither of two required platform macros is defined. The related #warning is a common extension (standardised in C23) that prints a message but continues. For checks that depend on types or constants, use _Static_assert instead, because the preprocessor cannot evaluate sizeof."
+            },
+            {
+              "q": "#define SWAP(a,b) do { int t = (a); (a) = (b); (b) = t; } while (0)   What goes wrong with int t = 1, x = 2; SWAP(t, x);?",
+              "options": [
+                "Nothing, the local t is in its own scope so there is no problem",
+                "A compile-time redefinition error is reported",
+                "The macro's local variable t captures the argument t: the expansion becomes int t = (t); ..., so the swap silently fails (variable capture); use unlikely names, unique names built with __COUNTER__ or __LINE__, or an inline function",
+                "It affects only pointer arguments"
+              ],
+              "answer": 2,
+              "explanation": "After expansion the code is do { int t = (t); (t) = (x); (x) = t; } while (0). The inner t shadows the caller's t, so int t = (t) initialises the new variable with itself (indeterminate value), the middle line assigns x to the inner t, and the last line assigns the inner t back to x, so nothing changes and no error is reported. This lack of hygiene is a fundamental weakness of text-substitution macros. In GNU C, typeof and statement expressions help, but they are extensions; a type-specific static inline function avoids the problem completely."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "FAQ",
+    "items": []
+  },
+  "nav": {
+    "prev": {
+      "label": "Interview Set-2 (Advanced Level)",
+      "path": "/c/c-interview-questions-advanced-level-set2/"
+    },
+    "next": {
+      "label": "Interview Set-4 (Advanced Level)",
+      "path": "/c/c-interview-questions-advanced-level-set4/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Set",
+        "dd": "03"
+      },
+      {
+        "dt": "Questions",
+        "dd": "20"
+      },
+      {
+        "dt": "Level",
+        "dd": "Advanced"
+      },
+      {
+        "dt": "Topics",
+        "dd": "Preprocessor, Macros, #, ##, Variadic Macros, X-Macros"
+      }
+    ],
+    "tags": [
+      "CInterview",
+      "CAdvanced",
+      "CPreprocessor",
+      "CMacros",
+      "CGeneric"
+    ]
+  }
+}
