@@ -7,6 +7,7 @@ import c_c_call_by_reference from '../data/c/c-call-by-reference.json';
 import c_c_call_by_value from '../data/c/c-call-by-value.json';
 import c_c_calloc from '../data/c/c-calloc.json';
 import c_c_character_array from '../data/c/c-character-array.json';
+import c_c_coding_practice_basic_level_set_1 from '../data/c/c-coding-practice-basic-level-set-1.json';
 import c_c_coding_practice from '../data/c/c-coding-practice.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
@@ -36,26 +37,27 @@ import c_c_home from '../data/c/c-home.json';
 import c_c_identifier from '../data/c/c-identifier.json';
 import c_c_if_else from '../data/c/c-if-else.json';
 import c_c_installation from '../data/c/c-installation.json';
-import c_c_interview_questions_advanced_level_set1 from '../data/c/c-interview-questions-advanced-level-set1.json';
-import c_c_interview_questions_advanced_level_set2 from '../data/c/c-interview-questions-advanced-level-set2.json';
-import c_c_interview_questions_advanced_level_set3 from '../data/c/c-interview-questions-advanced-level-set3.json';
-import c_c_interview_questions_advanced_level_set4 from '../data/c/c-interview-questions-advanced-level-set4.json';
-import c_c_interview_questions_advanced_level_set5 from '../data/c/c-interview-questions-advanced-level-set5.json';
-import c_c_interview_questions_fresher_level_set1 from '../data/c/c-interview-questions-fresher-level-set1.json';
-import c_c_interview_questions_fresher_level_set2 from '../data/c/c-interview-questions-fresher-level-set2.json';
-import c_c_interview_questions_fresher_level_set3 from '../data/c/c-interview-questions-fresher-level-set3.json';
-import c_c_interview_questions_fresher_level_set4 from '../data/c/c-interview-questions-fresher-level-set4.json';
-import c_c_interview_questions_fresher_level_set5 from '../data/c/c-interview-questions-fresher-level-set5.json';
-import c_c_interview_questions_intermediate_level_set1 from '../data/c/c-interview-questions-intermediate-level-set1.json';
-import c_c_interview_questions_intermediate_level_set2 from '../data/c/c-interview-questions-intermediate-level-set2.json';
-import c_c_interview_questions_intermediate_level_set3 from '../data/c/c-interview-questions-intermediate-level-set3.json';
-import c_c_interview_questions_intermediate_level_set4 from '../data/c/c-interview-questions-intermediate-level-set4.json';
-import c_c_interview_questions_intermediate_level_set5 from '../data/c/c-interview-questions-intermediate-level-set5.json';
+import c_c_interview_questions_advanced_level_set_1 from '../data/c/c-interview-questions-advanced-level-set-1.json';
+import c_c_interview_questions_advanced_level_set_2 from '../data/c/c-interview-questions-advanced-level-set-2.json';
+import c_c_interview_questions_advanced_level_set_3 from '../data/c/c-interview-questions-advanced-level-set-3.json';
+import c_c_interview_questions_advanced_level_set_4 from '../data/c/c-interview-questions-advanced-level-set-4.json';
+import c_c_interview_questions_advanced_level_set_5 from '../data/c/c-interview-questions-advanced-level-set-5.json';
+import c_c_interview_questions_fresher_level_set_1 from '../data/c/c-interview-questions-fresher-level-set-1.json';
+import c_c_interview_questions_fresher_level_set_2 from '../data/c/c-interview-questions-fresher-level-set-2.json';
+import c_c_interview_questions_fresher_level_set_3 from '../data/c/c-interview-questions-fresher-level-set-3.json';
+import c_c_interview_questions_fresher_level_set_4 from '../data/c/c-interview-questions-fresher-level-set-4.json';
+import c_c_interview_questions_fresher_level_set_5 from '../data/c/c-interview-questions-fresher-level-set-5.json';
+import c_c_interview_questions_intermediate_level_set_1 from '../data/c/c-interview-questions-intermediate-level-set-1.json';
+import c_c_interview_questions_intermediate_level_set_2 from '../data/c/c-interview-questions-intermediate-level-set-2.json';
+import c_c_interview_questions_intermediate_level_set_3 from '../data/c/c-interview-questions-intermediate-level-set-3.json';
+import c_c_interview_questions_intermediate_level_set_4 from '../data/c/c-interview-questions-intermediate-level-set-4.json';
+import c_c_interview_questions_intermediate_level_set_5 from '../data/c/c-interview-questions-intermediate-level-set-5.json';
 import c_c_interview from '../data/c/c-interview.json';
 import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
 import c_c_macros from '../data/c/c-macros.json';
 import c_c_malloc from '../data/c/c-malloc.json';
+import c_c_mcq_fresher_level_set_1 from '../data/c/c-mcq-fresher-level-set-1.json';
 import c_c_mcq from '../data/c/c-mcq.json';
 import c_c_multi_dimensional_array from '../data/c/c-multi-dimensional-array.json';
 import c_c_nested_structure from '../data/c/c-nested-structure.json';
@@ -65,21 +67,21 @@ import c_c_one_dimensional_array from '../data/c/c-one-dimensional-array.json';
 import c_c_operators from '../data/c/c-operators.json';
 import c_c_pointers from '../data/c/c-pointers.json';
 import c_c_preprocessor from '../data/c/c-preprocessor.json';
-import c_c_quiz_advanced_level_set1 from '../data/c/c-quiz-advanced-level-set1.json';
-import c_c_quiz_advanced_level_set2 from '../data/c/c-quiz-advanced-level-set2.json';
-import c_c_quiz_advanced_level_set3 from '../data/c/c-quiz-advanced-level-set3.json';
-import c_c_quiz_advanced_level_set4 from '../data/c/c-quiz-advanced-level-set4.json';
-import c_c_quiz_advanced_level_set5 from '../data/c/c-quiz-advanced-level-set5.json';
-import c_c_quiz_basic_level_set1 from '../data/c/c-quiz-basic-level-set1.json';
-import c_c_quiz_basic_level_set2 from '../data/c/c-quiz-basic-level-set2.json';
-import c_c_quiz_basic_level_set3 from '../data/c/c-quiz-basic-level-set3.json';
-import c_c_quiz_basic_level_set4 from '../data/c/c-quiz-basic-level-set4.json';
-import c_c_quiz_basic_level_set5 from '../data/c/c-quiz-basic-level-set5.json';
-import c_c_quiz_intermediate_level_set1 from '../data/c/c-quiz-intermediate-level-set1.json';
-import c_c_quiz_intermediate_level_set2 from '../data/c/c-quiz-intermediate-level-set2.json';
-import c_c_quiz_intermediate_level_set3 from '../data/c/c-quiz-intermediate-level-set3.json';
-import c_c_quiz_intermediate_level_set4 from '../data/c/c-quiz-intermediate-level-set4.json';
-import c_c_quiz_intermediate_level_set5 from '../data/c/c-quiz-intermediate-level-set5.json';
+import c_c_quiz_advanced_level_set_1 from '../data/c/c-quiz-advanced-level-set-1.json';
+import c_c_quiz_advanced_level_set_2 from '../data/c/c-quiz-advanced-level-set-2.json';
+import c_c_quiz_advanced_level_set_3 from '../data/c/c-quiz-advanced-level-set-3.json';
+import c_c_quiz_advanced_level_set_4 from '../data/c/c-quiz-advanced-level-set-4.json';
+import c_c_quiz_advanced_level_set_5 from '../data/c/c-quiz-advanced-level-set-5.json';
+import c_c_quiz_basic_level_set_1 from '../data/c/c-quiz-basic-level-set-1.json';
+import c_c_quiz_basic_level_set_2 from '../data/c/c-quiz-basic-level-set-2.json';
+import c_c_quiz_basic_level_set_3 from '../data/c/c-quiz-basic-level-set-3.json';
+import c_c_quiz_basic_level_set_4 from '../data/c/c-quiz-basic-level-set-4.json';
+import c_c_quiz_basic_level_set_5 from '../data/c/c-quiz-basic-level-set-5.json';
+import c_c_quiz_intermediate_level_set_1 from '../data/c/c-quiz-intermediate-level-set-1.json';
+import c_c_quiz_intermediate_level_set_2 from '../data/c/c-quiz-intermediate-level-set-2.json';
+import c_c_quiz_intermediate_level_set_3 from '../data/c/c-quiz-intermediate-level-set-3.json';
+import c_c_quiz_intermediate_level_set_4 from '../data/c/c-quiz-intermediate-level-set-4.json';
+import c_c_quiz_intermediate_level_set_5 from '../data/c/c-quiz-intermediate-level-set-5.json';
 import c_c_quiz from '../data/c/c-quiz.json';
 import c_c_realloc from '../data/c/c-realloc.json';
 import c_c_scope_rules from '../data/c/c-scope-rules.json';
@@ -380,6 +382,7 @@ export const allTopicData: Record<string, any> = {
   "c/c-call-by-value": c_c_call_by_value,
   "c/c-calloc": c_c_calloc,
   "c/c-character-array": c_c_character_array,
+  "c/c-coding-practice-basic-level-set-1": c_c_coding_practice_basic_level_set_1,
   "c/c-coding-practice": c_c_coding_practice,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
@@ -409,26 +412,27 @@ export const allTopicData: Record<string, any> = {
   "c/c-identifier": c_c_identifier,
   "c/c-if-else": c_c_if_else,
   "c/c-installation": c_c_installation,
-  "c/c-interview-questions-advanced-level-set1": c_c_interview_questions_advanced_level_set1,
-  "c/c-interview-questions-advanced-level-set2": c_c_interview_questions_advanced_level_set2,
-  "c/c-interview-questions-advanced-level-set3": c_c_interview_questions_advanced_level_set3,
-  "c/c-interview-questions-advanced-level-set4": c_c_interview_questions_advanced_level_set4,
-  "c/c-interview-questions-advanced-level-set5": c_c_interview_questions_advanced_level_set5,
-  "c/c-interview-questions-fresher-level-set1": c_c_interview_questions_fresher_level_set1,
-  "c/c-interview-questions-fresher-level-set2": c_c_interview_questions_fresher_level_set2,
-  "c/c-interview-questions-fresher-level-set3": c_c_interview_questions_fresher_level_set3,
-  "c/c-interview-questions-fresher-level-set4": c_c_interview_questions_fresher_level_set4,
-  "c/c-interview-questions-fresher-level-set5": c_c_interview_questions_fresher_level_set5,
-  "c/c-interview-questions-intermediate-level-set1": c_c_interview_questions_intermediate_level_set1,
-  "c/c-interview-questions-intermediate-level-set2": c_c_interview_questions_intermediate_level_set2,
-  "c/c-interview-questions-intermediate-level-set3": c_c_interview_questions_intermediate_level_set3,
-  "c/c-interview-questions-intermediate-level-set4": c_c_interview_questions_intermediate_level_set4,
-  "c/c-interview-questions-intermediate-level-set5": c_c_interview_questions_intermediate_level_set5,
+  "c/c-interview-questions-advanced-level-set-1": c_c_interview_questions_advanced_level_set_1,
+  "c/c-interview-questions-advanced-level-set-2": c_c_interview_questions_advanced_level_set_2,
+  "c/c-interview-questions-advanced-level-set-3": c_c_interview_questions_advanced_level_set_3,
+  "c/c-interview-questions-advanced-level-set-4": c_c_interview_questions_advanced_level_set_4,
+  "c/c-interview-questions-advanced-level-set-5": c_c_interview_questions_advanced_level_set_5,
+  "c/c-interview-questions-fresher-level-set-1": c_c_interview_questions_fresher_level_set_1,
+  "c/c-interview-questions-fresher-level-set-2": c_c_interview_questions_fresher_level_set_2,
+  "c/c-interview-questions-fresher-level-set-3": c_c_interview_questions_fresher_level_set_3,
+  "c/c-interview-questions-fresher-level-set-4": c_c_interview_questions_fresher_level_set_4,
+  "c/c-interview-questions-fresher-level-set-5": c_c_interview_questions_fresher_level_set_5,
+  "c/c-interview-questions-intermediate-level-set-1": c_c_interview_questions_intermediate_level_set_1,
+  "c/c-interview-questions-intermediate-level-set-2": c_c_interview_questions_intermediate_level_set_2,
+  "c/c-interview-questions-intermediate-level-set-3": c_c_interview_questions_intermediate_level_set_3,
+  "c/c-interview-questions-intermediate-level-set-4": c_c_interview_questions_intermediate_level_set_4,
+  "c/c-interview-questions-intermediate-level-set-5": c_c_interview_questions_intermediate_level_set_5,
   "c/c-interview": c_c_interview,
   "c/c-intro": c_c_intro,
   "c/c-keywords": c_c_keywords,
   "c/c-macros": c_c_macros,
   "c/c-malloc": c_c_malloc,
+  "c/c-mcq-fresher-level-set-1": c_c_mcq_fresher_level_set_1,
   "c/c-mcq": c_c_mcq,
   "c/c-multi-dimensional-array": c_c_multi_dimensional_array,
   "c/c-nested-structure": c_c_nested_structure,
@@ -438,21 +442,21 @@ export const allTopicData: Record<string, any> = {
   "c/c-operators": c_c_operators,
   "c/c-pointers": c_c_pointers,
   "c/c-preprocessor": c_c_preprocessor,
-  "c/c-quiz-advanced-level-set1": c_c_quiz_advanced_level_set1,
-  "c/c-quiz-advanced-level-set2": c_c_quiz_advanced_level_set2,
-  "c/c-quiz-advanced-level-set3": c_c_quiz_advanced_level_set3,
-  "c/c-quiz-advanced-level-set4": c_c_quiz_advanced_level_set4,
-  "c/c-quiz-advanced-level-set5": c_c_quiz_advanced_level_set5,
-  "c/c-quiz-basic-level-set1": c_c_quiz_basic_level_set1,
-  "c/c-quiz-basic-level-set2": c_c_quiz_basic_level_set2,
-  "c/c-quiz-basic-level-set3": c_c_quiz_basic_level_set3,
-  "c/c-quiz-basic-level-set4": c_c_quiz_basic_level_set4,
-  "c/c-quiz-basic-level-set5": c_c_quiz_basic_level_set5,
-  "c/c-quiz-intermediate-level-set1": c_c_quiz_intermediate_level_set1,
-  "c/c-quiz-intermediate-level-set2": c_c_quiz_intermediate_level_set2,
-  "c/c-quiz-intermediate-level-set3": c_c_quiz_intermediate_level_set3,
-  "c/c-quiz-intermediate-level-set4": c_c_quiz_intermediate_level_set4,
-  "c/c-quiz-intermediate-level-set5": c_c_quiz_intermediate_level_set5,
+  "c/c-quiz-advanced-level-set-1": c_c_quiz_advanced_level_set_1,
+  "c/c-quiz-advanced-level-set-2": c_c_quiz_advanced_level_set_2,
+  "c/c-quiz-advanced-level-set-3": c_c_quiz_advanced_level_set_3,
+  "c/c-quiz-advanced-level-set-4": c_c_quiz_advanced_level_set_4,
+  "c/c-quiz-advanced-level-set-5": c_c_quiz_advanced_level_set_5,
+  "c/c-quiz-basic-level-set-1": c_c_quiz_basic_level_set_1,
+  "c/c-quiz-basic-level-set-2": c_c_quiz_basic_level_set_2,
+  "c/c-quiz-basic-level-set-3": c_c_quiz_basic_level_set_3,
+  "c/c-quiz-basic-level-set-4": c_c_quiz_basic_level_set_4,
+  "c/c-quiz-basic-level-set-5": c_c_quiz_basic_level_set_5,
+  "c/c-quiz-intermediate-level-set-1": c_c_quiz_intermediate_level_set_1,
+  "c/c-quiz-intermediate-level-set-2": c_c_quiz_intermediate_level_set_2,
+  "c/c-quiz-intermediate-level-set-3": c_c_quiz_intermediate_level_set_3,
+  "c/c-quiz-intermediate-level-set-4": c_c_quiz_intermediate_level_set_4,
+  "c/c-quiz-intermediate-level-set-5": c_c_quiz_intermediate_level_set_5,
   "c/c-quiz": c_c_quiz,
   "c/c-realloc": c_c_realloc,
   "c/c-scope-rules": c_c_scope_rules,
