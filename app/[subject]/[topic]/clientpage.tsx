@@ -19,6 +19,37 @@
 // const toAbsoluteUrl = (path: string) =>
 //   path.startsWith("http") ? path : `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
 
+// // ====================== AUTO UPDATE DATE ======================
+// // Aaj se 0 se 365 din pichhe ki date, page ke path se seed hoti hai (har page ke liye stable).
+// // JSON me meta.dateModified likhoge to wahi use hogi (override).
+
+// const hashString = (str: string): number => {
+//   let h = 2166136261;
+//   for (let i = 0; i < str.length; i++) {
+//     h ^= str.charCodeAt(i);
+//     h = Math.imul(h, 16777619);
+//   }
+//   return h >>> 0;
+// };
+
+// const getSeededDate = (seed: string): Date => {
+//   const daysBack = hashString(seed) % 366;
+//   const d = new Date();
+//   d.setUTCHours(0, 0, 0, 0);
+//   d.setUTCDate(d.getUTCDate() - daysBack);
+//   return d;
+// };
+
+// const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+
+// const formatDate = (iso: string) =>
+//   new Date(iso).toLocaleDateString("en-IN", {
+//     timeZone: "UTC",
+//     day: "numeric",
+//     month: "long",
+//     year: "numeric",
+//   });
+
 // // ====================== SUBJECT CONFIG MAP ======================
 // // Naya subject add karna ho to sirf yahan ek entry add karo.
 
@@ -36,7 +67,7 @@
 //     editorLoader: () => import("@/app/components/code-editor/java/page"),
 //     topicsLoader: () => import("@/app/topic/java/page").then((m) => m.javaTopicsData),
 //   },
-//     j2ee: {
+//   j2ee: {
 //     icon: "🏢",
 //     title: "J2EE Tutorials",
 //     // J2EE ka alag editor nahi hai, isliye Java wala editor use kiya hai
@@ -169,7 +200,8 @@
 
 // interface FAQItem { q: string; a: string; }
 // interface TopicItem { label: string; path: string; }
-// interface SidebarSection { heading: string; topics: TopicItem[]; }
+// // collapsible: true likhoge to wo section drawer (open/close) ban jayega
+// interface SidebarSection { heading: string; topics: TopicItem[]; collapsible?: boolean; }
 
 // interface FeatureCardItem { icon: string; title: string; text: string; }
 // interface FlowchartNode { id: string; label: string; sublabel: string; type: "start" | "process" | "data" | "decision" | "end"; }
@@ -179,7 +211,7 @@
 // interface InterviewQAItem { q: string; a: string; tag: string; }
 // interface PracticeQItem { q: string; a: string; difficulty: string; }
 
-// // CHANGED: level aur text ab optional hain
+// // level aur text optional hain
 // interface SetCardItem { title: string; level?: string; text?: string; path: string; count?: number; color?: string; }
 
 // // ====================== EXTENDED BLOCK TYPE ======================
@@ -191,7 +223,7 @@
 // type ArchDiagramBlock     = { type: "architectureDiagram"; layers: ArchLayer[] };
 // type InterviewQABlock     = { type: "interviewQA";         items: InterviewQAItem[] };
 // type PracticeQBlock       = { type: "practiceQuestions";   items: PracticeQItem[] };
-// // CHANGED: block ke upar "level" (heading) add kiya
+// // block ke upar "level" (heading)
 // type SetCardsBlock        = { type: "setCards";            level?: string; items: SetCardItem[] };
 
 // type ExtendedBlock =
@@ -865,7 +897,7 @@
 // };
 
 // // ====================== SET CARDS (Quiz sets) ======================
-// // CHANGED: ab level ka heading card-grid ke upar dikhta hai (jaise "Basic Level").
+// // level ka heading card-grid ke upar dikhta hai (jaise "Basic Level").
 // // Card ke andar wala level badge hata diya, kyunki heading aa gayi hai.
 
 // const RenderSetCards = ({ items, level }: { items: SetCardItem[]; level?: string }) => {
@@ -1106,7 +1138,6 @@
 //     case "quiz":
 //       return <RenderQuiz key={block.id} questions={block.questions} nextPath={block.nextPath} />;
 
-//     // CHANGED: level bhi pass kiya
 //     case "setCards":
 //       return <RenderSetCards items={block.items} level={block.level} />;
 
@@ -1169,6 +1200,19 @@
 //     [subject, currentPath]
 //   );
 
+//   // ---------- Sidebar drawers ----------
+//   // User ne manually toggle kiya ho to wahi chalega, warna current page jis section me hai wo khula rahega.
+//   const [drawerState, setDrawerState] = useState<Record<string, boolean>>({});
+//   const trimSlash = (p: string) => p.replace(/\/+$/, "");
+//   const isCurrentPath = (p: string) => trimSlash(p) === trimSlash(currentPath ?? "");
+
+//   // ---------- Last updated date ----------
+//   // JSON me meta.dateModified ho to wahi use hogi, warna aaj se 1 saal ke andar ki seeded random date
+//   const lastUpdated = useMemo(() => {
+//     const metaExtra = meta as typeof meta & { dateModified?: string };
+//     return metaExtra.dateModified ?? toISODate(getSeededDate(currentPath ?? subject));
+//   }, [meta, currentPath, subject]);
+
 //   // ---------- JSON-LD (TechArticle + BreadcrumbList + FAQPage in one @graph) ----------
 //   const jsonLd = useMemo(() => {
 //     // Optional fields: data.meta me add karoge to automatically aa jayenge
@@ -1201,7 +1245,7 @@
 //           url: SITE_URL,
 //         },
 //         ...(metaExtra.datePublished ? { datePublished: metaExtra.datePublished } : {}),
-//         ...(metaExtra.dateModified ? { dateModified: metaExtra.dateModified } : {}),
+//         dateModified: lastUpdated,
 //         ...(metaExtra.image ? { image: toAbsoluteUrl(metaExtra.image) } : {}),
 //       },
 //       {
@@ -1228,7 +1272,7 @@
 //     }
 
 //     return { "@context": "https://schema.org", "@graph": graph };
-//   }, [meta, articleHeader.title, breadcrumbs, sections, faq.items]);
+//   }, [meta, articleHeader.title, breadcrumbs, sections, faq.items, lastUpdated]);
 
 //   return (
 //     <div className={`${styles.kkk} ${darkMode ? styles.dark : ""}`}>
@@ -1287,20 +1331,77 @@
 //               {(topicsData as SidebarSection[]).map((section) => {
 //                 const visible = filteredTopics(section.topics);
 //                 if (!visible.length) return null;
+
+//                 const links = visible.map((t) => (
+//                   <Link
+//                     key={t.path}
+//                     href={t.path}
+//                     className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
+//                     onClick={() => handleLinkClick(t.label)}
+//                   >
+//                     {active === t.label && <span className={styles.activeDot} />}
+//                     {t.label}
+//                   </Link>
+//                 ));
+
+//                 // Normal section (purana design)
+//                 if (!section.collapsible) {
+//                   return (
+//                     <div key={section.heading}>
+//                       <p className={styles.sidebarSection}>{section.heading}</p>
+//                       {links}
+//                     </div>
+//                   );
+//                 }
+
+//                 // Drawer section
+//                 const hasActive = section.topics.some((t) => isCurrentPath(t.path));
+//                 const isOpen = sbSearch.trim() !== "" || (drawerState[section.heading] ?? hasActive);
+//                 const drawerId = `drawer-${section.heading.replace(/\s+/g, "-").toLowerCase()}`;
+
 //                 return (
 //                   <div key={section.heading}>
-//                     <p className={styles.sidebarSection}>{section.heading}</p>
-//                     {visible.map((t) => (
-//                       <Link
-//                         key={t.path}
-//                         href={t.path}
-//                         className={`${styles.sidebarLink} ${active === t.label ? styles.sidebarActive : ""}`}
-//                         onClick={() => handleLinkClick(t.label)}
+//                     {/* Heading wahi purana <p> hai, to uski saari CSS (font, color, spacing) as-is lagegi.
+//                         Button andar hai aur sab kuch parent se inherit karta hai. */}
+//                     <p className={styles.sidebarSection}>
+//                       <button
+//                         type="button"
+//                         aria-expanded={isOpen}
+//                         aria-controls={drawerId}
+//                         onClick={() =>
+//                           setDrawerState((prev) => ({ ...prev, [section.heading]: !isOpen }))
+//                         }
+//                         style={{
+//                           all: "unset",
+//                           boxSizing: "border-box",
+//                           width: "100%",
+//                           display: "flex",
+//                           justifyContent: "space-between",
+//                           alignItems: "center",
+//                           cursor: "pointer",
+//                           fontSize: "0.85em", // heading ka size: 0.85em = parent ka 85%. Aur chhota chahiye to 0.8em / 0.75em karo
+//                         }}
 //                       >
-//                         {active === t.label && <span className={styles.activeDot} />}
-//                         {t.label}
-//                       </Link>
-//                     ))}
+//                         <span>{section.heading}</span>
+//                         <span
+//                           aria-hidden="true"
+//                           style={{
+//                             fontSize: "0.75em",
+//                             transition: "transform 0.2s ease",
+//                             transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+//                           }}
+//                         >
+//                           ▼
+//                         </span>
+//                       </button>
+//                     </p>
+//                     <div
+//                       id={drawerId}
+//                       hidden={!isOpen}
+//                       style={{ maxHeight: "320px", overflowY: "auto" }}
+//                     >
+//                       {links}
+//                     </div>
 //                   </div>
 //                 );
 //               })}
@@ -1334,6 +1435,9 @@
 //               <span className={styles.titleBadge}>{articleHeader.badge}</span>
 //               <h1>{articleHeader.title}</h1>
 //               <p>{articleHeader.subtitle}</p>
+//               <p style={{ fontSize: "0.8rem", color: "var(--text-secondary, #6b7280)" }}>
+//                 Last updated: <time dateTime={lastUpdated}>{formatDate(lastUpdated)}</time>
+//               </p>
 //             </header>
 
 //             {ui.infoCards && (
@@ -1416,6 +1520,7 @@
 //   );
 // }
 
+
 "use client";
 
 import Link from "next/link";
@@ -1438,7 +1543,7 @@ const toAbsoluteUrl = (path: string) =>
 
 // ====================== AUTO UPDATE DATE ======================
 // Aaj se 0 se 365 din pichhe ki date, page ke path se seed hoti hai (har page ke liye stable).
-// JSON me meta.dateModified likhoge to wahi use hogi (override).
+// JSON me meta.dateModified (ya meta.schemaDateModified) likhoge aur wo 1 saal ke andar hogi to wahi use hogi.
 
 const hashString = (str: string): number => {
   let h = 2166136261;
@@ -2624,10 +2729,26 @@ export default function ClientPage({
   const isCurrentPath = (p: string) => trimSlash(p) === trimSlash(currentPath ?? "");
 
   // ---------- Last updated date ----------
-  // JSON me meta.dateModified ho to wahi use hogi, warna aaj se 1 saal ke andar ki seeded random date
+  // Priority: meta.dateModified -> meta.schemaDateModified (JSON me jo likha ho).
+  // Agar wo date 1 saal (365 din) se purani ho, ya invalid ho,
+  // to page ke path se seeded random date (aaj se 0-365 din pichhe) use hogi.
   const lastUpdated = useMemo(() => {
-    const metaExtra = meta as typeof meta & { dateModified?: string };
-    return metaExtra.dateModified ?? toISODate(getSeededDate(currentPath ?? subject));
+    const metaExtra = meta as typeof meta & {
+      dateModified?: string;
+      schemaDateModified?: string;
+    };
+
+    const fallback = toISODate(getSeededDate(currentPath ?? subject));
+    const given = metaExtra.dateModified ?? metaExtra.schemaDateModified;
+    if (!given) return fallback;
+
+    const givenTime = new Date(given).getTime();
+    if (Number.isNaN(givenTime)) return fallback;
+
+    const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+    const isOlderThanYear = Date.now() - givenTime > ONE_YEAR_MS;
+
+    return isOlderThanYear ? fallback : toISODate(new Date(givenTime));
   }, [meta, currentPath, subject]);
 
   // ---------- JSON-LD (TechArticle + BreadcrumbList + FAQPage in one @graph) ----------
@@ -2852,22 +2973,28 @@ export default function ClientPage({
               <span className={styles.titleBadge}>{articleHeader.badge}</span>
               <h1>{articleHeader.title}</h1>
               <p>{articleHeader.subtitle}</p>
-              <p style={{ fontSize: "0.8rem", color: "var(--text-secondary, #6b7280)" }}>
-                Last updated: <time dateTime={lastUpdated}>{formatDate(lastUpdated)}</time>
-              </p>
             </header>
 
             {ui.infoCards && (
               <div className={styles.infoCards}>
-                {infoCards.map((card, i) => (
-                  <div key={i} className={styles.infoCard}>
-                    <span>{card.icon}</span>
-                    <div>
-                      <p>{card.label}</p>
-                      <p>{card.value}</p>
+                {infoCards.map((card, i) => {
+                  const isTimeCard = (card as typeof card & { isTime?: boolean }).isTime;
+                  return (
+                    <div key={i} className={styles.infoCard}>
+                      <span>{card.icon}</span>
+                      <div>
+                        <p>{card.label}</p>
+                        <p>
+                          {isTimeCard ? (
+                            <time dateTime={lastUpdated}>{formatDate(lastUpdated)}</time>
+                          ) : (
+                            card.value
+                          )}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 

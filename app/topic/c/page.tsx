@@ -135,7 +135,26 @@ export const cTopicsData = [
     collapsible: true, 
     topics: [
       { label: "C Coding Practice", path: "/c/c-coding-practice/" },
-      { label: "C Coding Practice Set-1 (Basic Level) ", path: "/c/c-coding-practice-basic-level-set-1/" },
+      // Basic Level
+{ label: "C Coding Practice Set-1 (Basic Level)", path: "/c/c-coding-practice-basic-level-set-1/" },
+{ label: "C Coding Practice Set-2 (Basic Level)", path: "/c/c-coding-practice-basic-level-set-2/" },
+{ label: "C Coding Practice Set-3 (Basic Level)", path: "/c/c-coding-practice-basic-level-set-3/" },
+{ label: "C Coding Practice Set-4 (Basic Level)", path: "/c/c-coding-practice-basic-level-set-4/" },
+{ label: "C Coding Practice Set-5 (Basic Level)", path: "/c/c-coding-practice-basic-level-set-5/" },
+
+// Intermediate Level
+{ label: "C Coding Practice Set-1 (Intermediate Level)", path: "/c/c-coding-practice-intermediate-level-set-1/" },
+{ label: "C Coding Practice Set-2 (Intermediate Level)", path: "/c/c-coding-practice-intermediate-level-set-2/" },
+{ label: "C Coding Practice Set-3 (Intermediate Level)", path: "/c/c-coding-practice-intermediate-level-set-3/" },
+{ label: "C Coding Practice Set-4 (Intermediate Level)", path: "/c/c-coding-practice-intermediate-level-set-4/" },
+{ label: "C Coding Practice Set-5 (Intermediate Level)", path: "/c/c-coding-practice-intermediate-level-set-5/" },
+
+// Advanced Level
+{ label: "C Coding Practice Set-1 (Advanced Level)", path: "/c/c-coding-practice-advanced-level-set-1/" },
+{ label: "C Coding Practice Set-2 (Advanced Level)", path: "/c/c-coding-practice-advanced-level-set-2/" },
+{ label: "C Coding Practice Set-3 (Advanced Level)", path: "/c/c-coding-practice-advanced-level-set-3/" },
+{ label: "C Coding Practice Set-4 (Advanced Level)", path: "/c/c-coding-practice-advanced-level-set-4/" },
+{ label: "C Coding Practice Set-5 (Advanced Level)", path: "/c/c-coding-practice-advanced-level-set-5/" },
     ],
   },
   {
@@ -143,7 +162,26 @@ export const cTopicsData = [
     collapsible: true, 
     topics: [
       { label: "C MCQ", path: "/c/c-mcq/" },
-      { label: "C MCQ Set-1 (Basic Level) ", path: "/c/c-mcq-fresher-level-set-1/" },
+      // Basic Level
+{ label: "C MCQ Set-1 (Basic Level)", path: "/c/c-mcq-fresher-level-set-1/" },
+{ label: "C MCQ Set-2 (Basic Level)", path: "/c/c-mcq-fresher-level-set-2/" },
+{ label: "C MCQ Set-3 (Basic Level)", path: "/c/c-mcq-fresher-level-set-3/" },
+{ label: "C MCQ Set-4 (Basic Level)", path: "/c/c-mcq-fresher-level-set-4/" },
+{ label: "C MCQ Set-5 (Basic Level)", path: "/c/c-mcq-fresher-level-set-5/" },
+
+// Intermediate Level
+{ label: "C MCQ Set-1 (Intermediate Level)", path: "/c/c-mcq-intermediate-level-set-1/" },
+{ label: "C MCQ Set-2 (Intermediate Level)", path: "/c/c-mcq-intermediate-level-set-2/" },
+{ label: "C MCQ Set-3 (Intermediate Level)", path: "/c/c-mcq-intermediate-level-set-3/" },
+{ label: "C MCQ Set-4 (Intermediate Level)", path: "/c/c-mcq-intermediate-level-set-4/" },
+{ label: "C MCQ Set-5 (Intermediate Level)", path: "/c/c-mcq-intermediate-level-set-5/" },
+
+// Advanced Level
+{ label: "C MCQ Set-1 (Advanced Level)", path: "/c/c-mcq-advanced-level-set-1/" },
+{ label: "C MCQ Set-2 (Advanced Level)", path: "/c/c-mcq-advanced-level-set-2/" },
+{ label: "C MCQ Set-3 (Advanced Level)", path: "/c/c-mcq-advanced-level-set-3/" },
+{ label: "C MCQ Set-4 (Advanced Level)", path: "/c/c-mcq-advanced-level-set-4/" },
+{ label: "C MCQ Set-5 (Advanced Level)", path: "/c/c-mcq-advanced-level-set-5/" },
     ],
   },
 {

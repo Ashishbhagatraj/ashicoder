@@ -22,6 +22,7 @@ export const pythonTopicsData = [
       { label: "Python Sets",           path: "/python/python-sets/" },
       { label: "Python Dictionaries",   path: "/python/python-dictionaries/" },
       { label: "Python Arrays",         path: "/python/python-arrays/" },
+      { label: "Python Number System",  path: "/python/python-number-system/" },
     ],
   },
 

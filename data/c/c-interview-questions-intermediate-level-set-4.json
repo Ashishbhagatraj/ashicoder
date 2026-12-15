@@ -4,10 +4,10 @@
     "faq": false
   },
   "meta": {
-    "title": "C Dynamic Memory Allocation Interview Questions (Set 4) | Ashi Coder",
-    "description": "C interview questions intermediate set 4: 20 MCQs on malloc, calloc, realloc, free, memory leaks and dangling pointers with detailed answers and explanations.",
-    "keywords": "c dynamic memory allocation interview questions, malloc calloc realloc mcq, memory leak c, dangling pointer c, double free, c interview set 4",
-    "canonical": "https://ashicoder.com/c/c-interview-questions-intermediate-level-set4/"
+    "title": "C Interview Questions Intermediate (Set 4): Dynamic Memory Allocation | Ashi Coder",
+    "description": "C interview questions and answers intermediate level set 4: 20 questions on dynamic memory allocation, malloc, calloc, realloc, free, memory leaks, heap vs stack, dynamic 2D arrays, fragmentation, aligned allocation and common heap bugs with detailed answers.",
+    "keywords": "c dynamic memory allocation interview questions, malloc calloc realloc free in c, memory leak in c, heap vs stack in c, dynamic 2d array in c, realloc pitfall, aligned_alloc in c, heap buffer overflow, c intermediate set 4",
+    "canonical": "https://ashicoder.com/c/c-interview-questions-intermediate-level-set-4/"
   },
   "breadcrumbs": [
     {
@@ -31,20 +31,20 @@
     }
   ],
   "articleHeader": {
-    "badge": "🟠 Intermediate Level",
+    "badge": "🟡 Intermediate Level",
     "title": "C Interview Questions Set 4 (Intermediate Level): Dynamic Memory Allocation",
-    "subtitle": "20 interview-style multiple choice questions. Answer all of them, then submit to see your score."
+    "subtitle": "20 most asked intermediate C interview questions with detailed answers, covering malloc, calloc, realloc, free, leaks, heap bugs, dynamic arrays, 2D allocation, alignment and error handling."
   },
   "infoCards": [
     {
       "icon": "❓",
       "label": "Questions",
-      "value": "20 MCQ"
+      "value": "20 Q&A"
     },
     {
       "icon": "⏱️",
-      "label": "Suggested Time",
-      "value": "25 minutes"
+      "label": "Read Time",
+      "value": "30 min"
     },
     {
       "icon": "🎯",
@@ -55,237 +55,1561 @@
   "sections": [
     {
       "sectionId": "interview-intermediate-set-4",
-      "title": "Start the Exam",
+      "title": "C Interview Questions — Dynamic Memory Allocation (Intermediate)",
       "blocks": [
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "Each question has <strong>only one correct option</strong>. After answering all 20, click <strong>Submit Exam</strong>."
+          "text": "These are the most commonly asked C interview questions at the <strong>intermediate level</strong> on <strong>dynamic memory allocation</strong>. Interviewers like this topic because almost every serious C program manages memory by hand, and the bugs it causes (leaks, use-after-free, overflows) are the ones that cost real money in production. Read each answer, spot the bug in the small examples before you read the explanation, and be ready for the follow-up question. Unless stated otherwise, sizes are for a typical 64-bit system, and all the functions are declared in &lt;stdlib.h&gt;."
         },
         {
-          "type": "quiz",
-          "id": "c-interview-intermediate-set-4",
-          "questions": [
+          "type": "subHeading",
+          "text": "Q1. What is dynamic memory allocation? How is it different from static and automatic allocation?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Dynamic memory allocation means asking for memory from the heap while the program is running, using the size that is known only at run time, and giving it back when you are finished."
+        },
+        {
+          "type": "bulletList",
+          "items": [
             {
-              "q": "What is the main difference between malloc(n * sizeof(int)) and calloc(n, sizeof(int))?",
-              "options": [
-                "malloc allocates on the stack, calloc on the heap",
-                "calloc sets the allocated bytes to zero and takes the count and size as two arguments; malloc leaves the memory uninitialised",
-                "calloc can allocate only arrays of char",
-                "malloc zero-fills the block, calloc does not"
-              ],
-              "answer": 1,
-              "explanation": "Both allocate from the heap and return void *. malloc returns a block with indeterminate contents, so reading it before writing is undefined behaviour. calloc fills every byte with zero, which gives 0 for integers and, on almost all systems, 0.0 for floating types and NULL for pointers (all-bits-zero is not guaranteed to be a null pointer by the standard). calloc also checks whether count * size overflows, which a manual multiplication in malloc does not."
+              "html": "<strong>Static allocation:</strong> global and static variables get their memory before main starts, and they live until the program ends. The size is fixed at compile time."
             },
             {
-              "q": "What does malloc return when it cannot satisfy the request?",
-              "options": [
-                "A pointer to garbage memory",
-                "It terminates the program automatically",
-                "NULL",
-                "-1"
-              ],
-              "answer": 2,
-              "explanation": "On failure malloc returns a null pointer and does not exit the program. If you dereference that NULL, the result is undefined behaviour, usually a segmentation fault. Always check the return value before using it. On Linux with overcommit enabled, malloc may succeed even when memory is not really available, and the process can be killed later when the pages are touched, but portable code must still handle NULL."
+              "html": "<strong>Automatic allocation:</strong> local variables live on the stack. They are created when the block is entered and destroyed when it is left, automatically."
             },
             {
-              "q": "What happens when you call malloc(0)?",
-              "options": [
-                "It always returns NULL",
-                "It always returns a valid pointer to 1 byte",
-                "It crashes the program",
-                "It is implementation-defined: it may return NULL or a unique pointer that must not be dereferenced"
-              ],
-              "answer": 3,
-              "explanation": "The C standard leaves this to the implementation. If a non-NULL pointer is returned, it behaves as if it points to an object of size zero: you must not read or write through it, but you can pass it to free. Because NULL may mean either failure or a zero-size success, code that allocates a size which can be zero should be written carefully and not treat NULL as an error without checking the size."
+              "html": "<strong>Dynamic allocation:</strong> malloc, calloc and realloc take memory from the heap, and free returns it. The lifetime is controlled entirely by the programmer, not by scope."
             },
             {
-              "q": "Why is p = realloc(p, new_size); considered risky?",
-              "options": [
-                "If realloc fails it returns NULL, and the original block is leaked because p was overwritten",
-                "realloc always frees the pointer before returning",
-                "It cannot be used to grow a block",
-                "It changes the type of p"
-              ],
-              "answer": 0,
-              "explanation": "When realloc fails, it returns NULL but leaves the original block valid and untouched. Assigning that NULL straight back to p loses the only pointer to the old block, which is a memory leak. The safe pattern is: int *tmp = realloc(p, new_size); if (tmp == NULL) { /* handle error, p is still valid */ } else { p = tmp; }. This way you can still free or keep using the old block if growth fails."
+              "html": "<strong>Why it is needed:</strong> when the size is not known until run time (for example the number of records in a file), when data must outlive the function that created it, and when a structure must grow or shrink, such as a linked list."
             },
             {
-              "q": "What does free(NULL) do?",
-              "options": [
-                "Undefined behaviour",
-                "Nothing, it is guaranteed to be safe",
-                "It frees the last allocated block",
-                "It returns an error code"
-              ],
-              "answer": 1,
-              "explanation": "The standard says that if the pointer is null, free performs no action. That is why many programmers set a pointer to NULL after freeing it: a second free(p) then becomes harmless. It also means you do not need an if (p) check before calling free. Note that free returns void, so it never gives an error code."
+              "html": "<strong>Header:</strong> the four standard functions are malloc, calloc, realloc and free, all in &lt;stdlib.h&gt;."
             },
             {
-              "q": "What is the result of calling free(p) twice on the same non-NULL pointer p?",
-              "options": [
-                "The second call is silently ignored by the standard",
-                "The second call returns NULL",
-                "Undefined behaviour, which can corrupt the heap or crash the program",
-                "A compile-time error"
-              ],
-              "answer": 2,
-              "explanation": "A double free is undefined behaviour. After the first free, the allocator may have put that block on a free list or merged it with neighbours. Freeing it again can corrupt the allocator's bookkeeping, and in security terms double-free bugs are exploitable. glibc often detects it and aborts with a message such as free(): double free detected, but this is not guaranteed. The simple defence is p = NULL; right after free(p)."
-            },
-            {
-              "q": "What is a dangling pointer in the context of dynamic memory?",
-              "options": [
-                "A pointer that has not been declared yet",
-                "A pointer that always holds NULL",
-                "A pointer to a const object",
-                "A pointer that still holds the address of memory that has already been freed"
-              ],
-              "answer": 3,
-              "explanation": "After free(p), the value of p is indeterminate in the language rules, and the memory it referred to no longer belongs to you. Reading or writing through it is undefined behaviour, even if it appears to work for a while because the old data is still physically there. Dangling pointers also arise from returning the address of a local variable and from realloc moving a block while other pointers still refer to the old address. Setting pointers to NULL after free makes bugs show up early."
-            },
-            {
-              "q": "Which situation is a memory leak?",
-              "options": [
-                "Allocating memory with malloc and losing the last pointer to it without calling free",
-                "Calling free twice on a pointer",
-                "Reading a freed block",
-                "Writing past the end of an array on the stack"
-              ],
-              "answer": 0,
-              "explanation": "A leak means heap memory that is still allocated but can no longer be reached or released by the program. Typical causes are an early return or error path that skips free, overwriting the only pointer (for example p = malloc(...) in a loop), and the unsafe realloc pattern. Leaks are mostly harmless in a short program because the OS reclaims everything at exit, but they are serious in long-running servers and embedded systems, where memory use grows until allocation fails. The other options are double free, use-after-free and stack overflow, which are different bugs."
-            },
-            {
-              "q": "An int **a is built as a 2D array with malloc: first the array of row pointers, then each row. What is the correct way to release it?",
-              "options": [
-                "free(a) is enough, it frees all the rows too",
-                "Free every a[i] first, then free(a)",
-                "Free a first, then every a[i]",
-                "Only free the rows; a is freed automatically"
-              ],
-              "answer": 1,
-              "explanation": "Each malloc call creates an independent block, so each needs its own free. The rows must be freed before the pointer array, because once a is freed you can no longer safely read a[i] to find the rows, which would be a use-after-free and leak all the rows. Freeing in reverse order of allocation is a good rule. If you want a single free, allocate one block of rows * cols ints and index it as a[i * cols + j], which is also better for cache performance."
-            },
-            {
-              "q": "Why is int *p = malloc(n * sizeof *p); often preferred over int *p = malloc(n * sizeof(int));?",
-              "options": [
-                "sizeof *p is evaluated at run time and is more accurate",
-                "sizeof(int) is not allowed with malloc",
-                "It stays correct automatically if the type of p changes later",
-                "It avoids the need for stdlib.h"
-              ],
-              "answer": 2,
-              "explanation": "sizeof *p uses the type that p points to, so if you change the declaration to long *p, the allocation size follows without editing the malloc line. This removes a common source of under-allocation bugs. The expression in sizeof is not evaluated (except for variable length arrays), so p being uninitialised at that point is fine. malloc still needs the header stdlib.h either way."
-            },
-            {
-              "q": "In C, what is the situation with casting the result of malloc, as in (int *)malloc(n * sizeof(int))?",
-              "options": [
-                "The cast is mandatory or the program will not compile",
-                "The cast makes the memory zero-initialised",
-                "The cast is needed to allocate arrays",
-                "The cast is unnecessary because void * converts implicitly, and it can hide a missing #include <stdlib.h> in old compilers"
-              ],
-              "answer": 3,
-              "explanation": "In C, a void * converts to any object pointer type without a cast. In C89, if you forgot to include stdlib.h, the compiler assumed malloc returned int, and the explicit cast silenced the warning while truncating the pointer on 64-bit systems. In C++ the cast is required, which is why code that must compile as both languages keeps it. Many style guides for pure C recommend leaving it out."
-            },
-            {
-              "q": "What is a key difference between stack memory and heap memory in a C program?",
-              "options": [
-                "Heap memory stays valid until you free it, while stack variables are released automatically when their function returns",
-                "Stack memory is slower to allocate than heap memory",
-                "Heap memory is released automatically at the end of each function",
-                "The stack can grow without any limit"
-              ],
-              "answer": 0,
-              "explanation": "Stack storage (automatic variables) is managed by function calls: it is very fast to allocate, but its lifetime ends with the function, and its size is limited (a deep recursion or a huge local array causes stack overflow). Heap storage is requested explicitly and lives until free is called, which lets data outlive the function that created it and have a size decided at run time. The price is manual management, slower allocation and the risk of leaks and fragmentation."
-            },
-            {
-              "q": "Why can malloc(n * size) be dangerous when n and size come from user input, and how does calloc(n, size) help?",
-              "options": [
-                "malloc always allocates twice the amount",
-                "The multiplication may overflow and produce a small allocation; calloc is required to detect that overflow and fail",
-                "malloc cannot take two multiplied values",
-                "calloc ignores the size argument"
-              ],
-              "answer": 1,
-              "explanation": "With size_t arithmetic, a large n times size wraps around modulo 2^N, so you may get a tiny block while the program believes it has a huge one. Writing into it then causes a heap buffer overflow, a classic vulnerability. A good calloc implementation checks the product and returns NULL on overflow. With malloc you must check yourself, for example: if (size != 0 && n > SIZE_MAX / size) { /* error */ }."
-            },
-            {
-              "q": "What does realloc(p, new_size) guarantee about the data when it grows the block?",
-              "options": [
-                "The block never moves, so p stays the same",
-                "The new bytes are zero-filled",
-                "The old contents are preserved up to the smaller of the old and new sizes, but the block may move to a new address",
-                "The old contents are discarded"
-              ],
-              "answer": 2,
-              "explanation": "realloc may extend the block in place or allocate a new block, copy the data and free the old one. The content up to min(old, new) is kept, while any added bytes are uninitialised. Because the address can change, every other pointer into the old block (for example pointers to elements) becomes dangling after a successful realloc, and you should only use the returned pointer. If the new size is smaller, the tail is simply cut off."
-            },
-            {
-              "q": "What does realloc(NULL, n) do?",
-              "options": [
-                "Frees memory of size n",
-                "Always returns NULL",
-                "Undefined behaviour",
-                "It behaves like malloc(n)"
-              ],
-              "answer": 3,
-              "explanation": "When the first argument is a null pointer, realloc behaves exactly like malloc for the given size. This is handy for growing a dynamic array in a loop with a single code path: start with ptr = NULL and capacity 0, then call realloc as elements are added. Be careful with realloc(p, 0): its behaviour for a non-NULL p is implementation-defined and C23 makes it undefined, so use free(p) instead of shrinking to zero."
-            },
-            {
-              "q": "int *a = malloc(5 * sizeof(int)); a[5] = 10; What is the behaviour?",
-              "options": [
-                "Undefined behaviour: it writes one element past the allocated block and may corrupt heap metadata or neighbouring data",
-                "It safely extends the block by one element",
-                "malloc automatically adds padding so it is safe",
-                "A run-time exception is always thrown"
-              ],
-              "answer": 0,
-              "explanation": "Valid indices are a[0] to a[4]. C does not do bounds checking, and writing a[5] touches memory that is not part of the allocation. Allocators often store size information and links just before or after a block, so this off-by-one error may crash later inside free or malloc, far from the real bug, or may silently corrupt other data. Tools like AddressSanitizer and Valgrind detect such heap buffer overflows."
-            },
-            {
-              "q": "Which of the following must NOT be passed to free()?",
-              "options": [
-                "A pointer returned by calloc",
-                "A pointer returned by realloc",
-                "The address of a local array, or a pointer to the middle of an allocated block",
-                "A null pointer"
-              ],
-              "answer": 2,
-              "explanation": "free accepts only a null pointer or a pointer value that was returned earlier by malloc, calloc, realloc (or aligned_alloc, strdup and similar) and has not been freed yet. Passing the address of a stack or global object, or an offset such as p + 1, is undefined behaviour because the allocator will try to read bookkeeping data that is not there. If you advance a pointer while walking through a buffer, keep the original pointer so that you can free it."
-            },
-            {
-              "q": "Which function returns a usable string to its caller (the caller will free it)?",
-              "options": [
-                "char *f(void) { char s[] = \"hi\"; return s; }",
-                "char *f(void) { char *s = malloc(3); strcpy(s, \"hi\"); return s; }",
-                "char *f(void) { char *s; strcpy(s, \"hi\"); return s; }",
-                "char *f(void) { free(\"hi\"); return \"hi\"; }"
-              ],
-              "answer": 1,
-              "explanation": "The first version returns the address of a local array that is destroyed when f returns, giving a dangling pointer. The third copies into an uninitialised pointer. The fourth calls free on a string literal, which is invalid. The second allocates 3 bytes (two characters plus the terminating null), copies the text and returns heap memory that stays valid after the function ends. The ownership rule must be documented: whoever receives the pointer is responsible for calling free. In real code, also check malloc for NULL."
-            },
-            {
-              "q": "Which tools are commonly used to find memory leaks and invalid heap accesses in C programs?",
-              "options": [
-                "gcc -E and cpp",
-                "ar and ranlib",
-                "ldd and nm",
-                "Valgrind (memcheck) and AddressSanitizer (-fsanitize=address)"
-              ],
-              "answer": 3,
-              "explanation": "Valgrind runs the program on a virtual CPU and reports leaks, invalid reads and writes, use of uninitialised values and double frees, at the cost of much slower execution. AddressSanitizer is compiled in with -fsanitize=address -g and is much faster; LeakSanitizer is included on common platforms. The other options are the preprocessor, archive tools and tools that list libraries and symbols, which do not analyse heap behaviour. Use the sanitizers regularly during development and in testing."
-            },
-            {
-              "q": "On a typical 64-bit system, what is printed? int *p = malloc(10 * sizeof(int)); printf(\"%zu\", sizeof(p));",
-              "options": [
-                "40",
-                "10",
-                "8",
-                "Compile-time error"
-              ],
-              "answer": 2,
-              "explanation": "p is a pointer, so sizeof(p) is the size of a pointer, typically 8 bytes on a 64-bit system (4 on 32-bit), and not the size of the memory it points to. There is no standard way to ask for the size of a malloc block from a pointer, so you must keep the element count in a separate variable or in a struct. Only for a real array, such as int arr[10], does sizeof(arr) give 40. This is a favourite interview trap."
+              "html": "<strong>Price:</strong> the programmer is responsible for freeing the memory, for checking failures and for never touching memory after it has been freed."
             }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Kind",
+            "Where it lives",
+            "Lifetime",
+            "Who frees it"
+          ],
+          "rows": [
+            [
+              "Static (global, static local)",
+              "data or bss segment",
+              "whole program",
+              "nobody, released at exit"
+            ],
+            [
+              "Automatic (local variable)",
+              "stack",
+              "until the block or function ends",
+              "the compiler, automatically"
+            ],
+            [
+              "Dynamic (malloc and friends)",
+              "heap",
+              "until free is called",
+              "the programmer"
+            ],
+            [
+              "String literal",
+              "read-only data",
+              "whole program",
+              "nobody"
+            ]
+          ]
+        },
+        {
+          "type": "architectureDiagram",
+          "layers": [
+            {
+              "label": "Stack",
+              "color": "#6366f1",
+              "items": [
+                "local variables",
+                "function call frames",
+                "grows and shrinks automatically"
+              ]
+            },
+            {
+              "label": "Heap",
+              "color": "#0ea5e9",
+              "items": [
+                "malloc, calloc, realloc",
+                "freed by the programmer",
+                "grows as the program asks for more"
+              ]
+            },
+            {
+              "label": "Data and BSS",
+              "color": "#10b981",
+              "items": [
+                "global and static variables",
+                "initialised data and zeroed data",
+                "fixed size"
+              ]
+            },
+            {
+              "label": "Text (code)",
+              "color": "#f59e0b",
+              "items": [
+                "machine instructions",
+                "read-only",
+                "shared between processes"
+              ]
+            },
+            {
+              "label": "Heap errors",
+              "color": "#ef4444",
+              "items": [
+                "memory leak",
+                "use after free and double free",
+                "heap buffer overflow"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q2. How does malloc work? What does it return, and what must you check?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "void *malloc(size_t size) reserves a block of at least size bytes on the heap and returns a pointer to the first byte. The contents of the block are not initialised."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Return value:</strong> a void * that converts to any object pointer type, or NULL if the request cannot be met. Always test it before use."
+            },
+            {
+              "html": "<strong>Uninitialised content:</strong> the block holds indeterminate values (old data of earlier allocations). Reading it before writing is a bug."
+            },
+            {
+              "html": "<strong>Alignment:</strong> the block is suitably aligned for any standard type, so you can store an int, a double or a struct in it safely. On x86-64 glibc this means 16-byte alignment."
+            },
+            {
+              "html": "<strong>Best way to write the size:</strong> int *p = malloc(n * sizeof *p); The sizeof *p form stays correct even if the type of p is changed later."
+            },
+            {
+              "html": "<strong>Size is size_t:</strong> an unsigned type, so a negative size becomes a gigantic number and malloc fails."
+            },
+            {
+              "html": "<strong>malloc(0):</strong> it is implementation defined. It may return NULL or a unique pointer that must not be dereferenced but can be passed to free. Do not rely on either."
+            },
+            {
+              "html": "<strong>Failure in practice:</strong> on Linux, with overcommit enabled, malloc may succeed even when memory is short, and the process is killed later when the pages are really used. Still, you must check for NULL, because the check is required for portable and embedded code."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Code",
+            "Result",
+            "Comment"
+          ],
+          "rows": [
+            [
+              "int *p = malloc(5 * sizeof *p);",
+              "20 bytes for 5 ints",
+              "preferred style"
+            ],
+            [
+              "int *p = malloc(5 * sizeof(int));",
+              "20 bytes for 5 ints",
+              "correct, but the type is repeated"
+            ],
+            [
+              "int *p = malloc(5);",
+              "only 5 bytes",
+              "bug, writing p[1] already overflows"
+            ],
+            [
+              "int *p = malloc(sizeof p);",
+              "8 bytes (size of the pointer)",
+              "classic bug, should be sizeof *p"
+            ],
+            [
+              "if (p == NULL) { ... }",
+              "handles the failure",
+              "mandatory before using p"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q3. What is the difference between malloc and calloc?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both allocate heap memory, but calloc takes two arguments and clears the block, while malloc takes one and leaves the block uninitialised."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Syntax:</strong> void *calloc(size_t count, size_t size); allocates count * size bytes. Example: int *a = calloc(10, sizeof *a);"
+            },
+            {
+              "html": "<strong>Initialisation:</strong> calloc sets every byte of the block to zero. malloc does not."
+            },
+            {
+              "html": "<strong>Overflow safety:</strong> calloc must detect if count * size overflows and then return NULL. With malloc(count * size) the multiplication can wrap around silently and give a block that is far too small."
+            },
+            {
+              "html": "<strong>Zero bytes are not always a zero value:</strong> for integers all-bits-zero is always the value 0. For pointers and floating-point numbers the standard does not guarantee that all-bits-zero means NULL or 0.0, although it is true on practically every real machine."
+            },
+            {
+              "html": "<strong>Speed:</strong> calloc can be faster for big blocks, because the system may hand out pages that are already zero. For small blocks malloc followed by your own initialisation can be as fast."
+            },
+            {
+              "html": "<strong>When to use which:</strong> use calloc when you need zeroed memory (counters, flags, tables) and malloc when you will overwrite everything anyway."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Point",
+            "malloc",
+            "calloc"
+          ],
+          "rows": [
+            [
+              "Arguments",
+              "one: total bytes",
+              "two: count and element size"
+            ],
+            [
+              "Initial content",
+              "indeterminate (garbage)",
+              "all bytes zero"
+            ],
+            [
+              "Overflow of n * size",
+              "your responsibility",
+              "checked by the library"
+            ],
+            [
+              "Typical use",
+              "single objects, buffers that are filled at once",
+              "arrays that must start clean"
+            ],
+            [
+              "Free with",
+              "free",
+              "free"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q4. How does realloc work? What is the safe way to use it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "void *realloc(void *ptr, size_t new_size) changes the size of a block that was allocated earlier. It may extend the block in place, or it may allocate a new block, copy the data and free the old one."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Contents:</strong> the old data is preserved up to the smaller of the old and the new size. Any extra bytes at the end of a larger block are uninitialised."
+            },
+            {
+              "html": "<strong>The address can change:</strong> after a successful call, use only the returned pointer. Every other pointer into the old block is dangling."
+            },
+            {
+              "html": "<strong>On failure:</strong> realloc returns NULL and the old block stays valid and untouched. So p = realloc(p, n); loses the only pointer to the old block and leaks it."
+            },
+            {
+              "html": "<strong>Safe pattern:</strong> int *tmp = realloc(p, n * sizeof *p); if (tmp == NULL) { /* handle error, p is still valid */ } else { p = tmp; }"
+            },
+            {
+              "html": "<strong>realloc(NULL, n):</strong> behaves exactly like malloc(n). This lets you write a growing loop without a special first case."
+            },
+            {
+              "html": "<strong>realloc(p, 0):</strong> the behaviour differs between implementations and is undefined in C23. Do not use it to free memory, call free instead."
+            },
+            {
+              "html": "<strong>Shrinking:</strong> a block can also be made smaller. The call normally succeeds, but you should still use the safe pattern."
+            },
+            {
+              "html": "<strong>Only for heap blocks:</strong> the pointer must come from malloc, calloc or realloc (or be NULL). Passing the address of a local array is undefined behaviour."
+            }
+          ]
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            {
+              "id": "1",
+              "label": "tmp = realloc(p, new_size);",
+              "sublabel": "never assign the result straight to p",
+              "type": "start"
+            },
+            {
+              "id": "2",
+              "label": "tmp == NULL ?",
+              "sublabel": "did the resize fail?",
+              "type": "decision"
+            },
+            {
+              "id": "3",
+              "label": "Handle the error",
+              "sublabel": "p is still valid, so free it or keep using the old size",
+              "type": "process"
+            },
+            {
+              "id": "4",
+              "label": "p = tmp;",
+              "sublabel": "the block may have moved, old address is invalid",
+              "type": "process"
+            },
+            {
+              "id": "5",
+              "label": "Continue with p",
+              "sublabel": "use only the new pointer from now on",
+              "type": "end"
+            }
+          ],
+          "edges": [
+            {
+              "from": "1",
+              "to": "2",
+              "label": "check"
+            },
+            {
+              "from": "2",
+              "to": "3",
+              "label": "yes, failed"
+            },
+            {
+              "from": "2",
+              "to": "4",
+              "label": "no, success"
+            },
+            {
+              "from": "4",
+              "to": "5",
+              "label": "done"
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Call",
+            "Meaning",
+            "Safe?"
+          ],
+          "rows": [
+            [
+              "p = realloc(p, n);",
+              "assigns the result directly",
+              "no, leaks the old block if realloc fails"
+            ],
+            [
+              "tmp = realloc(p, n); if (tmp) p = tmp;",
+              "uses a temporary pointer",
+              "yes"
+            ],
+            [
+              "q = realloc(NULL, n);",
+              "same as malloc(n)",
+              "yes"
+            ],
+            [
+              "realloc(p, 0);",
+              "implementation defined, undefined in C23",
+              "avoid, use free(p)"
+            ],
+            [
+              "int *q = p; p = realloc(p, big); use q",
+              "q may point to the old, freed block",
+              "no, q is dangling"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q5. What does free do? Which pointers can you pass to it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "void free(void *ptr) gives a block back to the allocator so that it can be reused for later requests. It does not change the pointer variable and it does not erase the data."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Valid arguments:</strong> NULL (does nothing), or exactly the pointer value that was returned by malloc, calloc, realloc or aligned_alloc, and not freed yet."
+            },
+            {
+              "html": "<strong>Invalid arguments:</strong> the address of a local or global variable, a pointer into the middle of a block (p + 1), a pointer that was already freed, or a string literal. All of these are undefined behaviour."
+            },
+            {
+              "html": "<strong>The pointer variable is unchanged:</strong> after free(p); the variable p still holds the old address, but that address is now invalid. This is the dangling pointer."
+            },
+            {
+              "html": "<strong>Good habit:</strong> write p = NULL; right after free(p);. A second free then becomes harmless and an accidental use usually crashes at once, which is easier to debug."
+            },
+            {
+              "html": "<strong>Data is not erased:</strong> the old bytes often stay in memory, so a use-after-free may seem to work. For secrets use a secure wipe (for example explicit_bzero or memset_s) before freeing."
+            },
+            {
+              "html": "<strong>Memory may not go back to the OS:</strong> free normally keeps the block in the allocator for reuse. The process memory shown by the system may not shrink at once."
+            },
+            {
+              "html": "<strong>Freeing a structure:</strong> free the members that own heap memory first, then the structure itself."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Call",
+            "Result",
+            "Reason"
+          ],
+          "rows": [
+            [
+              "free(NULL);",
+              "safe, does nothing",
+              "explicitly allowed by the standard"
+            ],
+            [
+              "free(p); where p came from malloc",
+              "correct",
+              "exact pointer from the allocator"
+            ],
+            [
+              "free(p + 1);",
+              "undefined behaviour",
+              "not the start of a block"
+            ],
+            [
+              "int x; free(&amp;x);",
+              "undefined behaviour",
+              "not heap memory"
+            ],
+            [
+              "free(p); free(p);",
+              "undefined behaviour (double free)",
+              "the block is already released"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q6. What is a memory leak? How does it happen and how do you find it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A memory leak happens when a heap block is no longer reachable by the program, but it was never freed. The memory stays reserved until the program ends."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Overwriting the only pointer:</strong> p = malloc(10); p = malloc(20); loses the first block."
+            },
+            {
+              "html": "<strong>Missing free on a return path:</strong> a function allocates, then returns early on an error without freeing. This is the most common leak in real code."
+            },
+            {
+              "html": "<strong>Losing the pointer at scope end:</strong> a local pointer holds the only reference, and the function returns without freeing or handing it over."
+            },
+            {
+              "html": "<strong>Leaking part of a structure:</strong> freeing a struct but not the members that point to heap blocks, or freeing the head of a list but not the nodes."
+            },
+            {
+              "html": "<strong>Growing leaks:</strong> a leak inside a loop or a server request handler grows with time, until the program is slow or killed. A single small leak in a short program is harmless, but it is still a bug."
+            },
+            {
+              "html": "<strong>Detection:</strong> run Valgrind (valgrind --leak-check=full ./a.out) or compile with AddressSanitizer (-fsanitize=address), which includes LeakSanitizer. Both report the line where the lost block was allocated."
+            },
+            {
+              "html": "<strong>Prevention:</strong> give every allocation one clear owner, write matching create and destroy functions, and use one cleanup path in each function (see Q19)."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Situation",
+            "Example",
+            "Fix"
+          ],
+          "rows": [
+            [
+              "pointer overwritten",
+              "p = malloc(10); p = malloc(20);",
+              "free(p) before the reassignment"
+            ],
+            [
+              "early return",
+              "buf = malloc(n); if (err) return -1;",
+              "free(buf) before returning, or use a cleanup label"
+            ],
+            [
+              "list not fully freed",
+              "free(head);",
+              "walk the list and free every node"
+            ],
+            [
+              "struct member forgotten",
+              "free(person);",
+              "free(person-&gt;name); free(person);"
+            ],
+            [
+              "realloc failure",
+              "p = realloc(p, n);",
+              "use a temporary pointer"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q7. What are the common heap bugs: use after free, double free, heap buffer overflow and invalid free?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "These bugs are all undefined behaviour. They often do not crash at the wrong line, so they are very hard to track down, and many security vulnerabilities start as one of them."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Use after free:</strong> reading or writing a block after free(p). It may seem to work, then fail later when the allocator gives the block to someone else."
+            },
+            {
+              "html": "<strong>Double free:</strong> calling free twice on the same block. It can corrupt the allocator's internal lists, and it is a classic attack target."
+            },
+            {
+              "html": "<strong>Heap buffer overflow:</strong> writing past the end of a block, for example an off-by-one in a loop, or malloc(strlen(s)) followed by strcpy (the terminating '\\0' needs one more byte). It overwrites neighbouring data or allocator metadata."
+            },
+            {
+              "html": "<strong>Heap buffer underflow:</strong> writing before the start of the block, for example with p[-1]."
+            },
+            {
+              "html": "<strong>Invalid free:</strong> freeing a pointer that was not returned by the allocator, or one that has been moved with p++."
+            },
+            {
+              "html": "<strong>Uninitialised read:</strong> using malloc'ed memory before writing it. Use calloc, or initialise explicitly."
+            },
+            {
+              "html": "<strong>Tools:</strong> AddressSanitizer (-fsanitize=address -g) detects overflows, use-after-free and double free at run time. Valgrind (Memcheck) does it without recompiling, but is slower. glibc also has MALLOC_CHECK_ for basic checks."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Bug",
+            "Example",
+            "Typical symptom",
+            "Prevention"
+          ],
+          "rows": [
+            [
+              "use after free",
+              "free(p); *p = 1;",
+              "random corruption, crash later",
+              "p = NULL; after free"
+            ],
+            [
+              "double free",
+              "free(p); free(p);",
+              "abort with 'double free detected'",
+              "p = NULL; after free"
+            ],
+            [
+              "heap overflow",
+              "p = malloc(4); p[4] = 1; (for char/int sizes beyond)",
+              "corrupted neighbour, crash in free",
+              "check indices, use sizeof *p"
+            ],
+            [
+              "invalid free",
+              "p++; free(p);",
+              "abort or silent corruption",
+              "keep the original pointer"
+            ],
+            [
+              "uninitialised read",
+              "p = malloc(n); if (p[0]) ...",
+              "different result on each run",
+              "calloc or memset"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q8. What is the difference between stack and heap memory?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The stack stores the local variables and the call frames of functions, and is managed automatically. The heap stores memory that you request explicitly, and you manage it yourself."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Speed:</strong> stack allocation is just moving the stack pointer, so it is extremely fast. A heap allocation must search for a free block and update bookkeeping, so it is slower."
+            },
+            {
+              "html": "<strong>Size:</strong> the stack is small and fixed, typically about 1 to 8 MB per thread. A large local array can cause a stack overflow. The heap is limited mainly by the available memory."
+            },
+            {
+              "html": "<strong>Lifetime:</strong> stack data dies when the function returns, so returning the address of a local variable is a bug. Heap data lives until you call free."
+            },
+            {
+              "html": "<strong>Fragmentation:</strong> the stack never fragments because it is used in strict last-in, first-out order. The heap can become fragmented (see Q16)."
+            },
+            {
+              "html": "<strong>Safety:</strong> stack memory cannot leak. Heap memory can leak, be freed twice or be used after free."
+            },
+            {
+              "html": "<strong>Rule of thumb:</strong> use the stack for small data with a short lifetime, and the heap for large data, data of unknown size and data that must outlive the function."
+            },
+            {
+              "html": "<strong>Threads:</strong> each thread has its own stack, but all threads share the same heap, so heap access by different threads needs care."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Point",
+            "Stack",
+            "Heap"
+          ],
+          "rows": [
+            [
+              "Managed by",
+              "compiler, automatically",
+              "programmer, with malloc and free"
+            ],
+            [
+              "Allocation speed",
+              "very fast",
+              "slower"
+            ],
+            [
+              "Typical size limit",
+              "small, a few MB",
+              "large, up to available memory"
+            ],
+            [
+              "Lifetime",
+              "until the function returns",
+              "until free is called"
+            ],
+            [
+              "Typical errors",
+              "stack overflow, dangling pointer to a local",
+              "leak, double free, use after free"
+            ],
+            [
+              "Access order",
+              "last in, first out",
+              "any order"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q9. How do you build a growing array (like a vector) with realloc? Why double the capacity?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When the number of items is not known in advance, keep an array with a size (items used) and a capacity (items that fit). When it is full, grow it with realloc."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Structure:</strong> struct Vec { int *data; size_t size; size_t cap; }; The three fields always travel together."
+            },
+            {
+              "html": "<strong>Push logic:</strong> if (v-&gt;size == v-&gt;cap) { newcap = v-&gt;cap ? v-&gt;cap * 2 : 4; tmp = realloc(v-&gt;data, newcap * sizeof *tmp); if (!tmp) return -1; v-&gt;data = tmp; v-&gt;cap = newcap; } v-&gt;data[v-&gt;size++] = x;"
+            },
+            {
+              "html": "<strong>Why double:</strong> growing by a fixed amount (say +10) means a copy every 10 pushes, so n pushes cost about n * n / 10 copies. Doubling copies each element only a few times in total, so a push costs O(1) on average (amortised)."
+            },
+            {
+              "html": "<strong>Growth factor:</strong> 2 is common, and 1.5 is used by some libraries because freed blocks can be reused. Both are fine for an interview."
+            },
+            {
+              "html": "<strong>Overflow check:</strong> before multiplying, make sure newcap * sizeof *tmp does not overflow size_t."
+            },
+            {
+              "html": "<strong>Shrink to fit:</strong> after the last push you may call realloc(v-&gt;data, v-&gt;size * sizeof *v-&gt;data) to release unused capacity."
+            },
+            {
+              "html": "<strong>Pointers into the array:</strong> any pointer to an element becomes invalid after growth, so keep indices instead of pointers."
+            },
+            {
+              "html": "<strong>Cleanup:</strong> write a destroy function that frees data and resets size and cap to zero."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Growth strategy",
+            "Resizes for 1000 pushes",
+            "Total cost",
+            "Comment"
+          ],
+          "rows": [
+            [
+              "grow by 1 each time",
+              "1000",
+              "O(n squared) copying",
+              "very slow, avoid"
+            ],
+            [
+              "grow by a fixed +10",
+              "100",
+              "still O(n squared)",
+              "better, but not scalable"
+            ],
+            [
+              "double the capacity (start at 4)",
+              "8",
+              "O(n) in total, O(1) amortised per push",
+              "standard choice"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q10. How do you allocate a 2D array dynamically? What are the different methods?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "There are three common ways. They differ in the number of allocations, the cache behaviour, and whether the rows can have different lengths."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Method 1, array of row pointers:</strong> int **m = malloc(r * sizeof *m); for (i = 0; i &lt; r; i++) m[i] = malloc(c * sizeof **m); gives m[i][j], supports rows of different lengths, but needs r + 1 allocations and r + 1 frees."
+            },
+            {
+              "html": "<strong>Method 2, one flat block:</strong> int *m = malloc(r * c * sizeof *m); and access with m[i * c + j]. There is only one malloc and one free, and the data is contiguous, so it is cache friendly."
+            },
+            {
+              "html": "<strong>Method 3, pointer to an array:</strong> int (*m)[c] = malloc(r * sizeof *m); and access with m[i][j]. It is one block with natural 2D syntax. It needs C99 variably modified types (c may be a run-time value)."
+            },
+            {
+              "html": "<strong>Freeing method 1:</strong> free each row first, then free(m). If you free m first, the row pointers are lost and the rows leak."
+            },
+            {
+              "html": "<strong>Failure handling in method 1:</strong> if row k fails to allocate, free rows 0 to k-1 and then m, before returning an error."
+            },
+            {
+              "html": "<strong>Do not mix them:</strong> a block from method 2 or 3 cannot be passed to a function that expects an int ** (see Set 1, Q13), because there are no row pointers inside."
+            },
+            {
+              "html": "<strong>Which one to pick:</strong> method 3 or method 2 for regular matrices, method 1 for ragged arrays such as a list of strings."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Method",
+            "Allocations",
+            "Access",
+            "Contiguous?",
+            "Free with"
+          ],
+          "rows": [
+            [
+              "int **m (row pointers)",
+              "rows + 1",
+              "m[i][j]",
+              "no, each row separate",
+              "loop over rows, then free(m)"
+            ],
+            [
+              "int *m (flat block)",
+              "1",
+              "m[i * cols + j]",
+              "yes",
+              "free(m)"
+            ],
+            [
+              "int (*m)[cols]",
+              "1",
+              "m[i][j]",
+              "yes",
+              "free(m)"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q11. How do you allocate memory for strings? Why is strlen(s) + 1 needed?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C string needs one extra byte for the terminating '\\0'. strlen does not count it, so the allocation must add 1."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Copying a string:</strong> char *copy = malloc(strlen(s) + 1); if (copy) strcpy(copy, s);"
+            },
+            {
+              "html": "<strong>Off-by-one bug:</strong> malloc(strlen(s)) followed by strcpy writes the '\\0' one byte past the block, which is a heap buffer overflow. It often goes unnoticed in tests."
+            },
+            {
+              "html": "<strong>strdup:</strong> char *copy = strdup(s); does the allocation and the copy in one call. It is POSIX and was added to standard C in C23. The result must be freed with free."
+            },
+            {
+              "html": "<strong>sizeof trap:</strong> for a pointer, sizeof(s) is 8 (the pointer size), not the length of the text. Use strlen(s) + 1 for the byte count."
+            },
+            {
+              "html": "<strong>Building strings of unknown size:</strong> call snprintf(NULL, 0, fmt, ...) to learn the needed length, allocate length + 1 bytes, and call snprintf again."
+            },
+            {
+              "html": "<strong>Returning a string from a function:</strong> do not return a local char array. Return a malloc'ed string and document that the caller must free it, or let the caller pass a buffer and its size."
+            },
+            {
+              "html": "<strong>Array of strings:</strong> allocate the array of pointers first, then each string, and free in the reverse way."
+            },
+            {
+              "html": "<strong>Never write to a literal:</strong> a pointer to a string literal is not heap memory. You cannot modify it or free it."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Code",
+            "Correct?",
+            "Comment"
+          ],
+          "rows": [
+            [
+              "p = malloc(strlen(s) + 1); strcpy(p, s);",
+              "yes",
+              "room for the terminating '\\0'"
+            ],
+            [
+              "p = malloc(strlen(s)); strcpy(p, s);",
+              "no",
+              "writes one byte too many"
+            ],
+            [
+              "p = malloc(sizeof(s)); (s is a char *)",
+              "no",
+              "allocates only 8 bytes"
+            ],
+            [
+              "p = strdup(s);",
+              "yes",
+              "allocates and copies, free it later"
+            ],
+            [
+              "p = s; (and later free(p))",
+              "no",
+              "copies only the address, frees the caller's data"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q12. What are the common mistakes in calculating the size to allocate?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Many heap bugs start with a wrong size. A few patterns cover almost all of them."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>sizeof of the pointer instead of the object:</strong> malloc(sizeof p) allocates 8 bytes. Use sizeof *p."
+            },
+            {
+              "html": "<strong>Wrong level of pointer:</strong> int **m = malloc(r * sizeof(int)); needs sizeof(int *), because each element is a pointer. With sizeof *m the compiler picks the right size for you."
+            },
+            {
+              "html": "<strong>Forgetting the element size:</strong> malloc(n) for n ints allocates only n bytes. Write n * sizeof *p."
+            },
+            {
+              "html": "<strong>Missing space for '\\0':</strong> strlen(s) must be increased by 1 (see Q11)."
+            },
+            {
+              "html": "<strong>Integer overflow in the multiplication:</strong> n * sizeof *p can wrap around for a huge n and give a small block. Check n &gt; SIZE_MAX / sizeof *p first, or use calloc, which checks it for you."
+            },
+            {
+              "html": "<strong>Using int for the count:</strong> use size_t for sizes and counts, because int may be too small on a 64-bit system."
+            },
+            {
+              "html": "<strong>Struct sizes:</strong> use sizeof(struct S), which includes padding, not the sum of the member sizes."
+            },
+            {
+              "html": "<strong>Flexible array member:</strong> allocate sizeof *s + n * sizeof s-&gt;data[0] (see Set 3, Q14)."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Wrong",
+            "Why it is wrong",
+            "Right"
+          ],
+          "rows": [
+            [
+              "int *p = malloc(sizeof p);",
+              "size of a pointer, 8 bytes",
+              "malloc(sizeof *p)"
+            ],
+            [
+              "int **m = malloc(r * sizeof(int));",
+              "elements are pointers, not ints",
+              "malloc(r * sizeof *m)"
+            ],
+            [
+              "int *a = malloc(100);",
+              "100 bytes, only 25 ints",
+              "malloc(100 * sizeof *a)"
+            ],
+            [
+              "malloc(n * sizeof *p) with a huge n",
+              "multiplication may wrap around",
+              "check against SIZE_MAX or use calloc"
+            ],
+            [
+              "malloc(sizeof(struct S) - 4)",
+              "ignores padding and later members",
+              "malloc(sizeof(struct S))"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q13. Who owns dynamically allocated memory? How do you design functions that allocate or free memory?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "C has no garbage collector and no destructors, so the program must define clearly who is responsible for freeing each block. This idea is called ownership."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Function returns an allocated block:</strong> the caller owns it and must free it. Name and document such functions clearly, for example create_list or make_name."
+            },
+            {
+              "html": "<strong>Function receives a block and only uses it:</strong> it must not free it. Mark read-only arguments with const."
+            },
+            {
+              "html": "<strong>Function takes ownership:</strong> for example a list that stores the pointer you give it. Document it, and free it inside the matching destroy function."
+            },
+            {
+              "html": "<strong>Allocating through an argument:</strong> to let a function allocate a block for the caller's pointer, pass a pointer to that pointer: int alloc(int **out, size_t n) { *out = malloc(n * sizeof **out); return *out ? 0 : -1; }"
+            },
+            {
+              "html": "<strong>Matching pairs:</strong> every create function needs a destroy function, for example stack_new and stack_free. Callers should not free the internals by hand."
+            },
+            {
+              "html": "<strong>Same allocator:</strong> free memory with the allocator that produced it. Do not free() a block from a library that has its own allocator (for example a different C runtime in a Windows DLL), and do not mix malloc with C++ new."
+            },
+            {
+              "html": "<strong>Caller-supplied buffer:</strong> often the cleanest design is to avoid the allocation completely. The caller passes a buffer and its size, as snprintf does, and the function returns the length."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function style",
+            "Who allocates",
+            "Who frees",
+            "Example"
+          ],
+          "rows": [
+            [
+              "returns a new block",
+              "the function",
+              "the caller",
+              "char *read_line(void);"
+            ],
+            [
+              "fills a caller's buffer",
+              "the caller",
+              "the caller",
+              "int fill(char *buf, size_t size);"
+            ],
+            [
+              "allocates through an out parameter",
+              "the function",
+              "the caller",
+              "int alloc(int **out, size_t n);"
+            ],
+            [
+              "takes ownership of an argument",
+              "the caller",
+              "the receiving module",
+              "list_add(list, item); then list_destroy(list);"
+            ],
+            [
+              "only reads an argument",
+              "the caller",
+              "the caller",
+              "size_t count(const int *a, size_t n);"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q14. Should you cast the return value of malloc in C?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "In C, no cast is needed, and the usual advice is not to write one. In C++ the cast is required, which is the reason for the long debate."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Why no cast is needed:</strong> a void * converts implicitly to any object pointer type in C. So int *p = malloc(n * sizeof *p); is correct."
+            },
+            {
+              "html": "<strong>Hidden missing header (old compilers):</strong> in C89, if you forgot #include &lt;stdlib.h&gt;, the compiler assumed malloc returned int. The cast silenced the warning and could truncate the pointer on 64-bit systems. Modern compilers reject implicit declarations, so this risk is now small."
+            },
+            {
+              "html": "<strong>Maintenance:</strong> a cast repeats the type, so if you change the pointer type but forget to change the cast, the code is silently wrong."
+            },
+            {
+              "html": "<strong>C++ rule:</strong> C++ does not convert void * implicitly, so the cast (or better, new) is mandatory in C++. Code that must compile as both C and C++ needs the cast."
+            },
+            {
+              "html": "<strong>In an interview:</strong> say that the cast is unnecessary in C, explain the two reasons above, and mention that it is required in C++."
+            },
+            {
+              "html": "<strong>Always include the header:</strong> #include &lt;stdlib.h&gt; is needed for malloc, calloc, realloc and free, with or without a cast."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Code",
+            "C",
+            "C++"
+          ],
+          "rows": [
+            [
+              "int *p = malloc(sizeof *p);",
+              "valid, preferred",
+              "error, no implicit conversion from void *"
+            ],
+            [
+              "int *p = (int *)malloc(sizeof *p);",
+              "valid, but unnecessary",
+              "valid, but new is the idiomatic choice"
+            ],
+            [
+              "double *d = malloc(sizeof *d); (no stdlib.h)",
+              "error or warning on modern compilers",
+              "error"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q15. How does malloc manage memory internally? Why does free not always return memory to the operating system?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The C standard does not say how an allocator works. The description below is how a typical implementation, such as glibc malloc on Linux, behaves."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Getting memory from the OS:</strong> malloc asks the kernel for large areas, using brk or sbrk to extend the heap, or mmap for big requests (above roughly 128 KB by default in glibc). It then divides them into smaller blocks itself."
+            },
+            {
+              "html": "<strong>Block header:</strong> each block has a small header just before the address you receive. It stores the block size and flags. This is why writing before the block, or past its end, can corrupt the allocator."
+            },
+            {
+              "html": "<strong>Free lists:</strong> when you call free, the block is put into a list (or a bin) of free blocks of a similar size. The next malloc of a fitting size takes a block from there."
+            },
+            {
+              "html": "<strong>Splitting and coalescing:</strong> a big free block can be split for a small request, and neighbouring free blocks can be merged to form a bigger one."
+            },
+            {
+              "html": "<strong>Why free keeps memory:</strong> asking the kernel is slow, so the allocator keeps freed memory for reuse. It can give memory back (for mmap'ed blocks, or the top of the heap) only when a large contiguous area at the end is free."
+            },
+            {
+              "html": "<strong>Minimum block:</strong> the real block is bigger than your request, because of the header and alignment. Even malloc(1) uses 16 to 32 bytes on a 64-bit system."
+            },
+            {
+              "html": "<strong>Why this matters:</strong> it explains why a leak is hard to see in simple tools, why a double free can crash far from the bug, and why freed memory may still hold the old values."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Request",
+            "Typical source (glibc on Linux)",
+            "On free"
+          ],
+          "rows": [
+            [
+              "small block (for example 64 bytes)",
+              "carved from the brk heap",
+              "goes to a free list, stays in the process"
+            ],
+            [
+              "medium block",
+              "split from a larger free block",
+              "merged with free neighbours"
+            ],
+            [
+              "large block (above the mmap threshold)",
+              "own mmap region",
+              "returned to the OS with munmap"
+            ],
+            [
+              "block at the very end of the heap",
+              "brk heap",
+              "the heap may shrink if enough free space is at the top"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q16. What is memory fragmentation? How can you reduce it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Fragmentation means that there is enough free memory in total, but it is split into small pieces, so a request for a large block fails or the memory is wasted."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>External fragmentation:</strong> the free memory is scattered in many small gaps between used blocks. A request for one big block cannot be met even though the sum of the gaps is large."
+            },
+            {
+              "html": "<strong>Internal fragmentation:</strong> a block is larger than requested, because of rounding, alignment or the allocator's size classes. The unused part inside the block is wasted."
+            },
+            {
+              "html": "<strong>Example:</strong> allocate ten 100-byte blocks, free every second one, and then ask for 300 bytes. About 500 bytes are free, but no gap is larger than 100 bytes."
+            },
+            {
+              "html": "<strong>Long-running programs suffer most:</strong> a server that allocates and frees blocks of many different sizes for days can show growing memory use without any leak."
+            },
+            {
+              "html": "<strong>Pool (fixed-size) allocators:</strong> keep a pool of equal-sized objects. Allocation and free are fast, and fragmentation is almost impossible."
+            },
+            {
+              "html": "<strong>Arena (region) allocators:</strong> allocate many objects from one big block and free all of them together at once, for example per request or per frame."
+            },
+            {
+              "html": "<strong>Other measures:</strong> allocate big, long-lived objects early, reuse buffers instead of repeated malloc and free, and group objects of similar lifetime."
+            },
+            {
+              "html": "<strong>Embedded systems:</strong> many safety standards forbid malloc after start-up for exactly this reason, and use static or pool allocation instead."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Technique",
+            "How it helps",
+            "Trade-off"
+          ],
+          "rows": [
+            [
+              "pool allocator",
+              "equal-sized slots, no gaps of odd size",
+              "only for one object size"
+            ],
+            [
+              "arena allocator",
+              "one allocation, one free for the whole group",
+              "individual objects cannot be freed"
+            ],
+            [
+              "reuse buffers",
+              "fewer allocations and frees",
+              "needs careful reset of state"
+            ],
+            [
+              "static allocation",
+              "no runtime heap at all",
+              "fixed maximum size"
+            ],
+            [
+              "allocate large blocks early",
+              "avoids searching for room later",
+              "holds memory longer"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q17. What are VLAs and alloca? How are they different from malloc?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both give run-time sized memory on the stack instead of the heap. They are fast and need no free, but they are risky for big sizes."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>VLA (variable length array):</strong> int a[n]; where n is a run-time value (C99). The memory is released automatically when the enclosing block ends. It became an optional feature in C11."
+            },
+            {
+              "html": "<strong>alloca:</strong> void *alloca(size_t size); returns stack memory that disappears when the calling function returns. It is not part of standard C, but many systems provide it."
+            },
+            {
+              "html": "<strong>No failure report:</strong> if the size is too big, there is no NULL return. The program simply overflows the stack and crashes, or in the worst case runs into other memory."
+            },
+            {
+              "html": "<strong>No free:</strong> never call free on a VLA or on alloca memory. It is not heap memory."
+            },
+            {
+              "html": "<strong>Lifetime limit:</strong> you cannot return a VLA or an alloca block from the function, because it dies with the stack frame."
+            },
+            {
+              "html": "<strong>Size limits:</strong> a VLA cannot be resized, and sizeof on a VLA is evaluated at run time. A VLA cannot have static storage or be a struct member."
+            },
+            {
+              "html": "<strong>Use with care:</strong> only for small sizes that you control. For user-controlled or large sizes use malloc, which can report failure."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Point",
+            "malloc",
+            "VLA",
+            "alloca"
+          ],
+          "rows": [
+            [
+              "Memory area",
+              "heap",
+              "stack",
+              "stack"
+            ],
+            [
+              "Release",
+              "free(p)",
+              "automatic at block end",
+              "automatic at function return"
+            ],
+            [
+              "Failure",
+              "returns NULL",
+              "undefined behaviour, often a crash",
+              "undefined behaviour, often a crash"
+            ],
+            [
+              "Can outlive the function",
+              "yes",
+              "no",
+              "no"
+            ],
+            [
+              "Standard status",
+              "standard C",
+              "C99, optional since C11",
+              "not standard C"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q18. How do you allocate aligned memory? What do aligned_alloc and posix_memalign do?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "malloc already returns memory that is aligned for any normal type. Sometimes you need a stricter alignment, for example 64 bytes for a cache line, or 4096 bytes for a page, or for SIMD instructions and some hardware buffers."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>aligned_alloc:</strong> void *aligned_alloc(size_t alignment, size_t size); (C11). The alignment must be a power of two supported by the implementation, and size should be a multiple of alignment to be portable."
+            },
+            {
+              "html": "<strong>posix_memalign:</strong> int posix_memalign(void **memptr, size_t alignment, size_t size); (POSIX). It returns an error code (0 for success) and stores the pointer in *memptr. The alignment must be a power of two and a multiple of sizeof(void *)."
+            },
+            {
+              "html": "<strong>Freeing:</strong> blocks from aligned_alloc and posix_memalign are released with a normal free. (Some Windows runtimes need _aligned_free instead, so check the platform.)"
+            },
+            {
+              "html": "<strong>Why alignment matters:</strong> misaligned access is slow on some CPUs and causes a crash on others. SIMD loads often require 16, 32 or 64-byte alignment."
+            },
+            {
+              "html": "<strong>Do not align by hand with realloc:</strong> if you over-allocate and round the pointer up yourself, you must keep the original pointer for free. Use the library functions instead."
+            },
+            {
+              "html": "<strong>Alignment of fundamental types:</strong> the macro alignof (from &lt;stdalign.h&gt;) and the type max_align_t give the alignment that plain malloc already provides."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function",
+            "Standard",
+            "Returns",
+            "Free with"
+          ],
+          "rows": [
+            [
+              "malloc(size)",
+              "C",
+              "pointer aligned for any fundamental type (often 16 bytes)",
+              "free"
+            ],
+            [
+              "aligned_alloc(align, size)",
+              "C11",
+              "pointer with the requested alignment, or NULL",
+              "free"
+            ],
+            [
+              "posix_memalign(&amp;p, align, size)",
+              "POSIX",
+              "0 on success, an error number on failure",
+              "free"
+            ],
+            [
+              "_aligned_malloc(size, align)",
+              "Windows (MSVC)",
+              "aligned pointer or NULL",
+              "_aligned_free"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q19. How do you handle several allocations in one function without leaking on errors?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "When a function makes several allocations, any of them can fail. If you return at the first failure, you must free everything that was allocated before it. The goto cleanup pattern is the standard clean way to do this."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Naive code leaks:</strong> a = malloc(...); b = malloc(...); if (!b) return -1; leaks a. With three or four allocations, the manual cleanup before each return becomes long and error-prone."
+            },
+            {
+              "html": "<strong>Single exit with goto:</strong> initialise all pointers to NULL, jump to a label on any error, and free everything at the label. Because free(NULL) is safe, one cleanup block works at every stage."
+            },
+            {
+              "html": "<strong>Pattern:</strong> int rc = -1; char *a = NULL, *b = NULL; a = malloc(10); if (!a) goto done; b = malloc(20); if (!b) goto done; /* use a and b */ rc = 0; done: free(b); free(a); return rc;"
+            },
+            {
+              "html": "<strong>Success path too:</strong> the same label frees the temporary buffers on success. If you want to hand a block to the caller, set that pointer to NULL before the label."
+            },
+            {
+              "html": "<strong>Free in reverse order:</strong> it is not required by the standard for plain blocks, but it matters when one block owns another."
+            },
+            {
+              "html": "<strong>Why goto is accepted here:</strong> it is used in the Linux kernel and many other C code bases, because it removes duplicated cleanup code and keeps it in one place."
+            },
+            {
+              "html": "<strong>Partial structures:</strong> a create function that builds a struct with several heap members must free the already created members if a later one fails, and then free the struct."
+            }
+          ]
+        },
+        {
+          "type": "flowchart",
+          "nodes": [
+            {
+              "id": "1",
+              "label": "a = NULL; b = NULL;",
+              "sublabel": "start with safe values so free(NULL) works",
+              "type": "start"
+            },
+            {
+              "id": "2",
+              "label": "a = malloc(...);",
+              "sublabel": "first allocation",
+              "type": "process"
+            },
+            {
+              "id": "3",
+              "label": "b = malloc(...); b == NULL ?",
+              "sublabel": "second allocation, did it fail?",
+              "type": "decision"
+            },
+            {
+              "id": "4",
+              "label": "goto done;",
+              "sublabel": "jump to the single cleanup block",
+              "type": "process"
+            },
+            {
+              "id": "5",
+              "label": "done: free(b); free(a); return rc;",
+              "sublabel": "one place frees everything that was allocated",
+              "type": "end"
+            }
+          ],
+          "edges": [
+            {
+              "from": "1",
+              "to": "2",
+              "label": "begin"
+            },
+            {
+              "from": "2",
+              "to": "3",
+              "label": "next"
+            },
+            {
+              "from": "3",
+              "to": "4",
+              "label": "failed"
+            },
+            {
+              "from": "3",
+              "to": "5",
+              "label": "success, work done"
+            },
+            {
+              "from": "4",
+              "to": "5",
+              "label": "clean up"
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q20. Find the bug: which of these dynamic memory snippets are wrong, and how do you fix them?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Spotting the bug in a short snippet is a favourite interview task. Check each snippet for a wrong size, a lost pointer, a missing check, or a use of memory after it is freed."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Snippet 1:</strong> char *s = malloc(strlen(t)); strcpy(s, t); is one byte short, so the '\\0' is written outside the block. Fix: malloc(strlen(t) + 1)."
+            },
+            {
+              "html": "<strong>Snippet 2:</strong> int *p = malloc(10); p[5] = 1; allocates 10 bytes, not 10 ints, and p[5] writes outside it. Fix: malloc(10 * sizeof *p)."
+            },
+            {
+              "html": "<strong>Snippet 3:</strong> p = realloc(p, 2 * n); leaks the old block if realloc fails, and also forgets sizeof. Fix: use a temporary pointer and 2 * n * sizeof *p."
+            },
+            {
+              "html": "<strong>Snippet 4:</strong> free(p); printf(\"%d\", *p); reads freed memory. Fix: print before freeing, and set p = NULL; after free."
+            },
+            {
+              "html": "<strong>Snippet 5:</strong> int *p = malloc(sizeof *p); p = &amp;x; loses the only pointer to the heap block, a leak. Fix: free(p) before the reassignment."
+            },
+            {
+              "html": "<strong>Snippet 6:</strong> char *b = malloc(100); b++; free(b); frees an address in the middle of the block. Fix: keep the original pointer, or use another pointer for walking."
+            },
+            {
+              "html": "<strong>Snippet 7:</strong> int **m = malloc(r * sizeof(int)); allocates too little for pointers on a 64-bit system. Fix: malloc(r * sizeof *m)."
+            },
+            {
+              "html": "<strong>Snippet 8:</strong> int *p = malloc(4 * sizeof *p); if (p[0] == 0) ... reads uninitialised memory and never checks for NULL. Fix: check p, and use calloc or initialise before reading."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Snippet",
+            "Bug",
+            "Fixed version"
+          ],
+          "rows": [
+            [
+              "s = malloc(strlen(t)); strcpy(s, t);",
+              "heap overflow by 1 byte",
+              "s = malloc(strlen(t) + 1);"
+            ],
+            [
+              "p = malloc(10); (for 10 ints)",
+              "only 10 bytes allocated",
+              "p = malloc(10 * sizeof *p);"
+            ],
+            [
+              "p = realloc(p, n);",
+              "leak when realloc fails",
+              "tmp = realloc(p, n); if (tmp) p = tmp;"
+            ],
+            [
+              "free(p); *p = 3;",
+              "use after free",
+              "free(p); p = NULL;"
+            ],
+            [
+              "p = malloc(4); p = &amp;x;",
+              "memory leak",
+              "free(p); before the new assignment"
+            ],
+            [
+              "b++; free(b);",
+              "invalid free",
+              "free the original pointer"
+            ],
+            [
+              "m = malloc(r * sizeof(int)); (int **m)",
+              "block too small for pointers",
+              "m = malloc(r * sizeof *m);"
+            ]
           ]
         }
       ]
@@ -299,11 +1623,11 @@
   "nav": {
     "prev": {
       "label": "Interview Set-3 (Intermediate Level)",
-      "path": "/c/c-interview-questions-intermediate-level-set3/"
+      "path": "/c/c-interview-questions-intermediate-level-set-3/"
     },
     "next": {
       "label": "Interview Set-5 (Intermediate Level)",
-      "path": "/c/c-interview-questions-intermediate-level-set5/"
+      "path": "/c/c-interview-questions-intermediate-level-set-5/"
     }
   },
   "sidebar": {
@@ -322,7 +1646,7 @@
       },
       {
         "dt": "Topics",
-        "dd": "malloc, calloc, realloc, free, Memory Leaks"
+        "dd": "malloc, calloc, realloc, free, Memory Leaks, Heap Bugs, Dynamic 2D Arrays, Fragmentation, Aligned Allocation"
       }
     ],
     "tags": [
@@ -330,7 +1654,7 @@
       "CIntermediate",
       "CDynamicMemory",
       "CMalloc",
-      "CMemoryLeak"
+      "CMemory"
     ]
   }
 }

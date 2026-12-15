@@ -7,7 +7,21 @@ import c_c_call_by_reference from '../data/c/c-call-by-reference.json';
 import c_c_call_by_value from '../data/c/c-call-by-value.json';
 import c_c_calloc from '../data/c/c-calloc.json';
 import c_c_character_array from '../data/c/c-character-array.json';
+import c_c_coding_practice_advanced_level_set_1 from '../data/c/c-coding-practice-advanced-level-set-1.json';
+import c_c_coding_practice_advanced_level_set_2 from '../data/c/c-coding-practice-advanced-level-set-2.json';
+import c_c_coding_practice_advanced_level_set_3 from '../data/c/c-coding-practice-advanced-level-set-3.json';
+import c_c_coding_practice_advanced_level_set_4 from '../data/c/c-coding-practice-advanced-level-set-4.json';
+import c_c_coding_practice_advanced_level_set_5 from '../data/c/c-coding-practice-advanced-level-set-5.json';
 import c_c_coding_practice_basic_level_set_1 from '../data/c/c-coding-practice-basic-level-set-1.json';
+import c_c_coding_practice_basic_level_set_2 from '../data/c/c-coding-practice-basic-level-set-2.json';
+import c_c_coding_practice_basic_level_set_3 from '../data/c/c-coding-practice-basic-level-set-3.json';
+import c_c_coding_practice_basic_level_set_4 from '../data/c/c-coding-practice-basic-level-set-4.json';
+import c_c_coding_practice_basic_level_set_5 from '../data/c/c-coding-practice-basic-level-set-5.json';
+import c_c_coding_practice_intermediate_level_set_1 from '../data/c/c-coding-practice-intermediate-level-set-1.json';
+import c_c_coding_practice_intermediate_level_set_2 from '../data/c/c-coding-practice-intermediate-level-set-2.json';
+import c_c_coding_practice_intermediate_level_set_3 from '../data/c/c-coding-practice-intermediate-level-set-3.json';
+import c_c_coding_practice_intermediate_level_set_4 from '../data/c/c-coding-practice-intermediate-level-set-4.json';
+import c_c_coding_practice_intermediate_level_set_5 from '../data/c/c-coding-practice-intermediate-level-set-5.json';
 import c_c_coding_practice from '../data/c/c-coding-practice.json';
 import c_c_comments from '../data/c/c-comments.json';
 import c_c_compiler from '../data/c/c-compiler.json';
@@ -57,7 +71,21 @@ import c_c_intro from '../data/c/c-intro.json';
 import c_c_keywords from '../data/c/c-keywords.json';
 import c_c_macros from '../data/c/c-macros.json';
 import c_c_malloc from '../data/c/c-malloc.json';
+import c_c_mcq_advanced_level_set_1 from '../data/c/c-mcq-advanced-level-set-1.json';
+import c_c_mcq_advanced_level_set_2 from '../data/c/c-mcq-advanced-level-set-2.json';
+import c_c_mcq_advanced_level_set_3 from '../data/c/c-mcq-advanced-level-set-3.json';
+import c_c_mcq_advanced_level_set_4 from '../data/c/c-mcq-advanced-level-set-4.json';
+import c_c_mcq_advanced_level_set_5 from '../data/c/c-mcq-advanced-level-set-5.json';
 import c_c_mcq_fresher_level_set_1 from '../data/c/c-mcq-fresher-level-set-1.json';
+import c_c_mcq_fresher_level_set_2 from '../data/c/c-mcq-fresher-level-set-2.json';
+import c_c_mcq_fresher_level_set_3 from '../data/c/c-mcq-fresher-level-set-3.json';
+import c_c_mcq_fresher_level_set_4 from '../data/c/c-mcq-fresher-level-set-4.json';
+import c_c_mcq_fresher_level_set_5 from '../data/c/c-mcq-fresher-level-set-5.json';
+import c_c_mcq_intermediate_level_set_1 from '../data/c/c-mcq-intermediate-level-set-1.json';
+import c_c_mcq_intermediate_level_set_2 from '../data/c/c-mcq-intermediate-level-set-2.json';
+import c_c_mcq_intermediate_level_set_3 from '../data/c/c-mcq-intermediate-level-set-3.json';
+import c_c_mcq_intermediate_level_set_4 from '../data/c/c-mcq-intermediate-level-set-4.json';
+import c_c_mcq_intermediate_level_set_5 from '../data/c/c-mcq-intermediate-level-set-5.json';
 import c_c_mcq from '../data/c/c-mcq.json';
 import c_c_multi_dimensional_array from '../data/c/c-multi-dimensional-array.json';
 import c_c_nested_structure from '../data/c/c-nested-structure.json';
@@ -325,7 +353,7 @@ import python_python_method_overriding from '../data/python/python-method-overri
 import python_python_modules from '../data/python/python-modules.json';
 import python_python_multi_processing from '../data/python/python-multi-processing.json';
 import python_python_multi_threading from '../data/python/python-multi-threading.json';
-import python_python_number_programs from '../data/python/python-number-programs.json';
+import python_python_number_system from '../data/python/python-number-system.json';
 import python_python_oops from '../data/python/python-oops.json';
 import python_python_operators from '../data/python/python-operators.json';
 import python_python_pass_statement from '../data/python/python-pass-statement.json';
@@ -382,7 +410,21 @@ export const allTopicData: Record<string, any> = {
   "c/c-call-by-value": c_c_call_by_value,
   "c/c-calloc": c_c_calloc,
   "c/c-character-array": c_c_character_array,
+  "c/c-coding-practice-advanced-level-set-1": c_c_coding_practice_advanced_level_set_1,
+  "c/c-coding-practice-advanced-level-set-2": c_c_coding_practice_advanced_level_set_2,
+  "c/c-coding-practice-advanced-level-set-3": c_c_coding_practice_advanced_level_set_3,
+  "c/c-coding-practice-advanced-level-set-4": c_c_coding_practice_advanced_level_set_4,
+  "c/c-coding-practice-advanced-level-set-5": c_c_coding_practice_advanced_level_set_5,
   "c/c-coding-practice-basic-level-set-1": c_c_coding_practice_basic_level_set_1,
+  "c/c-coding-practice-basic-level-set-2": c_c_coding_practice_basic_level_set_2,
+  "c/c-coding-practice-basic-level-set-3": c_c_coding_practice_basic_level_set_3,
+  "c/c-coding-practice-basic-level-set-4": c_c_coding_practice_basic_level_set_4,
+  "c/c-coding-practice-basic-level-set-5": c_c_coding_practice_basic_level_set_5,
+  "c/c-coding-practice-intermediate-level-set-1": c_c_coding_practice_intermediate_level_set_1,
+  "c/c-coding-practice-intermediate-level-set-2": c_c_coding_practice_intermediate_level_set_2,
+  "c/c-coding-practice-intermediate-level-set-3": c_c_coding_practice_intermediate_level_set_3,
+  "c/c-coding-practice-intermediate-level-set-4": c_c_coding_practice_intermediate_level_set_4,
+  "c/c-coding-practice-intermediate-level-set-5": c_c_coding_practice_intermediate_level_set_5,
   "c/c-coding-practice": c_c_coding_practice,
   "c/c-comments": c_c_comments,
   "c/c-compiler": c_c_compiler,
@@ -432,7 +474,21 @@ export const allTopicData: Record<string, any> = {
   "c/c-keywords": c_c_keywords,
   "c/c-macros": c_c_macros,
   "c/c-malloc": c_c_malloc,
+  "c/c-mcq-advanced-level-set-1": c_c_mcq_advanced_level_set_1,
+  "c/c-mcq-advanced-level-set-2": c_c_mcq_advanced_level_set_2,
+  "c/c-mcq-advanced-level-set-3": c_c_mcq_advanced_level_set_3,
+  "c/c-mcq-advanced-level-set-4": c_c_mcq_advanced_level_set_4,
+  "c/c-mcq-advanced-level-set-5": c_c_mcq_advanced_level_set_5,
   "c/c-mcq-fresher-level-set-1": c_c_mcq_fresher_level_set_1,
+  "c/c-mcq-fresher-level-set-2": c_c_mcq_fresher_level_set_2,
+  "c/c-mcq-fresher-level-set-3": c_c_mcq_fresher_level_set_3,
+  "c/c-mcq-fresher-level-set-4": c_c_mcq_fresher_level_set_4,
+  "c/c-mcq-fresher-level-set-5": c_c_mcq_fresher_level_set_5,
+  "c/c-mcq-intermediate-level-set-1": c_c_mcq_intermediate_level_set_1,
+  "c/c-mcq-intermediate-level-set-2": c_c_mcq_intermediate_level_set_2,
+  "c/c-mcq-intermediate-level-set-3": c_c_mcq_intermediate_level_set_3,
+  "c/c-mcq-intermediate-level-set-4": c_c_mcq_intermediate_level_set_4,
+  "c/c-mcq-intermediate-level-set-5": c_c_mcq_intermediate_level_set_5,
   "c/c-mcq": c_c_mcq,
   "c/c-multi-dimensional-array": c_c_multi_dimensional_array,
   "c/c-nested-structure": c_c_nested_structure,
@@ -700,7 +756,7 @@ export const allTopicData: Record<string, any> = {
   "python/python-modules": python_python_modules,
   "python/python-multi-processing": python_python_multi_processing,
   "python/python-multi-threading": python_python_multi_threading,
-  "python/python-number-programs": python_python_number_programs,
+  "python/python-number-system": python_python_number_system,
   "python/python-oops": python_python_oops,
   "python/python-operators": python_python_operators,
   "python/python-pass-statement": python_python_pass_statement,

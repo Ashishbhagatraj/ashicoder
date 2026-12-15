@@ -4,10 +4,10 @@
     "faq": false
   },
   "meta": {
-    "title": "C Memory Layout, Padding & Alignment Interview Questions (Advanced Set 2) | Ashi Coder",
-    "description": "C interview questions advanced set 2: 20 MCQs on memory layout, data/bss/stack/heap, struct padding, alignment, pragma pack, endianness and bit-fields with detailed answers.",
-    "keywords": "c memory layout interview questions, struct padding mcq, alignment c, pragma pack, bss data segment, endianness c, malloc alignment, c interview advanced set 2",
-    "canonical": "https://ashicoder.com/c/c-interview-questions-advanced-level-set2/"
+    "title": "C Interview Questions (Set 2 Advanced): Memory Layout, Padding, Structure Alignment & Declarations | Ashi Coder",
+    "description": "Advanced C interview questions set 2: 20 questions on memory layout (text, data, BSS, stack, heap), structure padding and alignment, sizeof struct, bit-fields, unions, pointer vs array declarations, const/volatile declarations and function pointers with detailed answers.",
+    "keywords": "c interview questions advanced, c memory layout interview questions, structure padding in c, structure alignment in c, sizeof struct in c, bit fields in c, union vs struct in c, c declarations interview questions, function pointer in c, c advanced set 2",
+    "canonical": "https://ashicoder.com/c/c-interview-questions-advanced-level-set-2/"
   },
   "breadcrumbs": [
     {
@@ -32,19 +32,19 @@
   ],
   "articleHeader": {
     "badge": "🔴 Advanced Level",
-    "title": "C Interview Questions Set 2 (Advanced Level): Memory Layout, Padding & Alignment",
-    "subtitle": "20 interview-style multiple choice questions. Answer all of them, then submit to see your score."
+    "title": "C Interview Questions Set 2 (Advanced Level): Memory Layout, Padding, Alignment & Declarations",
+    "subtitle": "20 advanced C interview questions with detailed answers on memory segments, structure padding and alignment, bit-fields, unions, pointer/array declarations and function pointers."
   },
   "infoCards": [
     {
       "icon": "❓",
       "label": "Questions",
-      "value": "20 MCQ"
+      "value": "20 Q&A"
     },
     {
       "icon": "⏱️",
-      "label": "Suggested Time",
-      "value": "30 minutes"
+      "label": "Read Time",
+      "value": "35 min"
     },
     {
       "icon": "🎯",
@@ -55,237 +55,1072 @@
   "sections": [
     {
       "sectionId": "interview-advanced-set-2",
-      "title": "Start the Exam",
+      "title": "C Interview Questions — Memory Layout, Padding, Alignment & Declarations (Advanced)",
       "blocks": [
         {
           "type": "paragraph",
           "isHtml": true,
-          "text": "Each question has <strong>only one correct option</strong>. After answering all 20, click <strong>Submit Exam</strong>. Unless stated otherwise, assume a typical 64-bit system with 4-byte int, 8-byte double and natural alignment."
+          "text": "These are the <strong>advanced</strong> C interview questions that separate a fresher from a strong candidate. They cover the <strong>memory layout</strong> of a process, <strong>structure padding and alignment</strong>, <strong>bit-fields</strong>, <strong>unions</strong>, and the <strong>declaration</strong> puzzles interviewers love. Sizes and offsets assume a typical 64-bit Linux/macOS system unless stated otherwise."
         },
         {
-          "type": "quiz",
-          "id": "c-interview-advanced-set-2",
-          "questions": [
+          "type": "subHeading",
+          "text": "Q1. What are the memory segments of a running C program, and what goes in each?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A C process is divided into segments. Knowing which segment holds what is essential for questions about static variables, strings, and lifetime."
+        },
+        {
+          "type": "bulletList",
+          "items": [
             {
-              "q": "int g1 = 5; int g2; static int g3; (all at file scope). Where do these variables typically live in the process image?",
-              "options": [
-                "All three in the .data segment",
-                "g1 in .data (initialised data); g2 and g3 in .bss, which is zero-initialised and occupies no space in the executable file",
-                "All three on the heap",
-                "g1 on the stack and the other two in .bss"
-              ],
-              "answer": 1,
-              "explanation": "Objects with static storage duration (globals and static variables) are placed in two data areas. Those with a non-zero initial value go to .data, and their initial bytes are stored in the executable. Those that are uninitialised or explicitly zero go to .bss; the file only records the size, and the loader maps zeroed pages at start-up, which keeps executables small. The standard guarantees that they are zero-initialised, which is why a global int is 0 without an initialiser. Code is in .text and constants such as string literals are usually in .rodata. Local variables are on the stack and malloc memory is on the heap."
+              "html": "<strong>Text (code) segment:</strong> the machine instructions and read-only constants. Usually read-only and shared."
             },
             {
-              "q": "char *s = \"hello\"; s[0] = 'H'; What is the status of this code?",
-              "options": [
-                "It works because s points to a stack array",
-                "It works because the literal is copied to the heap",
-                "It never compiles",
-                "Undefined behaviour: the literal is typically placed in read-only memory (.rodata) and the write usually causes a segmentation fault; use char s[] = \"hello\"; for a modifiable copy"
-              ],
-              "answer": 3,
-              "explanation": "A string literal has static storage duration and modifying it is undefined behaviour. Most toolchains put it in a read-only segment, so the write traps; some old or embedded compilers put it in writable memory, which is why the bug can go unnoticed. With char s[] = \"hello\"; the array is a separate object initialised by copying the literal, so it can be changed. Declaring the pointer as const char * lets the compiler catch the mistake. Identical literals may also be merged into one object by the compiler."
+              "html": "<strong>Data segment:</strong> initialised global and static variables, for example <code>int g = 10;</code>."
             },
             {
-              "q": "Which statement about the growth direction of the stack and the heap is correct?",
-              "options": [
-                "On most common platforms the heap grows towards higher addresses and the stack towards lower addresses, but the C standard says nothing about it",
-                "Both always grow downwards",
-                "The stack always grows upwards on x86",
-                "The standard requires the stack to grow downwards"
-              ],
-              "answer": 0,
-              "explanation": "The C standard does not even require a stack: it only defines automatic storage duration. On x86, x86-64 and ARM the stack usually grows towards lower addresses, and the traditional picture puts .text, .data, .bss and the heap at low addresses growing up, with the stack at the top growing down, so they approach each other. Modern systems randomise these locations (ASLR), and large malloc requests are served with mmap in a separate region, so the picture is only a general guide. Code must never depend on the growth direction, for example by comparing addresses of two locals."
+              "html": "<strong>BSS (Block Started by Symbol):</strong> uninitialised global and static variables, for example <code>int g;</code>. They are zero-initialised by the OS at load time, and the BSS takes no space in the executable file."
             },
             {
-              "q": "What is sizeof(struct { char c; double d; char e; }) on a typical 64-bit system?",
-              "options": [
-                "10",
-                "16",
-                "24",
-                "18"
-              ],
-              "answer": 2,
-              "explanation": "c is at offset 0, then 7 padding bytes bring the offset to 8 so that d is 8-aligned; d occupies 8 to 15, and e is at offset 16. The struct has the alignment of its strictest member, 8, and its size must be a multiple of 8, so 7 bytes of tail padding are added, giving 24. The sum of the members is only 10, so more than half of the object is padding. Putting the double first and the two chars after it would give 16."
+              "html": "<strong>Stack:</strong> local variables, function parameters and return addresses. Grows downward on most architectures, and is per-thread."
             },
             {
-              "q": "struct { char a; double b; short c; int d; char e; } has what size, and what happens if the members are reordered in decreasing order of alignment (b, d, c, a, e)?",
-              "options": [
-                "16 in both orders, because the compiler reorders members itself",
-                "32 in the given order, and 16 after reordering",
-                "24 in both orders",
-                "16 in the given order, and 8 after reordering"
-              ],
-              "answer": 1,
-              "explanation": "Given order: a at 0, 7 bytes of padding, b at 8 to 15, c at 16 to 17, 2 bytes of padding, d at 20 to 23, e at 24, and 7 bytes of tail padding, which makes 32. Reordered: b at 0 to 7, d at 8 to 11, c at 12 to 13, a at 14, e at 15, a total of 16 with no padding at all. C requires members to be laid out in declaration order, so the compiler is not allowed to reorder them; the programmer must do it. Sorting members by decreasing alignment is a standard way to reduce memory use, which matters for arrays of millions of structs."
+              "html": "<strong>Heap:</strong> memory obtained dynamically with malloc, calloc, realloc and freed with free. Grows upward and is managed by the programmer."
             },
             {
-              "q": "Why is sizeof(struct { int i; char c; }) typically 8 and not 5?",
-              "options": [
-                "The compiler adds a null terminator",
-                "Padding is inserted before i",
-                "A char is stored in 4 bytes inside structs",
-                "Tail padding is added so that, in an array of such structs, every element starts at an address where the int is again 4-byte aligned"
-              ],
-              "answer": 3,
-              "explanation": "The standard requires the elements of an array to be contiguous, with element k at address base + k * sizeof(element). If the size were 5, the second element's int would start at an odd offset and be misaligned. Therefore the size of any type is always a multiple of its alignment. The same logic means there is never padding before the first member, because the address of a struct equals the address of its first member."
-            },
-            {
-              "q": "What is sizeof(union { char c[5]; int i; })?",
-              "options": [
-                "8",
-                "5",
-                "9",
-                "4"
-              ],
-              "answer": 0,
-              "explanation": "The largest member needs 5 bytes, but the union's alignment is the strictest alignment among its members, which is 4 because of the int. The size must be a multiple of that alignment, so 5 is rounded up to 8. The rule for unions is therefore: size is the size of the largest member, rounded up to a multiple of the union's alignment. That is why a union is not always exactly as large as its biggest member."
-            },
-            {
-              "q": "What are the effects of #pragma pack(1) (or __attribute__((packed))) on a struct?",
-              "options": [
-                "It compresses the data so that the struct always uses less memory and runs faster",
-                "It makes the compiler reorder members for a smaller size",
-                "It removes the padding, so sizeof is the sum of the member sizes, but members may become misaligned, which can be slower or trap on strict-alignment CPUs, and pointers to such members may be invalid",
-                "It has no effect on layout"
-              ],
-              "answer": 2,
-              "explanation": "Packing is mostly used to match a file or network header byte for byte. The price is that a member like int at offset 1 is misaligned; x86 handles it with a speed penalty, but some ARM, MIPS and SPARC systems raise a fault, or the compiler must generate byte-by-byte loads. Taking the address of a packed member and storing it in a plain int * is dangerous because the pointer type promises alignment that does not exist (GCC warns with -Waddress-of-packed-member). Packing also does not fix endianness, so it is not a complete serialisation solution."
-            },
-            {
-              "q": "Which statement about _Alignof (alignof) in C11 is correct?",
-              "options": [
-                "It returns the size of the type",
-                "It returns the alignment requirement of a type in bytes as a size_t; the value is always a power of two and sizeof the type is a multiple of it",
-                "It can return any positive integer, such as 6",
-                "It can be applied only to structs"
-              ],
-              "answer": 1,
-              "explanation": "Alignment values are always powers of two, which is what makes address checks like ((uintptr_t)p % alignof(T)) == 0 meaningful and allows fast bit tricks. The alignment of a struct is the maximum of its members' alignments. _Alignas(n) can be used to request a stricter alignment, for example _Alignas(64) for cache-line alignment or _Alignas(32) for AVX loads; the header <stdalign.h> provides the friendlier names alignas and alignof."
-            },
-            {
-              "q": "What alignment does malloc guarantee for the returned pointer?",
-              "options": [
-                "Page alignment (4096 bytes)",
-                "Byte alignment only",
-                "Alignment to the size requested",
-                "Suitable alignment for any object type with fundamental alignment (alignof(max_align_t), typically 16 on x86-64), but not for over-aligned types such as 64-byte cache-line or AVX-512 data"
-              ],
-              "answer": 3,
-              "explanation": "malloc must return memory that can safely hold any standard type, so the address is a multiple of alignof(max_align_t). If you need stricter alignment, you should use aligned_alloc (C11), posix_memalign (POSIX) or _Alignas for static and automatic objects. Blocks from these functions are released with free as well (on Windows _aligned_malloc must be paired with _aligned_free). Rounding a pointer manually is possible but must keep the original pointer for free."
-            },
-            {
-              "q": "char buf[8]; int *p = (int *)(buf + 1); *p = 5; What is wrong with this code?",
-              "options": [
-                "It is undefined behaviour, because the pointer may not be suitably aligned for int; copy the value with memcpy instead",
-                "Nothing, it is always well-defined",
-                "It is fine on every CPU but gives a warning",
-                "It is only wrong because buf is too small"
-              ],
-              "answer": 0,
-              "explanation": "Converting a pointer to a type with stricter alignment is undefined if the result is not correctly aligned, even before it is dereferenced. x86 often tolerates the access, but ARM, MIPS and others may raise a bus error, atomic or SIMD instructions on x86 can fault, and the optimiser may assume alignment and generate code that breaks. It also violates the aliasing rules, since buf is a char array. The portable approach is int v = 5; memcpy(buf + 1, &v, sizeof v); and compilers turn this into a single efficient store where the hardware allows it."
-            },
-            {
-              "q": "unsigned x = 0x01020304; unsigned char *p = (unsigned char *)&x; printf(\"%d\", p[0]); What is printed on a system where unsigned int is 4 bytes?",
-              "options": [
-                "Always 1",
-                "Always 4",
-                "4 on a little-endian machine and 1 on a big-endian machine",
-                "Undefined behaviour"
-              ],
-              "answer": 2,
-              "explanation": "Accessing any object through a pointer to unsigned char is explicitly allowed, so the program is well-defined. On a little-endian CPU (x86, most ARM) the least significant byte, 0x04, is stored at the lowest address; on a big-endian CPU (network byte order, some PowerPC and SPARC) the most significant byte 0x01 is stored there. This is why binary data exchanged between machines should be converted explicitly, with htonl and ntohl or with manual shifts, rather than copied as raw structs or integers."
-            },
-            {
-              "q": "A function declares int big[10000000]; as a local variable and the program crashes with a segmentation fault at the call. What is the most likely cause?",
-              "options": [
-                "The heap is exhausted",
-                "The stack limit was exceeded (typically 8 MB on Linux and 1 MB on Windows by default), so use a static array or malloc for large buffers",
-                "The .bss segment overflowed",
-                "The array is misaligned"
-              ],
-              "answer": 1,
-              "explanation": "Ten million ints need about 40 MB, far more than the default stack size of a thread. Automatic variables are allocated by moving the stack pointer, and touching memory beyond the guard page produces a fault, often reported far from the real cause, for example inside an unrelated function that is called later. Deep recursion causes the same problem. The limit can be inspected with ulimit -s on Linux, but the robust fix is to put large objects on the heap or in static storage."
-            },
-            {
-              "q": "Why are bit-fields unsuitable for defining a portable binary file or network format?",
-              "options": [
-                "They cannot hold more than 1 bit",
-                "Their address can be taken, which breaks portability",
-                "They are not allowed in structs",
-                "The order of the fields inside a storage unit, whether they may straddle units, and the signedness of plain int fields are implementation-defined"
-              ],
-              "answer": 3,
-              "explanation": "The same declaration struct { unsigned a : 3; unsigned b : 5; } can place a in the low bits with one compiler and in the high bits with another, and endianness changes the byte order of the unit. The compiler may also insert padding bits between fields. Therefore the on-the-wire layout should be built with explicit shifts and masks on fixed-width unsigned types such as uint8_t or uint32_t. Bit-fields remain fine for internal flags where the layout is not exposed, and you cannot take the address of one."
-            },
-            {
-              "q": "For struct S { int n; char data[]; }; (flexible array member), what is the exact minimum number of bytes needed to store n chars of data?",
-              "options": [
-                "offsetof(struct S, data) + n; using sizeof(struct S) + n is also safe but may waste some padding bytes",
-                "sizeof(struct S) * n",
-                "sizeof(struct S) alone, because the array grows automatically",
-                "n"
-              ],
-              "answer": 0,
-              "explanation": "A flexible array member is excluded from sizeof except for any padding that precedes it, so sizeof(struct S) can be larger than the offset of data. For example, with struct { char c; double d[]; } the offset of d is 8 and sizeof is also typically 8, but with a struct where tail padding would be added after the last real member, sizeof(struct S) can exceed offsetof. The array never grows by itself; you allocate header and data in one block with malloc(offsetof(struct S, data) + n * sizeof(char)), and free it with a single free. A struct with a flexible array member cannot be an array element or a member of another struct in a standard-conforming way."
-            },
-            {
-              "q": "Why can writing a whole struct to a file or a socket with fwrite or send leak information?",
-              "options": [
-                "The padding bytes are always zero, so nothing leaks",
-                "Pointers inside the struct are encrypted",
-                "Padding bytes have unspecified values and may contain leftover data from previously used memory, such as parts of old stack or heap contents",
-                "fwrite adds a header with the compiler version"
-              ],
-              "answer": 2,
-              "explanation": "When members are assigned one by one, the compiler does not have to write the padding between them, so those bytes keep whatever was in the memory before. Sending them discloses stale data, which has caused real information-leak vulnerabilities (for example in kernel interfaces that copy structs to user space). The same fact makes memcmp unreliable for comparing structs. Mitigations are to memset the whole object to zero before filling it, or better, to serialise the fields individually in a defined format."
-            },
-            {
-              "q": "What is sizeof(long) on 64-bit Linux (LP64) compared with 64-bit Windows (LLP64)?",
-              "options": [
-                "8 on both",
-                "8 on LP64 Linux and 4 on LLP64 Windows, so portable code should use fixed-width types such as int64_t, or size_t and uintptr_t for sizes and pointer-sized integers",
-                "4 on both",
-                "4 on Linux and 8 on Windows"
-              ],
-              "answer": 1,
-              "explanation": "The standard only gives minimum ranges: int at least 16 bits and long at least 32 bits. Linux and macOS use the LP64 model (long and pointers are 64 bits), while 64-bit Windows uses LLP64 (only long long and pointers are 64 bits), so code that stores a pointer in a long, or assumes long is 64 bits, silently truncates on Windows. Use <stdint.h> types for exact widths, size_t for object sizes and indices, and uintptr_t or intptr_t when an integer must hold a pointer value."
-            },
-            {
-              "q": "Which statement about sizes is guaranteed by the C standard?",
-              "options": [
-                "sizeof(int) is always 4",
-                "sizeof(void *) is always 8",
-                "sizeof(long) is always 8",
-                "sizeof(char) is exactly 1 by definition, while the sizes of all other types depend on the implementation (and a byte has at least 8 bits, CHAR_BIT)"
-              ],
-              "answer": 3,
-              "explanation": "Every other size is measured in units of char, so sizeof(char) == 1 even on unusual DSPs where a char has 16 or 32 bits. Beyond that the standard fixes only minimum ranges, for example int must cover at least -32767 to 32767. Hence 4 for int and 8 for pointers are widespread but not guaranteed. When the layout matters, verify assumptions at compile time and use CHAR_BIT, sizeof and the types from <stdint.h> instead of hard-coded numbers."
-            },
-            {
-              "q": "struct In { char c; double d; }; struct Out { char a; struct In in; char b; }; What is sizeof(struct Out) on a typical 64-bit system?",
-              "options": [
-                "32",
-                "18",
-                "24",
-                "20"
-              ],
-              "answer": 0,
-              "explanation": "struct In has c at 0, 7 bytes of padding, d at 8, so its size is 16 and its alignment is 8. In struct Out, a is at 0, then 7 bytes of padding put the nested struct at offset 8 because it needs 8-byte alignment; it occupies 8 to 23. Member b is at 24, and 7 bytes of tail padding round the size up to a multiple of 8, so the result is 32. The padding inside a nested struct is not reused by the outer struct's members; the inner struct is treated as one indivisible block."
-            },
-            {
-              "q": "What is the best way to guard code that depends on a specific struct layout (for example a 8-byte header with a field at offset 4)?",
-              "options": [
-                "Write a comment next to the struct",
-                "Use assert() at run time only in debug builds",
-                "Use _Static_assert (static_assert in C23) with sizeof and offsetof, so that the build fails on any platform where the layout assumption is wrong",
-                "Trust the compiler, because the layout is always the same"
-              ],
-              "answer": 2,
-              "explanation": "Both sizeof and offsetof are integer constant expressions, so they can be checked at compile time: _Static_assert(sizeof(struct hdr) == 8, \"hdr size\"); _Static_assert(offsetof(struct hdr, len) == 4, \"len offset\"); The error appears when the code is built with a different compiler, ABI or packing option, rather than as data corruption at run time. The same technique can verify alignment with _Alignof and the width of types with CHAR_BIT or the limits in <limits.h>."
+              "html": "<strong>Read-only data:</strong> string literals like \"hello\" and const globals usually sit in a read-only section (often grouped with text)."
             }
+          ]
+        },
+        {
+          "type": "architectureDiagram",
+          "layers": [
+            {
+              "label": "Stack (high addresses, grows down)",
+              "color": "#ef4444",
+              "items": [
+                "local variables",
+                "function parameters",
+                "return addresses",
+                "per-thread"
+              ]
+            },
+            {
+              "label": "Heap (grows up)",
+              "color": "#f59e0b",
+              "items": [
+                "malloc / calloc / realloc",
+                "managed by the programmer"
+              ]
+            },
+            {
+              "label": "BSS",
+              "color": "#10b981",
+              "items": [
+                "uninitialised globals and statics",
+                "zero-initialised",
+                "no space in the executable"
+              ]
+            },
+            {
+              "label": "Data",
+              "color": "#0ea5e9",
+              "items": [
+                "initialised globals and statics",
+                "int g = 10;"
+              ]
+            },
+            {
+              "label": "Read-only data / Text (low addresses)",
+              "color": "#6366f1",
+              "items": [
+                "machine code",
+                "string literals",
+                "const globals"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q2. What is the difference between the stack and the heap?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both are memory, but they differ in allocation, lifetime, speed and responsibility."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Allocation:</strong> the stack is managed automatically by the compiler (fast, LIFO). The heap is managed by malloc/free at run time (slower, with fragmentation)."
+            },
+            {
+              "html": "<strong>Lifetime:</strong> stack variables die when the function returns. Heap memory lives until free, even if the function that allocated it returns."
+            },
+            {
+              "html": "<strong>Size:</strong> the stack is small (often 1–8 MB) and can overflow with deep recursion or large local arrays. The heap can grow to available RAM."
+            },
+            {
+              "html": "<strong>Responsibility:</strong> stack memory is automatic; heap memory must be freed by the programmer or it leaks."
+            },
+            {
+              "html": "<strong>Returning a pointer:</strong> returning a pointer to a local stack variable is undefined behaviour, but returning heap memory is fine (the caller must free it)."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Stack",
+            "Heap"
+          ],
+          "rows": [
+            [
+              "Managed by",
+              "compiler / CPU stack pointer",
+              "programmer via malloc/free"
+            ],
+            [
+              "Speed",
+              "very fast",
+              "slower (allocator overhead)"
+            ],
+            [
+              "Lifetime",
+              "until the function returns",
+              "until free is called"
+            ],
+            [
+              "Size limit",
+              "small, often 1–8 MB",
+              "large, limited by RAM"
+            ],
+            [
+              "Fragmentation",
+              "none",
+              "possible"
+            ],
+            [
+              "Typical bug",
+              "stack overflow, dangling pointer to local",
+              "memory leak, use-after-free"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q3. Where are static variables, string literals and local variables stored?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is a favourite follow-up to the memory-layout question. Each kind of object has a fixed home."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Initialised static / global:</strong> data segment. <code>static int x = 5;</code>"
+            },
+            {
+              "html": "<strong>Uninitialised static / global:</strong> BSS, zero-filled. <code>static int y;</code>"
+            },
+            {
+              "html": "<strong>String literal:</strong> read-only data. <code>char *s = \"hi\";</code> — modifying <code>s[0]</code> is undefined behaviour."
+            },
+            {
+              "html": "<strong>Local variable:</strong> stack. <code>int a = 1;</code> inside a function."
+            },
+            {
+              "html": "<strong>Local char array initialised from a literal:</strong> the array itself is on the stack, with a copy of the characters. <code>char s[] = \"hi\";</code> is modifiable."
+            },
+            {
+              "html": "<strong>malloc memory:</strong> heap."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Declaration",
+            "Where stored",
+            "Modifiable?"
+          ],
+          "rows": [
+            [
+              "static int x = 5;",
+              "data",
+              "yes"
+            ],
+            [
+              "static int y;",
+              "BSS (zero)",
+              "yes"
+            ],
+            [
+              "char *s = \"hi\";",
+              "pointer on stack, literal in read-only data",
+              "literal: no"
+            ],
+            [
+              "char s[] = \"hi\";",
+              "array on stack (copy)",
+              "yes"
+            ],
+            [
+              "int a = 1; (local)",
+              "stack",
+              "yes"
+            ],
+            [
+              "int *p = malloc(4);",
+              "p on stack, memory on heap",
+              "yes"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q4. What is structure padding and why does the compiler add it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Padding is the extra unused bytes the compiler inserts between structure members (and at the end) so that every member is stored at an address that is a multiple of its alignment requirement."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Why alignment matters:</strong> CPUs read memory in aligned chunks. An unaligned access can be slow (two bus cycles) or a hardware fault on some architectures."
+            },
+            {
+              "html": "<strong>Rule:</strong> a member of size N is placed at an offset that is a multiple of N (for basic types), and the total struct size is a multiple of the largest member alignment."
+            },
+            {
+              "html": "<strong>Effect:</strong> <code>struct { char c; int i; }</code> is 8 bytes, not 5, because 3 bytes of padding are inserted after <code>c</code>."
+            },
+            {
+              "html": "<strong>Trailing padding:</strong> the struct size is rounded up so that an array of the struct keeps every element aligned."
+            },
+            {
+              "html": "<strong>Cost:</strong> padding wastes memory, which matters in large arrays and embedded systems."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Member",
+            "Type",
+            "Size",
+            "Offset"
+          ],
+          "rows": [
+            [
+              "c",
+              "char",
+              "1",
+              "0"
+            ],
+            [
+              "(padding)",
+              "-",
+              "3",
+              "1–3"
+            ],
+            [
+              "i",
+              "int",
+              "4",
+              "4"
+            ],
+            [
+              "Total struct size",
+              "-",
+              "8",
+              "-"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q5. Calculate sizeof for these structures: struct A { char c; int i; }; and struct B { int i; char c; };"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Both contain the same members, but the order changes the size. This is the classic padding question."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>struct A { char c; int i; }:</strong> c at offset 0, 3 bytes padding, i at offset 4 → size 8."
+            },
+            {
+              "html": "<strong>struct B { int i; char c; }:</strong> i at offset 0, c at offset 4, 3 bytes trailing padding → size 8."
+            },
+            {
+              "html": "<strong>Lesson:</strong> reordering members from largest to smallest often reduces padding."
+            },
+            {
+              "html": "<strong>struct C { char c; char d; int i; }:</strong> c at 0, d at 1, 2 bytes padding, i at 4 → size 8 (no trailing padding needed)."
+            },
+            {
+              "html": "<strong>struct D { char c; int i; char d; }:</strong> c at 0, padding 1–3, i at 4, d at 8, padding 9–11 → size 12."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Struct",
+            "Layout (offsets)",
+            "sizeof"
+          ],
+          "rows": [
+            [
+              "struct A { char c; int i; }",
+              "c@0, pad 1–3, i@4",
+              "8"
+            ],
+            [
+              "struct B { int i; char c; }",
+              "i@0, c@4, pad 5–7",
+              "8"
+            ],
+            [
+              "struct C { char c; char d; int i; }",
+              "c@0, d@1, pad 2–3, i@4",
+              "8"
+            ],
+            [
+              "struct D { char c; int i; char d; }",
+              "c@0, pad 1–3, i@4, d@8, pad 9–11",
+              "12"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q6. How can you remove padding, and what are the risks?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "You can ask the compiler to pack the structure, but that trades speed and portability for memory."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>#pragma pack(1):</strong> tells the compiler to align members on 1-byte boundaries. <code>struct { char c; int i; }</code> becomes 5 bytes."
+            },
+            {
+              "html": "<strong>__attribute__((packed)):</strong> the GCC/Clang equivalent for a single struct."
+            },
+            {
+              "html": "<strong>Risk 1 — unaligned access:</strong> reading a packed int may be slower or fault on strict-alignment CPUs (some ARM, SPARC)."
+            },
+            {
+              "html": "<strong>Risk 2 — pointer casting:</strong> taking the address of a packed member and casting it to <code>int *</code> is undefined behaviour."
+            },
+            {
+              "html": "<strong>Risk 3 — portability:</strong> packed layouts differ between compilers and ABIs, so never use them for on-disk or network formats without a defined byte order."
+            },
+            {
+              "html": "<strong>Better alternative:</strong> reorder members, or serialise explicitly with byte-wise functions."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Approach",
+            "sizeof(struct { char c; int i; })",
+            "Trade-off"
+          ],
+          "rows": [
+            [
+              "Default alignment",
+              "8",
+              "fast, aligned access"
+            ],
+            [
+              "#pragma pack(1)",
+              "5",
+              "smaller, but unaligned access"
+            ],
+            [
+              "__attribute__((packed))",
+              "5",
+              "GCC/Clang only"
+            ],
+            [
+              "Reorder members (int first)",
+              "8",
+              "safe, no unaligned access"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q7. What is the alignment of a structure, and how does it affect sizeof?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The alignment of a struct is the largest alignment among its members (or the largest member's size, capped by the platform). The struct's size must be a multiple of that alignment, which is why trailing padding exists."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Example:</strong> <code>struct { char c; int i; }</code> has alignment 4 (from int), so its size is rounded up to a multiple of 4 → 8."
+            },
+            {
+              "html": "<strong>Nested structs:</strong> a struct containing another struct inherits the inner struct's alignment."
+            },
+            {
+              "html": "<strong>Arrays of structs:</strong> because the size is a multiple of the alignment, every element in <code>struct S arr[10];</code> is correctly aligned."
+            },
+            {
+              "html": "<strong>_Alignof (C11):</strong> returns the alignment requirement of a type, for example <code>_Alignof(int)</code> is typically 4."
+            },
+            {
+              "html": "<strong>Why it matters:</strong> if the size were not a multiple of the alignment, the second element of an array would be misaligned."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q8. What is a bit-field? What are its rules and pitfalls?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A bit-field lets you allocate a specified number of bits to a struct member, usually to save memory or to map hardware registers."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Syntax:</strong> <code>struct Flags { unsigned int a : 3; unsigned int b : 5; };</code>"
+            },
+            {
+              "html": "<strong>Packing:</strong> adjacent bit-fields may share a storage unit. The compiler decides the packing, and the layout is implementation-defined."
+            },
+            {
+              "html": "<strong>Zero-width field:</strong> <code>unsigned int : 0;</code> forces the next field to start on a new storage unit boundary."
+            },
+            {
+              "html": "<strong>No address:</strong> you cannot take the address of a bit-field (<code>&amp;f.a</code> is an error), because it may not start on a byte boundary."
+            },
+            {
+              "html": "<strong>Signedness trap:</strong> a plain <code>int</code> bit-field may be signed, so a 3-bit field can hold -4 to 3. Always use <code>unsigned</code> for flags."
+            },
+            {
+              "html": "<strong>Portability:</strong> bit-field order (MSB-first vs LSB-first) differs between compilers and endianness, so avoid them for binary formats."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Declaration",
+            "Bits used",
+            "Notes"
+          ],
+          "rows": [
+            [
+              "unsigned int a : 3;",
+              "3",
+              "values 0–7"
+            ],
+            [
+              "unsigned int b : 5;",
+              "5",
+              "values 0–31"
+            ],
+            [
+              "unsigned int : 0;",
+              "0",
+              "forces next field to a new unit"
+            ],
+            [
+              "int c : 3;",
+              "3",
+              "may be signed: -4 to 3"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q9. What is the difference between a structure and a union? What is sizeof of each?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A struct gives every member its own storage; a union makes all members share the same storage."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Struct:</strong> size is the sum of members plus padding. All members can be used at the same time."
+            },
+            {
+              "html": "<strong>Union:</strong> size is the size of the largest member (rounded to alignment). Only one member is valid at a time."
+            },
+            {
+              "html": "<strong>Example:</strong> <code>union U { int i; char c; };</code> has size 4 (the int), and writing <code>c</code> overwrites the low byte of <code>i</code>."
+            },
+            {
+              "html": "<strong>Use case:</strong> a union is useful for type-punning, tagged variants, and interpreting the same bytes in different ways."
+            },
+            {
+              "html": "<strong>Pitfall:</strong> reading a member other than the last one written is implementation-defined (type punning through a union is allowed in C, not strictly in C++)."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "struct",
+            "union"
+          ],
+          "rows": [
+            [
+              "Storage",
+              "one slot per member",
+              "all members share one slot"
+            ],
+            [
+              "sizeof",
+              "sum + padding",
+              "largest member (aligned)"
+            ],
+            [
+              "Active members",
+              "all at once",
+              "one at a time"
+            ],
+            [
+              "Example sizeof",
+              "struct { int i; char c; } = 8",
+              "union { int i; char c; } = 4"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q10. What is the difference between a pointer and an array in a declaration? What does int *p[10] mean vs int (*p)[10]?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "This is a declaration-reading question. The rule: read from the identifier outward, and remember that <code>[]</code> and <code>()</code> bind tighter than <code>*</code>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>int *p[10]:</strong> p is an array of 10 pointers to int. Size = 10 × sizeof(int *) = 80 bytes on 64-bit."
+            },
+            {
+              "html": "<strong>int (*p)[10]:</strong> p is a pointer to an array of 10 ints. Size = 8 bytes (one pointer)."
+            },
+            {
+              "html": "<strong>int a[10];</strong> an array of 10 ints, size 40. In most expressions it decays to <code>int *</code>."
+            },
+            {
+              "html": "<strong>Array vs pointer:</strong> an array is not a pointer. <code>sizeof(a)</code> is 40, while for a pointer it is 8. An array name is not assignable."
+            },
+            {
+              "html": "<strong>Function parameter:</strong> <code>void f(int a[10])</code> is really <code>void f(int *a)</code>, so <code>sizeof(a)</code> inside f is 8."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Declaration",
+            "Meaning",
+            "sizeof"
+          ],
+          "rows": [
+            [
+              "int *p[10];",
+              "array of 10 pointers to int",
+              "80 (64-bit)"
+            ],
+            [
+              "int (*p)[10];",
+              "pointer to an array of 10 ints",
+              "8"
+            ],
+            [
+              "int a[10];",
+              "array of 10 ints",
+              "40"
+            ],
+            [
+              "void f(int a[10]);",
+              "parameter is int *a",
+              "8 inside f"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q11. Explain the declaration: const char * const *p;"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Read it right to left: p is a pointer to a pointer to a const char, and the inner pointer is itself const."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>p</strong> is a pointer (non-const) to"
+            },
+            {
+              "html": "<strong>const pointer</strong> to"
+            },
+            {
+              "html": "<strong>const char</strong>"
+            },
+            {
+              "html": "<strong>Meaning:</strong> you can change p itself, but you cannot change <code>*p</code> (the inner pointer) or <code>**p</code> (the char)."
+            },
+            {
+              "html": "<strong>Classic trio:</strong> <code>const char *p</code> (pointer to const char), <code>char *const p</code> (const pointer to char), <code>const char *const p</code> (const pointer to const char)."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Declaration",
+            "Pointer changeable?",
+            "Data changeable?"
+          ],
+          "rows": [
+            [
+              "const char *p",
+              "yes",
+              "no"
+            ],
+            [
+              "char *const p",
+              "no",
+              "yes"
+            ],
+            [
+              "const char *const p",
+              "no",
+              "no"
+            ],
+            [
+              "const char * const *p",
+              "yes (outer p)",
+              "no (inner pointer and char)"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q12. What is a function pointer? Write a declaration and show how to call it."
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A function pointer stores the address of a function, allowing callbacks and dynamic dispatch in C."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Declaration:</strong> <code>int (*fp)(int, int);</code> — fp is a pointer to a function taking two ints and returning int."
+            },
+            {
+              "html": "<strong>Assignment:</strong> <code>fp = add;</code> (the function name decays to its address; <code>&amp;add</code> is also fine)."
+            },
+            {
+              "html": "<strong>Call:</strong> <code>fp(2, 3);</code> or <code>(*fp)(2, 3);</code> — both are equivalent."
+            },
+            {
+              "html": "<strong>Without parentheses:</strong> <code>int *fp(int, int);</code> is a function returning <code>int *</code>, not a pointer to a function."
+            },
+            {
+              "html": "<strong>typedef:</strong> <code>typedef int (*BinOp)(int, int);</code> makes callback APIs readable."
+            },
+            {
+              "html": "<strong>Use case:</strong> <code>qsort</code> takes a comparison function pointer; signal handlers and plugin tables use them too."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Declaration",
+            "Meaning"
+          ],
+          "rows": [
+            [
+              "int (*fp)(int, int);",
+              "pointer to function returning int"
+            ],
+            [
+              "int *fp(int, int);",
+              "function returning int *"
+            ],
+            [
+              "int (*arr[5])(int);",
+              "array of 5 function pointers"
+            ],
+            [
+              "int (*(*fp))(int);",
+              "pointer to function returning pointer to function"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q13. What is the difference between malloc and calloc? What does realloc do?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "All three allocate heap memory, but with different initialisation and resizing behaviour."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>malloc(n):</strong> allocates n bytes, uninitialised (garbage). Returns <code>void *</code> or NULL on failure."
+            },
+            {
+              "html": "<strong>calloc(count, size):</strong> allocates count × size bytes and zero-initialises them."
+            },
+            {
+              "html": "<strong>realloc(p, new_size):</strong> resizes the block p to new_size, preserving the old contents up to the smaller of the two sizes. It may move the block and return a new pointer."
+            },
+            {
+              "html": "<strong>realloc pitfalls:</strong> never assign directly (<code>p = realloc(p, n)</code> leaks on failure); use a temporary. <code>realloc(NULL, n)</code> behaves like malloc."
+            },
+            {
+              "html": "<strong>Always check for NULL</strong> and always <code>free</code> exactly once."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Function",
+            "Signature",
+            "Initialised?",
+            "Resizable?"
+          ],
+          "rows": [
+            [
+              "malloc",
+              "void *malloc(size_t n)",
+              "no (garbage)",
+              "via realloc"
+            ],
+            [
+              "calloc",
+              "void *calloc(size_t count, size_t size)",
+              "yes (zero)",
+              "via realloc"
+            ],
+            [
+              "realloc",
+              "void *realloc(void *p, size_t n)",
+              "preserves old data",
+              "yes"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q14. What is a flexible array member, and why is it used?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A flexible array member is an array of unspecified size declared as the last member of a struct. It lets you allocate a struct and its trailing data in one malloc call."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Syntax:</strong> <code>struct Packet { int len; char data[]; };</code>"
+            },
+            {
+              "html": "<strong>Allocation:</strong> <code>struct Packet *p = malloc(sizeof(*p) + n);</code>"
+            },
+            {
+              "html": "<strong>Rules:</strong> the flexible member must be last, the struct must have at least one other member, and <code>sizeof(struct Packet)</code> excludes the array."
+            },
+            {
+              "html": "<strong>Advantage:</strong> one allocation instead of two, better cache locality, and no pointer to free separately."
+            },
+            {
+              "html": "<strong>Alternative:</strong> a pointer member (<code>char *data;</code>) needs a second allocation."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q15. What is strict aliasing, and what is the common violation?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Strict aliasing is the compiler rule that two pointers of different types cannot point to the same object (with exceptions for char/unsigned char and compatible types). Violating it gives undefined behaviour and surprising optimisation bugs."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Violation:</strong> <code>float f = 1.0f; int i = *(int *)&amp;f;</code> — reading a float through an int pointer."
+            },
+            {
+              "html": "<strong>Why it breaks:</strong> with -O2 the compiler may reorder or cache loads assuming the pointers do not alias."
+            },
+            {
+              "html": "<strong>Safe punning:</strong> use <code>memcpy</code> (<code>memcpy(&amp;i, &amp;f, sizeof i)</code>), or a union if your compiler allows it."
+            },
+            {
+              "html": "<strong>char exception:</strong> <code>char *</code> and <code>unsigned char *</code> may alias any object, which is why byte-wise inspection is legal."
+            },
+            {
+              "html": "<strong>Flag:</strong> GCC's <code>-fstrict-aliasing</code> is on at -O2; <code>-fno-strict-aliasing</code> disables it for legacy code."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q16. What does the offsetof macro do, and how would you implement it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>offsetof(type, member)</code> from <code>&lt;stddef.h&gt;</code> gives the byte offset of a member inside a struct, including padding."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Usage:</strong> <code>offsetof(struct A, i)</code> is 4 for <code>struct A { char c; int i; }</code>."
+            },
+            {
+              "html": "<strong>Typical implementation:</strong> <code>#define offsetof(T, m) ((size_t)&amp;((T *)0)-&gt;m)</code> — conceptually it takes the address of the member of a null pointer and casts it to size_t."
+            },
+            {
+              "html": "<strong>Why it is legal:</strong> the null pointer is never dereferenced; only the address arithmetic is evaluated."
+            },
+            {
+              "html": "<strong>Use case:</strong> generic containers (like the Linux kernel's <code>container_of</code>) recover the enclosing struct from a member pointer."
+            },
+            {
+              "html": "<strong>container_of:</strong> <code>#define container_of(ptr, type, member) ((type *)((char *)(ptr) - offsetof(type, member)))</code>"
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q17. What is the difference between a declaration and a definition for structs, and what is an incomplete type?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A struct declaration introduces the tag; a definition lists the members. A struct with no members listed is an incomplete type."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Forward declaration:</strong> <code>struct Node;</code> — you can declare pointers to it, but not allocate it or access members."
+            },
+            {
+              "html": "<strong>Complete definition:</strong> <code>struct Node { int v; struct Node *next; };</code> — now <code>sizeof(struct Node)</code> is known."
+            },
+            {
+              "html": "<strong>Self-reference:</strong> a struct cannot contain itself by value (infinite size), but it can contain a pointer to itself."
+            },
+            {
+              "html": "<strong>Opaque type:</strong> the header exposes only a forward declaration, and the .c file defines the struct — a common encapsulation pattern."
+            },
+            {
+              "html": "<strong>Pointer to incomplete type:</strong> legal; dereferencing or pointer arithmetic is not."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q18. What is the difference between #pragma pack and __attribute__((aligned))? What does _Alignas do?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "These are compiler-specific ways to control alignment, and the C11 standard added <code>_Alignas</code>."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>#pragma pack(n):</strong> sets the maximum alignment for members to n bytes (packing)."
+            },
+            {
+              "html": "<strong>__attribute__((packed)):</strong> removes padding for one struct (GCC/Clang)."
+            },
+            {
+              "html": "<strong>__attribute__((aligned(16))):</strong> increases a variable's alignment, for example for SIMD or cache-line alignment."
+            },
+            {
+              "html": "<strong>_Alignas(16) int x;</strong> (C11): standard way to request increased alignment; <code>_Alignof</code> queries it."
+            },
+            {
+              "html": "<strong>Rules:</strong> _Alignas can only increase alignment, never reduce it. Use <code>alignas</code> from <code>&lt;stdalign.h&gt;</code> in C11."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Mechanism",
+            "Effect",
+            "Portability"
+          ],
+          "rows": [
+            [
+              "#pragma pack(1)",
+              "reduce padding to 1-byte",
+              "widely supported, non-standard"
+            ],
+            [
+              "__attribute__((packed))",
+              "remove padding for one struct",
+              "GCC/Clang only"
+            ],
+            [
+              "__attribute__((aligned(16)))",
+              "increase alignment",
+              "GCC/Clang only"
+            ],
+            [
+              "_Alignas(16) / alignas",
+              "increase alignment",
+              "standard C11"
+            ]
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q19. What is a designated initializer, and how does it interact with struct layout?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A designated initializer (C99) initialises specific members by name, which is safer than positional initialisation when a struct layout changes."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Example:</strong> <code>struct Point p = { .y = 2, .x = 1 };</code> — order does not matter."
+            },
+            {
+              "html": "<strong>Arrays:</strong> <code>int a[5] = { [2] = 10, [4] = 20 };</code> — the rest are zero."
+            },
+            {
+              "html": "<strong>Unspecified members:</strong> zero-initialised, which avoids garbage."
+            },
+            {
+              "html": "<strong>Interaction with padding:</strong> designated initializers set members, not padding bytes; padding remains unspecified."
+            },
+            {
+              "html": "<strong>Benefit:</strong> if members are reordered in a later version, named initialisation still compiles correctly."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q20. Why can sizeof(struct) differ between compilers or platforms? How do you write portable code?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Struct size depends on alignment rules, type sizes and packing pragmas, all of which vary. Portable code must not assume a fixed layout."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Reasons for differences:</strong> different type sizes (long is 4 on Windows, 8 on Linux), different alignment rules, packing pragmas, and endianness."
+            },
+            {
+              "html": "<strong>Use fixed-width types:</strong> <code>int32_t</code>, <code>uint16_t</code> from <code>&lt;stdint.h&gt;</code> instead of int/long."
+            },
+            {
+              "html": "<strong>Use sizeof, never hard-coded numbers:</strong> <code>malloc(sizeof(struct S) * n)</code>."
+            },
+            {
+              "html": "<strong>Serialisation:</strong> do not write raw structs to files or sockets. Write fields one by one with defined byte order (htons/htonl)."
+            },
+            {
+              "html": "<strong>Static assert:</strong> <code>_Static_assert(sizeof(struct S) == 8, \"layout changed\");</code> catches accidental changes at compile time."
+            },
+            {
+              "html": "<strong>Document assumptions:</strong> if you rely on a layout (for hardware), guard it with static asserts and compiler checks."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Practice",
+            "Portable?",
+            "Why"
+          ],
+          "rows": [
+            [
+              "int x; assume 4 bytes",
+              "no",
+              "int size is implementation-defined"
+            ],
+            [
+              "int32_t x;",
+              "yes",
+              "fixed width from stdint.h"
+            ],
+            [
+              "fwrite(&s, sizeof s, 1, f)",
+              "no",
+              "padding and endianness differ"
+            ],
+            [
+              "write fields individually",
+              "yes",
+              "explicit byte order"
+            ],
+            [
+              "_Static_assert(sizeof(struct S) == 8, ...)",
+              "yes",
+              "catches layout changes at compile time"
+            ]
           ]
         }
       ]
@@ -299,11 +1134,11 @@
   "nav": {
     "prev": {
       "label": "Interview Set-1 (Advanced Level)",
-      "path": "/c/c-interview-questions-advanced-level-set1/"
+      "path": "/c/c-interview-questions-advanced-level-set-1/"
     },
     "next": {
       "label": "Interview Set-3 (Advanced Level)",
-      "path": "/c/c-interview-questions-advanced-level-set3/"
+      "path": "/c/c-interview-questions-advanced-level-set-3/"
     }
   },
   "sidebar": {
@@ -322,15 +1157,15 @@
       },
       {
         "dt": "Topics",
-        "dd": "Memory Layout, Padding, Alignment, Endianness"
+        "dd": "Memory Layout, Padding, Alignment, Bit-fields, Unions, Declarations, Function Pointers"
       }
     ],
     "tags": [
       "CInterview",
       "CAdvanced",
       "CMemoryLayout",
-      "CPadding",
-      "CAlignment"
+      "CStructurePadding",
+      "CDeclarations"
     ]
   }
 }
