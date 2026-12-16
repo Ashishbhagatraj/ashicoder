@@ -358,6 +358,21 @@ import python_python_oops from '../data/python/python-oops.json';
 import python_python_operators from '../data/python/python-operators.json';
 import python_python_pass_statement from '../data/python/python-pass-statement.json';
 import python_python_polymorphism from '../data/python/python-polymorphism.json';
+import python_python_quiz_advanced_level_set_1 from '../data/python/python-quiz-advanced-level-set-1.json';
+import python_python_quiz_advanced_level_set_2 from '../data/python/python-quiz-advanced-level-set-2.json';
+import python_python_quiz_advanced_level_set_3 from '../data/python/python-quiz-advanced-level-set-3.json';
+import python_python_quiz_advanced_level_set_4 from '../data/python/python-quiz-advanced-level-set-4.json';
+import python_python_quiz_advanced_level_set_5 from '../data/python/python-quiz-advanced-level-set-5.json';
+import python_python_quiz_basic_level_set_1 from '../data/python/python-quiz-basic-level-set-1.json';
+import python_python_quiz_basic_level_set_2 from '../data/python/python-quiz-basic-level-set-2.json';
+import python_python_quiz_basic_level_set_3 from '../data/python/python-quiz-basic-level-set-3.json';
+import python_python_quiz_basic_level_set_4 from '../data/python/python-quiz-basic-level-set-4.json';
+import python_python_quiz_basic_level_set_5 from '../data/python/python-quiz-basic-level-set-5.json';
+import python_python_quiz_intermediate_level_set_1 from '../data/python/python-quiz-intermediate-level-set-1.json';
+import python_python_quiz_intermediate_level_set_2 from '../data/python/python-quiz-intermediate-level-set-2.json';
+import python_python_quiz_intermediate_level_set_3 from '../data/python/python-quiz-intermediate-level-set-3.json';
+import python_python_quiz_intermediate_level_set_4 from '../data/python/python-quiz-intermediate-level-set-4.json';
+import python_python_quiz_intermediate_level_set_5 from '../data/python/python-quiz-intermediate-level-set-5.json';
 import python_python_quiz from '../data/python/python-quiz.json';
 import python_python_raise_exception from '../data/python/python-raise-exception.json';
 import python_python_recursion from '../data/python/python-recursion.json';
@@ -761,6 +776,21 @@ export const allTopicData: Record<string, any> = {
   "python/python-operators": python_python_operators,
   "python/python-pass-statement": python_python_pass_statement,
   "python/python-polymorphism": python_python_polymorphism,
+  "python/python-quiz-advanced-level-set-1": python_python_quiz_advanced_level_set_1,
+  "python/python-quiz-advanced-level-set-2": python_python_quiz_advanced_level_set_2,
+  "python/python-quiz-advanced-level-set-3": python_python_quiz_advanced_level_set_3,
+  "python/python-quiz-advanced-level-set-4": python_python_quiz_advanced_level_set_4,
+  "python/python-quiz-advanced-level-set-5": python_python_quiz_advanced_level_set_5,
+  "python/python-quiz-basic-level-set-1": python_python_quiz_basic_level_set_1,
+  "python/python-quiz-basic-level-set-2": python_python_quiz_basic_level_set_2,
+  "python/python-quiz-basic-level-set-3": python_python_quiz_basic_level_set_3,
+  "python/python-quiz-basic-level-set-4": python_python_quiz_basic_level_set_4,
+  "python/python-quiz-basic-level-set-5": python_python_quiz_basic_level_set_5,
+  "python/python-quiz-intermediate-level-set-1": python_python_quiz_intermediate_level_set_1,
+  "python/python-quiz-intermediate-level-set-2": python_python_quiz_intermediate_level_set_2,
+  "python/python-quiz-intermediate-level-set-3": python_python_quiz_intermediate_level_set_3,
+  "python/python-quiz-intermediate-level-set-4": python_python_quiz_intermediate_level_set_4,
+  "python/python-quiz-intermediate-level-set-5": python_python_quiz_intermediate_level_set_5,
   "python/python-quiz": python_python_quiz,
   "python/python-raise-exception": python_python_raise_exception,
   "python/python-recursion": python_python_recursion,

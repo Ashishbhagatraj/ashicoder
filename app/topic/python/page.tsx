@@ -142,6 +142,21 @@ export const pythonTopicsData = [
     collapsible: true, 
     topics: [
       { label: "Python Quiz", path: "/python/python-quiz/" },
+      { label: "Python Quiz Set-1 (Basic Level) ", path: "/python/python-quiz-basic-level-set-1/" },
+      { label: "Python Quiz Set-2 (Basic Level) ", path: "/python/python-quiz-basic-level-set-2/" },
+      { label: "Python Quiz Set-3 (Basic Level) ", path: "/python/python-quiz-basic-level-set-3/" },
+      { label: "Python Quiz Set-4 (Basic Level) ", path: "/python/python-quiz-basic-level-set-4/" },
+      { label: "Python Quiz Set-5 (Basic Level) ", path: "/python/python-quiz-basic-level-set-5/" },
+      { label: "Python Quiz Set-1 (Intermediate Level) ", path: "/python/python-quiz-intermediate-level-set-1/" },
+      { label: "Python Quiz Set-2 (Intermediate Level) ", path: "/python/python-quiz-intermediate-level-set-2/" },
+      { label: "Python Quiz Set-3 (Intermediate Level) ", path: "/python/python-quiz-intermediate-level-set-3/" },
+      { label: "Python Quiz Set-4 (Intermediate Level) ", path: "/python/python-quiz-intermediate-level-set-4/" },
+      { label: "Python Quiz Set-5 (Intermediate Level) ", path: "/python/python-quiz-intermediate-level-set-5/" },
+      { label: "Python Quiz Set-1 (Advanced Level) ", path: "/python/python-quiz-advanced-level-set-1/" },
+      { label: "Python Quiz Set-2 (Advanced Level) ", path: "/python/python-quiz-advanced-level-set-2/" }, 
+      { label: "Python Quiz Set-3 (Advanced Level) ", path: "/python/python-quiz-advanced-level-set-3/" },
+      { label: "Python Quiz Set-4 (Advanced Level) ", path: "/python/python-quiz-advanced-level-set-4/" },
+      { label: "Python Quiz Set-5 (Advanced Level) ", path: "/python/python-quiz-advanced-level-set-5/" },
     ]
   },
    {
