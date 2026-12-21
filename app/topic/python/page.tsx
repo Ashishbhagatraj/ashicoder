@@ -113,30 +113,91 @@ export const pythonTopicsData = [
       { label: "Python Multi-Processing", path: "/python/python-multi-processing/" },
     ],
   },
+{
+  heading: "Python Coding Practice",
+  collapsible: true,
+  topics: [
+    { label: "Python Coding Practice", path: "/python/python-coding-practice/" },
 
-    {
-    heading: "Python Coding Practice",
-    collapsible: true, 
-    topics: [
-      { label: "Python Coding Practice", path: "/python/python-coding-practice/" },
-    ],
-  },
+    // Basic Level
+    { label: "Python Coding Practice Set-1 (Basic Level)", path: "/python/python-coding-practice-basic-level-set-1/" },
+    { label: "Python Coding Practice Set-2 (Basic Level)", path: "/python/python-coding-practice-basic-level-set-2/" },
+    { label: "Python Coding Practice Set-3 (Basic Level)", path: "/python/python-coding-practice-basic-level-set-3/" },
+    { label: "Python Coding Practice Set-4 (Basic Level)", path: "/python/python-coding-practice-basic-level-set-4/" },
+    { label: "Python Coding Practice Set-5 (Basic Level)", path: "/python/python-coding-practice-basic-level-set-5/" },
 
-  {
-    heading: "Python MCQ",
-    collapsible: true,
-    topics: [
-      { label: "Python MCQ", path: "/python/python-mcq/" },
-    ],
-  },
+    // Intermediate Level
+    { label: "Python Coding Practice Set-1 (Intermediate Level)", path: "/python/python-coding-practice-intermediate-level-set-1/" },
+    { label: "Python Coding Practice Set-2 (Intermediate Level)", path: "/python/python-coding-practice-intermediate-level-set-2/" },
+    { label: "Python Coding Practice Set-3 (Intermediate Level)", path: "/python/python-coding-practice-intermediate-level-set-3/" },
+    { label: "Python Coding Practice Set-4 (Intermediate Level)", path: "/python/python-coding-practice-intermediate-level-set-4/" },
+    { label: "Python Coding Practice Set-5 (Intermediate Level)", path: "/python/python-coding-practice-intermediate-level-set-5/" },
 
-  {
-    heading: "Python Interview Questions",
-    collapsible: true,
-    topics: [
-      { label: "Python Interview", path: "/python/python-interview/" },
-    ],
-  },
+    // Advanced Level
+    { label: "Python Coding Practice Set-1 (Advanced Level)", path: "/python/python-coding-practice-advanced-level-set-1/" },
+    { label: "Python Coding Practice Set-2 (Advanced Level)", path: "/python/python-coding-practice-advanced-level-set-2/" },
+    { label: "Python Coding Practice Set-3 (Advanced Level)", path: "/python/python-coding-practice-advanced-level-set-3/" },
+    { label: "Python Coding Practice Set-4 (Advanced Level)", path: "/python/python-coding-practice-advanced-level-set-4/" },
+    { label: "Python Coding Practice Set-5 (Advanced Level)", path: "/python/python-coding-practice-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "Python MCQ",
+  collapsible: true,
+  topics: [
+    { label: "Python MCQ", path: "/python/python-mcq/" },
+
+    // Basic Level
+    { label: "Python MCQ Set-1 (Basic Level)", path: "/python/python-mcq-fresher-level-set-1/" },
+    { label: "Python MCQ Set-2 (Basic Level)", path: "/python/python-mcq-fresher-level-set-2/" },
+    { label: "Python MCQ Set-3 (Basic Level)", path: "/python/python-mcq-fresher-level-set-3/" },
+    { label: "Python MCQ Set-4 (Basic Level)", path: "/python/python-mcq-fresher-level-set-4/" },
+    { label: "Python MCQ Set-5 (Basic Level)", path: "/python/python-mcq-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "Python MCQ Set-1 (Intermediate Level)", path: "/python/python-mcq-intermediate-level-set-1/" },
+    { label: "Python MCQ Set-2 (Intermediate Level)", path: "/python/python-mcq-intermediate-level-set-2/" },
+    { label: "Python MCQ Set-3 (Intermediate Level)", path: "/python/python-mcq-intermediate-level-set-3/" },
+    { label: "Python MCQ Set-4 (Intermediate Level)", path: "/python/python-mcq-intermediate-level-set-4/" },
+    { label: "Python MCQ Set-5 (Intermediate Level)", path: "/python/python-mcq-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Python MCQ Set-1 (Advanced Level)", path: "/python/python-mcq-advanced-level-set-1/" },
+    { label: "Python MCQ Set-2 (Advanced Level)", path: "/python/python-mcq-advanced-level-set-2/" },
+    { label: "Python MCQ Set-3 (Advanced Level)", path: "/python/python-mcq-advanced-level-set-3/" },
+    { label: "Python MCQ Set-4 (Advanced Level)", path: "/python/python-mcq-advanced-level-set-4/" },
+    { label: "Python MCQ Set-5 (Advanced Level)", path: "/python/python-mcq-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "Python Interview Question",
+  collapsible: true,
+  topics: [
+    { label: "Python Interview", path: "/python/python-interview/" },
+
+    // Fresher Level
+    { label: "Interview Set-1 (Fresher Level)", path: "/python/python-interview-questions-fresher-level-set-1/" },
+    { label: "Interview Set-2 (Fresher Level)", path: "/python/python-interview-questions-fresher-level-set-2/" },
+    { label: "Interview Set-3 (Fresher Level)", path: "/python/python-interview-questions-fresher-level-set-3/" },
+    { label: "Interview Set-4 (Fresher Level)", path: "/python/python-interview-questions-fresher-level-set-4/" },
+    { label: "Interview Set-5 (Fresher Level)", path: "/python/python-interview-questions-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "Interview Set-1 (Intermediate Level)", path: "/python/python-interview-questions-intermediate-level-set-1/" },
+    { label: "Interview Set-2 (Intermediate Level)", path: "/python/python-interview-questions-intermediate-level-set-2/" },
+    { label: "Interview Set-3 (Intermediate Level)", path: "/python/python-interview-questions-intermediate-level-set-3/" },
+    { label: "Interview Set-4 (Intermediate Level)", path: "/python/python-interview-questions-intermediate-level-set-4/" },
+    { label: "Interview Set-5 (Intermediate Level)", path: "/python/python-interview-questions-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Interview Set-1 (Advanced Level)", path: "/python/python-interview-questions-advanced-level-set-1/" },
+    { label: "Interview Set-2 (Advanced Level)", path: "/python/python-interview-questions-advanced-level-set-2/" },
+    { label: "Interview Set-3 (Advanced Level)", path: "/python/python-interview-questions-advanced-level-set-3/" },
+    { label: "Interview Set-4 (Advanced Level)", path: "/python/python-interview-questions-advanced-level-set-4/" },
+    { label: "Interview Set-5 (Advanced Level)", path: "/python/python-interview-questions-advanced-level-set-5/" },
+  ],
+},
+
    {
     heading: "Python Quiz",
     collapsible: true, 

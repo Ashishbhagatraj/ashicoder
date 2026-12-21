@@ -1,0 +1,1101 @@
+{
+  "layout": "article",
+  "options": {
+    "faq": false
+  },
+  "meta": {
+    "title": "Python Interview Questions (Advanced Set 4): Memory Management, GIL and Multithreading | Ashi Coder",
+    "description": "Python interview questions and answers advanced set 4: 20 questions on memory management — reference counting, cyclic GC, generations, weakref, __slots__, tracemalloc — and the GIL, threading vs multiprocessing, race conditions, locks, RLock and concurrent.futures, with detailed answers.",
+    "keywords": "python interview questions advanced, python memory management interview questions, python gil interview questions, python multithreading interview questions, python reference counting, python garbage collection, python threading, python multiprocessing, python advanced set 4",
+    "canonical": "https://ashicoder.com/python/python-interview-questions-advanced-level-set-4/"
+  },
+  "breadcrumbs": [
+    {
+      "position": 1,
+      "name": "Home",
+      "path": "/"
+    },
+    {
+      "position": 2,
+      "name": "Python Tutorial",
+      "path": "/python/python-home/"
+    },
+    {
+      "position": 3,
+      "name": "Python Interview Questions",
+      "path": "/python/python-interview/"
+    },
+    {
+      "position": 4,
+      "name": "Advanced Set 4"
+    }
+  ],
+  "articleHeader": {
+    "badge": "🔴 Advanced Level",
+    "title": "Python Interview Questions Set 4 (Advanced Level): Memory Management, GIL and Multithreading",
+    "subtitle": "20 most asked advanced Python interview questions on reference counting, cyclic garbage collection, the GIL, threads vs processes, race conditions, locks and concurrent.futures, with detailed answers."
+  },
+  "infoCards": [
+    {
+      "icon": "❓",
+      "label": "Questions",
+      "value": "20 Q&A"
+    },
+    {
+      "icon": "⏱️",
+      "label": "Read Time",
+      "value": "35 min"
+    },
+    {
+      "icon": "🎯",
+      "label": "Level",
+      "value": "Advanced"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "interview-advanced-set-4",
+      "title": "Python Interview Questions — Memory Management, GIL and Multithreading (Advanced)",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "These are the most commonly asked advanced Python interview questions on <strong>memory management, the Global Interpreter Lock and multithreading</strong>. They cover how CPython allocates and frees objects, how the GIL affects concurrency, and how to choose between threads, processes and asyncio. Examples assume CPython 3.10 or later unless stated otherwise."
+        },
+        {
+          "type": "subHeading",
+          "text": "Q1. How does Python manage memory? What are the main mechanisms?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "CPython manages memory in layers. It uses a private heap for Python objects, an allocator (pymalloc) for small objects, and two garbage collection mechanisms: reference counting as the primary one, and a cyclic garbage collector for reference cycles."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Private heap:</strong> all Python objects live in a memory area managed by the interpreter."
+            },
+            {
+              "html": "<strong>pymalloc:</strong> a fast allocator for small objects (up to 512 bytes) using arenas and pools."
+            },
+            {
+              "html": "<strong>Reference counting:</strong> every object tracks how many references point to it."
+            },
+            {
+              "html": "<strong>Cyclic GC:</strong> detects and frees reference cycles that reference counting cannot."
+            },
+            {
+              "html": "<strong>Programmer role:</strong> Python manages memory automatically; you mainly avoid keeping references alive unintentionally."
+            }
+          ]
+        },
+        {
+          "type": "architectureDiagram",
+          "layers": [
+            {
+              "label": "Python objects",
+              "color": "#6366f1",
+              "items": ["int, str, list, dict, custom classes"]
+            },
+            {
+              "label": "pymalloc allocator",
+              "color": "#0ea5e9",
+              "items": ["arenas", "pools", "small object blocks"]
+            },
+            {
+              "label": "OS memory",
+              "color": "#10b981",
+              "items": ["malloc", "mmap", "system heap"]
+            },
+            {
+              "label": "Collection",
+              "color": "#f59e0b",
+              "items": ["reference counting", "cyclic GC (gen 0/1/2)"]
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q2. What is reference counting? How does it work in CPython?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Every Python object has a reference count, the number of references pointing to it. When a reference is created, the count increments; when a reference is removed, the count decrements. When the count reaches zero, the object is freed immediately."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "refcount_demo.py",
+          "lines": [
+            "import sys",
+            "",
+            "a = [1, 2, 3]",
+            "print(sys.getrefcount(a))    # 2: a and the argument to getrefcount",
+            "",
+            "b = a",
+            "print(sys.getrefcount(a))    # 3",
+            "",
+            "del b",
+            "print(sys.getrefcount(a))    # 2 again"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "2",
+            "3",
+            "2"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Increment:</strong> assignment, passing as argument, storing in a container."
+            },
+            {
+              "html": "<strong>Decrement:</strong> del, reassignment, leaving scope, removing from a container."
+            },
+            {
+              "html": "<strong>getrefcount:</strong> always returns at least one more than expected because the function call holds a temporary reference."
+            },
+            {
+              "html": "<strong>Immediate:</strong> objects with zero references are freed at once, not at a later GC pass."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q3. Why does Python need a cyclic garbage collector?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Reference counting cannot free reference cycles. If object A references B and B references A, their counts never reach zero even when no external reference points to them. The cyclic GC detects unreachable cycles and frees them."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "cycle_demo.py",
+          "lines": [
+            "class Node:",
+            "    pass",
+            "",
+            "a = Node()",
+            "b = Node()",
+            "a.other = b",
+            "b.other = a",
+            "",
+            "del a, b   # the cycle keeps both objects alive until the GC runs"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Cycle:</strong> objects referencing each other in a loop."
+            },
+            {
+              "html": "<strong>GC runs:</strong> periodically to find unreachable cycles."
+            },
+            {
+              "html": "<strong>gc.collect():</strong> forces a collection, useful in tests and long-running services."
+            },
+            {
+              "html": "<strong>Weakref:</strong> avoids creating cycles in caches and parent pointers."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q4. What are the generations in Python's cyclic GC?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Python divides tracked objects into three generations based on survival. Generation 0 is scanned most often, generation 1 less often and generation 2 rarely. This generational approach makes collection fast because most objects die young."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Generation",
+            "Scan frequency",
+            "Typical contents"
+          ],
+          "rows": [
+            [
+              "0",
+              "most frequent",
+              "newly created objects"
+            ],
+            [
+              "1",
+              "less frequent",
+              "objects that survived a gen-0 collection"
+            ],
+            [
+              "2",
+              "least frequent",
+              "long-lived objects"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Promotion:</strong> surviving objects move to the next generation."
+            },
+            {
+              "html": "<strong>Thresholds:</strong> configurable with <code>gc.set_threshold</code>."
+            },
+            {
+              "html": "<strong>get_count():</strong> returns the current counters for each generation."
+            },
+            {
+              "html": "<strong>Cost:</strong> generation 2 scans are more expensive."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q5. What is weakref? When would you use a weak reference?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A weak reference points to an object without incrementing its reference count. If all strong references disappear, the object is freed and the weak reference returns None. Weak references are used for caches, observer patterns and parent pointers that should not create cycles."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "weakref_demo.py",
+          "lines": [
+            "import weakref",
+            "",
+            "class Node:",
+            "    pass",
+            "",
+            "a = Node()",
+            "r = weakref.ref(a)",
+            "print(r() is a)",
+            "",
+            "del a",
+            "print(r())"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "True",
+            "None"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Does not keep alive:</strong> weak references do not increment the refcount."
+            },
+            {
+              "html": "<strong>Returns None:</strong> after the object is collected."
+            },
+            {
+              "html": "<strong>WeakValueDictionary:</strong> a cache whose entries disappear when the objects are no longer referenced."
+            },
+            {
+              "html": "<strong>Not all objects support it:</strong> ints and str often do not."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q6. What is __slots__ and how does it affect memory usage?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>__slots__</code> declares a fixed set of attributes for a class. Instances no longer get a per-instance <code>__dict__</code>, which reduces memory usage and can speed up attribute access. The trade-off is that you cannot add attributes dynamically."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "slots_demo.py",
+          "lines": [
+            "class WithSlots:",
+            "    __slots__ = (\"x\", \"y\")",
+            "    def __init__(self, x, y):",
+            "        self.x = x",
+            "        self.y = y",
+            "",
+            "class WithoutSlots:",
+            "    def __init__(self, x, y):",
+            "        self.x = x",
+            "        self.y = y",
+            "",
+            "import sys",
+            "print(sys.getsizeof(WithSlots(1, 2)))",
+            "print(sys.getsizeof(WithoutSlots(1, 2)))"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "48",
+            "56"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Memory savings:</strong> significant when creating many instances."
+            },
+            {
+              "html": "<strong>No dynamic attributes:</strong> assigning an undeclared attribute raises AttributeError."
+            },
+            {
+              "html": "<strong>Inheritance:</strong> subclasses also need <code>__slots__</code> to benefit."
+            },
+            {
+              "html": "<strong>Limitation:</strong> __slots__ and a dynamic __dict__ cannot coexist on the same class."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q7. How do you detect memory leaks in Python?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Python manages memory automatically, but leaks can still happen when references are kept alive unintentionally, for example in global caches or closures. Use tracemalloc, gc module tools and memory profilers to detect and analyse them."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>tracemalloc:</strong> track allocations and take snapshots to compare."
+            },
+            {
+              "html": "<strong>gc.get_objects():</strong> list live objects to find unexpected survivors."
+            },
+            {
+              "html": "<strong>memory_profiler / objgraph:</strong> third-party profilers and graph tools."
+            },
+            {
+              "html": "<strong>Weakref caches:</strong> avoid keeping references alive indefinitely."
+            },
+            {
+              "html": "<strong>Common sources:</strong> global lists that grow, caches without eviction, unclosed resources."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q8. What is the Global Interpreter Lock (GIL)?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The GIL is a mutex in CPython that allows only one thread to execute Python bytecode at a time. Even on a multi-core CPU, only one thread runs Python code at any instant. The GIL exists mainly because CPython's reference counting is not thread-safe."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>One thread at a time:</strong> Python bytecode is serialised."
+            },
+            {
+              "html": "<strong>Protects internals:</strong> reference counts and other interpreter state."
+            },
+            {
+              "html": "<strong>Released during I/O:</strong> blocking I/O, sleep and some C extensions release the GIL."
+            },
+            {
+              "html": "<strong>Does not make code thread-safe:</strong> multi-step operations still need locks."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q9. What does the GIL protect, and what does it not protect?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The GIL protects CPython's internal state, such as reference counts, from corruption by concurrent threads. It does not make your program's data structures thread-safe. A read-modify-write sequence such as <code>total += 1</code> can still lose updates across threads."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Protected by the GIL",
+            "Not protected by the GIL"
+          ],
+          "rows": [
+            [
+              "reference counts",
+              "your application data"
+            ],
+            [
+              "interpreter internals",
+              "multi-step operations"
+            ],
+            [
+              "bytecode execution",
+              "shared caches and counters"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Myth:</strong> the GIL makes all Python code thread-safe."
+            },
+            {
+              "html": "<strong>Reality:</strong> operations with more than one step can still race."
+            },
+            {
+              "html": "<strong>Locks:</strong> use threading.Lock to protect shared mutable state."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q10. How does the GIL affect threading for CPU-bound vs I/O-bound work?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For CPU-bound work, threads do not run Python bytecode in parallel, so multiple threads give little or no speedup and often add overhead. For I/O-bound work, threads help because the GIL is released during I/O, allowing other threads to run while one waits."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Workload",
+            "Threading benefit",
+            "Reason"
+          ],
+          "rows": [
+            [
+              "CPU-bound pure Python",
+              "little or none",
+              "GIL serialises bytecode"
+            ],
+            [
+              "I/O-bound (network, disk)",
+              "good",
+              "GIL released during I/O"
+            ],
+            [
+              "C extensions releasing the GIL",
+              "good",
+              "native code runs in parallel"
+            ],
+            [
+              "CPU-bound with multiprocessing",
+              "good",
+              "separate processes, separate GILs"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>I/O-bound:</strong> use threading or asyncio."
+            },
+            {
+              "html": "<strong>CPU-bound:</strong> use multiprocessing or native extensions such as NumPy."
+            },
+            {
+              "html": "<strong>Measure:</strong> benchmark before choosing a model."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q11. What is the difference between a process and a thread?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A process has its own memory space, interpreter and GIL. A thread shares the process's memory and interpreter with other threads. Processes communicate via IPC or shared memory; threads communicate through shared objects, which requires synchronisation."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Process",
+            "Thread"
+          ],
+          "rows": [
+            [
+              "Memory",
+              "separate",
+              "shared"
+            ],
+            [
+              "GIL",
+              "one per process",
+              "shared per process"
+            ],
+            [
+              "Creation cost",
+              "higher",
+              "lower"
+            ],
+            [
+              "Communication",
+              "IPC, queues, pipes",
+              "shared objects, locks"
+            ],
+            [
+              "Crash isolation",
+              "yes",
+              "no, a crash can kill the process"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Processes:</strong> good for CPU-bound work and fault isolation."
+            },
+            {
+              "html": "<strong>Threads:</strong> good for I/O-bound work and shared state."
+            },
+            {
+              "html": "<strong>asyncio:</strong> single-threaded cooperative multitasking for I/O."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q12. How do you create and start a thread in Python?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "Use the <code>threading</code> module. Create a <code>Thread</code> object with a target function and optional arguments, then call <code>start()</code>. Use <code>join()</code> to wait for it to finish."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "thread_basic.py",
+          "lines": [
+            "import threading",
+            "import time",
+            "",
+            "def worker(name):",
+            "    print(f\"{name} started\")",
+            "    time.sleep(0.5)",
+            "    print(f\"{name} done\")",
+            "",
+            "threads = [threading.Thread(target=worker, args=(f\"T{i}\",)) for i in range(3)]",
+            "for t in threads:",
+            "    t.start()",
+            "for t in threads:",
+            "    t.join()"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "T0 started",
+            "T1 started",
+            "T2 started",
+            "T0 done",
+            "T1 done",
+            "T2 done"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>start():</strong> begins the thread's execution."
+            },
+            {
+              "html": "<strong>join():</strong> waits for the thread to finish."
+            },
+            {
+              "html": "<strong>daemon:</strong> a daemon thread is killed when the main thread exits."
+            },
+            {
+              "html": "<strong>GIL:</strong> only one thread runs Python bytecode at a time."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q13. What is a race condition? How do you prevent it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A race condition occurs when multiple threads access shared data and the result depends on the order of execution. For example, two threads incrementing a shared counter can lose updates because the read-modify-write sequence is not atomic. Use locks to protect critical sections."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "race_demo.py",
+          "lines": [
+            "import threading",
+            "",
+            "counter = 0",
+            "lock = threading.Lock()",
+            "",
+            "def increment():",
+            "    global counter",
+            "    for _ in range(100000):",
+            "        with lock:",
+            "            counter += 1",
+            "",
+            "threads = [threading.Thread(target=increment) for _ in range(4)]",
+            "for t in threads: t.start()",
+            "for t in threads: t.join()",
+            "print(counter)"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "400000"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Cause:</strong> non-atomic read-modify-write on shared state."
+            },
+            {
+              "html": "<strong>Fix:</strong> lock around the critical section."
+            },
+            {
+              "html": "<strong>Alternative:</strong> use <code>threading.Counter</code>, <code>queue.Queue</code> or atomics from third-party libraries."
+            },
+            {
+              "html": "<strong>Keep critical sections small:</strong> holding a lock too long serialises work."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q14. What is the difference between threading.Lock and threading.RLock?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A plain <code>Lock</code> cannot be acquired twice by the same thread; doing so deadlocks. An <code>RLock</code> is a re-entrant lock that can be acquired multiple times by the same thread, and it must be released the same number of times."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Lock",
+            "RLock"
+          ],
+          "rows": [
+            [
+              "Re-entrant",
+              "no",
+              "yes"
+            ],
+            [
+              "Same thread acquire twice",
+              "deadlock",
+              "allowed"
+            ],
+            [
+              "Release count",
+              "once",
+              "once per acquire"
+            ],
+            [
+              "Use case",
+              "simple critical sections",
+              "recursive functions needing the lock"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>with statement:</strong> use <code>with lock:</code> to ensure release."
+            },
+            {
+              "html": "<strong>Deadlock:</strong> two threads each holding a lock the other needs."
+            },
+            {
+              "html": "<strong>RLock:</strong> useful when a locked method calls another locked method on the same object."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q15. What is the queue module? Why is it useful for threads?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "The <code>queue.Queue</code> class is a thread-safe FIFO queue with blocking <code>put()</code> and <code>get()</code> methods. It is the recommended way to pass data between threads, because it handles locking internally and avoids explicit synchronisation."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "queue_demo.py",
+          "lines": [
+            "import queue",
+            "import threading",
+            "",
+            "q = queue.Queue()",
+            "",
+            "def producer():",
+            "    for i in range(5):",
+            "        q.put(i)",
+            "",
+            "def consumer():",
+            "    while True:",
+            "        item = q.get()",
+            "        print(\"got\", item)",
+            "        q.task_done()",
+            "",
+            "t = threading.Thread(target=consumer, daemon=True)",
+            "t.start()",
+            "producer()",
+            "q.join()"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "got 0",
+            "got 1",
+            "got 2",
+            "got 3",
+            "got 4"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Thread-safe:</strong> internal locking handles concurrency."
+            },
+            {
+              "html": "<strong>Blocking:</strong> put() blocks when full, get() blocks when empty."
+            },
+            {
+              "html": "<strong>task_done() and join():</strong> coordinate completion."
+            },
+            {
+              "html": "<strong>Variants:</strong> LifoQueue, PriorityQueue."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q16. What is the difference between threading and multiprocessing for CPU-bound work?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "For CPU-bound pure-Python work, threads are limited by the GIL and do not run in parallel. Multiprocessing spawns separate processes, each with its own GIL, so CPU-bound work can use multiple cores. The trade-off is higher memory use and process startup cost."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Aspect",
+            "Threading",
+            "Multiprocessing"
+          ],
+          "rows": [
+            [
+              "GIL",
+              "shared",
+              "one per process"
+            ],
+            [
+              "Parallel CPU work",
+              "no",
+              "yes"
+            ],
+            [
+              "Shared state",
+              "easy but needs locks",
+              "needs IPC"
+            ],
+            [
+              "Startup cost",
+              "low",
+              "higher"
+            ],
+            [
+              "Best for",
+              "I/O-bound",
+              "CPU-bound"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>multiprocessing.Pool:</strong> parallel map over tasks."
+            },
+            {
+              "html": "<strong>ProcessPoolExecutor:</strong> high-level API in concurrent.futures."
+            },
+            {
+              "html": "<strong>__main__ guard:</strong> required on spawn-based platforms."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q17. What is concurrent.futures? How do ThreadPoolExecutor and ProcessPoolExecutor differ?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>concurrent.futures</code> provides high-level executors with a uniform API. <code>ThreadPoolExecutor</code> uses threads, suited to I/O-bound work. <code>ProcessPoolExecutor</code> uses processes, suited to CPU-bound work. Both return futures that represent pending results."
+        },
+        {
+          "type": "codeBox",
+          "lang": "🐍 Python",
+          "label": "futures_demo.py",
+          "lines": [
+            "from concurrent.futures import ThreadPoolExecutor",
+            "",
+            "def square(x):",
+            "    return x * x",
+            "",
+            "with ThreadPoolExecutor(max_workers=4) as ex:",
+            "    results = list(ex.map(square, range(10)))",
+            "print(results)"
+          ]
+        },
+        {
+          "type": "outputBox",
+          "lines": [
+            "[0, 1, 4, 9, 16, 25, 36, 49, 64, 81]"
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>submit():</strong> returns a Future for one task."
+            },
+            {
+              "html": "<strong>map():</strong> runs a function over an iterable in parallel."
+            },
+            {
+              "html": "<strong>as_completed():</strong> yields futures as they finish."
+            },
+            {
+              "html": "<strong>Executor choice:</strong> threads for I/O, processes for CPU."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q18. What is asyncio? How is it different from threading?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "<code>asyncio</code> is a single-threaded cooperative multitasking framework for I/O-bound work. Coroutines yield control at <code>await</code> points, allowing the event loop to run other tasks. Unlike threads, there is no preemptive context switching and no GIL contention between asyncio tasks."
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Threading",
+            "asyncio"
+          ],
+          "rows": [
+            [
+              "Model",
+              "preemptive",
+              "cooperative"
+            ],
+            [
+              "Concurrency",
+              "multiple threads",
+              "single thread, multiple coroutines"
+            ],
+            [
+              "Switching",
+              "OS scheduler",
+              "await points"
+            ],
+            [
+              "Shared state",
+              "needs locks",
+              "safe within a single thread"
+            ],
+            [
+              "Best for",
+              "blocking I/O in libraries",
+              "high-concurrency network apps"
+            ]
+          ]
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>async def:</strong> defines a coroutine."
+            },
+            {
+              "html": "<strong>await:</strong> yields control to the event loop."
+            },
+            {
+              "html": "<strong>asyncio.gather:</strong> runs multiple coroutines concurrently."
+            },
+            {
+              "html": "<strong>Not for CPU-bound work:</strong> use processes or native extensions."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q19. What is a deadlock? How can you avoid it?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "A deadlock occurs when two or more threads wait for each other to release locks they hold, so none can proceed. Avoid it by acquiring locks in a consistent order, using timeouts, and keeping critical sections short."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Cause:</strong> thread A holds L1 and waits for L2; thread B holds L2 and waits for L1."
+            },
+            {
+              "html": "<strong>Consistent ordering:</strong> acquire locks in a fixed order."
+            },
+            {
+              "html": "<strong>Timeouts:</strong> use <code>lock.acquire(timeout=...)</code>."
+            },
+            {
+              "html": "<strong>Minimal locking:</strong> hold locks only for the critical section."
+            },
+            {
+              "html": "<strong>Detect:</strong> use debugging tools or thread dumps when stuck."
+            }
+          ]
+        },
+        {
+          "type": "subHeading",
+          "text": "Q20. What is the free-threaded build (PEP 703) in Python 3.13?"
+        },
+        {
+          "type": "paragraph",
+          "isHtml": true,
+          "text": "PEP 703 introduces an experimental free-threaded build in Python 3.13 where the GIL is disabled by default. Threads can then run Python bytecode in parallel. However, C extensions that are not free-threaded-compatible cause the runtime to re-enable the GIL for safety, and the feature is not yet production-ready."
+        },
+        {
+          "type": "bulletList",
+          "items": [
+            {
+              "html": "<strong>Free-threaded:</strong> no GIL, true parallel threads for Python code."
+            },
+            {
+              "html": "<strong>Experimental:</strong> opt-in build, not the default."
+            },
+            {
+              "html": "<strong>Compatibility:</strong> extensions must be adapted."
+            },
+            {
+              "html": "<strong>Future:</strong> the GIL may eventually be removed in a future Python version."
+            }
+          ]
+        },
+        {
+          "type": "comparisonTable",
+          "headers": [
+            "Feature",
+            "Standard CPython",
+            "Free-threaded build"
+          ],
+          "rows": [
+            [
+              "GIL",
+              "enabled",
+              "disabled by default"
+            ],
+            [
+              "Parallel Python threads",
+              "no",
+              "yes"
+            ],
+            [
+              "Extension compatibility",
+              "all extensions",
+              "must be free-threaded-compatible"
+            ],
+            [
+              "Status",
+              "default",
+              "experimental (3.13+)"
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "faq": {
+    "sectionId": "faq-heading",
+    "title": "FAQ",
+    "items": []
+  },
+  "nav": {
+    "prev": {
+      "label": "Interview Set-3 (Advanced Level)",
+      "path": "/python/python-interview-questions-advanced-level-set-3/"
+    },
+    "next": {
+      "label": "Interview Set-5 (Advanced Level)",
+      "path": "/python/python-interview-questions-advanced-level-set-5/"
+    }
+  },
+  "sidebar": {
+    "quickFacts": [
+      {
+        "dt": "Set",
+        "dd": "04"
+      },
+      {
+        "dt": "Questions",
+        "dd": "20"
+      },
+      {
+        "dt": "Level",
+        "dd": "Advanced"
+      },
+      {
+        "dt": "Topics",
+        "dd": "Memory Management, Reference Counting, Cyclic GC, GIL, Threading vs Multiprocessing, Locks, concurrent.futures, asyncio"
+      }
+    ],
+    "tags": [
+      "PythonInterview",
+      "PythonAdvanced",
+      "PythonMemory",
+      "PythonGIL",
+      "PythonThreading",
+      "PythonMultiprocessing"
+    ]
+  }
+}

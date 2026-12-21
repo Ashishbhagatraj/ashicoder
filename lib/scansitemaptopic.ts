@@ -319,6 +319,21 @@ import python_python_arrays from '../data/python/python-arrays.json';
 import python_python_booleans from '../data/python/python-booleans.json';
 import python_python_break_continue from '../data/python/python-break-continue.json';
 import python_python_classes_objects from '../data/python/python-classes-objects.json';
+import python_python_coding_practice_advanced_level_set_1 from '../data/python/python-coding-practice-advanced-level-set-1.json';
+import python_python_coding_practice_advanced_level_set_2 from '../data/python/python-coding-practice-advanced-level-set-2.json';
+import python_python_coding_practice_advanced_level_set_3 from '../data/python/python-coding-practice-advanced-level-set-3.json';
+import python_python_coding_practice_advanced_level_set_4 from '../data/python/python-coding-practice-advanced-level-set-4.json';
+import python_python_coding_practice_advanced_level_set_5 from '../data/python/python-coding-practice-advanced-level-set-5.json';
+import python_python_coding_practice_basic_level_set_1 from '../data/python/python-coding-practice-basic-level-set-1.json';
+import python_python_coding_practice_basic_level_set_2 from '../data/python/python-coding-practice-basic-level-set-2.json';
+import python_python_coding_practice_basic_level_set_3 from '../data/python/python-coding-practice-basic-level-set-3.json';
+import python_python_coding_practice_basic_level_set_4 from '../data/python/python-coding-practice-basic-level-set-4.json';
+import python_python_coding_practice_basic_level_set_5 from '../data/python/python-coding-practice-basic-level-set-5.json';
+import python_python_coding_practice_intermediate_level_set_1 from '../data/python/python-coding-practice-intermediate-level-set-1.json';
+import python_python_coding_practice_intermediate_level_set_2 from '../data/python/python-coding-practice-intermediate-level-set-2.json';
+import python_python_coding_practice_intermediate_level_set_3 from '../data/python/python-coding-practice-intermediate-level-set-3.json';
+import python_python_coding_practice_intermediate_level_set_4 from '../data/python/python-coding-practice-intermediate-level-set-4.json';
+import python_python_coding_practice_intermediate_level_set_5 from '../data/python/python-coding-practice-intermediate-level-set-5.json';
 import python_python_coding_practice from '../data/python/python-coding-practice.json';
 import python_python_comments from '../data/python/python-comments.json';
 import python_python_constructors from '../data/python/python-constructors.json';
@@ -339,6 +354,21 @@ import python_python_home from '../data/python/python-home.json';
 import python_python_if_else from '../data/python/python-if-else.json';
 import python_python_inheritance from '../data/python/python-inheritance.json';
 import python_python_installation from '../data/python/python-installation.json';
+import python_python_interview_questions_advanced_level_set_1 from '../data/python/python-interview-questions-advanced-level-set-1.json';
+import python_python_interview_questions_advanced_level_set_2 from '../data/python/python-interview-questions-advanced-level-set-2.json';
+import python_python_interview_questions_advanced_level_set_3 from '../data/python/python-interview-questions-advanced-level-set-3.json';
+import python_python_interview_questions_advanced_level_set_4 from '../data/python/python-interview-questions-advanced-level-set-4.json';
+import python_python_interview_questions_advanced_level_set_5 from '../data/python/python-interview-questions-advanced-level-set-5.json';
+import python_python_interview_questions_fresher_level_set_1 from '../data/python/python-interview-questions-fresher-level-set-1.json';
+import python_python_interview_questions_fresher_level_set_2 from '../data/python/python-interview-questions-fresher-level-set-2.json';
+import python_python_interview_questions_fresher_level_set_3 from '../data/python/python-interview-questions-fresher-level-set-3.json';
+import python_python_interview_questions_fresher_level_set_4 from '../data/python/python-interview-questions-fresher-level-set-4.json';
+import python_python_interview_questions_fresher_level_set_5 from '../data/python/python-interview-questions-fresher-level-set-5.json';
+import python_python_interview_questions_intermediate_level_set_1 from '../data/python/python-interview-questions-intermediate-level-set-1.json';
+import python_python_interview_questions_intermediate_level_set_2 from '../data/python/python-interview-questions-intermediate-level-set-2.json';
+import python_python_interview_questions_intermediate_level_set_3 from '../data/python/python-interview-questions-intermediate-level-set-3.json';
+import python_python_interview_questions_intermediate_level_set_4 from '../data/python/python-interview-questions-intermediate-level-set-4.json';
+import python_python_interview_questions_intermediate_level_set_5 from '../data/python/python-interview-questions-intermediate-level-set-5.json';
 import python_python_interview from '../data/python/python-interview.json';
 import python_python_intro from '../data/python/python-intro.json';
 import python_python_iterators from '../data/python/python-iterators.json';
@@ -348,6 +378,21 @@ import python_python_list_methods from '../data/python/python-list-methods.json'
 import python_python_lists from '../data/python/python-lists.json';
 import python_python_match_case from '../data/python/python-match-case.json';
 import python_python_math_module from '../data/python/python-math-module.json';
+import python_python_mcq_advanced_level_set_1 from '../data/python/python-mcq-advanced-level-set-1.json';
+import python_python_mcq_advanced_level_set_2 from '../data/python/python-mcq-advanced-level-set-2.json';
+import python_python_mcq_advanced_level_set_3 from '../data/python/python-mcq-advanced-level-set-3.json';
+import python_python_mcq_advanced_level_set_4 from '../data/python/python-mcq-advanced-level-set-4.json';
+import python_python_mcq_advanced_level_set_5 from '../data/python/python-mcq-advanced-level-set-5.json';
+import python_python_mcq_fresher_level_set_1 from '../data/python/python-mcq-fresher-level-set-1.json';
+import python_python_mcq_fresher_level_set_2 from '../data/python/python-mcq-fresher-level-set-2.json';
+import python_python_mcq_fresher_level_set_3 from '../data/python/python-mcq-fresher-level-set-3.json';
+import python_python_mcq_fresher_level_set_4 from '../data/python/python-mcq-fresher-level-set-4.json';
+import python_python_mcq_fresher_level_set_5 from '../data/python/python-mcq-fresher-level-set-5.json';
+import python_python_mcq_intermediate_level_set_1 from '../data/python/python-mcq-intermediate-level-set-1.json';
+import python_python_mcq_intermediate_level_set_2 from '../data/python/python-mcq-intermediate-level-set-2.json';
+import python_python_mcq_intermediate_level_set_3 from '../data/python/python-mcq-intermediate-level-set-3.json';
+import python_python_mcq_intermediate_level_set_4 from '../data/python/python-mcq-intermediate-level-set-4.json';
+import python_python_mcq_intermediate_level_set_5 from '../data/python/python-mcq-intermediate-level-set-5.json';
 import python_python_mcq from '../data/python/python-mcq.json';
 import python_python_method_overriding from '../data/python/python-method-overriding.json';
 import python_python_modules from '../data/python/python-modules.json';
@@ -737,6 +782,21 @@ export const allTopicData: Record<string, any> = {
   "python/python-booleans": python_python_booleans,
   "python/python-break-continue": python_python_break_continue,
   "python/python-classes-objects": python_python_classes_objects,
+  "python/python-coding-practice-advanced-level-set-1": python_python_coding_practice_advanced_level_set_1,
+  "python/python-coding-practice-advanced-level-set-2": python_python_coding_practice_advanced_level_set_2,
+  "python/python-coding-practice-advanced-level-set-3": python_python_coding_practice_advanced_level_set_3,
+  "python/python-coding-practice-advanced-level-set-4": python_python_coding_practice_advanced_level_set_4,
+  "python/python-coding-practice-advanced-level-set-5": python_python_coding_practice_advanced_level_set_5,
+  "python/python-coding-practice-basic-level-set-1": python_python_coding_practice_basic_level_set_1,
+  "python/python-coding-practice-basic-level-set-2": python_python_coding_practice_basic_level_set_2,
+  "python/python-coding-practice-basic-level-set-3": python_python_coding_practice_basic_level_set_3,
+  "python/python-coding-practice-basic-level-set-4": python_python_coding_practice_basic_level_set_4,
+  "python/python-coding-practice-basic-level-set-5": python_python_coding_practice_basic_level_set_5,
+  "python/python-coding-practice-intermediate-level-set-1": python_python_coding_practice_intermediate_level_set_1,
+  "python/python-coding-practice-intermediate-level-set-2": python_python_coding_practice_intermediate_level_set_2,
+  "python/python-coding-practice-intermediate-level-set-3": python_python_coding_practice_intermediate_level_set_3,
+  "python/python-coding-practice-intermediate-level-set-4": python_python_coding_practice_intermediate_level_set_4,
+  "python/python-coding-practice-intermediate-level-set-5": python_python_coding_practice_intermediate_level_set_5,
   "python/python-coding-practice": python_python_coding_practice,
   "python/python-comments": python_python_comments,
   "python/python-constructors": python_python_constructors,
@@ -757,6 +817,21 @@ export const allTopicData: Record<string, any> = {
   "python/python-if-else": python_python_if_else,
   "python/python-inheritance": python_python_inheritance,
   "python/python-installation": python_python_installation,
+  "python/python-interview-questions-advanced-level-set-1": python_python_interview_questions_advanced_level_set_1,
+  "python/python-interview-questions-advanced-level-set-2": python_python_interview_questions_advanced_level_set_2,
+  "python/python-interview-questions-advanced-level-set-3": python_python_interview_questions_advanced_level_set_3,
+  "python/python-interview-questions-advanced-level-set-4": python_python_interview_questions_advanced_level_set_4,
+  "python/python-interview-questions-advanced-level-set-5": python_python_interview_questions_advanced_level_set_5,
+  "python/python-interview-questions-fresher-level-set-1": python_python_interview_questions_fresher_level_set_1,
+  "python/python-interview-questions-fresher-level-set-2": python_python_interview_questions_fresher_level_set_2,
+  "python/python-interview-questions-fresher-level-set-3": python_python_interview_questions_fresher_level_set_3,
+  "python/python-interview-questions-fresher-level-set-4": python_python_interview_questions_fresher_level_set_4,
+  "python/python-interview-questions-fresher-level-set-5": python_python_interview_questions_fresher_level_set_5,
+  "python/python-interview-questions-intermediate-level-set-1": python_python_interview_questions_intermediate_level_set_1,
+  "python/python-interview-questions-intermediate-level-set-2": python_python_interview_questions_intermediate_level_set_2,
+  "python/python-interview-questions-intermediate-level-set-3": python_python_interview_questions_intermediate_level_set_3,
+  "python/python-interview-questions-intermediate-level-set-4": python_python_interview_questions_intermediate_level_set_4,
+  "python/python-interview-questions-intermediate-level-set-5": python_python_interview_questions_intermediate_level_set_5,
   "python/python-interview": python_python_interview,
   "python/python-intro": python_python_intro,
   "python/python-iterators": python_python_iterators,
@@ -766,6 +841,21 @@ export const allTopicData: Record<string, any> = {
   "python/python-lists": python_python_lists,
   "python/python-match-case": python_python_match_case,
   "python/python-math-module": python_python_math_module,
+  "python/python-mcq-advanced-level-set-1": python_python_mcq_advanced_level_set_1,
+  "python/python-mcq-advanced-level-set-2": python_python_mcq_advanced_level_set_2,
+  "python/python-mcq-advanced-level-set-3": python_python_mcq_advanced_level_set_3,
+  "python/python-mcq-advanced-level-set-4": python_python_mcq_advanced_level_set_4,
+  "python/python-mcq-advanced-level-set-5": python_python_mcq_advanced_level_set_5,
+  "python/python-mcq-fresher-level-set-1": python_python_mcq_fresher_level_set_1,
+  "python/python-mcq-fresher-level-set-2": python_python_mcq_fresher_level_set_2,
+  "python/python-mcq-fresher-level-set-3": python_python_mcq_fresher_level_set_3,
+  "python/python-mcq-fresher-level-set-4": python_python_mcq_fresher_level_set_4,
+  "python/python-mcq-fresher-level-set-5": python_python_mcq_fresher_level_set_5,
+  "python/python-mcq-intermediate-level-set-1": python_python_mcq_intermediate_level_set_1,
+  "python/python-mcq-intermediate-level-set-2": python_python_mcq_intermediate_level_set_2,
+  "python/python-mcq-intermediate-level-set-3": python_python_mcq_intermediate_level_set_3,
+  "python/python-mcq-intermediate-level-set-4": python_python_mcq_intermediate_level_set_4,
+  "python/python-mcq-intermediate-level-set-5": python_python_mcq_intermediate_level_set_5,
   "python/python-mcq": python_python_mcq,
   "python/python-method-overriding": python_python_method_overriding,
   "python/python-modules": python_python_modules,
