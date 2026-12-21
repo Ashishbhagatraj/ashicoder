@@ -6,6 +6,7 @@ import ClientShell from "./components/layout/ClientShell";
 import Footer from "./components/layout/Footer";
 import { ThemeProvider } from "./components/themecontext";
 import ScrollToTop from "@/app/components/scroll-top/page";
+import Script from "next/script";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,6 +38,8 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7825566122841628"
+     crossOrigin="anonymous"></script>
         <ScrollToTop />
         <ThemeProvider>
           <ClientShell>
