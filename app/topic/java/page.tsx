@@ -117,9 +117,29 @@ export const javaTopicsData = [
   },
    {
     heading: "Java Coding Practice",
-    collapsible: true, 
+    collapsible: true,
     topics: [
       { label: "Java Coding Practice", path: "/java/java-coding-practice/" },
+      // Basic Level
+{ label: "Java Coding Practice Set-1 (Basic Level)", path: "/java/java-coding-practice-basic-level-set-1/" },
+{ label: "Java Coding Practice Set-2 (Basic Level)", path: "/java/java-coding-practice-basic-level-set-2/" },
+{ label: "Java Coding Practice Set-3 (Basic Level)", path: "/java/java-coding-practice-basic-level-set-3/" },
+{ label: "Java Coding Practice Set-4 (Basic Level)", path: "/java/java-coding-practice-basic-level-set-4/" },
+{ label: "Java Coding Practice Set-5 (Basic Level)", path: "/java/java-coding-practice-basic-level-set-5/" },
+
+// Intermediate Level
+{ label: "Java Coding Practice Set-1 (Intermediate Level)", path: "/java/java-coding-practice-intermediate-level-set-1/" },
+{ label: "Java Coding Practice Set-2 (Intermediate Level)", path: "/java/java-coding-practice-intermediate-level-set-2/" },
+{ label: "Java Coding Practice Set-3 (Intermediate Level)", path: "/java/java-coding-practice-intermediate-level-set-3/" },
+{ label: "Java Coding Practice Set-4 (Intermediate Level)", path: "/java/java-coding-practice-intermediate-level-set-4/" },
+{ label: "Java Coding Practice Set-5 (Intermediate Level)", path: "/java/java-coding-practice-intermediate-level-set-5/" },
+
+// Advanced Level
+{ label: "Java Coding Practice Set-1 (Advanced Level)", path: "/java/java-coding-practice-advanced-level-set-1/" },
+{ label: "Java Coding Practice Set-2 (Advanced Level)", path: "/java/java-coding-practice-advanced-level-set-2/" },
+{ label: "Java Coding Practice Set-3 (Advanced Level)", path: "/java/java-coding-practice-advanced-level-set-3/" },
+{ label: "Java Coding Practice Set-4 (Advanced Level)", path: "/java/java-coding-practice-advanced-level-set-4/" },
+{ label: "Java Coding Practice Set-5 (Advanced Level)", path: "/java/java-coding-practice-advanced-level-set-5/" },
     ],
   },
   {
@@ -127,21 +147,76 @@ export const javaTopicsData = [
     collapsible: true,
     topics: [
       { label: "Java MCQ", path: "/java/java-mcq/" },
+      // Basic Level
+{ label: "Java MCQ Set-1 (Basic Level)", path: "/java/java-mcq-fresher-level-set-1/" },
+{ label: "Java MCQ Set-2 (Basic Level)", path: "/java/java-mcq-fresher-level-set-2/" },
+{ label: "Java MCQ Set-3 (Basic Level)", path: "/java/java-mcq-fresher-level-set-3/" },
+{ label: "Java MCQ Set-4 (Basic Level)", path: "/java/java-mcq-fresher-level-set-4/" },
+{ label: "Java MCQ Set-5 (Basic Level)", path: "/java/java-mcq-fresher-level-set-5/" },
+
+// Intermediate Level
+{ label: "Java MCQ Set-1 (Intermediate Level)", path: "/java/java-mcq-intermediate-level-set-1/" },
+{ label: "Java MCQ Set-2 (Intermediate Level)", path: "/java/java-mcq-intermediate-level-set-2/" },
+{ label: "Java MCQ Set-3 (Intermediate Level)", path: "/java/java-mcq-intermediate-level-set-3/" },
+{ label: "Java MCQ Set-4 (Intermediate Level)", path: "/java/java-mcq-intermediate-level-set-4/" },
+{ label: "Java MCQ Set-5 (Intermediate Level)", path: "/java/java-mcq-intermediate-level-set-5/" },
+
+// Advanced Level
+{ label: "Java MCQ Set-1 (Advanced Level)", path: "/java/java-mcq-advanced-level-set-1/" },
+{ label: "Java MCQ Set-2 (Advanced Level)", path: "/java/java-mcq-advanced-level-set-2/" },
+{ label: "Java MCQ Set-3 (Advanced Level)", path: "/java/java-mcq-advanced-level-set-3/" },
+{ label: "Java MCQ Set-4 (Advanced Level)", path: "/java/java-mcq-advanced-level-set-4/" },
+{ label: "Java MCQ Set-5 (Advanced Level)", path: "/java/java-mcq-advanced-level-set-5/" },
     ],
   },
-  {
+{
     heading: "Java Interview Question",
     collapsible: true,
     topics: [
       { label: "Java Interview", path: "/java/java-interview/" },
+      // Fresher Level
+{ label: "Interview Set-1 (Fresher Level)", path: "/java/java-interview-questions-fresher-level-set-1/" },
+{ label: "Interview Set-2 (Fresher Level)", path: "/java/java-interview-questions-fresher-level-set-2/" },
+{ label: "Interview Set-3 (Fresher Level)", path: "/java/java-interview-questions-fresher-level-set-3/" },
+{ label: "Interview Set-4 (Fresher Level)", path: "/java/java-interview-questions-fresher-level-set-4/" },
+{ label: "Interview Set-5 (Fresher Level)", path: "/java/java-interview-questions-fresher-level-set-5/" },
+
+// Intermediate Level
+{ label: "Interview Set-1 (Intermediate Level)", path: "/java/java-interview-questions-intermediate-level-set-1/" },
+{ label: "Interview Set-2 (Intermediate Level)", path: "/java/java-interview-questions-intermediate-level-set-2/" },
+{ label: "Interview Set-3 (Intermediate Level)", path: "/java/java-interview-questions-intermediate-level-set-3/" },
+{ label: "Interview Set-4 (Intermediate Level)", path: "/java/java-interview-questions-intermediate-level-set-4/" },
+{ label: "Interview Set-5 (Intermediate Level)", path: "/java/java-interview-questions-intermediate-level-set-5/" },
+
+// Advanced Level
+{ label: "Interview Set-1 (Advanced Level)", path: "/java/java-interview-questions-advanced-level-set-1/" },
+{ label: "Interview Set-2 (Advanced Level)", path: "/java/java-interview-questions-advanced-level-set-2/" },
+{ label: "Interview Set-3 (Advanced Level)", path: "/java/java-interview-questions-advanced-level-set-3/" },
+{ label: "Interview Set-4 (Advanced Level)", path: "/java/java-interview-questions-advanced-level-set-4/" },
+{ label: "Interview Set-5 (Advanced Level)", path: "/java/java-interview-questions-advanced-level-set-5/" },
     ],
   },
   {
     heading: "Java Quiz",
-    collapsible: true, 
+    collapsible: true,
     topics: [
       { label: "Java Quiz", path: "/java/java-quiz/" },
-    ]
+      { label: "Java Quiz Set-1 (Basic Level) ", path: "/java/java-quiz-basic-level-set-1/" },
+      { label: "Java Quiz Set-2 (Basic Level) ", path: "/java/java-quiz-basic-level-set-2/" },
+      { label: "Java Quiz Set-3 (Basic Level) ", path: "/java/java-quiz-basic-level-set-3/" },
+      { label: "Java Quiz Set-4 (Basic Level) ", path: "/java/java-quiz-basic-level-set-4/" },
+      { label: "Java Quiz Set-5 (Basic Level) ", path: "/java/java-quiz-basic-level-set-5/" },
+      { label: "Java Quiz Set-1 (Intermediate Level) ", path: "/java/java-quiz-intermediate-level-set-1/" },
+      { label: "Java Quiz Set-2 (Intermediate Level) ", path: "/java/java-quiz-intermediate-level-set-2/" },
+      { label: "Java Quiz Set-3 (Intermediate Level) ", path: "/java/java-quiz-intermediate-level-set-3/" },
+      { label: "Java Quiz Set-4 (Intermediate Level) ", path: "/java/java-quiz-intermediate-level-set-4/" },
+      { label: "Java Quiz Set-5 (Intermediate Level) ", path: "/java/java-quiz-intermediate-level-set-5/" },
+      { label: "Java Quiz Set-1 (Advanced Level) ", path: "/java/java-quiz-advanced-level-set-1/" },
+      { label: "Java Quiz Set-2 (Advanced Level) ", path: "/java/java-quiz-advanced-level-set-2/" },
+      { label: "Java Quiz Set-3 (Advanced Level) ", path: "/java/java-quiz-advanced-level-set-3/" },
+      { label: "Java Quiz Set-4 (Advanced Level) ", path: "/java/java-quiz-advanced-level-set-4/" },
+      { label: "Java Quiz Set-5 (Advanced Level) ", path: "/java/java-quiz-advanced-level-set-5/" },
+    ],
   },
    {
     heading: "Java Language Compiler",

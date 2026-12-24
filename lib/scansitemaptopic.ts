@@ -229,6 +229,21 @@ import java_java_break_continue from '../data/java/java-break-continue.json';
 import java_java_class_attributes from '../data/java/java-class-attributes.json';
 import java_java_class_methods from '../data/java/java-class-methods.json';
 import java_java_classes_objects from '../data/java/java-classes-objects.json';
+import java_java_coding_practice_advanced_level_set_1 from '../data/java/java-coding-practice-advanced-level-set-1.json';
+import java_java_coding_practice_advanced_level_set_2 from '../data/java/java-coding-practice-advanced-level-set-2.json';
+import java_java_coding_practice_advanced_level_set_3 from '../data/java/java-coding-practice-advanced-level-set-3.json';
+import java_java_coding_practice_advanced_level_set_4 from '../data/java/java-coding-practice-advanced-level-set-4.json';
+import java_java_coding_practice_advanced_level_set_5 from '../data/java/java-coding-practice-advanced-level-set-5.json';
+import java_java_coding_practice_basic_level_set_1 from '../data/java/java-coding-practice-basic-level-set-1.json';
+import java_java_coding_practice_basic_level_set_2 from '../data/java/java-coding-practice-basic-level-set-2.json';
+import java_java_coding_practice_basic_level_set_3 from '../data/java/java-coding-practice-basic-level-set-3.json';
+import java_java_coding_practice_basic_level_set_4 from '../data/java/java-coding-practice-basic-level-set-4.json';
+import java_java_coding_practice_basic_level_set_5 from '../data/java/java-coding-practice-basic-level-set-5.json';
+import java_java_coding_practice_intermediate_level_set_1 from '../data/java/java-coding-practice-intermediate-level-set-1.json';
+import java_java_coding_practice_intermediate_level_set_2 from '../data/java/java-coding-practice-intermediate-level-set-2.json';
+import java_java_coding_practice_intermediate_level_set_3 from '../data/java/java-coding-practice-intermediate-level-set-3.json';
+import java_java_coding_practice_intermediate_level_set_4 from '../data/java/java-coding-practice-intermediate-level-set-4.json';
+import java_java_coding_practice_intermediate_level_set_5 from '../data/java/java-coding-practice-intermediate-level-set-5.json';
 import java_java_coding_practice from '../data/java/java-coding-practice.json';
 import java_java_collection from '../data/java/java-collection.json';
 import java_java_comments from '../data/java/java-comments.json';
@@ -250,6 +265,21 @@ import java_java_inheritance from '../data/java/java-inheritance.json';
 import java_java_inner_class from '../data/java/java-inner-class.json';
 import java_java_installation from '../data/java/java-installation.json';
 import java_java_interface from '../data/java/java-interface.json';
+import java_java_interview_questions_advanced_level_set_1 from '../data/java/java-interview-questions-advanced-level-set-1.json';
+import java_java_interview_questions_advanced_level_set_2 from '../data/java/java-interview-questions-advanced-level-set-2.json';
+import java_java_interview_questions_advanced_level_set_3 from '../data/java/java-interview-questions-advanced-level-set-3.json';
+import java_java_interview_questions_advanced_level_set_4 from '../data/java/java-interview-questions-advanced-level-set-4.json';
+import java_java_interview_questions_advanced_level_set_5 from '../data/java/java-interview-questions-advanced-level-set-5.json';
+import java_java_interview_questions_fresher_level_set_1 from '../data/java/java-interview-questions-fresher-level-set-1.json';
+import java_java_interview_questions_fresher_level_set_2 from '../data/java/java-interview-questions-fresher-level-set-2.json';
+import java_java_interview_questions_fresher_level_set_3 from '../data/java/java-interview-questions-fresher-level-set-3.json';
+import java_java_interview_questions_fresher_level_set_4 from '../data/java/java-interview-questions-fresher-level-set-4.json';
+import java_java_interview_questions_fresher_level_set_5 from '../data/java/java-interview-questions-fresher-level-set-5.json';
+import java_java_interview_questions_intermediate_level_set_1 from '../data/java/java-interview-questions-intermediate-level-set-1.json';
+import java_java_interview_questions_intermediate_level_set_2 from '../data/java/java-interview-questions-intermediate-level-set-2.json';
+import java_java_interview_questions_intermediate_level_set_3 from '../data/java/java-interview-questions-intermediate-level-set-3.json';
+import java_java_interview_questions_intermediate_level_set_4 from '../data/java/java-interview-questions-intermediate-level-set-4.json';
+import java_java_interview_questions_intermediate_level_set_5 from '../data/java/java-interview-questions-intermediate-level-set-5.json';
 import java_java_interview from '../data/java/java-interview.json';
 import java_java_intro from '../data/java/java-intro.json';
 import java_java_iterator from '../data/java/java-iterator.json';
@@ -259,6 +289,21 @@ import java_java_lambda from '../data/java/java-lambda.json';
 import java_java_linkedlist from '../data/java/java-linkedlist.json';
 import java_java_map from '../data/java/java-map.json';
 import java_java_math from '../data/java/java-math.json';
+import java_java_mcq_advanced_level_set_1 from '../data/java/java-mcq-advanced-level-set-1.json';
+import java_java_mcq_advanced_level_set_2 from '../data/java/java-mcq-advanced-level-set-2.json';
+import java_java_mcq_advanced_level_set_3 from '../data/java/java-mcq-advanced-level-set-3.json';
+import java_java_mcq_advanced_level_set_4 from '../data/java/java-mcq-advanced-level-set-4.json';
+import java_java_mcq_advanced_level_set_5 from '../data/java/java-mcq-advanced-level-set-5.json';
+import java_java_mcq_fresher_level_set_1 from '../data/java/java-mcq-fresher-level-set-1.json';
+import java_java_mcq_fresher_level_set_2 from '../data/java/java-mcq-fresher-level-set-2.json';
+import java_java_mcq_fresher_level_set_3 from '../data/java/java-mcq-fresher-level-set-3.json';
+import java_java_mcq_fresher_level_set_4 from '../data/java/java-mcq-fresher-level-set-4.json';
+import java_java_mcq_fresher_level_set_5 from '../data/java/java-mcq-fresher-level-set-5.json';
+import java_java_mcq_intermediate_level_set_1 from '../data/java/java-mcq-intermediate-level-set-1.json';
+import java_java_mcq_intermediate_level_set_2 from '../data/java/java-mcq-intermediate-level-set-2.json';
+import java_java_mcq_intermediate_level_set_3 from '../data/java/java-mcq-intermediate-level-set-3.json';
+import java_java_mcq_intermediate_level_set_4 from '../data/java/java-mcq-intermediate-level-set-4.json';
+import java_java_mcq_intermediate_level_set_5 from '../data/java/java-mcq-intermediate-level-set-5.json';
 import java_java_mcq from '../data/java/java-mcq.json';
 import java_java_method_overloading from '../data/java/java-method-overloading.json';
 import java_java_method_overriding from '../data/java/java-method-overriding.json';
@@ -270,6 +315,21 @@ import java_java_oops from '../data/java/java-oops.json';
 import java_java_operators from '../data/java/java-operators.json';
 import java_java_packages_api from '../data/java/java-packages-api.json';
 import java_java_polymorphism from '../data/java/java-polymorphism.json';
+import java_java_quiz_advanced_level_set_1 from '../data/java/java-quiz-advanced-level-set-1.json';
+import java_java_quiz_advanced_level_set_2 from '../data/java/java-quiz-advanced-level-set-2.json';
+import java_java_quiz_advanced_level_set_3 from '../data/java/java-quiz-advanced-level-set-3.json';
+import java_java_quiz_advanced_level_set_4 from '../data/java/java-quiz-advanced-level-set-4.json';
+import java_java_quiz_advanced_level_set_5 from '../data/java/java-quiz-advanced-level-set-5.json';
+import java_java_quiz_basic_level_set_1 from '../data/java/java-quiz-basic-level-set-1.json';
+import java_java_quiz_basic_level_set_2 from '../data/java/java-quiz-basic-level-set-2.json';
+import java_java_quiz_basic_level_set_3 from '../data/java/java-quiz-basic-level-set-3.json';
+import java_java_quiz_basic_level_set_4 from '../data/java/java-quiz-basic-level-set-4.json';
+import java_java_quiz_basic_level_set_5 from '../data/java/java-quiz-basic-level-set-5.json';
+import java_java_quiz_intermediate_level_set_1 from '../data/java/java-quiz-intermediate-level-set-1.json';
+import java_java_quiz_intermediate_level_set_2 from '../data/java/java-quiz-intermediate-level-set-2.json';
+import java_java_quiz_intermediate_level_set_3 from '../data/java/java-quiz-intermediate-level-set-3.json';
+import java_java_quiz_intermediate_level_set_4 from '../data/java/java-quiz-intermediate-level-set-4.json';
+import java_java_quiz_intermediate_level_set_5 from '../data/java/java-quiz-intermediate-level-set-5.json';
 import java_java_quiz from '../data/java/java-quiz.json';
 import java_java_recursion from '../data/java/java-recursion.json';
 import java_java_regex from '../data/java/java-regex.json';
@@ -692,6 +752,21 @@ export const allTopicData: Record<string, any> = {
   "java/java-class-attributes": java_java_class_attributes,
   "java/java-class-methods": java_java_class_methods,
   "java/java-classes-objects": java_java_classes_objects,
+  "java/java-coding-practice-advanced-level-set-1": java_java_coding_practice_advanced_level_set_1,
+  "java/java-coding-practice-advanced-level-set-2": java_java_coding_practice_advanced_level_set_2,
+  "java/java-coding-practice-advanced-level-set-3": java_java_coding_practice_advanced_level_set_3,
+  "java/java-coding-practice-advanced-level-set-4": java_java_coding_practice_advanced_level_set_4,
+  "java/java-coding-practice-advanced-level-set-5": java_java_coding_practice_advanced_level_set_5,
+  "java/java-coding-practice-basic-level-set-1": java_java_coding_practice_basic_level_set_1,
+  "java/java-coding-practice-basic-level-set-2": java_java_coding_practice_basic_level_set_2,
+  "java/java-coding-practice-basic-level-set-3": java_java_coding_practice_basic_level_set_3,
+  "java/java-coding-practice-basic-level-set-4": java_java_coding_practice_basic_level_set_4,
+  "java/java-coding-practice-basic-level-set-5": java_java_coding_practice_basic_level_set_5,
+  "java/java-coding-practice-intermediate-level-set-1": java_java_coding_practice_intermediate_level_set_1,
+  "java/java-coding-practice-intermediate-level-set-2": java_java_coding_practice_intermediate_level_set_2,
+  "java/java-coding-practice-intermediate-level-set-3": java_java_coding_practice_intermediate_level_set_3,
+  "java/java-coding-practice-intermediate-level-set-4": java_java_coding_practice_intermediate_level_set_4,
+  "java/java-coding-practice-intermediate-level-set-5": java_java_coding_practice_intermediate_level_set_5,
   "java/java-coding-practice": java_java_coding_practice,
   "java/java-collection": java_java_collection,
   "java/java-comments": java_java_comments,
@@ -713,6 +788,21 @@ export const allTopicData: Record<string, any> = {
   "java/java-inner-class": java_java_inner_class,
   "java/java-installation": java_java_installation,
   "java/java-interface": java_java_interface,
+  "java/java-interview-questions-advanced-level-set-1": java_java_interview_questions_advanced_level_set_1,
+  "java/java-interview-questions-advanced-level-set-2": java_java_interview_questions_advanced_level_set_2,
+  "java/java-interview-questions-advanced-level-set-3": java_java_interview_questions_advanced_level_set_3,
+  "java/java-interview-questions-advanced-level-set-4": java_java_interview_questions_advanced_level_set_4,
+  "java/java-interview-questions-advanced-level-set-5": java_java_interview_questions_advanced_level_set_5,
+  "java/java-interview-questions-fresher-level-set-1": java_java_interview_questions_fresher_level_set_1,
+  "java/java-interview-questions-fresher-level-set-2": java_java_interview_questions_fresher_level_set_2,
+  "java/java-interview-questions-fresher-level-set-3": java_java_interview_questions_fresher_level_set_3,
+  "java/java-interview-questions-fresher-level-set-4": java_java_interview_questions_fresher_level_set_4,
+  "java/java-interview-questions-fresher-level-set-5": java_java_interview_questions_fresher_level_set_5,
+  "java/java-interview-questions-intermediate-level-set-1": java_java_interview_questions_intermediate_level_set_1,
+  "java/java-interview-questions-intermediate-level-set-2": java_java_interview_questions_intermediate_level_set_2,
+  "java/java-interview-questions-intermediate-level-set-3": java_java_interview_questions_intermediate_level_set_3,
+  "java/java-interview-questions-intermediate-level-set-4": java_java_interview_questions_intermediate_level_set_4,
+  "java/java-interview-questions-intermediate-level-set-5": java_java_interview_questions_intermediate_level_set_5,
   "java/java-interview": java_java_interview,
   "java/java-intro": java_java_intro,
   "java/java-iterator": java_java_iterator,
@@ -722,6 +812,21 @@ export const allTopicData: Record<string, any> = {
   "java/java-linkedlist": java_java_linkedlist,
   "java/java-map": java_java_map,
   "java/java-math": java_java_math,
+  "java/java-mcq-advanced-level-set-1": java_java_mcq_advanced_level_set_1,
+  "java/java-mcq-advanced-level-set-2": java_java_mcq_advanced_level_set_2,
+  "java/java-mcq-advanced-level-set-3": java_java_mcq_advanced_level_set_3,
+  "java/java-mcq-advanced-level-set-4": java_java_mcq_advanced_level_set_4,
+  "java/java-mcq-advanced-level-set-5": java_java_mcq_advanced_level_set_5,
+  "java/java-mcq-fresher-level-set-1": java_java_mcq_fresher_level_set_1,
+  "java/java-mcq-fresher-level-set-2": java_java_mcq_fresher_level_set_2,
+  "java/java-mcq-fresher-level-set-3": java_java_mcq_fresher_level_set_3,
+  "java/java-mcq-fresher-level-set-4": java_java_mcq_fresher_level_set_4,
+  "java/java-mcq-fresher-level-set-5": java_java_mcq_fresher_level_set_5,
+  "java/java-mcq-intermediate-level-set-1": java_java_mcq_intermediate_level_set_1,
+  "java/java-mcq-intermediate-level-set-2": java_java_mcq_intermediate_level_set_2,
+  "java/java-mcq-intermediate-level-set-3": java_java_mcq_intermediate_level_set_3,
+  "java/java-mcq-intermediate-level-set-4": java_java_mcq_intermediate_level_set_4,
+  "java/java-mcq-intermediate-level-set-5": java_java_mcq_intermediate_level_set_5,
   "java/java-mcq": java_java_mcq,
   "java/java-method-overloading": java_java_method_overloading,
   "java/java-method-overriding": java_java_method_overriding,
@@ -733,6 +838,21 @@ export const allTopicData: Record<string, any> = {
   "java/java-operators": java_java_operators,
   "java/java-packages-api": java_java_packages_api,
   "java/java-polymorphism": java_java_polymorphism,
+  "java/java-quiz-advanced-level-set-1": java_java_quiz_advanced_level_set_1,
+  "java/java-quiz-advanced-level-set-2": java_java_quiz_advanced_level_set_2,
+  "java/java-quiz-advanced-level-set-3": java_java_quiz_advanced_level_set_3,
+  "java/java-quiz-advanced-level-set-4": java_java_quiz_advanced_level_set_4,
+  "java/java-quiz-advanced-level-set-5": java_java_quiz_advanced_level_set_5,
+  "java/java-quiz-basic-level-set-1": java_java_quiz_basic_level_set_1,
+  "java/java-quiz-basic-level-set-2": java_java_quiz_basic_level_set_2,
+  "java/java-quiz-basic-level-set-3": java_java_quiz_basic_level_set_3,
+  "java/java-quiz-basic-level-set-4": java_java_quiz_basic_level_set_4,
+  "java/java-quiz-basic-level-set-5": java_java_quiz_basic_level_set_5,
+  "java/java-quiz-intermediate-level-set-1": java_java_quiz_intermediate_level_set_1,
+  "java/java-quiz-intermediate-level-set-2": java_java_quiz_intermediate_level_set_2,
+  "java/java-quiz-intermediate-level-set-3": java_java_quiz_intermediate_level_set_3,
+  "java/java-quiz-intermediate-level-set-4": java_java_quiz_intermediate_level_set_4,
+  "java/java-quiz-intermediate-level-set-5": java_java_quiz_intermediate_level_set_5,
   "java/java-quiz": java_java_quiz,
   "java/java-recursion": java_java_recursion,
   "java/java-regex": java_java_regex,
