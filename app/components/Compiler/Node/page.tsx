@@ -6,19 +6,19 @@
  *   npm i @monaco-editor/react
  *
  * Paste this file as:  app/nodejs-compiler/page.tsx   (Next.js App Router)
- * Kuch aur file ya API route ki zarurat nahi hai.
+ * Kuch aur file ya API route ki zarurat nahi hai. API key bhi nahi chahiye.
  *
- * Code Judge0 ke sandbox me Node.js par chalta hai. Network band hota hai
- * (http/fetch bahar nahi jayenge) aur server listen nahi kar sakta.
- * fs, path, os, events, crypto, util, readline, process.argv sab chalte hain.
+ * Code Wandbox (wandbox.org) ke sandbox me Node.js par chalta hai.
+ * Ye free public service hai: secret/password wala code mat bhejo.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 
 /* ───────────── Config ───────────── */
-const JUDGE0_URL = "https://ce.judge0.com"; // apna instance ho to yahan badlo
-const NODE_LANGUAGE_ID = 93; // 93 = Node.js 18.15.0, 63 = Node.js 12.14.0
+const WANDBOX_URL = "https://wandbox.org/api";
+const FALLBACK_COMPILER = "nodejs-20.17.0"; // list load na ho to ye use hoga
+const TIMEOUT_MS = 30000;
 
 /* ───────────── Types ───────────── */
 type RunResult = {
@@ -27,11 +27,45 @@ type RunResult = {
   stderr?: string;
   compileOutput?: string;
   message?: string;
-  statusId?: number;
+  ok?: boolean;
   status?: string;
-  time?: string | null;
-  memory?: number | null;
+  time?: string;
 };
+
+/* ───────────── Wandbox helpers ───────────── */
+let compilerCache = "";
+
+// Wandbox par available sabse naya stable Node.js dhoondo
+async function getNodeCompiler(signal: AbortSignal): Promise<string> {
+  if (compilerCache) return compilerCache;
+  try {
+    const res = await fetch(`${WANDBOX_URL}/list.json`, { signal });
+    if (!res.ok) return FALLBACK_COMPILER;
+    const list: { name: string }[] = await res.json();
+    const names = list
+      .map((c) => c.name)
+      .filter((n) => /^nodejs-\d+\.\d+\.\d+$/.test(n))
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    if (!names.length) return FALLBACK_COMPILER;
+    compilerCache = names[0];
+    return compilerCache;
+  } catch {
+    return FALLBACK_COMPILER;
+  }
+}
+
+// "apple 'do shabd' 42" -> ["apple", "do shabd", "42"]
+function splitArgs(text: string): string[] {
+  const parts = text.match(/"[^"]*"|'[^']*'|\S+/g) || [];
+  return parts.map((p) => p.replace(/^(["'])(.*)\1$/, "$2"));
+}
+
+// Arguments ko pehli line par hi jodte hain, taaki error ke line number na badlein
+function withArgs(code: string, args: string): string {
+  const list = splitArgs(args);
+  if (!list.length) return code;
+  return `process.argv.splice(2, process.argv.length, ...${JSON.stringify(list)});${code}`;
+}
 
 /* ───────────── Examples ───────────── */
 const TEMPLATES: Record<string, string> = {
@@ -225,6 +259,7 @@ export default function Page() {
   const [navH, setNavH] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const runRef = useRef<() => void>(() => {});
+  const busyRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -269,61 +304,65 @@ export default function Page() {
   }, []);
 
   const run = useCallback(async () => {
-    if (running) return;
+    if (busyRef.current) return;
+    setPane("output");
+    setSide("output");
     if (!code.trim()) {
-      setPane("output");
-      setSide("output");
       setResult({ error: "Code khali hai." });
       return;
     }
+    busyRef.current = true;
     setRunning(true);
-    setPane("output");
-    setSide("output");
     setResult(null);
+
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    const started = performance.now();
+
     try {
-      const res = await fetch(
-        `${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            source_code: code,
-            language_id: NODE_LANGUAGE_ID,
-            stdin,
-            command_line_arguments: args.trim(),
-            cpu_time_limit: 5,
-            memory_limit: 128000,
-          }),
-        }
-      );
+      const compiler = await getNodeCompiler(ctrl.signal);
+      const res = await fetch(`${WANDBOX_URL}/compile.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ compiler, code: withArgs(code, args), stdin }),
+        signal: ctrl.signal,
+      });
       if (!res.ok) {
         const t = await res.text();
         setResult({ error: `Compiler service error (${res.status}). ${t.slice(0, 200)}` });
-      } else {
-        const d = await res.json();
-        setResult({
-          stdout: d.stdout || "",
-          stderr: d.stderr || "",
-          compileOutput: d.compile_output || "",
-          message: d.message || "",
-          statusId: d.status?.id,
-          status: d.status?.description || "Unknown",
-          time: d.time,
-          memory: d.memory,
-        });
+        return;
       }
-    } catch {
-      setResult({ error: "Compiler se connect nahi ho paya. Internet check karo." });
+      const d = await res.json();
+      const ok = String(d.status) === "0" && !d.signal;
+      setResult({
+        stdout: d.program_output || "",
+        stderr: d.program_error || "",
+        compileOutput: d.compiler_error || "",
+        message: d.signal ? `Program band kar diya gaya: ${d.signal} (time ya memory limit)` : "",
+        ok,
+        status: ok ? "Success" : d.signal ? "Killed" : `Exit code ${d.status}`,
+        time: ((performance.now() - started) / 1000).toFixed(2),
+      });
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      setResult({
+        error: ctrl.signal.aborted
+          ? "30 second me jawab nahi aaya. Code me infinite loop check karo ya dobara Run karo."
+          : `Compiler se connect nahi ho paya (${reason}). Internet, ad blocker ya site ki Content-Security-Policy check karo.`,
+      });
     } finally {
+      window.clearTimeout(timer);
+      busyRef.current = false;
       setRunning(false);
     }
-  }, [code, stdin, args, running]);
+  }, [code, stdin, args]);
 
   runRef.current = run;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      // Editor ke andar Monaco khud handle karta hai
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !e.defaultPrevented) {
         e.preventDefault();
         runRef.current();
       }
@@ -363,7 +402,7 @@ export default function Page() {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
   };
 
-  const ok = !!result && !result.error && result.statusId === 3;
+  const ok = !!result && !result.error && !!result.ok;
   const tone = running ? "busy" : !result ? "idle" : ok ? "ok" : "bad";
   const statusText = running
     ? "Running"
@@ -384,7 +423,7 @@ export default function Page() {
             <span className="logo" aria-hidden>N</span>
             <div className="brand-text">
               <strong>Node.js Compiler</strong>
-              <span>Node 18 · online</span>
+              <span>Node.js · online</span>
             </div>
           </div>
 
@@ -501,7 +540,7 @@ export default function Page() {
                   <div className="empty">
                     <div className="empty-mark">node index.js</div>
                     <p>Click Run or press <b>Ctrl + Enter</b> to run your code. The output will appear here.</p>
-                    <p className="hint">Sandbox me internet band hai, to http/fetch bahar nahi jayenge aur server listen nahi kar sakta. fs, path, os, events, crypto sab chalte hain.</p>
+                    <p className="hint">Code online sandbox me chalta hai, isliye password ya secret key mat likho. Lambe chalne wale server yahan nahi chalenge.</p>
                   </div>
                 )}
                 {running && (
@@ -514,7 +553,7 @@ export default function Page() {
                   <>
                     {result.compileOutput && (<><div className="label err-l">Error</div><pre className="out err">{result.compileOutput}</pre></>)}
                     {result.stdout && (<><div className="label">Output</div><pre className="out">{result.stdout}</pre></>)}
-                    {result.stderr && (<><div className="label err-l">Runtime error</div><pre className="out err">{result.stderr}</pre></>)}
+                    {result.stderr && (<><div className="label err-l">{ok ? "stderr" : "Runtime error"}</div><pre className="out err">{result.stderr}</pre></>)}
                     {result.message && <pre className="out err">{result.message}</pre>}
                     {ok && !result.stdout && !result.stderr && (
                       <div className="empty"><p>The program executed successfully, but it didn&apos;t produce any output. Use console.log() to print something.</p></div>
@@ -538,10 +577,7 @@ export default function Page() {
           <span className={`dot ${tone}`} aria-hidden />
           <span className="status-text">{statusText}</span>
           <span className="bar-spacer" />
-          {result && !result.error && result.time != null && <span className="meta">{result.time}s</span>}
-          {result && !result.error && result.memory != null && (
-            <span className="meta">{(result.memory / 1024).toFixed(1)} MB</span>
-          )}
+          {result && !result.error && result.time && <span className="meta">{result.time}s</span>}
           <span className="meta hide-sm">Ln {cursor.ln}, Col {cursor.col}</span>
           <span className="meta hide-sm">Node.js · UTF-8</span>
         </footer>

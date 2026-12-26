@@ -6,50 +6,19 @@
  *   npm i @monaco-editor/react
  *
  * Paste this file as:  app/page.tsx   (Next.js App Router)
- * Kuch aur file ya API route ki zarurat nahi hai.
+ * Kuch aur file ya API route ki zarurat nahi hai. API key bhi nahi chahiye.
+ *
+ * Code JetBrains ke Kotlin Playground server (api.kotlinlang.org) par chalta hai.
+ * Secret/password wala code mat bhejo.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 
 /* ───────────── Config ───────────── */
-const JUDGE0_URL = "https://ce.judge0.com"; // apna instance ho to yahan badlo
-const KOTLIN_LANGUAGE_ID = 78; // 78 = Kotlin (1.3.70)
-
-/* ───────────── Base64 helpers (UTF-8 safe) ───────────── */
-function toB64(str: string): string {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  bytes.forEach((b) => {
-    bin += String.fromCharCode(b);
-  });
-  return btoa(bin);
-}
-
-function fromB64(b64?: string | null): string {
-  if (!b64) return "";
-  try {
-    const bin = atob(b64.replace(/\s/g, ""));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return new TextDecoder("utf-8").decode(bytes);
-  } catch {
-    return "";
-  }
-}
-
-/* JVM ke faltu warning lines (jaise -Xverify:none wala) output se hata do */
-function cleanJvmNoise(text: string): string {
-  return text
-    .split("\n")
-    .filter(
-      (line) =>
-        !/^(OpenJDK .*VM warning:|Java HotSpot.*VM warning:|Picked up (JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS):)/.test(
-          line.trim()
-        )
-    )
-    .join("\n")
-    .trim();
-}
+const KOTLIN_API = "https://api.kotlinlang.org";
+const FALLBACK_VERSION = "2.4.0"; // version list load na ho to ye use hoga
+const TIMEOUT_MS = 45000;
 
 /* ───────────── Types ───────────── */
 type RunResult = {
@@ -57,12 +26,81 @@ type RunResult = {
   stdout?: string;
   stderr?: string;
   compileOutput?: string;
-  message?: string;
-  statusId?: number;
+  ok?: boolean;
   status?: string;
-  time?: string | null;
-  memory?: number | null;
+  time?: string;
 };
+
+type Diagnostic = {
+  severity: string;
+  message: string;
+  interval?: { start: { line: number; ch: number } } | null;
+};
+
+type KotlinException = {
+  fullName?: string;
+  message?: string | null;
+  stackTrace?: { className: string; methodName: string; fileName: string | null; lineNumber: number }[];
+  cause?: KotlinException | null;
+};
+
+/* ───────────── Kotlin API helpers ───────────── */
+let versionCache = "";
+
+async function getVersion(signal: AbortSignal): Promise<string> {
+  if (versionCache) return versionCache;
+  try {
+    const res = await fetch(`${KOTLIN_API}/versions`, { signal });
+    if (!res.ok) return FALLBACK_VERSION;
+    const list: { version: string; latestStable?: boolean }[] = await res.json();
+    const found = list.find((v) => v.latestStable);
+    if (!found) return FALLBACK_VERSION;
+    versionCache = found.version;
+    return versionCache;
+  } catch {
+    return FALLBACK_VERSION;
+  }
+}
+
+/*
+ * Server stdin nahi leta, isliye Input box ka text main() ke shuru me
+ * System.setIn se jod dete hain. Usi line par jodte hain, taaki
+ * error ke line number na badlein.
+ */
+function withStdin(code: string, stdin: string): string {
+  if (!stdin) return code;
+  const literal = JSON.stringify(stdin.endsWith("\n") ? stdin : stdin + "\n")
+    .replace(/\$/g, "\\$")
+    .replace(/\\f/g, "\\u000c");
+  const setIn = `java.lang.System.setIn(${literal}.byteInputStream()); `;
+  const mainStart =
+    /^[ \t]*(?:suspend\s+)?fun\s+main\s*\([^)]*\)\s*(?::\s*Unit\s*)?(?:=\s*runBlocking(?:<Unit>)?(?:\([^)]*\))?\s*)?\{/m;
+  return code.replace(mainStart, (match) => `${match} ${setIn}`);
+}
+
+function decodeHtml(text: string): string {
+  return text
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function readStream(text: string, tag: "outStream" | "errStream"): string {
+  const parts = text.match(new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, "g")) || [];
+  return decodeHtml(parts.map((p) => p.slice(tag.length + 2, -(tag.length + 3))).join(""));
+}
+
+function formatException(ex?: KotlinException | null): string {
+  if (!ex) return "";
+  const lines = [`${ex.fullName || "Exception"}: ${ex.message || ""}`];
+  (ex.stackTrace || []).slice(0, 8).forEach((s) => {
+    lines.push(`    at ${s.className}.${s.methodName} (${s.fileName || "?"}:${s.lineNumber})`);
+  });
+  if (ex.cause) lines.push("Caused by: " + formatException(ex.cause));
+  return lines.join("\n");
+}
 
 /* ───────────── Examples ───────────── */
 const TEMPLATES: Record<string, string> = {
@@ -70,9 +108,9 @@ const TEMPLATES: Record<string, string> = {
     println("Hello, World!")
 }
 `,
-  "Input / Sum": `fun main() {
-    print("Enter two numbers: ")
-    val (a, b) = readLine()!!.trim().split(" ").map { it.toInt() }
+  "Input / Sum": `// Input panel me do numbers likho, jaise: 12 30
+fun main() {
+    val (a, b) = readln().trim().split(" ").map { it.toInt() }
     println("Sum = \${a + b}")
 }
 `,
@@ -170,6 +208,7 @@ export default function Page() {
   const [navH, setNavH] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const runRef = useRef<() => void>(() => {});
+  const busyRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -211,61 +250,79 @@ export default function Page() {
   }, []);
 
   const run = useCallback(async () => {
-    if (running) return;
+    if (busyRef.current) return;
+    setPane("output");
+    setSide("output");
     if (!code.trim()) {
-      setPane("output");
-      setSide("output");
       setResult({ error: "Code khali hai." });
       return;
     }
+    busyRef.current = true;
     setRunning(true);
-    setPane("output");
-    setSide("output");
     setResult(null);
+
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    const started = performance.now();
+
     try {
-      const res = await fetch(
-        `${JUDGE0_URL}/submissions?base64_encoded=true&wait=true`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            source_code: toB64(code),
-            language_id: KOTLIN_LANGUAGE_ID,
-            stdin: toB64(stdin),
-            cpu_time_limit: 10, // Kotlin JVM pe chalta hai, compile + start slow hota hai
-            wall_time_limit: 20,
-            memory_limit: 512000,
-          }),
-        }
-      );
+      const version = await getVersion(ctrl.signal);
+      const res = await fetch(`${KOTLIN_API}/api/${version}/compiler/run`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          args: "",
+          confType: "java",
+          files: [{ name: "File.kt", text: withStdin(code, stdin), publicId: "" }],
+        }),
+        signal: ctrl.signal,
+      });
       if (!res.ok) {
         const t = await res.text();
         setResult({ error: `Compiler service error (${res.status}). ${t.slice(0, 200)}` });
-      } else {
-        const d = await res.json();
-        setResult({
-          stdout: fromB64(d.stdout),
-          stderr: cleanJvmNoise(fromB64(d.stderr)),
-          compileOutput: cleanJvmNoise(fromB64(d.compile_output)),
-          message: fromB64(d.message),
-          statusId: d.status?.id,
-          status: d.status?.description || "Unknown",
-          time: d.time,
-          memory: d.memory,
-        });
+        return;
       }
-    } catch {
-      setResult({ error: "Compiler se connect nahi ho paya. Internet check karo." });
+      const d = await res.json();
+      const diags = Object.values((d.errors || {}) as Record<string, Diagnostic[]>).flat();
+      const hasError = diags.some((x) => x.severity === "ERROR");
+      const compileOutput = diags
+        .map((x) => {
+          const at = x.interval ? ` line ${x.interval.start.line + 1}:${x.interval.start.ch + 1}` : "";
+          return `${x.severity}${at}: ${x.message}`;
+        })
+        .join("\n");
+      const text: string = d.text || "";
+      const stderr = [readStream(text, "errStream"), formatException(d.exception)]
+        .filter(Boolean)
+        .join("\n");
+      const ok = !hasError && !d.exception;
+      setResult({
+        stdout: readStream(text, "outStream"),
+        stderr,
+        compileOutput,
+        ok,
+        status: ok ? "Success" : hasError ? "Compilation error" : "Runtime error",
+        time: ((performance.now() - started) / 1000).toFixed(2),
+      });
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      setResult({
+        error: ctrl.signal.aborted
+          ? "45 second me jawab nahi aaya. Code me infinite loop check karo ya dobara Run karo."
+          : `Compiler se connect nahi ho paya (${reason}). Internet, ad blocker ya site ki Content-Security-Policy check karo.`,
+      });
     } finally {
+      window.clearTimeout(timer);
+      busyRef.current = false;
       setRunning(false);
     }
-  }, [code, stdin, running]);
+  }, [code, stdin]);
 
   runRef.current = run;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !e.defaultPrevented) {
         e.preventDefault();
         runRef.current();
       }
@@ -305,7 +362,7 @@ export default function Page() {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
   };
 
-  const ok = !!result && !result.error && result.statusId === 3;
+  const ok = !!result && !result.error && !!result.ok;
   const tone = running ? "busy" : !result ? "idle" : ok ? "ok" : "bad";
   const statusText = running
     ? "Compiling and running"
@@ -326,7 +383,7 @@ export default function Page() {
             <span className="logo" aria-hidden>K</span>
             <div className="brand-text">
               <strong>Kotlin Compiler</strong>
-              <span>Kotlin 1.3 · online</span>
+              <span>Kotlin · online</span>
             </div>
           </div>
 
@@ -447,8 +504,7 @@ export default function Page() {
                   <>
                     {result.compileOutput && (<><div className="label err-l">Compilation</div><pre className="out err">{result.compileOutput}</pre></>)}
                     {result.stdout && (<><div className="label">Output</div><pre className="out">{result.stdout}</pre></>)}
-                    {result.stderr && (<><div className="label err-l">Runtime error</div><pre className="out err">{result.stderr}</pre></>)}
-                    {result.message && <pre className="out err">{result.message}</pre>}
+                    {result.stderr && (<><div className="label err-l">{ok ? "stderr" : "Runtime error"}</div><pre className="out err">{result.stderr}</pre></>)}
                     {ok && !result.stdout && !result.stderr && (
                       <div className="empty"><p>The program executed successfully, but it didn&apos;t produce any output.</p></div>
                     )}
@@ -471,10 +527,7 @@ export default function Page() {
           <span className={`dot ${tone}`} aria-hidden />
           <span className="status-text">{statusText}</span>
           <span className="bar-spacer" />
-          {result && !result.error && result.time != null && <span className="meta">{result.time}s</span>}
-          {result && !result.error && result.memory != null && (
-            <span className="meta">{(result.memory / 1024).toFixed(1)} MB</span>
-          )}
+          {result && !result.error && result.time && <span className="meta">{result.time}s</span>}
           <span className="meta hide-sm">Ln {cursor.ln}, Col {cursor.col}</span>
           <span className="meta hide-sm">Kotlin · UTF-8</span>
         </footer>

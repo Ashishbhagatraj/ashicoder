@@ -7,27 +7,120 @@
  *
  * Paste this file as:  app/php-compiler/page.tsx   (Next.js App Router)
  * Kuch aur file ya API route ki zarurat nahi hai.
+ *
+ * PHP ab browser ke andar hi chalta hai (WebAssembly, php-wasm library).
+ * Koi compiler server nahi hai. Pehli baar runtime CDN se download hota hai.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 
 /* ───────────── Config ───────────── */
-const JUDGE0_URL = "https://ce.judge0.com"; // apna instance ho to yahan badlo
-const PHP_LANGUAGE_ID = 68; // 68 = PHP (7.4.1) on Judge0 CE
+const PHP_WASM_URL = "https://cdn.jsdelivr.net/npm/php-wasm@0.2.0/PhpWeb.mjs";
+const PHP_VERSION = "8.3";
+const LOAD_LIMIT_MS = 90_000; // runtime download (slow internet ke liye)
+const RUN_LIMIT_MS = 5_000; // infinite loop yahan ruk jayega
+const OUTPUT_LIMIT = 100_000; // characters
 
 /* ───────────── Types ───────────── */
 type RunResult = {
   error?: string;
   stdout?: string;
   stderr?: string;
-  compileOutput?: string;
-  message?: string;
-  statusId?: number;
+  ok?: boolean;
   status?: string;
-  time?: string | null;
-  memory?: number | null;
+  time?: string;
 };
+
+/* ───────────── PHP runner (Web Worker) ───────────── */
+// Har Run par naya worker: purane functions/classes clash nahi karte,
+// aur atka hua code terminate() se band ho jata hai.
+const WORKER_SOURCE = `
+// Library ko "document" chahiye, jo worker me nahi hota
+self.window = self;
+self.document = { addEventListener() {}, removeEventListener() {}, getElementById: () => null, querySelector: () => null };
+self.onmessage = async ({ data }) => {
+  let stdout = "", stderr = "", full = false;
+  const finish = (extra) => self.postMessage({ type: "done", stdout, stderr, ...extra });
+  try {
+    const { PhpWeb } = await import(data.url);
+    const php = new PhpWeb({ version: data.version, ini: "disable_functions=readline" });
+    const add = (old, chunk) => {
+      if (full) return old;
+      const next = old + chunk;
+      if (next.length <= data.limit) return next;
+      full = true;
+      finish({ truncated: true });
+      return old;
+    };
+    php.addEventListener("output", (e) => { stdout = add(stdout, e.detail.join("")); });
+    php.addEventListener("error", (e) => { stderr = add(stderr, e.detail.join("")); });
+    await php.binary;
+    php.inputString(data.stdin);
+    // Browser build me STDIN constant nahi hota, aur built-in readline() atak jata hai
+    await php.run(
+      "<?php define('STDIN', fopen('php://stdin', 'r'));" +
+      "function readline($prompt = null) { echo $prompt ?? '';" +
+      " $line = fgets(STDIN); return $line === false ? false : rtrim($line, chr(13) . chr(10)); }"
+    );
+    stdout = ""; stderr = "";
+    self.postMessage({ type: "started" });
+    const t0 = performance.now();
+    const exitCode = await php.run(data.code);
+    if (!full) finish({ exitCode, ms: performance.now() - t0 });
+  } catch (err) {
+    finish({ crash: String((err && err.message) || err) });
+  }
+};
+`;
+
+function runPhp(code: string, stdin: string, signal: AbortSignal): Promise<RunResult> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
+    const worker = new Worker(url, { type: "module" });
+    let started = false;
+    let timer = 0;
+
+    const end = (r: RunResult) => {
+      window.clearTimeout(timer);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      resolve(r);
+    };
+    const loadFailed: RunResult = {
+      error: "PHP runtime load nahi ho paya. Internet ya ad-blocker check karo.",
+    };
+
+    timer = window.setTimeout(() => end(loadFailed), LOAD_LIMIT_MS);
+    signal.addEventListener("abort", () => end({ error: "Run cancel ho gaya." }));
+    worker.onerror = () => end(loadFailed);
+    worker.onmessage = ({ data: d }) => {
+      if (d.type === "started") {
+        started = true;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(
+          () => end({ error: `Time limit exceeded (${RUN_LIMIT_MS / 1000}s). Infinite loop check karo.` }),
+          RUN_LIMIT_MS
+        );
+        return;
+      }
+      if (d.crash) {
+        end(started ? { error: `PHP crash ho gaya: ${d.crash}` } : { error: `${loadFailed.error} (${d.crash})` });
+        return;
+      }
+      const ok = !d.truncated && d.exitCode === 0;
+      end({
+        stdout: d.stdout,
+        stderr: d.stderr,
+        ok,
+        status: d.truncated ? "Output limit exceeded" : ok ? "Accepted" : `Error (exit code ${d.exitCode})`,
+        time: d.ms != null ? (d.ms / 1000).toFixed(3) : undefined,
+      });
+    };
+
+    worker.postMessage({ code, stdin, url: PHP_WASM_URL, version: PHP_VERSION, limit: OUTPUT_LIMIT });
+  });
+}
 
 /* ───────────── Examples ───────────── */
 const TEMPLATES: Record<string, string> = {
@@ -149,6 +242,10 @@ export default function Page() {
   const [navH, setNavH] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const runRef = useRef<() => void>(() => {});
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Page band ho to chalta hua worker bhi band karo
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     try {
@@ -201,39 +298,11 @@ export default function Page() {
     setPane("output");
     setSide("output");
     setResult(null);
+    abortRef.current = new AbortController();
     try {
-      const res = await fetch(
-        `${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            source_code: code,
-            language_id: PHP_LANGUAGE_ID,
-            stdin,
-            cpu_time_limit: 5,
-            memory_limit: 128000,
-          }),
-        }
-      );
-      if (!res.ok) {
-        const t = await res.text();
-        setResult({ error: `Compiler service error (${res.status}). ${t.slice(0, 200)}` });
-      } else {
-        const d = await res.json();
-        setResult({
-          stdout: d.stdout || "",
-          stderr: d.stderr || "",
-          compileOutput: d.compile_output || "",
-          message: d.message || "",
-          statusId: d.status?.id,
-          status: d.status?.description || "Unknown",
-          time: d.time,
-          memory: d.memory,
-        });
-      }
+      setResult(await runPhp(code, stdin, abortRef.current.signal));
     } catch {
-      setResult({ error: "Compiler se connect nahi ho paya. Internet check karo." });
+      setResult({ error: "Is browser me PHP runtime start nahi ho paya." });
     } finally {
       setRunning(false);
     }
@@ -283,8 +352,7 @@ export default function Page() {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
   };
 
-  // PHP me compile step nahi hota, to ok sirf "Accepted" (id 3) par hota hai
-  const ok = !!result && !result.error && result.statusId === 3;
+  const ok = !!result?.ok;
   const tone = running ? "busy" : !result ? "idle" : ok ? "ok" : "bad";
   const statusText = running
     ? "Running"
@@ -305,7 +373,7 @@ export default function Page() {
             <span className="logo" aria-hidden>P</span>
             <div className="brand-text">
               <strong>PHP Compiler</strong>
-              <span>PHP 7.4 · online</span>
+              <span>PHP 8.3 · in browser</span>
             </div>
           </div>
 
@@ -421,10 +489,8 @@ export default function Page() {
 
                 {result && !result.error && (
                   <>
-                    {result.compileOutput && (<><div className="label err-l">Parse / Compile error</div><pre className="out err">{result.compileOutput}</pre></>)}
                     {result.stdout && (<><div className="label">Output</div><pre className="out">{result.stdout}</pre></>)}
-                    {result.stderr && (<><div className="label err-l">Runtime error</div><pre className="out err">{result.stderr}</pre></>)}
-                    {result.message && <pre className="out err">{result.message}</pre>}
+                    {result.stderr && (<><div className="label err-l">Errors / Warnings</div><pre className="out err">{result.stderr}</pre></>)}
                     {ok && !result.stdout && !result.stderr && (
                       <div className="empty"><p>The program executed successfully, but it didn&apos;t produce any output.</p></div>
                     )}
@@ -447,10 +513,7 @@ export default function Page() {
           <span className={`dot ${tone}`} aria-hidden />
           <span className="status-text">{statusText}</span>
           <span className="bar-spacer" />
-          {result && !result.error && result.time != null && <span className="meta">{result.time}s</span>}
-          {result && !result.error && result.memory != null && (
-            <span className="meta">{(result.memory / 1024).toFixed(1)} MB</span>
-          )}
+          {result?.time && <span className="meta">{result.time}s</span>}
           <span className="meta hide-sm">Ln {cursor.ln}, Col {cursor.col}</span>
           <span className="meta hide-sm">PHP · UTF-8</span>
         </footer>

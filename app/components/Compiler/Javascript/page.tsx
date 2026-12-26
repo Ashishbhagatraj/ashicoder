@@ -1,61 +1,169 @@
 "use client";
 /**
- * JavaScript (Node.js) Online Compiler – single file, paste-and-run.
+ * JavaScript Online Compiler - single file, paste-and-run.
  *
  * Setup (sirf ek baar):
  *   npm i @monaco-editor/react
  *
- * Paste this file as:  app/javascript-compiler/page.tsx   (Next.js App Router)
- * Kuch aur file ya API route ki zarurat nahi hai.
+ * Paste this file as:  app/javascript-compiler/page.tsx
  *
- * Ye Node.js chalata hai (server par, Judge0 se). Browser ke objects jaise
- * document, window, alert, prompt yahan nahi milte. DOM wala code chalana ho
- * to HTML compiler use karo.
- *
- * FIX: Judge0 ko ab base64 me code bhejte hain aur base64 me hi output lete
- * hain. Isse "cannot be converted to UTF-8" wala 400 error nahi aata.
+ * Code browser ke andar Web Worker me chalta hai. Koi server ya API route
+ * nahi chahiye. Input ke liye require("fs").readFileSync(0) aur readline
+ * chalte hain; baaki Node modules aur DOM (document, window) nahi.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 
-/* ───────────── Config ───────────── */
-const JUDGE0_URL = "https://ce.judge0.com"; // apna instance ho to yahan badlo
-const JS_LANGUAGE_ID = 93; // 93 = JavaScript (Node.js 18.15.0), 63 = Node.js 12.14.0
+/* ───────────── Worker (code yahan chalta hai) ───────────── */
+const TIME_LIMIT = 10000;
 
-/* ───────────── Base64 helpers (UTF-8 safe) ───────────── */
-function toB64(str: string): string {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  bytes.forEach((b) => {
-    bin += String.fromCharCode(b);
-  });
-  return btoa(bin);
-}
+const WORKER_SRC = String.raw`
+var send = self.postMessage.bind(self);
+var realSet = self.setTimeout.bind(self);
+var realClear = self.clearTimeout.bind(self);
+var realSetI = self.setInterval.bind(self);
+var realClearI = self.clearInterval.bind(self);
+var pending = new Set(), size = 0, failed = false, indent = "";
 
-function fromB64(b64?: string | null): string {
-  if (!b64) return "";
-  try {
-    const bin = atob(b64.replace(/\s/g, ""));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    // fatal: false => kharab bytes aaye to crash nahi hoga, sirf � dikhega
-    return new TextDecoder("utf-8").decode(bytes);
-  } catch {
-    return "";
+function fmt(v, d, seen) {
+  if (typeof v === "string") return d ? "'" + v + "'" : v;
+  if (typeof v === "bigint") return v + "n";
+  if (typeof v === "function") return "[Function: " + (v.name || "anonymous") + "]";
+  if (v === null || typeof v !== "object") return String(v);
+  if (v instanceof Error) return v.stack && v.stack.indexOf(v.message) > -1 ? v.stack : v.name + ": " + v.message;
+  if (v instanceof Date) return isNaN(v) ? "Invalid Date" : v.toISOString();
+  if (v instanceof RegExp) return String(v);
+  if (seen.has(v)) return "[Circular]";
+  if (d > 3) return Array.isArray(v) ? "[Array]" : "[Object]";
+  seen.add(v);
+  var f = function (x) { return fmt(x, d + 1, seen); };
+  var open = "{", close = "}", items;
+  if (Array.isArray(v)) { open = "["; close = "]"; items = v.map(f); }
+  else if (v instanceof Map) { open = "Map {"; items = Array.from(v, function (e) { return f(e[0]) + " => " + f(e[1]); }); }
+  else if (v instanceof Set) { open = "Set {"; items = Array.from(v, f); }
+  else {
+    var n = v.constructor && v.constructor.name;
+    if (n && n !== "Object") open = n + " {";
+    items = Object.keys(v).map(function (k) { return k + ": " + f(v[k]); });
   }
+  seen.delete(v);
+  if (!items.length) return open + close;
+  var one = open + " " + items.join(", ") + " " + close;
+  return one.length <= 72 ? one : open + "\n  " + items.join(",\n").replace(/\n/g, "\n  ") + "\n" + close;
 }
+
+function write(stream, text) {
+  if (size > 100000) return;
+  size += text.length;
+  send({ type: stream, text: size > 100000 ? "\n[Output bahut lamba hai, baaki hata diya]\n" : text });
+}
+function line(stream, args) {
+  var t = Array.prototype.map.call(args, function (a) { return fmt(a, 0, new Set()); }).join(" ");
+  write(stream, indent + t.replace(/\n/g, "\n" + indent) + "\n");
+}
+
+var timers = {}, counts = {};
+console.log = console.info = console.debug = function () { line("stdout", arguments); };
+console.error = console.warn = function () { line("stderr", arguments); };
+console.trace = function () { line("stderr", [new Error("Trace").stack]); };
+console.group = function () { if (arguments.length) line("stdout", arguments); indent += "  "; };
+console.groupEnd = function () { indent = indent.slice(2); };
+console.time = function (k) { timers[k || "default"] = performance.now(); };
+console.timeEnd = function (k) { k = k || "default"; line("stdout", [k + ": " + (performance.now() - timers[k]).toFixed(3) + "ms"]); };
+console.count = function (k) { k = k || "default"; counts[k] = (counts[k] || 0) + 1; line("stdout", [k + ": " + counts[k]]); };
+console.assert = function (ok) { if (!ok) line("stderr", ["Assertion failed"].concat([].slice.call(arguments, 1))); };
+console.table = function (data) {
+  if (!data || typeof data !== "object") return console.log(data);
+  var cols = [];
+  var rows = Object.keys(data).map(function (k) {
+    var v = data[k], r = { "(index)": k };
+    if (v && typeof v === "object") Object.keys(v).forEach(function (c) { r[c] = fmt(v[c], 1, new Set()); });
+    else r.Values = fmt(v, 1, new Set());
+    Object.keys(r).forEach(function (c) { if (cols.indexOf(c) < 0) cols.push(c); });
+    return r;
+  });
+  if (!cols.length) cols = ["(index)"];
+  var w = cols.map(function (c) { return rows.reduce(function (m, r) { return Math.max(m, String(r[c] === undefined ? "" : r[c]).length); }, c.length); });
+  var row = function (get) { return "| " + cols.map(function (c, i) { return String(get(c)).padEnd(w[i]); }).join(" | ") + " |\n"; };
+  var sep = "+" + w.map(function (n) { return "-".repeat(n + 2); }).join("+") + "+\n";
+  write("stdout", sep + row(function (c) { return c; }) + sep + rows.map(function (r) { return row(function (c) { return r[c] === undefined ? "" : r[c]; }); }).join("") + sep);
+};
+
+function fail(e) { failed = true; line("stderr", [e]); }
+
+self.setTimeout = function (fn, ms) {
+  var args = [].slice.call(arguments, 2);
+  var id = realSet(function () {
+    pending.delete(id);
+    try { fn.apply(null, args); } catch (e) { fail(e); }
+  }, ms);
+  pending.add(id);
+  return id;
+};
+self.clearTimeout = function (id) { pending.delete(id); realClear(id); };
+self.setInterval = function (fn, ms) {
+  var args = [].slice.call(arguments, 2);
+  var id = realSetI(function () {
+    try { fn.apply(null, args); } catch (e) { fail(e); self.clearInterval(id); }
+  }, ms);
+  pending.add(id);
+  return id;
+};
+self.clearInterval = function (id) { pending.delete(id); realClearI(id); };
+self.addEventListener("unhandledrejection", function (e) { e.preventDefault(); fail(e.reason); });
+
+self.onmessage = function (ev) {
+  var code = ev.data.code, stdin = ev.data.stdin, start = performance.now();
+  var lines = stdin.split(/\r?\n/);
+  if (lines[lines.length - 1] === "") lines.pop();
+
+  var fs = { readFileSync: function () {
+    if (arguments[0] !== 0 && arguments[0] !== "/dev/stdin") throw new Error("Browser me sirf input (stdin) padh sakte hain");
+    return stdin;
+  } };
+  var readline = { createInterface: function () {
+    var on = {}, closed = false;
+    var rl = {
+      on: function (name, fn) { on[name] = fn; return rl; },
+      question: function (q, fn) { write("stdout", q); self.setTimeout(function () { fn(lines.shift() || ""); }, 0); },
+      close: function () { if (closed) return; closed = true; if (on.close) on.close(); }
+    };
+    self.setTimeout(function () {
+      if (!on.line && !on.close) return;
+      while (on.line && lines.length && !closed) on.line(lines.shift());
+      rl.close();
+    }, 0);
+    return rl;
+  } };
+  var require = function (name) {
+    name = name.replace(/^node:/, "");
+    if (name === "fs") return fs;
+    if (name === "readline") return readline;
+    throw new Error("Module '" + name + "' browser me available nahi hai");
+  };
+  var process = { argv: ["node", "main.js"], env: {}, stdin: {}, stdout: { write: function (t) { write("stdout", String(t)); return true; } } };
+
+  try { new Function("require", "process", code)(require, process); }
+  catch (e) { fail(e); }
+
+  (function check() {
+    realSet(function () {
+      if (pending.size) return check();
+      send({ type: "done", failed: failed, time: ((performance.now() - start) / 1000).toFixed(3) });
+    }, 20);
+  })();
+};
+`;
 
 /* ───────────── Types ───────────── */
 type RunResult = {
   error?: string;
-  stdout?: string;
-  stderr?: string;
-  compileOutput?: string;
-  message?: string;
-  statusId?: number;
-  status?: string;
-  time?: string | null;
-  memory?: number | null;
+  stdout: string;
+  stderr: string;
+  ok: boolean;
+  status: string;
+  time?: string;
 };
 
 /* ───────────── Examples ───────────── */
@@ -225,6 +333,7 @@ export default function Page() {
   const [navH, setNavH] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const runRef = useRef<() => void>(() => {});
+  const stopRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     try {
@@ -265,56 +374,54 @@ export default function Page() {
     };
   }, []);
 
-  const run = useCallback(async () => {
+  const run = useCallback(() => {
     if (running) return;
+    setPane("output");
+    setSide("output");
     if (!code.trim()) {
-      setPane("output");
-      setSide("output");
-      setResult({ error: "Code khali hai." });
+      setResult({ error: "Code khali hai.", stdout: "", stderr: "", ok: false, status: "Empty" });
       return;
     }
     setRunning(true);
-    setPane("output");
-    setSide("output");
     setResult(null);
-    try {
-      const res = await fetch(
-        `${JUDGE0_URL}/submissions?base64_encoded=true&wait=true`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            source_code: toB64(code),
-            language_id: JS_LANGUAGE_ID,
-            stdin: toB64(stdin),
-            cpu_time_limit: 10,
-            wall_time_limit: 20,
-            memory_limit: 256000, // Node.js 18 ko 128 MB se zyada chahiye
-          }),
-        }
-      );
-      if (!res.ok) {
-        const t = await res.text();
-        setResult({ error: `Compiler service error (${res.status}). ${t.slice(0, 200)}` });
-      } else {
-        const d = await res.json();
-        setResult({
-          stdout: fromB64(d.stdout),
-          stderr: fromB64(d.stderr),
-          compileOutput: fromB64(d.compile_output),
-          message: fromB64(d.message),
-          statusId: d.status?.id,
-          status: d.status?.description || "Unknown",
-          time: d.time,
-          memory: d.memory,
-        });
-      }
-    } catch {
-      setResult({ error: "Compiler se connect nahi ho paya. Internet check karo." });
-    } finally {
+
+    let stdout = "";
+    let stderr = "";
+    const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" }));
+    const worker = new Worker(url);
+
+    const finish = (ok: boolean, status: string, time?: string) => {
+      clearTimeout(timer);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      stopRef.current = () => {};
+      setResult({ stdout, stderr, ok, status, time });
       setRunning(false);
-    }
+    };
+    const timer = window.setTimeout(() => {
+      stderr += "Time limit (10s) cross ho gayi. Infinite loop check karo.\n";
+      finish(false, "Time Limit Exceeded");
+    }, TIME_LIMIT);
+    stopRef.current = () => {
+      clearTimeout(timer);
+      worker.terminate();
+    };
+
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === "stdout") stdout += m.text;
+      else if (m.type === "stderr") stderr += m.text;
+      else if (m.type === "done") finish(!m.failed, m.failed ? "Error" : "Accepted", m.time);
+    };
+    worker.onerror = (e) => {
+      stderr += (e.message || "Worker start nahi hua") + "\n";
+      finish(false, "Error");
+    };
+    worker.postMessage({ code, stdin });
   }, [code, stdin, running]);
+
+  // Page band hone par chalta hua worker band karo
+  useEffect(() => () => stopRef.current(), []);
 
   runRef.current = run;
 
@@ -360,15 +467,9 @@ export default function Page() {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
   };
 
-  const ok = !!result && !result.error && result.statusId === 3;
+  const ok = !!result?.ok;
   const tone = running ? "busy" : !result ? "idle" : ok ? "ok" : "bad";
-  const statusText = running
-    ? "Running"
-    : !result
-    ? "Ready"
-    : result.error
-    ? "Request failed"
-    : result.status;
+  const statusText = running ? "Running" : !result ? "Ready" : result.status;
 
   return (
     <div className="cc" style={{ ["--nav-h" as string]: `${navH}px` }}>
@@ -381,7 +482,7 @@ export default function Page() {
             <span className="logo" aria-hidden>JS</span>
             <div className="brand-text">
               <strong>JavaScript Compiler</strong>
-              <span>Node.js 18 · online</span>
+              <span>Browser · online</span>
             </div>
           </div>
 
@@ -487,7 +588,7 @@ export default function Page() {
                   <div className="empty">
                     <div className="empty-mark">console.log()</div>
                     <p>Click Run or press <b>Ctrl + Enter</b> to run your code. The output will appear here.</p>
-                    <p className="hint">Ye Node.js hai, to document, window aur alert yahan nahi chalte. DOM ke liye HTML compiler use karo.</p>
+                    <p className="hint">Code Web Worker me chalta hai, to document aur alert yahan nahi chalte. DOM ke liye HTML compiler use karo.</p>
                   </div>
                 )}
                 {running && (
@@ -498,10 +599,8 @@ export default function Page() {
 
                 {result && !result.error && (
                   <>
-                    {result.compileOutput && (<><div className="label err-l">Error</div><pre className="out err">{result.compileOutput}</pre></>)}
                     {result.stdout && (<><div className="label">Output</div><pre className="out">{result.stdout}</pre></>)}
-                    {result.stderr && (<><div className="label err-l">Runtime error</div><pre className="out err">{result.stderr}</pre></>)}
-                    {result.message && <pre className="out err">{result.message}</pre>}
+                    {result.stderr && (<><div className="label err-l">Error</div><pre className="out err">{result.stderr}</pre></>)}
                     {ok && !result.stdout && !result.stderr && (
                       <div className="empty"><p>The program executed successfully, but it didn&apos;t produce any output. Use console.log() to print something.</p></div>
                     )}
@@ -524,10 +623,7 @@ export default function Page() {
           <span className={`dot ${tone}`} aria-hidden />
           <span className="status-text">{statusText}</span>
           <span className="bar-spacer" />
-          {result && !result.error && result.time != null && <span className="meta">{result.time}s</span>}
-          {result && !result.error && result.memory != null && (
-            <span className="meta">{(result.memory / 1024).toFixed(1)} MB</span>
-          )}
+          {result?.time && <span className="meta">{result.time}s</span>}
           <span className="meta hide-sm">Ln {cursor.ln}, Col {cursor.col}</span>
           <span className="meta hide-sm">JavaScript · UTF-8</span>
         </footer>

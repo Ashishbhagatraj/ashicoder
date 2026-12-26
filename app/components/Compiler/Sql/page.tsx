@@ -8,7 +8,9 @@
  * Paste this file as:  app/sql-compiler/page.tsx   (Next.js App Router)
  * Kuch aur file ya API route ki zarurat nahi hai.
  *
- * Engine: SQLite (Judge0 CE). Har Run par fresh in-memory database banta hai,
+ * Engine: SQLite (sql.js, WebAssembly) - seedha browser me chalta hai, koi server
+ * nahi. Engine pehli baar CDN se download hota hai.
+ * Har Run par fresh in-memory database banta hai,
  * to CREATE TABLE + INSERT + SELECT ek hi script me likho.
  */
 
@@ -16,26 +18,134 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
 
 /* ───────────── Config ───────────── */
-const JUDGE0_URL = "https://ce.judge0.com"; // apna instance ho to yahan badlo
-const SQL_LANGUAGE_ID = 82; // 82 = SQL (SQLite 3.27.2) on Judge0 CE
-
-// Output ko table jaisa dikhane ke liye har run se pehle ye 2 lines judti hain.
-// Error me "near line N" aata hai, uska N isi hisaab se wapas adjust hota hai.
-const PRELUDE = ".headers on\n.mode column\n";
-const PRELUDE_LINES = 2;
+const SQLJS_URL = "https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/";
+const LOAD_LIMIT_MS = 60_000; // engine download (slow internet ke liye)
+const RUN_LIMIT_MS = 5_000; // atki hui query yahan ruk jayegi
+const ROW_LIMIT = 1_000; // har SELECT ki itni rows dikhengi
+const OUTPUT_LIMIT = 200_000; // characters
 
 /* ───────────── Types ───────────── */
 type RunResult = {
-  error?: string;
+  error?: string; // request hi fail hui
   stdout?: string;
-  stderr?: string;
-  compileOutput?: string;
-  message?: string;
-  statusId?: number;
-  status?: string;
-  time?: string | null;
-  memory?: number | null;
+  stderr?: string; // SQL error
+  time?: string;
 };
+
+/* ───────────── SQL runner (Web Worker) ───────────── */
+// Query alag thread me chalti hai, to page atakta nahi aur time limit lag sakti hai
+const WORKER_SOURCE = String.raw`
+function cell(v) {
+  if (v === null) return "NULL";
+  if (v instanceof Uint8Array) return "<blob " + v.length + " bytes>";
+  return String(v);
+}
+
+function table(cols, rows) {
+  const width = cols.map((c, i) => rows.reduce((w, r) => Math.max(w, r[i].length), c.length));
+  const line = (r) => r.map((v, i) => v.padEnd(width[i])).join("  ").trimEnd();
+  return [line(cols), line(width.map((w) => "-".repeat(w))), ...rows.map(line)].join("\n") + "\n";
+}
+
+// sqlite3 CLI ke common dot commands (line numbers same rehte hain)
+function dotCommands(sql) {
+  return sql.replace(/^[ \t]*\.(headers?|mode|tables|schema)\b[ \t]*([^\r\n]*)/gm, (_, cmd, arg) => {
+    if (cmd === "tables")
+      return "SELECT name FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name;";
+    if (cmd === "schema") {
+      const name = arg.replace(/;/g, "").trim().replace(/'/g, "''");
+      return "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL" + (name ? " AND tbl_name = '" + name + "'" : "") + ";";
+    }
+    return "";
+  });
+}
+
+// Fail hone wali statement kis line se shuru hoti hai
+function errorLine(sql, rest) {
+  const lead = rest.match(/^(\s|;|--[^\n]*|\/\*[\s\S]*?\*\/)*/)[0];
+  return (sql.slice(0, sql.length - rest.length) + lead).split("\n").length;
+}
+
+self.onmessage = async ({ data }) => {
+  let SQL;
+  try {
+    importScripts(data.url + "sql-wasm.js");
+    SQL = await initSqlJs({ locateFile: (file) => data.url + file });
+  } catch (err) {
+    self.postMessage({ type: "loadFailed" });
+    return;
+  }
+  self.postMessage({ type: "started" });
+
+  const t0 = performance.now();
+  const sql = dotCommands(data.code);
+  const db = new SQL.Database();
+  let stdout = "", stderr = "", rest = sql;
+  try {
+    const statements = db.iterateStatements(sql);
+    try {
+      for (const stmt of statements) {
+        const cols = stmt.getColumnNames();
+        const rows = [];
+        let more = false;
+        while (stmt.step()) {
+          if (!cols.length) continue;
+          if (rows.length === data.rowLimit) { more = true; break; }
+          rows.push(stmt.get(null, { useBigInt: true }).map(cell));
+        }
+        if (rows.length) stdout += table(cols, rows) + (more ? "... (sirf pehli " + data.rowLimit + " rows)\n" : "") + "\n";
+        if (stdout.length > data.outputLimit) {
+          stdout = stdout.slice(0, data.outputLimit);
+          stderr = "Output bahut bada hai, yahan rok diya.";
+          break;
+        }
+        rest = statements.getRemainingSQL();
+      }
+    } catch (err) {
+      stderr = "Error near line " + errorLine(sql, rest) + ": " + err.message;
+    }
+  } catch (err) {
+    stderr = String((err && err.message) || err);
+  }
+  self.postMessage({ type: "done", stdout: stdout.trimEnd(), stderr, ms: performance.now() - t0 });
+};
+`;
+
+function runSql(code: string, signal: AbortSignal): Promise<RunResult> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
+    const worker = new Worker(url);
+    let timer = 0;
+
+    const end = (r: RunResult) => {
+      window.clearTimeout(timer);
+      worker.terminate();
+      URL.revokeObjectURL(url);
+      resolve(r);
+    };
+    const loadFailed: RunResult = {
+      error: "SQL engine load nahi ho paya. Internet ya ad-blocker check karo.",
+    };
+
+    timer = window.setTimeout(() => end(loadFailed), LOAD_LIMIT_MS);
+    signal.addEventListener("abort", () => end({ error: "Run cancel ho gaya." }));
+    worker.onerror = () => end({ error: "Query chalate waqt engine crash ho gaya." });
+    worker.onmessage = ({ data: d }) => {
+      if (d.type === "loadFailed") return end(loadFailed);
+      if (d.type === "started") {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(
+          () => end({ error: `Time limit exceeded (${RUN_LIMIT_MS / 1000}s). Query check karo.` }),
+          RUN_LIMIT_MS
+        );
+        return;
+      }
+      end({ stdout: d.stdout, stderr: d.stderr, time: (d.ms / 1000).toFixed(3) });
+    };
+
+    worker.postMessage({ code, url: SQLJS_URL, rowLimit: ROW_LIMIT, outputLimit: OUTPUT_LIMIT });
+  });
+}
 
 /* ───────────── Examples ───────────── */
 const TEMPLATES: Record<string, string> = {
@@ -194,11 +304,6 @@ function defineTheme(monaco: Monaco) {
   });
 }
 
-// SQLite error me "near line N" ko user ke code ke hisaab se wapas theek karo
-function fixLineNumbers(text: string) {
-  return text.replace(/near line (\d+)/g, (_, n) => `near line ${Math.max(1, Number(n) - PRELUDE_LINES)}`);
-}
-
 /* ───────────── Component ───────────── */
 export default function Page() {
   const [code, setCode] = useState<string>(TEMPLATES["Basic SELECT"]);
@@ -213,6 +318,10 @@ export default function Page() {
   const [navH, setNavH] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const runRef = useRef<() => void>(() => {});
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Page band ho to chalta hua worker bhi band karo
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     try {
@@ -260,38 +369,11 @@ export default function Page() {
     setRunning(true);
     setPane("output");
     setResult(null);
+    abortRef.current = new AbortController();
     try {
-      const res = await fetch(
-        `${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            source_code: PRELUDE + code,
-            language_id: SQL_LANGUAGE_ID,
-            cpu_time_limit: 5,
-            memory_limit: 128000,
-          }),
-        }
-      );
-      if (!res.ok) {
-        const t = await res.text();
-        setResult({ error: `Compiler service error (${res.status}). ${t.slice(0, 200)}` });
-      } else {
-        const d = await res.json();
-        setResult({
-          stdout: d.stdout || "",
-          stderr: fixLineNumbers(d.stderr || ""),
-          compileOutput: fixLineNumbers(d.compile_output || ""),
-          message: d.message || "",
-          statusId: d.status?.id,
-          status: d.status?.description || "Unknown",
-          time: d.time,
-          memory: d.memory,
-        });
-      }
+      setResult(await runSql(code, abortRef.current.signal));
     } catch {
-      setResult({ error: "Server se connect nahi ho paya. Internet check karo." });
+      setResult({ error: "Is browser me SQL engine start nahi ho paya." });
     } finally {
       setRunning(false);
     }
@@ -341,9 +423,8 @@ export default function Page() {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
   };
 
-  // SQLite CLI error aane par bhi exit code 0 deta hai, isliye stderr bhi dekhte hain
-  const hasErr = !!result && !result.error && !!(result.stderr || result.compileOutput || result.message);
-  const ok = !!result && !result.error && result.statusId === 3 && !hasErr;
+  const hasErr = !!result?.stderr;
+  const ok = !!result && !result.error && !hasErr;
   const tone = running ? "busy" : !result ? "idle" : ok ? "ok" : "bad";
   const statusText = running
     ? "Running query"
@@ -351,9 +432,9 @@ export default function Page() {
     ? "Ready"
     : result.error
     ? "Request failed"
-    : hasErr && result.statusId === 3
+    : hasErr
     ? "SQL error"
-    : result.status;
+    : "Accepted";
 
   return (
     <div className="cc" style={{ ["--nav-h" as string]: `${navH}px` }}>
@@ -366,7 +447,7 @@ export default function Page() {
             <span className="logo" aria-hidden>SQL</span>
             <div className="brand-text">
               <strong>SQL Compiler</strong>
-              <span>SQLite · online</span>
+              <span>SQLite · in browser</span>
             </div>
           </div>
 
@@ -469,9 +550,7 @@ export default function Page() {
                 {result && !result.error && (
                   <>
                     {result.stdout && (<><div className="label">Output</div><pre className="out">{result.stdout}</pre></>)}
-                    {result.compileOutput && (<><div className="label err-l">Error</div><pre className="out err">{result.compileOutput}</pre></>)}
                     {result.stderr && (<><div className="label err-l">Error</div><pre className="out err">{result.stderr}</pre></>)}
-                    {result.message && <pre className="out err">{result.message}</pre>}
                     {ok && !result.stdout && (
                       <div className="empty"><p>The query ran successfully, but it didn&apos;t return any rows. Statements like CREATE, INSERT and UPDATE don&apos;t print anything. Add a SELECT to see data.</p></div>
                     )}
@@ -494,10 +573,7 @@ export default function Page() {
           <span className={`dot ${tone}`} aria-hidden />
           <span className="status-text">{statusText}</span>
           <span className="bar-spacer" />
-          {result && !result.error && result.time != null && <span className="meta">{result.time}s</span>}
-          {result && !result.error && result.memory != null && (
-            <span className="meta">{(result.memory / 1024).toFixed(1)} MB</span>
-          )}
+          {result?.time && <span className="meta">{result.time}s</span>}
           <span className="meta hide-sm">Ln {cursor.ln}, Col {cursor.col}</span>
           <span className="meta hide-sm">SQL · UTF-8</span>
         </footer>

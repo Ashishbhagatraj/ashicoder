@@ -133,6 +133,21 @@ import cpp_cpp_arrays from '../data/cpp/cpp-arrays.json';
 import cpp_cpp_booleans from '../data/cpp/cpp-booleans.json';
 import cpp_cpp_break_continue from '../data/cpp/cpp-break-continue.json';
 import cpp_cpp_classes_objects from '../data/cpp/cpp-classes-objects.json';
+import cpp_cpp_coding_practice_advanced_level_set_1 from '../data/cpp/cpp-coding-practice-advanced-level-set-1.json';
+import cpp_cpp_coding_practice_advanced_level_set_2 from '../data/cpp/cpp-coding-practice-advanced-level-set-2.json';
+import cpp_cpp_coding_practice_advanced_level_set_3 from '../data/cpp/cpp-coding-practice-advanced-level-set-3.json';
+import cpp_cpp_coding_practice_advanced_level_set_4 from '../data/cpp/cpp-coding-practice-advanced-level-set-4.json';
+import cpp_cpp_coding_practice_advanced_level_set_5 from '../data/cpp/cpp-coding-practice-advanced-level-set-5.json';
+import cpp_cpp_coding_practice_basic_level_set_1 from '../data/cpp/cpp-coding-practice-basic-level-set-1.json';
+import cpp_cpp_coding_practice_basic_level_set_2 from '../data/cpp/cpp-coding-practice-basic-level-set-2.json';
+import cpp_cpp_coding_practice_basic_level_set_3 from '../data/cpp/cpp-coding-practice-basic-level-set-3.json';
+import cpp_cpp_coding_practice_basic_level_set_4 from '../data/cpp/cpp-coding-practice-basic-level-set-4.json';
+import cpp_cpp_coding_practice_basic_level_set_5 from '../data/cpp/cpp-coding-practice-basic-level-set-5.json';
+import cpp_cpp_coding_practice_intermediate_level_set_1 from '../data/cpp/cpp-coding-practice-intermediate-level-set-1.json';
+import cpp_cpp_coding_practice_intermediate_level_set_2 from '../data/cpp/cpp-coding-practice-intermediate-level-set-2.json';
+import cpp_cpp_coding_practice_intermediate_level_set_3 from '../data/cpp/cpp-coding-practice-intermediate-level-set-3.json';
+import cpp_cpp_coding_practice_intermediate_level_set_4 from '../data/cpp/cpp-coding-practice-intermediate-level-set-4.json';
+import cpp_cpp_coding_practice_intermediate_level_set_5 from '../data/cpp/cpp-coding-practice-intermediate-level-set-5.json';
 import cpp_cpp_coding_practice from '../data/cpp/cpp-coding-practice.json';
 import cpp_cpp_comments from '../data/cpp/cpp-comments.json';
 import cpp_cpp_constructors from '../data/cpp/cpp-constructors.json';
@@ -153,12 +168,42 @@ import cpp_cpp_if_else from '../data/cpp/cpp-if-else.json';
 import cpp_cpp_inheritance from '../data/cpp/cpp-inheritance.json';
 import cpp_cpp_inline_functions from '../data/cpp/cpp-inline-functions.json';
 import cpp_cpp_installation from '../data/cpp/cpp-installation.json';
+import cpp_cpp_interview_questions_advanced_level_set_1 from '../data/cpp/cpp-interview-questions-advanced-level-set-1.json';
+import cpp_cpp_interview_questions_advanced_level_set_2 from '../data/cpp/cpp-interview-questions-advanced-level-set-2.json';
+import cpp_cpp_interview_questions_advanced_level_set_3 from '../data/cpp/cpp-interview-questions-advanced-level-set-3.json';
+import cpp_cpp_interview_questions_advanced_level_set_4 from '../data/cpp/cpp-interview-questions-advanced-level-set-4.json';
+import cpp_cpp_interview_questions_advanced_level_set_5 from '../data/cpp/cpp-interview-questions-advanced-level-set-5.json';
+import cpp_cpp_interview_questions_fresher_level_set_1 from '../data/cpp/cpp-interview-questions-fresher-level-set-1.json';
+import cpp_cpp_interview_questions_fresher_level_set_2 from '../data/cpp/cpp-interview-questions-fresher-level-set-2.json';
+import cpp_cpp_interview_questions_fresher_level_set_3 from '../data/cpp/cpp-interview-questions-fresher-level-set-3.json';
+import cpp_cpp_interview_questions_fresher_level_set_4 from '../data/cpp/cpp-interview-questions-fresher-level-set-4.json';
+import cpp_cpp_interview_questions_fresher_level_set_5 from '../data/cpp/cpp-interview-questions-fresher-level-set-5.json';
+import cpp_cpp_interview_questions_intermediate_level_set_1 from '../data/cpp/cpp-interview-questions-intermediate-level-set-1.json';
+import cpp_cpp_interview_questions_intermediate_level_set_2 from '../data/cpp/cpp-interview-questions-intermediate-level-set-2.json';
+import cpp_cpp_interview_questions_intermediate_level_set_3 from '../data/cpp/cpp-interview-questions-intermediate-level-set-3.json';
+import cpp_cpp_interview_questions_intermediate_level_set_4 from '../data/cpp/cpp-interview-questions-intermediate-level-set-4.json';
+import cpp_cpp_interview_questions_intermediate_level_set_5 from '../data/cpp/cpp-interview-questions-intermediate-level-set-5.json';
 import cpp_cpp_interview from '../data/cpp/cpp-interview.json';
 import cpp_cpp_intro from '../data/cpp/cpp-intro.json';
 import cpp_cpp_iterators from '../data/cpp/cpp-iterators.json';
 import cpp_cpp_lambda_functions from '../data/cpp/cpp-lambda-functions.json';
 import cpp_cpp_list from '../data/cpp/cpp-list.json';
 import cpp_cpp_map from '../data/cpp/cpp-map.json';
+import cpp_cpp_mcq_advanced_level_set_1 from '../data/cpp/cpp-mcq-advanced-level-set-1.json';
+import cpp_cpp_mcq_advanced_level_set_2 from '../data/cpp/cpp-mcq-advanced-level-set-2.json';
+import cpp_cpp_mcq_advanced_level_set_3 from '../data/cpp/cpp-mcq-advanced-level-set-3.json';
+import cpp_cpp_mcq_advanced_level_set_4 from '../data/cpp/cpp-mcq-advanced-level-set-4.json';
+import cpp_cpp_mcq_advanced_level_set_5 from '../data/cpp/cpp-mcq-advanced-level-set-5.json';
+import cpp_cpp_mcq_fresher_level_set_1 from '../data/cpp/cpp-mcq-fresher-level-set-1.json';
+import cpp_cpp_mcq_fresher_level_set_2 from '../data/cpp/cpp-mcq-fresher-level-set-2.json';
+import cpp_cpp_mcq_fresher_level_set_3 from '../data/cpp/cpp-mcq-fresher-level-set-3.json';
+import cpp_cpp_mcq_fresher_level_set_4 from '../data/cpp/cpp-mcq-fresher-level-set-4.json';
+import cpp_cpp_mcq_fresher_level_set_5 from '../data/cpp/cpp-mcq-fresher-level-set-5.json';
+import cpp_cpp_mcq_intermediate_level_set_1 from '../data/cpp/cpp-mcq-intermediate-level-set-1.json';
+import cpp_cpp_mcq_intermediate_level_set_2 from '../data/cpp/cpp-mcq-intermediate-level-set-2.json';
+import cpp_cpp_mcq_intermediate_level_set_3 from '../data/cpp/cpp-mcq-intermediate-level-set-3.json';
+import cpp_cpp_mcq_intermediate_level_set_4 from '../data/cpp/cpp-mcq-intermediate-level-set-4.json';
+import cpp_cpp_mcq_intermediate_level_set_5 from '../data/cpp/cpp-mcq-intermediate-level-set-5.json';
 import cpp_cpp_mcq from '../data/cpp/cpp-mcq.json';
 import cpp_cpp_memory_management from '../data/cpp/cpp-memory-management.json';
 import cpp_cpp_method_overriding from '../data/cpp/cpp-method-overriding.json';
@@ -167,6 +212,21 @@ import cpp_cpp_operators from '../data/cpp/cpp-operators.json';
 import cpp_cpp_pointers from '../data/cpp/cpp-pointers.json';
 import cpp_cpp_polymorphism from '../data/cpp/cpp-polymorphism.json';
 import cpp_cpp_queue from '../data/cpp/cpp-queue.json';
+import cpp_cpp_quiz_advanced_level_set_1 from '../data/cpp/cpp-quiz-advanced-level-set-1.json';
+import cpp_cpp_quiz_advanced_level_set_2 from '../data/cpp/cpp-quiz-advanced-level-set-2.json';
+import cpp_cpp_quiz_advanced_level_set_3 from '../data/cpp/cpp-quiz-advanced-level-set-3.json';
+import cpp_cpp_quiz_advanced_level_set_4 from '../data/cpp/cpp-quiz-advanced-level-set-4.json';
+import cpp_cpp_quiz_advanced_level_set_5 from '../data/cpp/cpp-quiz-advanced-level-set-5.json';
+import cpp_cpp_quiz_basic_level_set_1 from '../data/cpp/cpp-quiz-basic-level-set-1.json';
+import cpp_cpp_quiz_basic_level_set_2 from '../data/cpp/cpp-quiz-basic-level-set-2.json';
+import cpp_cpp_quiz_basic_level_set_3 from '../data/cpp/cpp-quiz-basic-level-set-3.json';
+import cpp_cpp_quiz_basic_level_set_4 from '../data/cpp/cpp-quiz-basic-level-set-4.json';
+import cpp_cpp_quiz_basic_level_set_5 from '../data/cpp/cpp-quiz-basic-level-set-5.json';
+import cpp_cpp_quiz_intermediate_level_set_1 from '../data/cpp/cpp-quiz-intermediate-level-set-1.json';
+import cpp_cpp_quiz_intermediate_level_set_2 from '../data/cpp/cpp-quiz-intermediate-level-set-2.json';
+import cpp_cpp_quiz_intermediate_level_set_3 from '../data/cpp/cpp-quiz-intermediate-level-set-3.json';
+import cpp_cpp_quiz_intermediate_level_set_4 from '../data/cpp/cpp-quiz-intermediate-level-set-4.json';
+import cpp_cpp_quiz_intermediate_level_set_5 from '../data/cpp/cpp-quiz-intermediate-level-set-5.json';
 import cpp_cpp_quiz from '../data/cpp/cpp-quiz.json';
 import cpp_cpp_read_files from '../data/cpp/cpp-read-files.json';
 import cpp_cpp_recursion from '../data/cpp/cpp-recursion.json';
@@ -656,6 +716,21 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-booleans": cpp_cpp_booleans,
   "cpp/cpp-break-continue": cpp_cpp_break_continue,
   "cpp/cpp-classes-objects": cpp_cpp_classes_objects,
+  "cpp/cpp-coding-practice-advanced-level-set-1": cpp_cpp_coding_practice_advanced_level_set_1,
+  "cpp/cpp-coding-practice-advanced-level-set-2": cpp_cpp_coding_practice_advanced_level_set_2,
+  "cpp/cpp-coding-practice-advanced-level-set-3": cpp_cpp_coding_practice_advanced_level_set_3,
+  "cpp/cpp-coding-practice-advanced-level-set-4": cpp_cpp_coding_practice_advanced_level_set_4,
+  "cpp/cpp-coding-practice-advanced-level-set-5": cpp_cpp_coding_practice_advanced_level_set_5,
+  "cpp/cpp-coding-practice-basic-level-set-1": cpp_cpp_coding_practice_basic_level_set_1,
+  "cpp/cpp-coding-practice-basic-level-set-2": cpp_cpp_coding_practice_basic_level_set_2,
+  "cpp/cpp-coding-practice-basic-level-set-3": cpp_cpp_coding_practice_basic_level_set_3,
+  "cpp/cpp-coding-practice-basic-level-set-4": cpp_cpp_coding_practice_basic_level_set_4,
+  "cpp/cpp-coding-practice-basic-level-set-5": cpp_cpp_coding_practice_basic_level_set_5,
+  "cpp/cpp-coding-practice-intermediate-level-set-1": cpp_cpp_coding_practice_intermediate_level_set_1,
+  "cpp/cpp-coding-practice-intermediate-level-set-2": cpp_cpp_coding_practice_intermediate_level_set_2,
+  "cpp/cpp-coding-practice-intermediate-level-set-3": cpp_cpp_coding_practice_intermediate_level_set_3,
+  "cpp/cpp-coding-practice-intermediate-level-set-4": cpp_cpp_coding_practice_intermediate_level_set_4,
+  "cpp/cpp-coding-practice-intermediate-level-set-5": cpp_cpp_coding_practice_intermediate_level_set_5,
   "cpp/cpp-coding-practice": cpp_cpp_coding_practice,
   "cpp/cpp-comments": cpp_cpp_comments,
   "cpp/cpp-constructors": cpp_cpp_constructors,
@@ -676,12 +751,42 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-inheritance": cpp_cpp_inheritance,
   "cpp/cpp-inline-functions": cpp_cpp_inline_functions,
   "cpp/cpp-installation": cpp_cpp_installation,
+  "cpp/cpp-interview-questions-advanced-level-set-1": cpp_cpp_interview_questions_advanced_level_set_1,
+  "cpp/cpp-interview-questions-advanced-level-set-2": cpp_cpp_interview_questions_advanced_level_set_2,
+  "cpp/cpp-interview-questions-advanced-level-set-3": cpp_cpp_interview_questions_advanced_level_set_3,
+  "cpp/cpp-interview-questions-advanced-level-set-4": cpp_cpp_interview_questions_advanced_level_set_4,
+  "cpp/cpp-interview-questions-advanced-level-set-5": cpp_cpp_interview_questions_advanced_level_set_5,
+  "cpp/cpp-interview-questions-fresher-level-set-1": cpp_cpp_interview_questions_fresher_level_set_1,
+  "cpp/cpp-interview-questions-fresher-level-set-2": cpp_cpp_interview_questions_fresher_level_set_2,
+  "cpp/cpp-interview-questions-fresher-level-set-3": cpp_cpp_interview_questions_fresher_level_set_3,
+  "cpp/cpp-interview-questions-fresher-level-set-4": cpp_cpp_interview_questions_fresher_level_set_4,
+  "cpp/cpp-interview-questions-fresher-level-set-5": cpp_cpp_interview_questions_fresher_level_set_5,
+  "cpp/cpp-interview-questions-intermediate-level-set-1": cpp_cpp_interview_questions_intermediate_level_set_1,
+  "cpp/cpp-interview-questions-intermediate-level-set-2": cpp_cpp_interview_questions_intermediate_level_set_2,
+  "cpp/cpp-interview-questions-intermediate-level-set-3": cpp_cpp_interview_questions_intermediate_level_set_3,
+  "cpp/cpp-interview-questions-intermediate-level-set-4": cpp_cpp_interview_questions_intermediate_level_set_4,
+  "cpp/cpp-interview-questions-intermediate-level-set-5": cpp_cpp_interview_questions_intermediate_level_set_5,
   "cpp/cpp-interview": cpp_cpp_interview,
   "cpp/cpp-intro": cpp_cpp_intro,
   "cpp/cpp-iterators": cpp_cpp_iterators,
   "cpp/cpp-lambda-functions": cpp_cpp_lambda_functions,
   "cpp/cpp-list": cpp_cpp_list,
   "cpp/cpp-map": cpp_cpp_map,
+  "cpp/cpp-mcq-advanced-level-set-1": cpp_cpp_mcq_advanced_level_set_1,
+  "cpp/cpp-mcq-advanced-level-set-2": cpp_cpp_mcq_advanced_level_set_2,
+  "cpp/cpp-mcq-advanced-level-set-3": cpp_cpp_mcq_advanced_level_set_3,
+  "cpp/cpp-mcq-advanced-level-set-4": cpp_cpp_mcq_advanced_level_set_4,
+  "cpp/cpp-mcq-advanced-level-set-5": cpp_cpp_mcq_advanced_level_set_5,
+  "cpp/cpp-mcq-fresher-level-set-1": cpp_cpp_mcq_fresher_level_set_1,
+  "cpp/cpp-mcq-fresher-level-set-2": cpp_cpp_mcq_fresher_level_set_2,
+  "cpp/cpp-mcq-fresher-level-set-3": cpp_cpp_mcq_fresher_level_set_3,
+  "cpp/cpp-mcq-fresher-level-set-4": cpp_cpp_mcq_fresher_level_set_4,
+  "cpp/cpp-mcq-fresher-level-set-5": cpp_cpp_mcq_fresher_level_set_5,
+  "cpp/cpp-mcq-intermediate-level-set-1": cpp_cpp_mcq_intermediate_level_set_1,
+  "cpp/cpp-mcq-intermediate-level-set-2": cpp_cpp_mcq_intermediate_level_set_2,
+  "cpp/cpp-mcq-intermediate-level-set-3": cpp_cpp_mcq_intermediate_level_set_3,
+  "cpp/cpp-mcq-intermediate-level-set-4": cpp_cpp_mcq_intermediate_level_set_4,
+  "cpp/cpp-mcq-intermediate-level-set-5": cpp_cpp_mcq_intermediate_level_set_5,
   "cpp/cpp-mcq": cpp_cpp_mcq,
   "cpp/cpp-memory-management": cpp_cpp_memory_management,
   "cpp/cpp-method-overriding": cpp_cpp_method_overriding,
@@ -690,6 +795,21 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-pointers": cpp_cpp_pointers,
   "cpp/cpp-polymorphism": cpp_cpp_polymorphism,
   "cpp/cpp-queue": cpp_cpp_queue,
+  "cpp/cpp-quiz-advanced-level-set-1": cpp_cpp_quiz_advanced_level_set_1,
+  "cpp/cpp-quiz-advanced-level-set-2": cpp_cpp_quiz_advanced_level_set_2,
+  "cpp/cpp-quiz-advanced-level-set-3": cpp_cpp_quiz_advanced_level_set_3,
+  "cpp/cpp-quiz-advanced-level-set-4": cpp_cpp_quiz_advanced_level_set_4,
+  "cpp/cpp-quiz-advanced-level-set-5": cpp_cpp_quiz_advanced_level_set_5,
+  "cpp/cpp-quiz-basic-level-set-1": cpp_cpp_quiz_basic_level_set_1,
+  "cpp/cpp-quiz-basic-level-set-2": cpp_cpp_quiz_basic_level_set_2,
+  "cpp/cpp-quiz-basic-level-set-3": cpp_cpp_quiz_basic_level_set_3,
+  "cpp/cpp-quiz-basic-level-set-4": cpp_cpp_quiz_basic_level_set_4,
+  "cpp/cpp-quiz-basic-level-set-5": cpp_cpp_quiz_basic_level_set_5,
+  "cpp/cpp-quiz-intermediate-level-set-1": cpp_cpp_quiz_intermediate_level_set_1,
+  "cpp/cpp-quiz-intermediate-level-set-2": cpp_cpp_quiz_intermediate_level_set_2,
+  "cpp/cpp-quiz-intermediate-level-set-3": cpp_cpp_quiz_intermediate_level_set_3,
+  "cpp/cpp-quiz-intermediate-level-set-4": cpp_cpp_quiz_intermediate_level_set_4,
+  "cpp/cpp-quiz-intermediate-level-set-5": cpp_cpp_quiz_intermediate_level_set_5,
   "cpp/cpp-quiz": cpp_cpp_quiz,
   "cpp/cpp-read-files": cpp_cpp_read_files,
   "cpp/cpp-recursion": cpp_cpp_recursion,

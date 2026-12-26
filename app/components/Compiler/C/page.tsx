@@ -1,20 +1,82 @@
 "use client";
 /**
  * C Compiler – single file, paste-and-run.
+ * C code browser me hi compile aur run hota hai (Clang WebAssembly), koi API key ya server nahi chahiye.
  *
  * Setup (sirf ek baar):
- *   npm i @monaco-editor/react
+ *   1. npm i @monaco-editor/react monaco-editor@0.52.2 @yowasp/clang@22.0.0-git20695-13 @bjorn3/browser_wasi_shim@0.4.2
+ *   2. package.json ke "scripts" me ye line jodo (Python wali "postinstall" ko isse replace karo):
+ *      "postinstall": "node -e \"const fs=require('fs');for(const [a,b] of [['pyodide','pyodide'],['monaco-editor/min/vs','monaco/vs'],['@yowasp/clang/gen','clang'],['@bjorn3/browser_wasi_shim/dist','wasi-shim']])if(fs.existsSync('node_modules/'+a))fs.cpSync('node_modules/'+a,'public/'+b,{recursive:true})\""
+ *   3. npm run postinstall
  *
- * Paste this file as:  app/page.tsx   (Next.js App Router)
- * Kuch aur file ya API route ki zarurat nahi hai.
+ * Paste this file as:  app/c/page.tsx   (Next.js App Router)
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Editor, { type Monaco, type OnMount } from "@monaco-editor/react";
+import Editor, { loader, type Monaco, type OnMount } from "@monaco-editor/react";
+
+loader.config({ paths: { vs: "/monaco/vs" } });
 
 /* ───────────── Config ───────────── */
-const JUDGE0_URL = "https://ce.judge0.com"; // apna instance ho to yahan badlo
-const C_LANGUAGE_ID = 50; // 50 = C (GCC 9.2.0), 103 = C (GCC 14.1.0)
+const TIME_LIMIT_MS = 10000;
+
+// Compile aur run dono worker me, taaki infinite loop se page hang na ho
+const WORKER_SRC = String.raw`
+let ready;
+onmessage = async (e) => {
+  const { code, stdin, origin } = e.data;
+  let clang, wasi;
+  try {
+    if (!ready) ready = Promise.all([
+      import(origin + "/clang/bundle.js"),
+      import(origin + "/wasi-shim/index.js"),
+    ]);
+    [clang, wasi] = await ready;
+    await clang.runClang();   // compiler download
+  } catch (err) {
+    postMessage({ type: "fail", error: String(err) });
+    return;
+  }
+  let log = "", stdout = "", stderr = "";
+  const collect = (add) => {
+    const dec = new TextDecoder();
+    return (buf) => { if (buf) add(dec.decode(buf, { stream: true })); };
+  };
+  const toLog = collect((t) => { log += t; });
+  let binary;
+  try {
+    const files = await clang.runClang(
+      ["clang", "main.c", "-o", "main.wasm", "-O1", "-Wall", "-lm"],
+      { "main.c": code },
+      { stdout: toLog, stderr: toLog }
+    );
+    binary = files["main.wasm"];
+  } catch (err) {
+    postMessage({ type: "done", compileOutput: log || String(err), status: "Compilation Error" });
+    return;
+  }
+  postMessage({ type: "start" });
+  const began = performance.now();
+  let exit = 0, status = "";
+  try {
+    const sys = new wasi.WASI(["main"], [], [
+      new wasi.OpenFile(new wasi.File(new TextEncoder().encode(stdin))),
+      new wasi.ConsoleStdout(collect((t) => { if (stdout.length < 100000) stdout += t; })),
+      new wasi.ConsoleStdout(collect((t) => { if (stderr.length < 100000) stderr += t; })),
+    ], { debug: false });
+    const { instance } = await WebAssembly.instantiate(binary, { wasi_snapshot_preview1: sys.wasiImport });
+    exit = sys.start(instance);
+    if (exit !== 0) status = "Exit code " + exit;
+  } catch (err) {
+    status = "Runtime Error";
+    stderr += err.message;
+  }
+  postMessage({
+    type: "done", compileOutput: log, stdout, stderr, status: status || "Success", ok: !status,
+    time: ((performance.now() - began) / 1000).toFixed(3),
+  });
+};
+`;
 
 /* ───────────── Types ───────────── */
 type RunResult = {
@@ -22,65 +84,67 @@ type RunResult = {
   stdout?: string;
   stderr?: string;
   compileOutput?: string;
-  message?: string;
-  statusId?: number;
+  ok?: boolean;
   status?: string;
-  time?: string | null;
-  memory?: number | null;
+  time?: string;
 };
 
 /* ───────────── Examples ───────────── */
 const TEMPLATES: Record<string, string> = {
-  "Hello World": `#include <stdio.h>
+  "Hello World": String.raw`#include <stdio.h>
 
 int main(void) {
-    printf("Hello, World!\\n");
+    printf("Hello, World!\n");
     return 0;
 }
 `,
-  "Input / Sum": `#include <stdio.h>
+  "Input / Sum": String.raw`#include <stdio.h>
 
 int main(void) {
     int a, b;
     printf("Enter two numbers: ");
-    scanf("%d %d", &a, &b);
-    printf("Sum = %d\\n", a + b);
+    if (scanf("%d %d", &a, &b) != 2) {
+        printf("\nInput tab me do numbers likho.\n");
+        return 1;
+    }
+    printf("Sum = %d\n", a + b);
     return 0;
 }
 `,
-  Fibonacci: `#include <stdio.h>
+  Fibonacci: String.raw`#include <stdio.h>
 
 int main(void) {
-    int n = 10;
-    long long a = 0, b = 1;
+    int n = 10, a = 0, b = 1;
     for (int i = 0; i < n; i++) {
-        printf("%lld ", a);
-        long long next = a + b;
+        printf("%d ", a);
+        int next = a + b;
         a = b;
         b = next;
     }
-    printf("\\n");
+    printf("\n");
     return 0;
 }
 `,
-  "Bubble Sort": `#include <stdio.h>
+  "Bubble Sort": String.raw`#include <stdio.h>
 
-void bubble_sort(int *arr, int n) {
-    for (int i = 0; i < n - 1; i++)
-        for (int j = 0; j < n - i - 1; j++)
+void bubble_sort(int arr[], int n) {
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
             if (arr[j] > arr[j + 1]) {
                 int t = arr[j];
                 arr[j] = arr[j + 1];
                 arr[j + 1] = t;
             }
+        }
+    }
 }
 
 int main(void) {
-    int arr[] = {64, 34, 25, 12, 22, 11, 90};
-    int n = sizeof(arr) / sizeof(arr[0]);
-    bubble_sort(arr, n);
-    for (int i = 0; i < n; i++) printf("%d ", arr[i]);
-    printf("\\n");
+    int nums[] = {64, 34, 25, 12, 22, 11, 90};
+    int n = sizeof(nums) / sizeof(nums[0]);
+    bubble_sort(nums, n);
+    for (int i = 0; i < n; i++) printf("%d ", nums[i]);
+    printf("\n");
     return 0;
 }
 `,
@@ -134,6 +198,7 @@ export default function Page() {
   const [navH, setNavH] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const runRef = useRef<() => void>(() => {});
+  const workerRef = useRef<Worker | null>(null);
 
   useEffect(() => {
     try {
@@ -174,60 +239,59 @@ export default function Page() {
     };
   }, []);
 
-  const run = useCallback(async () => {
+  useEffect(() => () => workerRef.current?.terminate(), []);
+
+  const run = useCallback(() => {
     if (running) return;
+    setPane("output");
+    setSide("output");
     if (!code.trim()) {
-      setPane("output");
-      setSide("output");
       setResult({ error: "Code khali hai." });
       return;
     }
     setRunning(true);
-    setPane("output");
-    setSide("output");
     setResult(null);
-    try {
-      const res = await fetch(
-        `${JUDGE0_URL}/submissions?base64_encoded=false&wait=true`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            source_code: code,
-            language_id: C_LANGUAGE_ID,
-            stdin,
-            cpu_time_limit: 5,
-            memory_limit: 128000,
-          }),
-        }
-      );
-      if (!res.ok) {
-        const t = await res.text();
-        setResult({ error: `Compiler service error (${res.status}). ${t.slice(0, 200)}` });
-      } else {
-        const d = await res.json();
-        setResult({
-          stdout: d.stdout || "",
-          stderr: d.stderr || "",
-          compileOutput: d.compile_output || "",
-          message: d.message || "",
-          statusId: d.status?.id,
-          status: d.status?.description || "Unknown",
-          time: d.time,
-          memory: d.memory,
-        });
-      }
-    } catch {
-      setResult({ error: "Compiler se connect nahi ho paya. Internet check karo." });
-    } finally {
-      setRunning(false);
+
+    if (!workerRef.current) {
+      const blob = new Blob([WORKER_SRC], { type: "text/javascript" });
+      workerRef.current = new Worker(URL.createObjectURL(blob));
     }
+    const worker = workerRef.current;
+    let timer: number | undefined;
+
+    const finish = (r: RunResult, kill = false) => {
+      window.clearTimeout(timer);
+      if (kill) {
+        worker.terminate();
+        workerRef.current = null;
+      }
+      setResult(r);
+      setRunning(false);
+    };
+
+    worker.onmessage = (e) => {
+      const d = e.data;
+      if (d.type === "start") {
+        timer = window.setTimeout(
+          () => finish({ error: `Time limit (${TIME_LIMIT_MS / 1000}s) khatam. Infinite loop check karo.` }, true),
+          TIME_LIMIT_MS
+        );
+      } else if (d.type === "fail") {
+        finish({ error: `Compiler load nahi hua: ${d.error}` }, true);
+      } else {
+        finish(d);
+      }
+    };
+    worker.onerror = (e) => finish({ error: `Worker error: ${e.message}` }, true);
+    worker.postMessage({ code, stdin, origin: window.location.origin });
   }, [code, stdin, running]);
 
   runRef.current = run;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Editor ke andar wala Ctrl+Enter Monaco khud handle karta hai
+      if (e.defaultPrevented) return;
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
         e.preventDefault();
         runRef.current();
@@ -268,14 +332,14 @@ export default function Page() {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
   };
 
-  const ok = !!result && !result.error && result.statusId === 3;
+  const ok = !!result?.ok;
   const tone = running ? "busy" : !result ? "idle" : ok ? "ok" : "bad";
   const statusText = running
-    ? "Compiling and running"
+    ? "Running"
     : !result
     ? "Ready"
     : result.error
-    ? "Request failed"
+    ? "Run failed"
     : result.status;
 
   return (
@@ -289,7 +353,7 @@ export default function Page() {
             <span className="logo" aria-hidden>C</span>
             <div className="brand-text">
               <strong>C Compiler</strong>
-              <span>GCC · online</span>
+              <span>Clang · browser</span>
             </div>
           </div>
 
@@ -383,7 +447,7 @@ export default function Page() {
               <textarea
                 value={stdin}
                 onChange={(e) => setStdin(e.target.value)}
-                placeholder={"Enter input for scanf() or getchar() here.\nProvide each value on a new line or separate them with spaces."}
+                placeholder={"scanf() / fgets() ka input yahan likho.\nRun karne se pehle saari values de do."}
                 spellCheck={false}
               />
             </section>
@@ -394,23 +458,28 @@ export default function Page() {
                 {!result && !running && (
                   <div className="empty">
                     <div className="empty-mark">{"{ }"}</div>
-                    <p>"Click Run or press <b>Ctrl + Enter</b> to run your code. The output will appear here."</p>
+                    <p>Click Run or press <b>Ctrl + Enter</b> to run your code. The output will appear here.</p>
                   </div>
                 )}
                 {running && (
-                  <div className="empty"><span className="spinner big" /><p>"Compiling..."</p></div>
+                  <div className="empty"><span className="spinner big" /><p>Compiling... (pehli baar compiler download hone me time lagta hai)</p></div>
                 )}
 
                 {result?.error && <pre className="out err">{result.error}</pre>}
 
                 {result && !result.error && (
                   <>
-                    {result.compileOutput && (<><div className="label err-l">Compilation</div><pre className="out err">{result.compileOutput}</pre></>)}
+                    {result.compileOutput && (
+                      <>
+                        <div className={ok ? "label" : "label err-l"}>{ok ? "Compiler warnings" : "Compiler messages"}</div>
+                        <pre className={ok ? "out warn" : "out err"}>{result.compileOutput}</pre>
+                      </>
+                    )}
                     {result.stdout && (<><div className="label">Output</div><pre className="out">{result.stdout}</pre></>)}
-                    {result.stderr && (<><div className="label err-l">Runtime error</div><pre className="out err">{result.stderr}</pre></>)}
-                    {result.message && <pre className="out err">{result.message}</pre>}
+                    {result.stderr && (<><div className="label err-l">Error</div><pre className="out err">{result.stderr}</pre></>)}
+                    {!ok && <pre className="out err">{result.status}</pre>}
                     {ok && !result.stdout && !result.stderr && (
-                      <div className="empty"><p>"The program executed successfully, but it didn't produce any output."</p></div>
+                      <div className="empty"><p>The program executed successfully, but it didn&apos;t produce any output.</p></div>
                     )}
                   </>
                 )}
@@ -431,10 +500,7 @@ export default function Page() {
           <span className={`dot ${tone}`} aria-hidden />
           <span className="status-text">{statusText}</span>
           <span className="bar-spacer" />
-          {result && !result.error && result.time != null && <span className="meta">{result.time}s</span>}
-          {result && !result.error && result.memory != null && (
-            <span className="meta">{(result.memory / 1024).toFixed(1)} MB</span>
-          )}
+          {result?.time != null && <span className="meta">{result.time}s</span>}
           <span className="meta hide-sm">Ln {cursor.ln}, Col {cursor.col}</span>
           <span className="meta hide-sm">C · UTF-8</span>
         </footer>
@@ -558,6 +624,7 @@ body.cc-dragging .monaco-editor { pointer-events: none; }
 .cc .label.err-l { color: var(--danger); }
 .cc .out { font-family: var(--mono); font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--text); margin: 0 0 14px; }
 .cc .out.err { color: #ff9a9a; }
+.cc .out.warn { color: var(--warn); }
 .cc .empty {
   height: 100%; min-height: 160px; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 12px; text-align: center; color: var(--muted); font-size: 14px; padding: 20px;
