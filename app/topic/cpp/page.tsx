@@ -121,36 +121,118 @@ export const cppTopicsData = [
       { label: "C++ Modules",        path: "/cpp/cpp-modules/" },
     ],
   },
- {
-    heading: "C++ Coding Practice",
-    collapsible: true, 
-    topics: [
-      { label: "C++ Coding Practice", path: "/cpp/cpp-coding-practice/" },
-    ],
-  },
+{
+  heading: "C++ Coding Practice",
+  collapsible: true,
+  topics: [
+    { label: "C++ Coding Practice", path: "/cpp/cpp-coding-practice/" },
 
-  {
-    heading: "C++ MCQ",
-    collapsible: true,
-    topics: [
-      { label: "C++ MCQ", path: "/cpp/cpp-mcq/" },
-    ],
-  },
+    // Basic Level
+    { label: "C++ Coding Practice Set-1 (Basic Level)", path: "/cpp/cpp-coding-practice-basic-level-set-1/" },
+    { label: "C++ Coding Practice Set-2 (Basic Level)", path: "/cpp/cpp-coding-practice-basic-level-set-2/" },
+    { label: "C++ Coding Practice Set-3 (Basic Level)", path: "/cpp/cpp-coding-practice-basic-level-set-3/" },
+    { label: "C++ Coding Practice Set-4 (Basic Level)", path: "/cpp/cpp-coding-practice-basic-level-set-4/" },
+    { label: "C++ Coding Practice Set-5 (Basic Level)", path: "/cpp/cpp-coding-practice-basic-level-set-5/" },
 
-  {
-    heading: "C++ Interview Questions",
-    collapsible: true,
-    topics: [
-      { label: "C++ Interview", path: "/cpp/cpp-interview/" },
-    ],
-  },
-   {
-    heading: "C++ Quiz",
-    collapsible: true, 
-    topics: [
-      { label: "C++ Quiz", path: "/cpp/cpp-quiz/" },
-    ]
-  },
+    // Intermediate Level
+    { label: "C++ Coding Practice Set-1 (Intermediate Level)", path: "/cpp/cpp-coding-practice-intermediate-level-set-1/" },
+    { label: "C++ Coding Practice Set-2 (Intermediate Level)", path: "/cpp/cpp-coding-practice-intermediate-level-set-2/" },
+    { label: "C++ Coding Practice Set-3 (Intermediate Level)", path: "/cpp/cpp-coding-practice-intermediate-level-set-3/" },
+    { label: "C++ Coding Practice Set-4 (Intermediate Level)", path: "/cpp/cpp-coding-practice-intermediate-level-set-4/" },
+    { label: "C++ Coding Practice Set-5 (Intermediate Level)", path: "/cpp/cpp-coding-practice-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "C++ Coding Practice Set-1 (Advanced Level)", path: "/cpp/cpp-coding-practice-advanced-level-set-1/" },
+    { label: "C++ Coding Practice Set-2 (Advanced Level)", path: "/cpp/cpp-coding-practice-advanced-level-set-2/" },
+    { label: "C++ Coding Practice Set-3 (Advanced Level)", path: "/cpp/cpp-coding-practice-advanced-level-set-3/" },
+    { label: "C++ Coding Practice Set-4 (Advanced Level)", path: "/cpp/cpp-coding-practice-advanced-level-set-4/" },
+    { label: "C++ Coding Practice Set-5 (Advanced Level)", path: "/cpp/cpp-coding-practice-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "C++ MCQ",
+  collapsible: true,
+  topics: [
+    { label: "C++ MCQ", path: "/cpp/cpp-mcq/" },
+
+    // Basic Level
+    { label: "C++ MCQ Set-1 (Basic Level)", path: "/cpp/cpp-mcq-fresher-level-set-1/" },
+    { label: "C++ MCQ Set-2 (Basic Level)", path: "/cpp/cpp-mcq-fresher-level-set-2/" },
+    { label: "C++ MCQ Set-3 (Basic Level)", path: "/cpp/cpp-mcq-fresher-level-set-3/" },
+    { label: "C++ MCQ Set-4 (Basic Level)", path: "/cpp/cpp-mcq-fresher-level-set-4/" },
+    { label: "C++ MCQ Set-5 (Basic Level)", path: "/cpp/cpp-mcq-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "C++ MCQ Set-1 (Intermediate Level)", path: "/cpp/cpp-mcq-intermediate-level-set-1/" },
+    { label: "C++ MCQ Set-2 (Intermediate Level)", path: "/cpp/cpp-mcq-intermediate-level-set-2/" },
+    { label: "C++ MCQ Set-3 (Intermediate Level)", path: "/cpp/cpp-mcq-intermediate-level-set-3/" },
+    { label: "C++ MCQ Set-4 (Intermediate Level)", path: "/cpp/cpp-mcq-intermediate-level-set-4/" },
+    { label: "C++ MCQ Set-5 (Intermediate Level)", path: "/cpp/cpp-mcq-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "C++ MCQ Set-1 (Advanced Level)", path: "/cpp/cpp-mcq-advanced-level-set-1/" },
+    { label: "C++ MCQ Set-2 (Advanced Level)", path: "/cpp/cpp-mcq-advanced-level-set-2/" },
+    { label: "C++ MCQ Set-3 (Advanced Level)", path: "/cpp/cpp-mcq-advanced-level-set-3/" },
+    { label: "C++ MCQ Set-4 (Advanced Level)", path: "/cpp/cpp-mcq-advanced-level-set-4/" },
+    { label: "C++ MCQ Set-5 (Advanced Level)", path: "/cpp/cpp-mcq-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "C++ Interview Question",
+  collapsible: true,
+  topics: [
+    { label: "C++ Interview", path: "/cpp/cpp-interview/" },
+
+    // Fresher Level
+    { label: "Interview Set-1 (Fresher Level)", path: "/cpp/cpp-interview-questions-fresher-level-set-1/" },
+    { label: "Interview Set-2 (Fresher Level)", path: "/cpp/cpp-interview-questions-fresher-level-set-2/" },
+    { label: "Interview Set-3 (Fresher Level)", path: "/cpp/cpp-interview-questions-fresher-level-set-3/" },
+    { label: "Interview Set-4 (Fresher Level)", path: "/cpp/cpp-interview-questions-fresher-level-set-4/" },
+    { label: "Interview Set-5 (Fresher Level)", path: "/cpp/cpp-interview-questions-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "Interview Set-1 (Intermediate Level)", path: "/cpp/cpp-interview-questions-intermediate-level-set-1/" },
+    { label: "Interview Set-2 (Intermediate Level)", path: "/cpp/cpp-interview-questions-intermediate-level-set-2/" },
+    { label: "Interview Set-3 (Intermediate Level)", path: "/cpp/cpp-interview-questions-intermediate-level-set-3/" },
+    { label: "Interview Set-4 (Intermediate Level)", path: "/cpp/cpp-interview-questions-intermediate-level-set-4/" },
+    { label: "Interview Set-5 (Intermediate Level)", path: "/cpp/cpp-interview-questions-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Interview Set-1 (Advanced Level)", path: "/cpp/cpp-interview-questions-advanced-level-set-1/" },
+    { label: "Interview Set-2 (Advanced Level)", path: "/cpp/cpp-interview-questions-advanced-level-set-2/" },
+    { label: "Interview Set-3 (Advanced Level)", path: "/cpp/cpp-interview-questions-advanced-level-set-3/" },
+    { label: "Interview Set-4 (Advanced Level)", path: "/cpp/cpp-interview-questions-advanced-level-set-4/" },
+    { label: "Interview Set-5 (Advanced Level)", path: "/cpp/cpp-interview-questions-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "C++ Quiz",
+  collapsible: true,
+  topics: [
+    { label: "C++ Quiz", path: "/cpp/cpp-quiz/" },
+
+    // Basic Level
+    { label: "C++ Quiz Set-1 (Basic Level)", path: "/cpp/cpp-quiz-basic-level-set-1/" },
+    { label: "C++ Quiz Set-2 (Basic Level)", path: "/cpp/cpp-quiz-basic-level-set-2/" },
+    { label: "C++ Quiz Set-3 (Basic Level)", path: "/cpp/cpp-quiz-basic-level-set-3/" },
+    { label: "C++ Quiz Set-4 (Basic Level)", path: "/cpp/cpp-quiz-basic-level-set-4/" },
+    { label: "C++ Quiz Set-5 (Basic Level)", path: "/cpp/cpp-quiz-basic-level-set-5/" },
+
+    // Intermediate Level
+    { label: "C++ Quiz Set-1 (Intermediate Level)", path: "/cpp/cpp-quiz-intermediate-level-set-1/" },
+    { label: "C++ Quiz Set-2 (Intermediate Level)", path: "/cpp/cpp-quiz-intermediate-level-set-2/" },
+    { label: "C++ Quiz Set-3 (Intermediate Level)", path: "/cpp/cpp-quiz-intermediate-level-set-3/" },
+    { label: "C++ Quiz Set-4 (Intermediate Level)", path: "/cpp/cpp-quiz-intermediate-level-set-4/" },
+    { label: "C++ Quiz Set-5 (Intermediate Level)", path: "/cpp/cpp-quiz-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "C++ Quiz Set-1 (Advanced Level)", path: "/cpp/cpp-quiz-advanced-level-set-1/" },
+    { label: "C++ Quiz Set-2 (Advanced Level)", path: "/cpp/cpp-quiz-advanced-level-set-2/" },
+    { label: "C++ Quiz Set-3 (Advanced Level)", path: "/cpp/cpp-quiz-advanced-level-set-3/" },
+    { label: "C++ Quiz Set-4 (Advanced Level)", path: "/cpp/cpp-quiz-advanced-level-set-4/" },
+    { label: "C++ Quiz Set-5 (Advanced Level)", path: "/cpp/cpp-quiz-advanced-level-set-5/" },
+  ],
+},
    {
     heading: "C++ Language Compiler",
     collapsible: true,
