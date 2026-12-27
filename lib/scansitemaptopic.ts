@@ -248,10 +248,70 @@ import cpp_cpp_vector from '../data/cpp/cpp-vector.json';
 import cpp_cpp_virtual_functions from '../data/cpp/cpp-virtual-functions.json';
 import cpp_cpp_while_loop from '../data/cpp/cpp-while-loop.json';
 import cpp_cpp_write_files from '../data/cpp/cpp-write-files.json';
+import css_css_coding_practice_advanced_level_set_1 from '../data/css/css-coding-practice-advanced-level-set-1.json';
+import css_css_coding_practice_advanced_level_set_2 from '../data/css/css-coding-practice-advanced-level-set-2.json';
+import css_css_coding_practice_advanced_level_set_3 from '../data/css/css-coding-practice-advanced-level-set-3.json';
+import css_css_coding_practice_advanced_level_set_4 from '../data/css/css-coding-practice-advanced-level-set-4.json';
+import css_css_coding_practice_advanced_level_set_5 from '../data/css/css-coding-practice-advanced-level-set-5.json';
+import css_css_coding_practice_basic_level_set_1 from '../data/css/css-coding-practice-basic-level-set-1.json';
+import css_css_coding_practice_basic_level_set_2 from '../data/css/css-coding-practice-basic-level-set-2.json';
+import css_css_coding_practice_basic_level_set_3 from '../data/css/css-coding-practice-basic-level-set-3.json';
+import css_css_coding_practice_basic_level_set_4 from '../data/css/css-coding-practice-basic-level-set-4.json';
+import css_css_coding_practice_basic_level_set_5 from '../data/css/css-coding-practice-basic-level-set-5.json';
+import css_css_coding_practice_intermediate_level_set_1 from '../data/css/css-coding-practice-intermediate-level-set-1.json';
+import css_css_coding_practice_intermediate_level_set_2 from '../data/css/css-coding-practice-intermediate-level-set-2.json';
+import css_css_coding_practice_intermediate_level_set_3 from '../data/css/css-coding-practice-intermediate-level-set-3.json';
+import css_css_coding_practice_intermediate_level_set_4 from '../data/css/css-coding-practice-intermediate-level-set-4.json';
+import css_css_coding_practice_intermediate_level_set_5 from '../data/css/css-coding-practice-intermediate-level-set-5.json';
 import css_css_coding_practice from '../data/css/css-coding-practice.json';
 import css_css_home from '../data/css/css-home.json';
+import css_css_interview_questions_advanced_level_set_1 from '../data/css/css-interview-questions-advanced-level-set-1.json';
+import css_css_interview_questions_advanced_level_set_2 from '../data/css/css-interview-questions-advanced-level-set-2.json';
+import css_css_interview_questions_advanced_level_set_3 from '../data/css/css-interview-questions-advanced-level-set-3.json';
+import css_css_interview_questions_advanced_level_set_4 from '../data/css/css-interview-questions-advanced-level-set-4.json';
+import css_css_interview_questions_advanced_level_set_5 from '../data/css/css-interview-questions-advanced-level-set-5.json';
+import css_css_interview_questions_fresher_level_set_1 from '../data/css/css-interview-questions-fresher-level-set-1.json';
+import css_css_interview_questions_fresher_level_set_2 from '../data/css/css-interview-questions-fresher-level-set-2.json';
+import css_css_interview_questions_fresher_level_set_3 from '../data/css/css-interview-questions-fresher-level-set-3.json';
+import css_css_interview_questions_fresher_level_set_4 from '../data/css/css-interview-questions-fresher-level-set-4.json';
+import css_css_interview_questions_fresher_level_set_5 from '../data/css/css-interview-questions-fresher-level-set-5.json';
+import css_css_interview_questions_intermediate_level_set_1 from '../data/css/css-interview-questions-intermediate-level-set-1.json';
+import css_css_interview_questions_intermediate_level_set_2 from '../data/css/css-interview-questions-intermediate-level-set-2.json';
+import css_css_interview_questions_intermediate_level_set_3 from '../data/css/css-interview-questions-intermediate-level-set-3.json';
+import css_css_interview_questions_intermediate_level_set_4 from '../data/css/css-interview-questions-intermediate-level-set-4.json';
+import css_css_interview_questions_intermediate_level_set_5 from '../data/css/css-interview-questions-intermediate-level-set-5.json';
 import css_css_interview from '../data/css/css-interview.json';
+import css_css_mcq_advanced_level_set_1 from '../data/css/css-mcq-advanced-level-set-1.json';
+import css_css_mcq_advanced_level_set_2 from '../data/css/css-mcq-advanced-level-set-2.json';
+import css_css_mcq_advanced_level_set_3 from '../data/css/css-mcq-advanced-level-set-3.json';
+import css_css_mcq_advanced_level_set_4 from '../data/css/css-mcq-advanced-level-set-4.json';
+import css_css_mcq_advanced_level_set_5 from '../data/css/css-mcq-advanced-level-set-5.json';
+import css_css_mcq_fresher_level_set_1 from '../data/css/css-mcq-fresher-level-set-1.json';
+import css_css_mcq_fresher_level_set_2 from '../data/css/css-mcq-fresher-level-set-2.json';
+import css_css_mcq_fresher_level_set_3 from '../data/css/css-mcq-fresher-level-set-3.json';
+import css_css_mcq_fresher_level_set_4 from '../data/css/css-mcq-fresher-level-set-4.json';
+import css_css_mcq_fresher_level_set_5 from '../data/css/css-mcq-fresher-level-set-5.json';
+import css_css_mcq_intermediate_level_set_1 from '../data/css/css-mcq-intermediate-level-set-1.json';
+import css_css_mcq_intermediate_level_set_2 from '../data/css/css-mcq-intermediate-level-set-2.json';
+import css_css_mcq_intermediate_level_set_3 from '../data/css/css-mcq-intermediate-level-set-3.json';
+import css_css_mcq_intermediate_level_set_4 from '../data/css/css-mcq-intermediate-level-set-4.json';
+import css_css_mcq_intermediate_level_set_5 from '../data/css/css-mcq-intermediate-level-set-5.json';
 import css_css_mcq from '../data/css/css-mcq.json';
+import css_css_quiz_advanced_level_set_1 from '../data/css/css-quiz-advanced-level-set-1.json';
+import css_css_quiz_advanced_level_set_2 from '../data/css/css-quiz-advanced-level-set-2.json';
+import css_css_quiz_advanced_level_set_3 from '../data/css/css-quiz-advanced-level-set-3.json';
+import css_css_quiz_advanced_level_set_4 from '../data/css/css-quiz-advanced-level-set-4.json';
+import css_css_quiz_advanced_level_set_5 from '../data/css/css-quiz-advanced-level-set-5.json';
+import css_css_quiz_basic_level_set_1 from '../data/css/css-quiz-basic-level-set-1.json';
+import css_css_quiz_basic_level_set_2 from '../data/css/css-quiz-basic-level-set-2.json';
+import css_css_quiz_basic_level_set_3 from '../data/css/css-quiz-basic-level-set-3.json';
+import css_css_quiz_basic_level_set_4 from '../data/css/css-quiz-basic-level-set-4.json';
+import css_css_quiz_basic_level_set_5 from '../data/css/css-quiz-basic-level-set-5.json';
+import css_css_quiz_intermediate_level_set_1 from '../data/css/css-quiz-intermediate-level-set-1.json';
+import css_css_quiz_intermediate_level_set_2 from '../data/css/css-quiz-intermediate-level-set-2.json';
+import css_css_quiz_intermediate_level_set_3 from '../data/css/css-quiz-intermediate-level-set-3.json';
+import css_css_quiz_intermediate_level_set_4 from '../data/css/css-quiz-intermediate-level-set-4.json';
+import css_css_quiz_intermediate_level_set_5 from '../data/css/css-quiz-intermediate-level-set-5.json';
 import css_css_quiz from '../data/css/css-quiz.json';
 import django_django_coding_practice from '../data/django/django-coding-practice.json';
 import django_django_home from '../data/django/django-home.json';
@@ -831,10 +891,70 @@ export const allTopicData: Record<string, any> = {
   "cpp/cpp-virtual-functions": cpp_cpp_virtual_functions,
   "cpp/cpp-while-loop": cpp_cpp_while_loop,
   "cpp/cpp-write-files": cpp_cpp_write_files,
+  "css/css-coding-practice-advanced-level-set-1": css_css_coding_practice_advanced_level_set_1,
+  "css/css-coding-practice-advanced-level-set-2": css_css_coding_practice_advanced_level_set_2,
+  "css/css-coding-practice-advanced-level-set-3": css_css_coding_practice_advanced_level_set_3,
+  "css/css-coding-practice-advanced-level-set-4": css_css_coding_practice_advanced_level_set_4,
+  "css/css-coding-practice-advanced-level-set-5": css_css_coding_practice_advanced_level_set_5,
+  "css/css-coding-practice-basic-level-set-1": css_css_coding_practice_basic_level_set_1,
+  "css/css-coding-practice-basic-level-set-2": css_css_coding_practice_basic_level_set_2,
+  "css/css-coding-practice-basic-level-set-3": css_css_coding_practice_basic_level_set_3,
+  "css/css-coding-practice-basic-level-set-4": css_css_coding_practice_basic_level_set_4,
+  "css/css-coding-practice-basic-level-set-5": css_css_coding_practice_basic_level_set_5,
+  "css/css-coding-practice-intermediate-level-set-1": css_css_coding_practice_intermediate_level_set_1,
+  "css/css-coding-practice-intermediate-level-set-2": css_css_coding_practice_intermediate_level_set_2,
+  "css/css-coding-practice-intermediate-level-set-3": css_css_coding_practice_intermediate_level_set_3,
+  "css/css-coding-practice-intermediate-level-set-4": css_css_coding_practice_intermediate_level_set_4,
+  "css/css-coding-practice-intermediate-level-set-5": css_css_coding_practice_intermediate_level_set_5,
   "css/css-coding-practice": css_css_coding_practice,
   "css/css-home": css_css_home,
+  "css/css-interview-questions-advanced-level-set-1": css_css_interview_questions_advanced_level_set_1,
+  "css/css-interview-questions-advanced-level-set-2": css_css_interview_questions_advanced_level_set_2,
+  "css/css-interview-questions-advanced-level-set-3": css_css_interview_questions_advanced_level_set_3,
+  "css/css-interview-questions-advanced-level-set-4": css_css_interview_questions_advanced_level_set_4,
+  "css/css-interview-questions-advanced-level-set-5": css_css_interview_questions_advanced_level_set_5,
+  "css/css-interview-questions-fresher-level-set-1": css_css_interview_questions_fresher_level_set_1,
+  "css/css-interview-questions-fresher-level-set-2": css_css_interview_questions_fresher_level_set_2,
+  "css/css-interview-questions-fresher-level-set-3": css_css_interview_questions_fresher_level_set_3,
+  "css/css-interview-questions-fresher-level-set-4": css_css_interview_questions_fresher_level_set_4,
+  "css/css-interview-questions-fresher-level-set-5": css_css_interview_questions_fresher_level_set_5,
+  "css/css-interview-questions-intermediate-level-set-1": css_css_interview_questions_intermediate_level_set_1,
+  "css/css-interview-questions-intermediate-level-set-2": css_css_interview_questions_intermediate_level_set_2,
+  "css/css-interview-questions-intermediate-level-set-3": css_css_interview_questions_intermediate_level_set_3,
+  "css/css-interview-questions-intermediate-level-set-4": css_css_interview_questions_intermediate_level_set_4,
+  "css/css-interview-questions-intermediate-level-set-5": css_css_interview_questions_intermediate_level_set_5,
   "css/css-interview": css_css_interview,
+  "css/css-mcq-advanced-level-set-1": css_css_mcq_advanced_level_set_1,
+  "css/css-mcq-advanced-level-set-2": css_css_mcq_advanced_level_set_2,
+  "css/css-mcq-advanced-level-set-3": css_css_mcq_advanced_level_set_3,
+  "css/css-mcq-advanced-level-set-4": css_css_mcq_advanced_level_set_4,
+  "css/css-mcq-advanced-level-set-5": css_css_mcq_advanced_level_set_5,
+  "css/css-mcq-fresher-level-set-1": css_css_mcq_fresher_level_set_1,
+  "css/css-mcq-fresher-level-set-2": css_css_mcq_fresher_level_set_2,
+  "css/css-mcq-fresher-level-set-3": css_css_mcq_fresher_level_set_3,
+  "css/css-mcq-fresher-level-set-4": css_css_mcq_fresher_level_set_4,
+  "css/css-mcq-fresher-level-set-5": css_css_mcq_fresher_level_set_5,
+  "css/css-mcq-intermediate-level-set-1": css_css_mcq_intermediate_level_set_1,
+  "css/css-mcq-intermediate-level-set-2": css_css_mcq_intermediate_level_set_2,
+  "css/css-mcq-intermediate-level-set-3": css_css_mcq_intermediate_level_set_3,
+  "css/css-mcq-intermediate-level-set-4": css_css_mcq_intermediate_level_set_4,
+  "css/css-mcq-intermediate-level-set-5": css_css_mcq_intermediate_level_set_5,
   "css/css-mcq": css_css_mcq,
+  "css/css-quiz-advanced-level-set-1": css_css_quiz_advanced_level_set_1,
+  "css/css-quiz-advanced-level-set-2": css_css_quiz_advanced_level_set_2,
+  "css/css-quiz-advanced-level-set-3": css_css_quiz_advanced_level_set_3,
+  "css/css-quiz-advanced-level-set-4": css_css_quiz_advanced_level_set_4,
+  "css/css-quiz-advanced-level-set-5": css_css_quiz_advanced_level_set_5,
+  "css/css-quiz-basic-level-set-1": css_css_quiz_basic_level_set_1,
+  "css/css-quiz-basic-level-set-2": css_css_quiz_basic_level_set_2,
+  "css/css-quiz-basic-level-set-3": css_css_quiz_basic_level_set_3,
+  "css/css-quiz-basic-level-set-4": css_css_quiz_basic_level_set_4,
+  "css/css-quiz-basic-level-set-5": css_css_quiz_basic_level_set_5,
+  "css/css-quiz-intermediate-level-set-1": css_css_quiz_intermediate_level_set_1,
+  "css/css-quiz-intermediate-level-set-2": css_css_quiz_intermediate_level_set_2,
+  "css/css-quiz-intermediate-level-set-3": css_css_quiz_intermediate_level_set_3,
+  "css/css-quiz-intermediate-level-set-4": css_css_quiz_intermediate_level_set_4,
+  "css/css-quiz-intermediate-level-set-5": css_css_quiz_intermediate_level_set_5,
   "css/css-quiz": css_css_quiz,
   "django/django-coding-practice": django_django_coding_practice,
   "django/django-home": django_django_home,

@@ -79,36 +79,118 @@ export const cssTopicsData = [
   //   ],
   // },
 
-   {
-    heading: "CSS Coding Practice",
-    collapsible: true, 
-    topics: [
-      { label: "CSS Coding Practice", path: "/css/css-coding-practice/" },
-    ],
-  },
-
   {
-    heading: "CSS MCQ",
-    collapsible: true,
-    topics: [
-      { label: "CSS MCQ", path: "/css/css-mcq/" },
-    ],
-  },
+  heading: "CSS Coding Practice",
+  collapsible: true,
+  topics: [
+    { label: "CSS Coding Practice", path: "/css/css-coding-practice/" },
 
-  {
-    heading: "CSS Interview Questions",
-    collapsible: true,
-    topics: [
-      { label: "CSS Interview", path: "/css/css-interview/" },
-    ],
-  },
-   {
-    heading: "CSS Quiz",
-    collapsible: true, 
-    topics: [
-      { label: "CSS Quiz", path: "/css/css-quiz/" },
-    ]
-  },
+    // Basic Level
+    { label: "CSS Coding Practice Set-1 (Basic Level)", path: "/css/css-coding-practice-basic-level-set-1/" },
+    { label: "CSS Coding Practice Set-2 (Basic Level)", path: "/css/css-coding-practice-basic-level-set-2/" },
+    { label: "CSS Coding Practice Set-3 (Basic Level)", path: "/css/css-coding-practice-basic-level-set-3/" },
+    { label: "CSS Coding Practice Set-4 (Basic Level)", path: "/css/css-coding-practice-basic-level-set-4/" },
+    { label: "CSS Coding Practice Set-5 (Basic Level)", path: "/css/css-coding-practice-basic-level-set-5/" },
+
+    // Intermediate Level
+    { label: "CSS Coding Practice Set-1 (Intermediate Level)", path: "/css/css-coding-practice-intermediate-level-set-1/" },
+    { label: "CSS Coding Practice Set-2 (Intermediate Level)", path: "/css/css-coding-practice-intermediate-level-set-2/" },
+    { label: "CSS Coding Practice Set-3 (Intermediate Level)", path: "/css/css-coding-practice-intermediate-level-set-3/" },
+    { label: "CSS Coding Practice Set-4 (Intermediate Level)", path: "/css/css-coding-practice-intermediate-level-set-4/" },
+    { label: "CSS Coding Practice Set-5 (Intermediate Level)", path: "/css/css-coding-practice-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "CSS Coding Practice Set-1 (Advanced Level)", path: "/css/css-coding-practice-advanced-level-set-1/" },
+    { label: "CSS Coding Practice Set-2 (Advanced Level)", path: "/css/css-coding-practice-advanced-level-set-2/" },
+    { label: "CSS Coding Practice Set-3 (Advanced Level)", path: "/css/css-coding-practice-advanced-level-set-3/" },
+    { label: "CSS Coding Practice Set-4 (Advanced Level)", path: "/css/css-coding-practice-advanced-level-set-4/" },
+    { label: "CSS Coding Practice Set-5 (Advanced Level)", path: "/css/css-coding-practice-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "CSS MCQ",
+  collapsible: true,
+  topics: [
+    { label: "CSS MCQ", path: "/css/css-mcq/" },
+
+    // Basic Level
+    { label: "CSS MCQ Set-1 (Basic Level)", path: "/css/css-mcq-fresher-level-set-1/" },
+    { label: "CSS MCQ Set-2 (Basic Level)", path: "/css/css-mcq-fresher-level-set-2/" },
+    { label: "CSS MCQ Set-3 (Basic Level)", path: "/css/css-mcq-fresher-level-set-3/" },
+    { label: "CSS MCQ Set-4 (Basic Level)", path: "/css/css-mcq-fresher-level-set-4/" },
+    { label: "CSS MCQ Set-5 (Basic Level)", path: "/css/css-mcq-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "CSS MCQ Set-1 (Intermediate Level)", path: "/css/css-mcq-intermediate-level-set-1/" },
+    { label: "CSS MCQ Set-2 (Intermediate Level)", path: "/css/css-mcq-intermediate-level-set-2/" },
+    { label: "CSS MCQ Set-3 (Intermediate Level)", path: "/css/css-mcq-intermediate-level-set-3/" },
+    { label: "CSS MCQ Set-4 (Intermediate Level)", path: "/css/css-mcq-intermediate-level-set-4/" },
+    { label: "CSS MCQ Set-5 (Intermediate Level)", path: "/css/css-mcq-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "CSS MCQ Set-1 (Advanced Level)", path: "/css/css-mcq-advanced-level-set-1/" },
+    { label: "CSS MCQ Set-2 (Advanced Level)", path: "/css/css-mcq-advanced-level-set-2/" },
+    { label: "CSS MCQ Set-3 (Advanced Level)", path: "/css/css-mcq-advanced-level-set-3/" },
+    { label: "CSS MCQ Set-4 (Advanced Level)", path: "/css/css-mcq-advanced-level-set-4/" },
+    { label: "CSS MCQ Set-5 (Advanced Level)", path: "/css/css-mcq-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "CSS Interview Question",
+  collapsible: true,
+  topics: [
+    { label: "CSS Interview", path: "/css/css-interview/" },
+
+    // Fresher Level
+    { label: "Interview Set-1 (Fresher Level)", path: "/css/css-interview-questions-fresher-level-set-1/" },
+    { label: "Interview Set-2 (Fresher Level)", path: "/css/css-interview-questions-fresher-level-set-2/" },
+    { label: "Interview Set-3 (Fresher Level)", path: "/css/css-interview-questions-fresher-level-set-3/" },
+    { label: "Interview Set-4 (Fresher Level)", path: "/css/css-interview-questions-fresher-level-set-4/" },
+    { label: "Interview Set-5 (Fresher Level)", path: "/css/css-interview-questions-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "Interview Set-1 (Intermediate Level)", path: "/css/css-interview-questions-intermediate-level-set-1/" },
+    { label: "Interview Set-2 (Intermediate Level)", path: "/css/css-interview-questions-intermediate-level-set-2/" },
+    { label: "Interview Set-3 (Intermediate Level)", path: "/css/css-interview-questions-intermediate-level-set-3/" },
+    { label: "Interview Set-4 (Intermediate Level)", path: "/css/css-interview-questions-intermediate-level-set-4/" },
+    { label: "Interview Set-5 (Intermediate Level)", path: "/css/css-interview-questions-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Interview Set-1 (Advanced Level)", path: "/css/css-interview-questions-advanced-level-set-1/" },
+    { label: "Interview Set-2 (Advanced Level)", path: "/css/css-interview-questions-advanced-level-set-2/" },
+    { label: "Interview Set-3 (Advanced Level)", path: "/css/css-interview-questions-advanced-level-set-3/" },
+    { label: "Interview Set-4 (Advanced Level)", path: "/css/css-interview-questions-advanced-level-set-4/" },
+    { label: "Interview Set-5 (Advanced Level)", path: "/css/css-interview-questions-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "CSS Quiz",
+  collapsible: true,
+  topics: [
+    { label: "CSS Quiz", path: "/css/css-quiz/" },
+
+    // Basic Level
+    { label: "CSS Quiz Set-1 (Basic Level)", path: "/css/css-quiz-basic-level-set-1/" },
+    { label: "CSS Quiz Set-2 (Basic Level)", path: "/css/css-quiz-basic-level-set-2/" },
+    { label: "CSS Quiz Set-3 (Basic Level)", path: "/css/css-quiz-basic-level-set-3/" },
+    { label: "CSS Quiz Set-4 (Basic Level)", path: "/css/css-quiz-basic-level-set-4/" },
+    { label: "CSS Quiz Set-5 (Basic Level)", path: "/css/css-quiz-basic-level-set-5/" },
+
+    // Intermediate Level
+    { label: "CSS Quiz Set-1 (Intermediate Level)", path: "/css/css-quiz-intermediate-level-set-1/" },
+    { label: "CSS Quiz Set-2 (Intermediate Level)", path: "/css/css-quiz-intermediate-level-set-2/" },
+    { label: "CSS Quiz Set-3 (Intermediate Level)", path: "/css/css-quiz-intermediate-level-set-3/" },
+    { label: "CSS Quiz Set-4 (Intermediate Level)", path: "/css/css-quiz-intermediate-level-set-4/" },
+    { label: "CSS Quiz Set-5 (Intermediate Level)", path: "/css/css-quiz-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "CSS Quiz Set-1 (Advanced Level)", path: "/css/css-quiz-advanced-level-set-1/" },
+    { label: "CSS Quiz Set-2 (Advanced Level)", path: "/css/css-quiz-advanced-level-set-2/" },
+    { label: "CSS Quiz Set-3 (Advanced Level)", path: "/css/css-quiz-advanced-level-set-3/" },
+    { label: "CSS Quiz Set-4 (Advanced Level)", path: "/css/css-quiz-advanced-level-set-4/" },
+    { label: "CSS Quiz Set-5 (Advanced Level)", path: "/css/css-quiz-advanced-level-set-5/" },
+  ],
+},
    {
     heading: "CSS Compiler",
     collapsible: true,
