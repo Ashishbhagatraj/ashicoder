@@ -106,35 +106,117 @@ export const djangoTopicsData = [
   // },
 
  {
-    heading: "Django Coding Practice",
-    collapsible: true, 
-    topics: [
-      { label: "Django Coding Practice", path: "/django/django-coding-practice/" },
-    ],
-  },
+  heading: "Django Coding Practice",
+  collapsible: true,
+  topics: [
+    { label: "Django Coding Practice", path: "/django/django-coding-practice/" },
 
-  {
-    heading: "Django MCQ",
-    collapsible: true,
-    topics: [
-      { label: "Django MCQ", path: "/django/django-mcq/" },
-    ],
-  },
+    // Basic Level
+    { label: "Django Coding Practice Set-1 (Basic Level)", path: "/django/django-coding-practice-basic-level-set-1/" },
+    { label: "Django Coding Practice Set-2 (Basic Level)", path: "/django/django-coding-practice-basic-level-set-2/" },
+    { label: "Django Coding Practice Set-3 (Basic Level)", path: "/django/django-coding-practice-basic-level-set-3/" },
+    { label: "Django Coding Practice Set-4 (Basic Level)", path: "/django/django-coding-practice-basic-level-set-4/" },
+    { label: "Django Coding Practice Set-5 (Basic Level)", path: "/django/django-coding-practice-basic-level-set-5/" },
 
-  {
-    heading: "Django Interview Questions",
-    collapsible: true,
-    topics: [
-      { label: "Django Interview", path: "/django/django-interview/" },
-    ],
-  },
-   {
-    heading: "Django Quiz",
-    collapsible: true, 
-    topics: [
-      { label: "Django Quiz", path: "/django/django-quiz/" },
-    ]
-  },
+    // Intermediate Level
+    { label: "Django Coding Practice Set-1 (Intermediate Level)", path: "/django/django-coding-practice-intermediate-level-set-1/" },
+    { label: "Django Coding Practice Set-2 (Intermediate Level)", path: "/django/django-coding-practice-intermediate-level-set-2/" },
+    { label: "Django Coding Practice Set-3 (Intermediate Level)", path: "/django/django-coding-practice-intermediate-level-set-3/" },
+    { label: "Django Coding Practice Set-4 (Intermediate Level)", path: "/django/django-coding-practice-intermediate-level-set-4/" },
+    { label: "Django Coding Practice Set-5 (Intermediate Level)", path: "/django/django-coding-practice-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Django Coding Practice Set-1 (Advanced Level)", path: "/django/django-coding-practice-advanced-level-set-1/" },
+    { label: "Django Coding Practice Set-2 (Advanced Level)", path: "/django/django-coding-practice-advanced-level-set-2/" },
+    { label: "Django Coding Practice Set-3 (Advanced Level)", path: "/django/django-coding-practice-advanced-level-set-3/" },
+    { label: "Django Coding Practice Set-4 (Advanced Level)", path: "/django/django-coding-practice-advanced-level-set-4/" },
+    { label: "Django Coding Practice Set-5 (Advanced Level)", path: "/django/django-coding-practice-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "Django MCQ",
+  collapsible: true,
+  topics: [
+    { label: "Django MCQ", path: "/django/django-mcq/" },
+
+    // Basic Level
+    { label: "Django MCQ Set-1 (Basic Level)", path: "/django/django-mcq-fresher-level-set-1/" },
+    { label: "Django MCQ Set-2 (Basic Level)", path: "/django/django-mcq-fresher-level-set-2/" },
+    { label: "Django MCQ Set-3 (Basic Level)", path: "/django/django-mcq-fresher-level-set-3/" },
+    { label: "Django MCQ Set-4 (Basic Level)", path: "/django/django-mcq-fresher-level-set-4/" },
+    { label: "Django MCQ Set-5 (Basic Level)", path: "/django/django-mcq-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "Django MCQ Set-1 (Intermediate Level)", path: "/django/django-mcq-intermediate-level-set-1/" },
+    { label: "Django MCQ Set-2 (Intermediate Level)", path: "/django/django-mcq-intermediate-level-set-2/" },
+    { label: "Django MCQ Set-3 (Intermediate Level)", path: "/django/django-mcq-intermediate-level-set-3/" },
+    { label: "Django MCQ Set-4 (Intermediate Level)", path: "/django/django-mcq-intermediate-level-set-4/" },
+    { label: "Django MCQ Set-5 (Intermediate Level)", path: "/django/django-mcq-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Django MCQ Set-1 (Advanced Level)", path: "/django/django-mcq-advanced-level-set-1/" },
+    { label: "Django MCQ Set-2 (Advanced Level)", path: "/django/django-mcq-advanced-level-set-2/" },
+    { label: "Django MCQ Set-3 (Advanced Level)", path: "/django/django-mcq-advanced-level-set-3/" },
+    { label: "Django MCQ Set-4 (Advanced Level)", path: "/django/django-mcq-advanced-level-set-4/" },
+    { label: "Django MCQ Set-5 (Advanced Level)", path: "/django/django-mcq-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "Django Interview Question",
+  collapsible: true,
+  topics: [
+    { label: "Django Interview", path: "/django/django-interview/" },
+
+    // Fresher Level
+    { label: "Interview Set-1 (Fresher Level)", path: "/django/django-interview-questions-fresher-level-set-1/" },
+    { label: "Interview Set-2 (Fresher Level)", path: "/django/django-interview-questions-fresher-level-set-2/" },
+    { label: "Interview Set-3 (Fresher Level)", path: "/django/django-interview-questions-fresher-level-set-3/" },
+    { label: "Interview Set-4 (Fresher Level)", path: "/django/django-interview-questions-fresher-level-set-4/" },
+    { label: "Interview Set-5 (Fresher Level)", path: "/django/django-interview-questions-fresher-level-set-5/" },
+
+    // Intermediate Level
+    { label: "Interview Set-1 (Intermediate Level)", path: "/django/django-interview-questions-intermediate-level-set-1/" },
+    { label: "Interview Set-2 (Intermediate Level)", path: "/django/django-interview-questions-intermediate-level-set-2/" },
+    { label: "Interview Set-3 (Intermediate Level)", path: "/django/django-interview-questions-intermediate-level-set-3/" },
+    { label: "Interview Set-4 (Intermediate Level)", path: "/django/django-interview-questions-intermediate-level-set-4/" },
+    { label: "Interview Set-5 (Intermediate Level)", path: "/django/django-interview-questions-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Interview Set-1 (Advanced Level)", path: "/django/django-interview-questions-advanced-level-set-1/" },
+    { label: "Interview Set-2 (Advanced Level)", path: "/django/django-interview-questions-advanced-level-set-2/" },
+    { label: "Interview Set-3 (Advanced Level)", path: "/django/django-interview-questions-advanced-level-set-3/" },
+    { label: "Interview Set-4 (Advanced Level)", path: "/django/django-interview-questions-advanced-level-set-4/" },
+    { label: "Interview Set-5 (Advanced Level)", path: "/django/django-interview-questions-advanced-level-set-5/" },
+  ],
+},
+{
+  heading: "Django Quiz",
+  collapsible: true,
+  topics: [
+    { label: "Django Quiz", path: "/django/django-quiz/" },
+
+    // Basic Level
+    { label: "Django Quiz Set-1 (Basic Level)", path: "/django/django-quiz-basic-level-set-1/" },
+    { label: "Django Quiz Set-2 (Basic Level)", path: "/django/django-quiz-basic-level-set-2/" },
+    { label: "Django Quiz Set-3 (Basic Level)", path: "/django/django-quiz-basic-level-set-3/" },
+    { label: "Django Quiz Set-4 (Basic Level)", path: "/django/django-quiz-basic-level-set-4/" },
+    { label: "Django Quiz Set-5 (Basic Level)", path: "/django/django-quiz-basic-level-set-5/" },
+
+    // Intermediate Level
+    { label: "Django Quiz Set-1 (Intermediate Level)", path: "/django/django-quiz-intermediate-level-set-1/" },
+    { label: "Django Quiz Set-2 (Intermediate Level)", path: "/django/django-quiz-intermediate-level-set-2/" },
+    { label: "Django Quiz Set-3 (Intermediate Level)", path: "/django/django-quiz-intermediate-level-set-3/" },
+    { label: "Django Quiz Set-4 (Intermediate Level)", path: "/django/django-quiz-intermediate-level-set-4/" },
+    { label: "Django Quiz Set-5 (Intermediate Level)", path: "/django/django-quiz-intermediate-level-set-5/" },
+
+    // Advanced Level
+    { label: "Django Quiz Set-1 (Advanced Level)", path: "/django/django-quiz-advanced-level-set-1/" },
+    { label: "Django Quiz Set-2 (Advanced Level)", path: "/django/django-quiz-advanced-level-set-2/" },
+    { label: "Django Quiz Set-3 (Advanced Level)", path: "/django/django-quiz-advanced-level-set-3/" },
+    { label: "Django Quiz Set-4 (Advanced Level)", path: "/django/django-quiz-advanced-level-set-4/" },
+    { label: "Django Quiz Set-5 (Advanced Level)", path: "/django/django-quiz-advanced-level-set-5/" },
+  ],
+},
 ];
 
 const DjangoTopics = () => {

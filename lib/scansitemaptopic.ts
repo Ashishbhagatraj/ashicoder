@@ -313,10 +313,70 @@ import css_css_quiz_intermediate_level_set_3 from '../data/css/css-quiz-intermed
 import css_css_quiz_intermediate_level_set_4 from '../data/css/css-quiz-intermediate-level-set-4.json';
 import css_css_quiz_intermediate_level_set_5 from '../data/css/css-quiz-intermediate-level-set-5.json';
 import css_css_quiz from '../data/css/css-quiz.json';
+import django_django_coding_practice_advanced_level_set_1 from '../data/django/django-coding-practice-advanced-level-set-1.json';
+import django_django_coding_practice_advanced_level_set_2 from '../data/django/django-coding-practice-advanced-level-set-2.json';
+import django_django_coding_practice_advanced_level_set_3 from '../data/django/django-coding-practice-advanced-level-set-3.json';
+import django_django_coding_practice_advanced_level_set_4 from '../data/django/django-coding-practice-advanced-level-set-4.json';
+import django_django_coding_practice_advanced_level_set_5 from '../data/django/django-coding-practice-advanced-level-set-5.json';
+import django_django_coding_practice_basic_level_set_1 from '../data/django/django-coding-practice-basic-level-set-1.json';
+import django_django_coding_practice_basic_level_set_2 from '../data/django/django-coding-practice-basic-level-set-2.json';
+import django_django_coding_practice_basic_level_set_3 from '../data/django/django-coding-practice-basic-level-set-3.json';
+import django_django_coding_practice_basic_level_set_4 from '../data/django/django-coding-practice-basic-level-set-4.json';
+import django_django_coding_practice_basic_level_set_5 from '../data/django/django-coding-practice-basic-level-set-5.json';
+import django_django_coding_practice_intermediate_level_set_1 from '../data/django/django-coding-practice-intermediate-level-set-1.json';
+import django_django_coding_practice_intermediate_level_set_2 from '../data/django/django-coding-practice-intermediate-level-set-2.json';
+import django_django_coding_practice_intermediate_level_set_3 from '../data/django/django-coding-practice-intermediate-level-set-3.json';
+import django_django_coding_practice_intermediate_level_set_4 from '../data/django/django-coding-practice-intermediate-level-set-4.json';
+import django_django_coding_practice_intermediate_level_set_5 from '../data/django/django-coding-practice-intermediate-level-set-5.json';
 import django_django_coding_practice from '../data/django/django-coding-practice.json';
 import django_django_home from '../data/django/django-home.json';
+import django_django_interview_questions_advanced_level_set_1 from '../data/django/django-interview-questions-advanced-level-set-1.json';
+import django_django_interview_questions_advanced_level_set_2 from '../data/django/django-interview-questions-advanced-level-set-2.json';
+import django_django_interview_questions_advanced_level_set_3 from '../data/django/django-interview-questions-advanced-level-set-3.json';
+import django_django_interview_questions_advanced_level_set_4 from '../data/django/django-interview-questions-advanced-level-set-4.json';
+import django_django_interview_questions_advanced_level_set_5 from '../data/django/django-interview-questions-advanced-level-set-5.json';
+import django_django_interview_questions_fresher_level_set_1 from '../data/django/django-interview-questions-fresher-level-set-1.json';
+import django_django_interview_questions_fresher_level_set_2 from '../data/django/django-interview-questions-fresher-level-set-2.json';
+import django_django_interview_questions_fresher_level_set_3 from '../data/django/django-interview-questions-fresher-level-set-3.json';
+import django_django_interview_questions_fresher_level_set_4 from '../data/django/django-interview-questions-fresher-level-set-4.json';
+import django_django_interview_questions_fresher_level_set_5 from '../data/django/django-interview-questions-fresher-level-set-5.json';
+import django_django_interview_questions_intermediate_level_set_1 from '../data/django/django-interview-questions-intermediate-level-set-1.json';
+import django_django_interview_questions_intermediate_level_set_2 from '../data/django/django-interview-questions-intermediate-level-set-2.json';
+import django_django_interview_questions_intermediate_level_set_3 from '../data/django/django-interview-questions-intermediate-level-set-3.json';
+import django_django_interview_questions_intermediate_level_set_4 from '../data/django/django-interview-questions-intermediate-level-set-4.json';
+import django_django_interview_questions_intermediate_level_set_5 from '../data/django/django-interview-questions-intermediate-level-set-5.json';
 import django_django_interview from '../data/django/django-interview.json';
+import django_django_mcq_advanced_level_set_1 from '../data/django/django-mcq-advanced-level-set-1.json';
+import django_django_mcq_advanced_level_set_2 from '../data/django/django-mcq-advanced-level-set-2.json';
+import django_django_mcq_advanced_level_set_3 from '../data/django/django-mcq-advanced-level-set-3.json';
+import django_django_mcq_advanced_level_set_4 from '../data/django/django-mcq-advanced-level-set-4.json';
+import django_django_mcq_advanced_level_set_5 from '../data/django/django-mcq-advanced-level-set-5.json';
+import django_django_mcq_fresher_level_set_1 from '../data/django/django-mcq-fresher-level-set-1.json';
+import django_django_mcq_fresher_level_set_2 from '../data/django/django-mcq-fresher-level-set-2.json';
+import django_django_mcq_fresher_level_set_3 from '../data/django/django-mcq-fresher-level-set-3.json';
+import django_django_mcq_fresher_level_set_4 from '../data/django/django-mcq-fresher-level-set-4.json';
+import django_django_mcq_fresher_level_set_5 from '../data/django/django-mcq-fresher-level-set-5.json';
+import django_django_mcq_intermediate_level_set_1 from '../data/django/django-mcq-intermediate-level-set-1.json';
+import django_django_mcq_intermediate_level_set_2 from '../data/django/django-mcq-intermediate-level-set-2.json';
+import django_django_mcq_intermediate_level_set_3 from '../data/django/django-mcq-intermediate-level-set-3.json';
+import django_django_mcq_intermediate_level_set_4 from '../data/django/django-mcq-intermediate-level-set-4.json';
+import django_django_mcq_intermediate_level_set_5 from '../data/django/django-mcq-intermediate-level-set-5.json';
 import django_django_mcq from '../data/django/django-mcq.json';
+import django_django_quiz_advanced_level_set_1 from '../data/django/django-quiz-advanced-level-set-1.json';
+import django_django_quiz_advanced_level_set_2 from '../data/django/django-quiz-advanced-level-set-2.json';
+import django_django_quiz_advanced_level_set_3 from '../data/django/django-quiz-advanced-level-set-3.json';
+import django_django_quiz_advanced_level_set_4 from '../data/django/django-quiz-advanced-level-set-4.json';
+import django_django_quiz_advanced_level_set_5 from '../data/django/django-quiz-advanced-level-set-5.json';
+import django_django_quiz_basic_level_set_1 from '../data/django/django-quiz-basic-level-set-1.json';
+import django_django_quiz_basic_level_set_2 from '../data/django/django-quiz-basic-level-set-2.json';
+import django_django_quiz_basic_level_set_3 from '../data/django/django-quiz-basic-level-set-3.json';
+import django_django_quiz_basic_level_set_4 from '../data/django/django-quiz-basic-level-set-4.json';
+import django_django_quiz_basic_level_set_5 from '../data/django/django-quiz-basic-level-set-5.json';
+import django_django_quiz_intermediate_level_set_1 from '../data/django/django-quiz-intermediate-level-set-1.json';
+import django_django_quiz_intermediate_level_set_2 from '../data/django/django-quiz-intermediate-level-set-2.json';
+import django_django_quiz_intermediate_level_set_3 from '../data/django/django-quiz-intermediate-level-set-3.json';
+import django_django_quiz_intermediate_level_set_4 from '../data/django/django-quiz-intermediate-level-set-4.json';
+import django_django_quiz_intermediate_level_set_5 from '../data/django/django-quiz-intermediate-level-set-5.json';
 import django_django_quiz from '../data/django/django-quiz.json';
 import dsa_dsa_coding_practice from '../data/dsa/dsa-coding-practice.json';
 import dsa_dsa_home from '../data/dsa/dsa-home.json';
@@ -956,10 +1016,70 @@ export const allTopicData: Record<string, any> = {
   "css/css-quiz-intermediate-level-set-4": css_css_quiz_intermediate_level_set_4,
   "css/css-quiz-intermediate-level-set-5": css_css_quiz_intermediate_level_set_5,
   "css/css-quiz": css_css_quiz,
+  "django/django-coding-practice-advanced-level-set-1": django_django_coding_practice_advanced_level_set_1,
+  "django/django-coding-practice-advanced-level-set-2": django_django_coding_practice_advanced_level_set_2,
+  "django/django-coding-practice-advanced-level-set-3": django_django_coding_practice_advanced_level_set_3,
+  "django/django-coding-practice-advanced-level-set-4": django_django_coding_practice_advanced_level_set_4,
+  "django/django-coding-practice-advanced-level-set-5": django_django_coding_practice_advanced_level_set_5,
+  "django/django-coding-practice-basic-level-set-1": django_django_coding_practice_basic_level_set_1,
+  "django/django-coding-practice-basic-level-set-2": django_django_coding_practice_basic_level_set_2,
+  "django/django-coding-practice-basic-level-set-3": django_django_coding_practice_basic_level_set_3,
+  "django/django-coding-practice-basic-level-set-4": django_django_coding_practice_basic_level_set_4,
+  "django/django-coding-practice-basic-level-set-5": django_django_coding_practice_basic_level_set_5,
+  "django/django-coding-practice-intermediate-level-set-1": django_django_coding_practice_intermediate_level_set_1,
+  "django/django-coding-practice-intermediate-level-set-2": django_django_coding_practice_intermediate_level_set_2,
+  "django/django-coding-practice-intermediate-level-set-3": django_django_coding_practice_intermediate_level_set_3,
+  "django/django-coding-practice-intermediate-level-set-4": django_django_coding_practice_intermediate_level_set_4,
+  "django/django-coding-practice-intermediate-level-set-5": django_django_coding_practice_intermediate_level_set_5,
   "django/django-coding-practice": django_django_coding_practice,
   "django/django-home": django_django_home,
+  "django/django-interview-questions-advanced-level-set-1": django_django_interview_questions_advanced_level_set_1,
+  "django/django-interview-questions-advanced-level-set-2": django_django_interview_questions_advanced_level_set_2,
+  "django/django-interview-questions-advanced-level-set-3": django_django_interview_questions_advanced_level_set_3,
+  "django/django-interview-questions-advanced-level-set-4": django_django_interview_questions_advanced_level_set_4,
+  "django/django-interview-questions-advanced-level-set-5": django_django_interview_questions_advanced_level_set_5,
+  "django/django-interview-questions-fresher-level-set-1": django_django_interview_questions_fresher_level_set_1,
+  "django/django-interview-questions-fresher-level-set-2": django_django_interview_questions_fresher_level_set_2,
+  "django/django-interview-questions-fresher-level-set-3": django_django_interview_questions_fresher_level_set_3,
+  "django/django-interview-questions-fresher-level-set-4": django_django_interview_questions_fresher_level_set_4,
+  "django/django-interview-questions-fresher-level-set-5": django_django_interview_questions_fresher_level_set_5,
+  "django/django-interview-questions-intermediate-level-set-1": django_django_interview_questions_intermediate_level_set_1,
+  "django/django-interview-questions-intermediate-level-set-2": django_django_interview_questions_intermediate_level_set_2,
+  "django/django-interview-questions-intermediate-level-set-3": django_django_interview_questions_intermediate_level_set_3,
+  "django/django-interview-questions-intermediate-level-set-4": django_django_interview_questions_intermediate_level_set_4,
+  "django/django-interview-questions-intermediate-level-set-5": django_django_interview_questions_intermediate_level_set_5,
   "django/django-interview": django_django_interview,
+  "django/django-mcq-advanced-level-set-1": django_django_mcq_advanced_level_set_1,
+  "django/django-mcq-advanced-level-set-2": django_django_mcq_advanced_level_set_2,
+  "django/django-mcq-advanced-level-set-3": django_django_mcq_advanced_level_set_3,
+  "django/django-mcq-advanced-level-set-4": django_django_mcq_advanced_level_set_4,
+  "django/django-mcq-advanced-level-set-5": django_django_mcq_advanced_level_set_5,
+  "django/django-mcq-fresher-level-set-1": django_django_mcq_fresher_level_set_1,
+  "django/django-mcq-fresher-level-set-2": django_django_mcq_fresher_level_set_2,
+  "django/django-mcq-fresher-level-set-3": django_django_mcq_fresher_level_set_3,
+  "django/django-mcq-fresher-level-set-4": django_django_mcq_fresher_level_set_4,
+  "django/django-mcq-fresher-level-set-5": django_django_mcq_fresher_level_set_5,
+  "django/django-mcq-intermediate-level-set-1": django_django_mcq_intermediate_level_set_1,
+  "django/django-mcq-intermediate-level-set-2": django_django_mcq_intermediate_level_set_2,
+  "django/django-mcq-intermediate-level-set-3": django_django_mcq_intermediate_level_set_3,
+  "django/django-mcq-intermediate-level-set-4": django_django_mcq_intermediate_level_set_4,
+  "django/django-mcq-intermediate-level-set-5": django_django_mcq_intermediate_level_set_5,
   "django/django-mcq": django_django_mcq,
+  "django/django-quiz-advanced-level-set-1": django_django_quiz_advanced_level_set_1,
+  "django/django-quiz-advanced-level-set-2": django_django_quiz_advanced_level_set_2,
+  "django/django-quiz-advanced-level-set-3": django_django_quiz_advanced_level_set_3,
+  "django/django-quiz-advanced-level-set-4": django_django_quiz_advanced_level_set_4,
+  "django/django-quiz-advanced-level-set-5": django_django_quiz_advanced_level_set_5,
+  "django/django-quiz-basic-level-set-1": django_django_quiz_basic_level_set_1,
+  "django/django-quiz-basic-level-set-2": django_django_quiz_basic_level_set_2,
+  "django/django-quiz-basic-level-set-3": django_django_quiz_basic_level_set_3,
+  "django/django-quiz-basic-level-set-4": django_django_quiz_basic_level_set_4,
+  "django/django-quiz-basic-level-set-5": django_django_quiz_basic_level_set_5,
+  "django/django-quiz-intermediate-level-set-1": django_django_quiz_intermediate_level_set_1,
+  "django/django-quiz-intermediate-level-set-2": django_django_quiz_intermediate_level_set_2,
+  "django/django-quiz-intermediate-level-set-3": django_django_quiz_intermediate_level_set_3,
+  "django/django-quiz-intermediate-level-set-4": django_django_quiz_intermediate_level_set_4,
+  "django/django-quiz-intermediate-level-set-5": django_django_quiz_intermediate_level_set_5,
   "django/django-quiz": django_django_quiz,
   "dsa/dsa-coding-practice": dsa_dsa_coding_practice,
   "dsa/dsa-home": dsa_dsa_home,
